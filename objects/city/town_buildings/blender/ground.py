@@ -274,11 +274,23 @@ def office_yard(s):
 def townhall(s):
     """役場: 石畳の前庭。ポーチの階段から道へ広い道、両脇に花壇"""
     ea = -11 + 22 / 6 * 3.5
-    s.box("pave", -IN, IN, -9.38, IN, 0.04)
+    s.box("pave", -IN, IN, back_edge(s, -9.4) + 0.02, IN, 0.04)
     s.box("walk", ea - 3.3, ea + 3.3, 8.0, H, 0.065)
-    s.kerb((-EDGE, EDGE, -9.4, EDGE), gaps=(("+y", ea - 3.3, ea + 3.3),))
+    s.kerb((-EDGE, EDGE, back_edge(s, -9.4), EDGE), gaps=(("+y", ea - 3.3, ea + 3.3),) + ((("-y", -2.1, 2.1),) if s.layout else ()))
     s.planter(-11.8, ea - 3.9, 10.0, 11.9, 0.6, seed=3)
     s.planter(ea + 3.9, 11.8, 10.0, 11.9, 0.6, seed=4)
+
+
+def townhall_yard(s):
+    """役場の裏庭（番号 1〜3 だけ）: 裏の玄関から道へ石の道、両側に対称の花壇（低い木の手前に花）とベンチ"""
+    s.box("walk", -2.1, 2.1, -H, -9.0, 0.065)
+    for j, (x0, x1) in enumerate(((-11.7, -3.0), (3.0, 11.7))):
+        s.kerb((x0, x1, -11.9, -10.0), 0.3, 0.3)
+        s.box("soil", x0 + 0.25, x1 - 0.25, -11.65, -10.25, 0.2)
+        s.hedge(x0 + 0.4, x1 - 0.4, -11.0, -10.2, 0.75)
+        if not s.winter:
+            s.flowers(x0 + 0.4, x1 - 0.4, -11.65, -11.05, 31 + j)
+        s.bench((x0 + x1) / 2, -9.2)
 
 
 # ---------- 工業 ----------
@@ -315,6 +327,26 @@ def factory(s):
     s.box("yard", -10.6, -3.4, EDGE, H, 0.05)
     s.planter(-2.2, 11.9, 10.4, 12.1, z=0.22)
     s.pallets(-2.9, 9.4, 2, 1.1)
+
+
+def warehouse_yard(s):
+    """倉庫の裏（番号 1〜3 だけ）: 荷受けの台の前いっぱいの荷捌き場と白い線、重ねたパレット"""
+    s.box("yard", -EDGE, EDGE, -EDGE, -7.0, 0.05)
+    s.box("yard", -9.4, -0.3, -H, -EDGE, 0.05)
+    for x in (-9.2, -4.85, -0.5):
+        s.box("line", x - 0.15, x + 0.15, -12.0, -9.0, 0.062)
+    s.pallets(1.2, -11.3, 4)
+    s.pallets(2.7, -11.4, 2)
+
+
+def factory_yard(s):
+    """工場の裏（番号 1〜3 だけ）: 搬出口の前の構内のコンクリートと白い線、重ねたパレット"""
+    s.box("yard", -EDGE, EDGE, -EDGE, -8.0, 0.05)
+    s.box("yard", 1.0, 10.1, -H, -EDGE, 0.05)
+    for x in (1.1, 5.5, 9.9):
+        s.box("line", x - 0.15, x + 0.15, -12.0, -9.9, 0.062)
+    s.pallets(11.4, -9.0, 4, 1.1)
+    s.pallets(11.4, -10.6, 2, 1.1)
 
 
 # ---------- 2 つめの絵（#1025）。建物の寸法はモデル（load）から読む ----------
@@ -533,9 +565,9 @@ TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house
           "store": (store_yard, store),   # 4 向きだけ
           "store_round": (store_round_yard, store_round),   # 4 向きだけ
           "store_terrace": (store_terrace_yard, store_terrace),   # 4 向きだけ
-          "factory": (_no_yard, factory),   # 4 向きだけ
-          "warehouse": (_no_yard, warehouse),   # 4 向きだけ
-          "townhall": (_no_yard, townhall),   # 4 向きだけ
+          "factory": (factory_yard, factory),   # 4 向きだけ
+          "warehouse": (warehouse_yard, warehouse),   # 4 向きだけ
+          "townhall": (townhall_yard, townhall),   # 4 向きだけ
           "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner),
           **{name: (_no_yard, getattr(site, name + "_corner")) for name, site in ERAS.items()}}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))

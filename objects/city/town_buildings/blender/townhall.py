@@ -18,6 +18,9 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 細部（#1244。add_fittings）: 天窓 2・煙突 2・屋上の継ぎ目 3・2〜3 階の間の帯・角の石積み・旗ざお（旗は掛けない）。
 - 夜の灯り（tools/lights.py）は、一部の部屋の窓（LIT）と、時計の文字盤（本社の時計と同じ dial。昼の色は打ち消して変えない。針と縁は光らせない。#1028）。
 - 冬は、屋上の面・笠木・室外機・塔の屋根・ポーチの屋根に雪を載せる。壁・窓・柱は夏と同じ。
+- 配置 1〜3 は、配置 0 で見えない裏（-y）と左の横（-x）に back の部品を足して回す（配置 0 には足さない）。どちらも左右対称。
+  -y = 中央の張り出し（ペディメント・階段室の丸い頭の大窓・垂れ幕 2 枚・柱 2 本の玄関）と両側の窓、-x = 横の入口・2 階の石のバルコニー・窓。
+  時計塔の裏の 2 面にも時計（文字盤は点く）。
 """
 import random
 
@@ -26,9 +29,11 @@ import bpy
 import turns
 from common import box, cyl, light_mat, mat
 from parts import bmat, decal_mat, flat_shade_caps, light_window, shrub, snow_mat, wbox, window_cur
-from parts_industrial import downpipe
+from parts_industrial import downpipe, steel_window
+from parts_town_a import cone
 from parts_town_b import parapet_ring, roof_snow, roof_unit
 from parts_town_c import clock, column, gable_y, hip_courses, hip_snow, slab_y, window_hood
+from store import BackKit
 
 CELL = 256
 ORIGIN_Y = 192
@@ -212,6 +217,10 @@ def build(variant):
 
     add_fittings(P, dict(wall=wall, trim=trim))
 
+    if n:
+        back(P, x0, y0, variant == "winter", dict(wall=wall, wall1=wall1, trim=trim, plinth=plinth, slate=slate, sash=sash, g_lo=g_lo, g_hi=g_hi,
+                                                  sill=sill, curtains=curtains, wood=wood, gut=gut, dark=dark, leaf=leaf, dial=dial, bronze=bronze))
+
     if variant == "winter":
         snow = snow_mat(P)
         roof_snow(P, x0, x1, y0, y1, 0.0, PAR_T, ZR, caps, TOP, snow_mat(P, "snow_roof", drift=True), snow,
@@ -223,6 +232,132 @@ def build(variant):
         slab_y("porchSnowR", P, px1 + ov - 0.02, zp - ov * k + 0.02 + th, ea, zp + 1.0 + 0.02 + th, y1 + 0.02, py1 + ov - 0.02,
                0.16, snow)
     return turns.turn(P, n)
+
+
+# ---------- 配置 1〜3 の裏（-y）と左の横（-x） ----------
+# 点く窓 {(面, 階, 列): 灯り}
+BACK_LIT = {("-y", 2, 0): "warm", ("-y", 1, 3): "warm", ("-y", 0, 2): "warm_dim",
+            ("-x", 2, 1): "warm", ("-x", 1, 3): "warm", ("-x", 0, 0): "warm_dim"}
+
+
+def back(P, x0, y0, winter, m):
+    """役場の裏と横。窓の乱数は自分の物を使う（配置 0 の窓の引き順を変えない）"""
+    navy = bmat("th_navy", (0.045, 0.085, 0.21), P, rough=0.8, noise=(3, 0.08))
+    gold = bmat("th_gold", (0.60, 0.42, 0.10), P, rough=0.6)
+    pane = mat("th_pane", (0.11, 0.16, 0.20), rough=0.2, spec=0.3)
+    pot = bmat("th_plantpot", (0.40, 0.17, 0.09), P, rough=0.9)
+    k = BackKit(P, x0, y0, navy, m["dark"], m["plinth"], winter)
+    put, trim = k.put, m["trim"]
+    rnd = random.Random(1432)
+    F0, F1, F2 = BASE, BASE + FL, BASE + 2 * FL         # 各階の床
+
+    def window(side, a, fl, i, h=WIN_H, dz=0.0):
+        lit = BACK_LIT.get((side, fl, i))
+        ci, kinds = FLOORS[fl]
+        kind = kinds[rnd.randrange(len(kinds))]
+        cm = m["curtains"][ci if ci != 2 else 2 + rnd.randrange(2)]
+        if lit:
+            kind = "open"
+        zb = BASE + fl * FL + 2.2 - WIN_H / 2 + dz
+        before = set(P.children)
+        window_cur(P, side, k.face[side], a, zb, WIN_W, h, m["sash"], m["g_lo"], m["g_hi"], m["sill"], kind, cm)
+        if lit:
+            light_window(P, before, side, a, zb, WIN_W, h, kind, {m["g_lo"]: lit, m["g_hi"]: lit})
+        window_hood(P, side, k.face[side], a, zb + h + 0.12, WIN_W, trim)
+
+    def entrance(side, d, w, h):
+        """石の枠・木の両開きの戸・点く明かり取り。d は壁からの出"""
+        put(side, -w - 0.28, w + 0.28, d - 0.1, d + 0.1, F0, F0 + h + 0.75, trim, "doorframe")
+        put(side, -w, w, d - 0.1, d + 0.13, F0, F0 + h, m["wood"], "door")
+        put(side, -0.07, 0.07, d - 0.1, d + 0.15, F0, F0 + h, m["dark"], "doormeet")
+        put(side, -w + 0.1, w - 0.1, d - 0.1, d + 0.13, F0 + h + 0.12, F0 + h + 0.58, light_mat(pane, "warm"), "doorlight")
+
+    # ---- 裏: 両側の窓
+    for i, a in enumerate((COLS_Y[0], COLS_Y[1], COLS_Y[4], COLS_Y[5])):
+        for fl in range(3):
+            window("-y", a, fl, i)
+    # 中央の張り出し: 基壇・壁・帯・蛇腹・角の石・ペディメント
+    B, o = 3.2, 0.6                                     # 張り出しの半分の幅・出
+    zc0, zc1, co = CORNICE
+    put("-y", -B - 0.26, B + 0.26, 0.0, o + 0.26, 0.0, BASE, m["plinth"], "plinth")
+    put("-y", -B, B, -0.05, o, BASE - 0.05, F1, m["wall1"], "wall1")
+    put("-y", -B, B, -0.05, o, F1 - 0.05, zc0 + 0.05, m["wall"], "wall")
+    for s in (-1, 1):
+        put("-y", min(s * (B - 0.55), s * (B + 0.08)), max(s * (B - 0.55), s * (B + 0.08)), 0.0, o + 0.08, BASE, zc0 + 0.02, trim, "quoin")
+    put("-y", -B - 0.14, B + 0.14, 0.0, o + 0.14, F1 - 0.12, F1 + 0.12, trim, "string")
+    put("-y", -B - co, B + co, 0.0, o + co, zc0, zc1, trim, "cornice")
+    zr = zc1 + 1.5
+    gable_y("bped", P, -B, B, y0 - o, y0 + PAR_T, zc1 - 0.02, zr, m["wall"])
+    kk = (zr - zc1) / B
+    ov = co + 0.04
+    for s in (-1, 1):
+        slab_y("bpedroof", P, s * (B + ov), zc1 - ov * kk + 0.02, 0.0, zr + 0.02, y0 - o - co, y0 + PAR_T + 0.1, 0.22, m["slate"])
+        if k.snow:
+            slab_y("snowPed", P, s * (B + ov - 0.04), zc1 - ov * kk + 0.24, 0.0, zr + 0.24, y0 - o - co + 0.05, y0 + PAR_T + 0.05, 0.14, k.snow)
+    # 階段室の大窓（丸い頭）
+    pb, z0, z1, hw = y0 - o, F1 + 1.0, F2 + 2.05, 0.95
+    objs = [cyl("archframe", 0, pb - 0.02, z1, hw + 0.28, 0.16, "y", trim, verts=32, parent=P),
+            cyl("archglass", 0, pb - 0.06, z1, hw - 0.02, 0.14, "y", light_mat(pane, "warm"), verts=32, parent=P)]
+    objs.append(cyl("pedmark", 0, y0 - o - 0.03, zc1 + 0.6, 0.36, 0.1, "y", gold, verts=24, parent=P))     # 妻の丸い飾り
+    flat_shade_caps(objs)
+    put("-y", -0.05, 0.05, o, o + 0.17, z1, z1 + hw, m["sash"], "archmull")
+    for a in (-hw - 0.28, hw + 0.06):
+        put("-y", a, a + 0.22, o - 0.05, o + 0.12, z0 - 0.1, z1, trim, "stairjamb")
+    before = set(P.children)
+    steel_window(P, "-y", pb, 0.0, z0, 2 * hw, z1 - z0, 2, 4, m["sash"], m["g_lo"], m["g_hi"], m["sill"])
+    light_window(P, before, "-y", 0.0, z0, 2 * hw, z1 - z0 + 0.1, "open", {m["g_lo"]: "warm", m["g_hi"]: "warm", m["sash"]: "floor"})
+    # 垂れ幕（無地の紺に金の縁）
+    for a in (-2.0, 2.0):
+        put("-y", a - 0.55, a + 0.55, o, o + 0.3, F2 + 2.35, F2 + 2.55, k.frame, "bannerrod")
+        put("-y", a - 0.45, a + 0.45, o + 0.1, o + 0.2, F1 + 1.3, F2 + 2.4, navy, "banner")
+        put("-y", a - 0.45, a + 0.45, o + 0.1, o + 0.22, F1 + 1.3, F1 + 1.6, gold, "bannerhem")
+        put("-y", a - 0.22, a + 0.22, o + 0.1, o + 0.22, F2 + 0.6, F2 + 1.15, gold, "bannermark")
+    # 裏の玄関: 戸・柱 2 本・平らな屋根・石段
+    entrance("-y", o, 1.05, 2.3)
+    put("-y", -2.3, 2.3, o + 0.2, o + 1.9, 0.0, BASE - 0.01, m["plinth"], "porchfloor")
+    for j in range(2):
+        put("-y", -2.0, 2.0, o + 1.88, o + 2.3 + 0.4 * j, 0.0, 0.4 - 0.2 * j, m["plinth"], "porchstep")
+    flat_shade_caps([column(P, a, pb - 1.5, BASE, F0 + 3.15, 0.25, trim, trim) for a in (-1.85, 1.85)])
+    put("-y", -2.35, 2.35, o - 0.02, o + 1.95, F0 + 3.15, F0 + 3.6, trim, "porchbeam", white=True)
+    # 鉢の刈り込み（玄関の両脇）
+    for a in (-3.1, 3.1):
+        box("pot", a - 0.45, a + 0.45, y0 - 2.75, y0 - 1.85, 0.0, 0.6, pot, parent=P)
+        cone("topiary", P, a, y0 - 2.3, 0.55, 2.5, 0.62, 0.08, m["leaf"], verts=16)
+        if k.snow:
+            cone("snowTopiary", P, a, y0 - 2.3, 1.65, 2.58, 0.36, 0.08, k.snow, verts=16)
+    for a in (-7.33, 7.33):
+        put("-y", a - 0.12, a + 0.12, 0.03, 0.27, BASE, zc0, m["gut"], "dsp")
+
+    # ---- 左の横: 窓と、中央の入口・バルコニー
+    for i, a in enumerate(COLS_X):
+        for fl in range(3):
+            if i != 2 or fl == 2:
+                window("-x", a, fl, i)
+    entrance("-x", 0.0, 0.85, 2.2)
+    put("-x", -1.5, 1.5, 0.2, 0.85, 0.0, BASE - 0.01, m["plinth"], "sidestep")
+    put("-x", -1.5, 1.5, 0.83, 1.25, 0.0, 0.3, m["plinth"], "sidestep")
+    window("-x", 0.0, 1, 2, h=2.5, dz=-0.5)
+    zb = F1 - 0.12                                      # バルコニーの床の下
+    for a in (-1.45, 1.1):
+        put("-x", a, a + 0.35, 0.0, 0.75, zb - 0.6, zb, trim, "bracket")
+    put("-x", -1.75, 1.75, 0.0, 1.05, zb, zb + 0.28, trim, "balcony")
+    for j in range(6):
+        a = -1.65 + 0.61 * j
+        put("-x", a, a + 0.25, 0.78, 1.0, zb + 0.28, zb + 0.95, trim, "baluster")
+    for a in (-1.75, 1.5):
+        put("-x", a, a + 0.25, 0.0, 1.0, zb + 0.28, zb + 0.95, trim, "balconyside")
+    put("-x", -1.8, 1.8, 0.72, 1.08, zb + 0.95, zb + 1.13, trim, "balconyrail", white=True)
+    for a in (-4.8, 4.8):
+        put("-x", a - 0.12, a + 0.12, 0.03, 0.27, BASE, zc0, m["gut"], "dsp")
+    for j, a in enumerate((-6.4, -3.2, 3.2, 6.4)):
+        shrub(P, x0 - 0.8, a, 0.5, 0.95, m["leaf"], 80 + j)
+        if k.snow:
+            shrub(P, x0 - 0.8, a, 0.36, 1.12, k.snow, 80 + j)
+
+    # ---- 時計塔の裏の 2 面の時計
+    tx0, tx1, ty0, ty1 = TOWER
+    clock(P, "-y", ty0, (tx0 + tx1) / 2, CLOCK_Z, CLOCK_R, m["bronze"], m["dial"], m["bronze"], ring=0.08)
+    clock(P, "-x", tx0, (ty0 + ty1) / 2, CLOCK_Z, CLOCK_R, m["bronze"], m["dial"], m["bronze"], ring=0.08)
 
 
 # ---------- 屋上と壁の細部（#1244） ----------

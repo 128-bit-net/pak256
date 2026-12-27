@@ -8,6 +8,9 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 屋根の描き込み（#1010）: 1 枚の広い面が無地に見えないよう、板の縦の継ぎ目・横の重ね継ぎ・採光板・棟からの薄い汚れの垂れを足す（add_roof_detail）。
 - 夜の灯り（tools/lights.py）は、通用口の小窓と、中 2 階の事務所（高窓の帯の、手前の 2 つ）だけ。
 - 冬は、屋根の 2 枚の斜面・棟・荷捌きの庇に雪を載せる。壁・窓・戸は夏と同じ。
+- 配置 1〜3 は、配置 0 で見えない裏（-y）と左の横（-x）に back の部品を足して回す（配置 0 には足さない）。
+  -y = 高い荷受けの台と巻き上げ戸 2 つ（1 つは開いている）・通用口・高窓・事務所の窓・妻の換気口・置いた貨物のコンテナ、
+  -x = 鉄の非常階段・通用口・窓・高窓・自動販売機・縦樋。
 """
 import math
 
@@ -15,9 +18,10 @@ import bpy
 
 import turns
 from common import box, mat
-from parts import LIT_IN_A, LIT_IN_TOP, LIT_IN_Z, bmat, decal_mat, light_inside, snow_mat, snow_cap, wbox
+from parts import LIT_IN_A, LIT_IN_TOP, LIT_IN_Z, bmat, decal_mat, light_inside, light_window, snow_mat, snow_cap, wbox
 from parts_industrial import (downpipe, gable, gutter, plate, roller_shutter, roof_sheet, steel_door, steel_window,
                               stripe)
+from store import BackKit
 
 CELL = 256
 ORIGIN_Y = 192
@@ -113,9 +117,66 @@ def build(variant):
             a = xd + s * (1.6 + 0.16 + 0.35)
             wbox(P, "+y", y1, a - 0.3, a + 0.3, 0.006, 0.012, 0.4, 1.4, soil, name="soil")
 
+    if n:
+        back(P, x0, y0, ze, variant == "winter", dict(conc=conc, trim=trim, gut=gut, slat=slat, dark=dark, sash=sash, g_lo=g_lo, g_hi=g_hi, rust=rust))
+
     if variant == "winter":
         add_snow(P, x0, x1, y0, y1, xm, ze, zr)
     return turns.turn(P, n)
+
+
+# ---------- 配置 1〜3 の裏（-y）と左の横（-x） ----------
+def back(P, x0, y0, ze, winter, m):
+    """倉庫の裏: 荷受けの台とコンテナ、横に非常階段"""
+    accent = bmat("h_accent", (0.50, 0.15, 0.045), P, rough=0.6, noise=(3, 0.08))
+    k = BackKit(P, x0, y0, accent, m["dark"], m["conc"], winter)
+    k.shut = m["slat"]                                  # 表の巻き上げ戸と同じ色
+    k.groove = bmat("h_groove", (0.44, 0.39, 0.24), P, rough=0.6)
+    put = k.put
+
+    def windows(side, a, z, w, h, nx, lit=None):
+        before = set(P.children)
+        steel_window(P, side, k.face[side], a, z, w, h, nx, 1, m["sash"], m["g_lo"], m["g_hi"], m["trim"])
+        if lit:
+            light_window(P, before, side, a, z, w, h, "open", {m["g_lo"]: lit, m["g_hi"]: lit, m["sash"]: "floor"})
+        wbox(P, side, k.face[side], a - w / 2, a + w / 2, 0.006, 0.012, z - 1.0, z - 0.2, m["rust"], name="stain")
+
+    # 裏: 荷受けの台・巻き上げ戸・通用口・窓・妻の換気口
+    k.bay(((-7.0, 0.0), (-2.7, 1.9)), 3.1, 1.1, 4.3, -9.1, -0.6, 1.6, 4.75)
+    for j in range(3):                                  # 台へ上る段
+        put("-y", -0.6 + 0.35 * j, -0.25 + 0.35 * j, 0.0, 1.3, 0.0, 0.84 - 0.27 * j, m["conc"], "dockstep")
+    k.service("-y", 1.9)
+    windows("-y", -4.85, 5.8, 6.6, 1.3, 6, "warm_dim")
+    for a, lit in ((3.4, "warm"), (6.2, "warm"), (9.0, None)):
+        windows("-y", a, 5.0, 1.7, 1.5, 2, lit)
+    put("-y", -0.85, 0.85, -0.02, 0.1, 8.3, 9.1, m["sash"], "louvframe")
+    put("-y", -0.72, 0.72, -0.02, 0.12, 8.42, 8.98, m["dark"], "louv")
+    put("-y", -0.95, 0.95, 0.0, 0.3, 9.1, 9.2, m["trim"], "louvhood")
+    # 裏: コンテナ（角の柱・縦の畝・戸の棒）
+    ca, cb, cd0, cd1, ch = 4.6, 10.7, 2.3, 4.7, 2.75
+    put("-y", ca, cb, cd0, cd1, 0.15, ch, k.crates[2], "container", white=True)
+    rib = bmat("h_rib", (0.085, 0.23, 0.42), P, rough=0.6)
+    for j in range(8):
+        a = ca + 0.55 + 0.69 * j
+        put("-y", a - 0.14, a + 0.14, cd1 - 0.02, cd1 + 0.07, 0.4, ch - 0.25, rib, "contrib")
+    for a in (ca, cb - 0.2):
+        for d in (cd0, cd1 - 0.12):
+            put("-y", a - 0.03, a + 0.23, d - 0.03, d + 0.18, 0.0, ch + 0.03, rib, "contpost")
+    for z in (0.15, ch - 0.2):
+        put("-y", ca, cb, cd1 - 0.02, cd1 + 0.1, z, z + 0.2, rib, "contrail")
+        put("-y", ca - 0.06, ca, cd0, cd1, z, z + 0.2, rib, "contrail")
+    for d in (cd0 + 0.6, cd0 + 1.2, cd0 + 1.8):
+        put("-y", ca - 0.09, ca, d - 0.08, d + 0.08, 0.35, ch - 0.2, k.frame if d != cd0 + 1.2 else m["dark"], "contbar")
+
+    # 左の横: 非常階段・通用口・窓・自動販売機・縦樋
+    k.stairs(-6.2, 0.0, [2.65, 5.3])
+    k.service("-x", 1.6)
+    windows("-x", 3.7, 1.5, 1.5, 1.4, 2, "warm")
+    k.vending("-x", 4.75, (accent, k.crates[2]))
+    windows("-x", 3.75, 5.6, 5.2, 1.4, 5, "warm_dim")
+    windows("-x", -3.95, 5.6, 2.2, 1.4, 2)
+    for a in (y0 + 0.3, 0.55):
+        put("-x", a - 0.12, a + 0.12, 0.03, 0.27, 0.35, ze - 0.2, m["gut"], "dsp")
 
 
 def add_roof_detail(P, x0, x1, y0, y1, xm, ze, zr):
