@@ -96,7 +96,7 @@ class SpecTest(unittest.TestCase):
 
 
 class KindTest(unittest.TestCase):
-    DAT = {"intro_year": 1900, "topspeed": 1, "cost": 1, "maintenance": 1}
+    DAT = {"intro_year": 1900, "topspeed": 1, "cost": 1, "maintenance": 1, "max_length": 64}  # max_length は橋の kind だけが要る
 
     def load(self, spec, files=()):
         with tempfile.TemporaryDirectory() as folder:
@@ -146,12 +146,26 @@ class KindTest(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             self.assertIn("pillar_distance=2\n", f.read().replace("\r", ""))
 
+    def test_bridge_max_length(self):
+        """自前の橋の表と dat には、1 本の長さの上限がある。無いと 1 回押すだけで数百升伸びる（#1364）。"""
+        found = ami_way.specs()
+        bridges = {n: p for n, p in found.items() if ami_way.load_spec(p)["kind"] in ami_way.BRIDGE_KINDS}
+        self.assertEqual(len(bridges), 6, sorted(bridges))
+        for name, path in bridges.items():
+            with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
+                self.assertIn("\nmax_length=64\n", f.read().replace("\r", ""), name)
+        spec = {"kind": "canal_bridge", "base": "ami_canal_bridge", "look": "stone", "dat": self.DAT}
+        with self.assertRaises(SystemExit):
+            self.load(dict(spec, dat={k: v for k, v in self.DAT.items() if k != "max_length"}))
+        self.assertTrue(self.load(spec))
+
     def test_monorail_bridge_pillar(self):
         """柱の形は column か gate。pillar_distance は形で決まるので、dat に書くと止まる（#1222）。"""
-        base = {"kind": "monorail_bridge", "base": "ami_monorail_straddle_bridge", "dat": self.DAT}
+        dat = self.DAT
+        base = {"kind": "monorail_bridge", "base": "ami_monorail_straddle_bridge", "dat": dat}
         for pillar in ami_way.MONO_PILLARS:
             self.assertTrue(self.load(dict(base, pillar=pillar)))
-        for bad in (base, dict(base, pillar="box"), dict(base, pillar="gate", dat=dict(self.DAT, pillar_distance=2))):
+        for bad in (base, dict(base, pillar="box"), dict(base, pillar="gate", dat=dict(dat, pillar_distance=2))):
             with self.assertRaises(SystemExit):
                 self.load(bad)
 

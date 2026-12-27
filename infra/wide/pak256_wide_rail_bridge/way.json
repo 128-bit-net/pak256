@@ -18,6 +18,7 @@
     "topspeed": 120,
     "cost": 105000,
     "maintenance": 2250,
+    "max_length": 64,
     "pillar_distance": 2,
     "waytype": "maglev_track"
   },
