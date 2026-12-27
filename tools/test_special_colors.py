@@ -187,6 +187,12 @@ ALLOWED = {
     "objects/station/station_houses/station_house_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC1B1D1, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 庇と屋根の縁の会社の色1・名板の色2、窓・時計の夜の灯り（#1086）
     "objects/station/station_plaza/station_plaza_lamp.png": (0x4D4D4D, 0xC9C9C9),  # 街灯の灯り
     "objects/station/station_plaza/station_plaza_lamp_cursor.png": (0xC9C9C9,),  # 街灯の灯り
+    "objects/station/station_plaza/station_plaza_flowerbed_cursor.png": (0x9B9B9B, 0xC9C9C9),  # 足元灯の頭と、足元の光を重ねて出る色（#1421）
+    "objects/station/station_plaza/station_plaza_planter_cursor.png": (0xC9C9C9,),  # 足元灯の頭（#1421）
+    "objects/station/station_plaza/station_plaza_benches_cursor.png": (0xC9C9C9,),  # 足元灯の頭（#1421）
+    "objects/station/station_plaza/station_plaza_flowerbed.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
+    "objects/station/station_plaza/station_plaza_planter.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
+    "objects/station/station_plaza/station_plaza_benches.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
     "objects/station/road_stops/bus_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # バス停の升を組んだ物（#1319）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）

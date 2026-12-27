@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(HERE, "..", "..", "station_houses", "blender")]
 import parts_house_station as H  # noqa: E402
 import plaza_layout as D  # noqa: E402
-from common import mat  # noqa: E402
+from common import glow_point, light_mat, mat  # noqa: E402
 from parts import SNOW_COLOR  # noqa: E402
 
 VARIANTS = H.VARIANTS
@@ -253,6 +253,16 @@ def planter(s):
     seat(s, 0.6, 3.4)
 
 
+def bollard(s, x, y):
+    """足元灯: 腰より低い柱と、夜に点く頭。足元の舗装と部品に淡い光を置く（#1421）。"""
+    z = D.PAVE_Z
+    glow_point(x, y, z, parent=s.P)
+    s.b(x - 0.16, x + 0.16, y - 0.16, y + 0.16, z, z + 0.14, "post", name="bollardbase")
+    s.b(x - 0.09, x + 0.09, y - 0.09, y + 0.09, z, z + 0.6, "post", name="bollardpost")
+    s.b(x - 0.22, x + 0.22, y - 0.22, y + 0.22, z + 0.6, z + 0.88, light_mat(s.m["lampglass"], "lamp_head"), name="bollardhead")
+    s.b(x - 0.27, x + 0.27, y - 0.27, y + 0.27, z + 0.88, z + 0.96, "post", name="bollardcap")
+
+
 def lamps(s):
     """街灯 2 本。13.2m おき（升の 1/2）なので、並べても間がそろう。"""
     for x in LAMPS:
@@ -280,4 +290,7 @@ def build(key, variant):
         make = icon_lamp
     if make:
         make(s)
+    if variant != "icon":                  # 道具の絵は変えない
+        for x, y in D.BOLLARDS.get(D.PLAZAS[key]["item"], ()):
+            bollard(s, x, y)
     return s.finish()

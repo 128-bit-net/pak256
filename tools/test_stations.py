@@ -1001,7 +1001,7 @@ class PlazaTest(unittest.TestCase):
                     self.assertTrue((alpha[inside] == 255).all(), f"{key} {i} 列 {row} 行の升の地面に透けた画素がある")
 
     def test_street_lamp_glow(self):
-        """街灯は、4 つの向き × 夏・雪の front に、足元の淡い光がある（#1126 と同じ作り）。"""
+        """街灯と足元灯のある部品は、4 つの向き × 夏・雪の front に、足元の淡い光がある（#1126 と同じ作り）。"""
         from PIL import Image
         import lights
         lit = []
@@ -1018,7 +1018,7 @@ class PlazaTest(unittest.TestCase):
                     faint = sum(1 for p in part.get_flattened_data()
                                 if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
                     self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
-        self.assertEqual(lit, ["station_plaza_lamp"])
+        self.assertEqual(sorted(lit), ["station_plaza_" + k for k in ("benches", "flowerbed", "lamp", "planter")])
 
     def test_tables_and_sheets(self):
         from PIL import Image
