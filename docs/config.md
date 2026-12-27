@@ -112,6 +112,7 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 | 2 | `pak256_river_10` | 小川 | 0.40 | 10km/h |
 
 - 太さの変わり方・船が通れる条件・`river_type[]` の注意は、サイトの [川](https://128-bit-net.github.io/pak256/spec/river)（元は [site/spec/river.md](../site/spec/river.md)）。根拠は [記録](records/2026-11-27_spec-ship-air.md)。`river_type[]` の名前が全部 pak にあることは `tools/test_river.py` が見る。
+- 太さの違う川の合流では、太い川の升との境に段と丸いこぶが出る。同じ太さでは出ない。太さの段そのもので、直さない（[記録](records/2026-12-27_river-bridge-snow.md)）。
 - 川の数と長さは、新しい地図の窓の設定。`river_min_length`（8）だけを pak で指定している。
 - 運河の船着き場は運河の幅に合わせた絵なので、小川では板が水から離れて草の上に出る。
 - 費用と維持費は 0（pak128 と同じ）。ツールバーとアイコンは作らない（プレイヤーは川を敷かない）。

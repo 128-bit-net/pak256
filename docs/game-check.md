@@ -268,7 +268,10 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
   - **置けたときの戻りは `null`（`Game.sq` では `"None"`）で、置けなかったときは空文字 `""`**（本体の `simtool.cc` の `tool_add_citycar_t::work`。#389）。`""` を成功に数えると、1 台も置けていないのに気づけない。斜めに敷いた道は階段状に升を通るので、置く升は `has_way(wt_road)` で選ぶ。
   - 置けた数を数えるのは `tile_x(x, y, 0).find_object(mo_city_car)`（`mo_car` はプレーヤーの車両）。街の車は、直線や斜めの行き止まりの道に置いても残るので、輪の道でなくてよい（#389）。
   - **置いた直後の 1 マス目は、斜めの道でも東西南北の向きの絵と車線の位置で描かれ、道の外に見える。** 次の升へ移ると斜めの絵になる（本体の `vehicle/simroadtraffic.cc`: `road_user_t` のコンストラクタが 4 方向の 1 つで向きとずれを決め、`private_car_t::hop` で次の次の升から向きを出し直す。#389）。斜めの道の車は、数秒待ってから撮る。
-- **トンネルの口は、pak256 では 2 段の坂にしか置けない。** `config/simuconf.tab` の `height_conversion_factor = 2` のとき、本体は 1 段の坂を断る（`bauer/tunnelbauer.cc` の `tunnel_builder_t::build`。戻りは `Tunnel muss an einfachem Hang beginnen!`）。丘は `command_x.grid_raise` を `z = 0`、`z = 1` の 2 回に分けて同じ範囲に呼んで作ると、端の升が 2 段の坂になる（#389）。
+- **トンネルの口は、pak256 では 2 段の坂にしか置けない。** `config/simuconf.tab` の `height_conversion_factor = 2` のとき、本体は 1 段の坂を断る（`bauer/tunnelbauer.cc` の `tunnel_builder_t::build`。戻りは `Tunnel muss an einfachem Hang beginnen!`。スクリプトの戻り値は訳を通らない）。丘は `command_x.grid_raise` を `z = 0`、`z = 1` の 2 回に分けて同じ範囲に呼んで作ると、端の升が 2 段の坂になる（#389）。
+- **画面の操作では、1 段の坂のトンネルはエラーの窓が出ず、カーソルの吹き出し（`The gradient does not fit a tunnel`）だけが出る**（`simtool.cc` の `tool_build_tunnel_t::check_pos` が `""` を返す）。pak256 は `text/` で、この吹き出しと、スクリプトの戻り値に出る `Tunnel muss …`（地下の表示でも出る見込み。コードの読み）の訳を替えている（#1355。吹き出しは 2026-12-27 にゲームで見た）。
+- **吹き出しは、本物のマウスの位置に描かれる**（`gui.click` では写らない）。最小化のままで撮るには、ゲームの窓のハンドルへ `WM_MOUSEMOVE`（0x0200、lParam は `(y << 16) | x`）を `PostMessageW` で送ってから `keep_mark=True` で撮る（焦点もカーソルも動かない）。
+- **`gui.click` で地図の道具を使うときは、同じ座標を 2 回押す**。道具は、直前のクリックまでのマウスの升を使う（`siminteraction.cc`。1 回目はカーソルを移すだけ）。
 - **道路の高架の道の升は、地面の高さ 0 の上では z = 2。** `tile_x(x, y, 2)` で引く。本体は地面の高さに `way_height_clearance`（段数の設定）を足した高さに高架の地面を作る（`bauer/wegbauer.cc` の `way_builder_t::build_elevated`。この値は保存データも持つ。`flat_1024_left_3` では、温帯で z = 2、降雪の台地（地面の高さ 8）で z = 10。#389・#569）。
 - 追い越し禁止の道は `command_x(tool_build_way).work(pl, 座標1, 座標2, "<道路の name>," + prohibited_mode + ",0,0,0")` で敷く。停留所で満載待ちの車両の後ろに、街の車が詰まって止まる（2026-11-27、#173）。
 - pak の絵の色は各色 5 ビット（緑も）。画面の画素と元の PNG を照らし合わせるときは、RGB の下 3 ビットを落とす（2026-11-27、#173）。
@@ -643,6 +646,7 @@ time.sleep(8)                            # 木などの絵が季節に合わせ�
 - **気候は地形の後に塗る。** 地形を変える（`grid_raise`・`grid_lower`・水位）と、気候が高さで決まり直して、塗った気候が消える（#101 で湖の水位を上げた後に塗り直した。[記録](records/2026-11-26_climate-ground-screens.md)）。
 - **雪のトンネルの口は、降雪の台地（高さ 8）に丘を作って掘れば塗り直し無しで雪になる**（2026-12-15、#569。`flat_1024_left_3`）。本体の口の絵は「高さが雪線以上か、升の気候が arctic」で雪の絵になる（`obj/tunnel.cc`）。雪線より低い所に雪の口を出すときは、丘とトンネルを作った後に口のまわりを `arctic` に塗り直す（`grid_raise` で気候が高さに合わせて決まり直す。2026-12-10、#426）。
 - 気候の番号は 1 砂漠・2 熱帯・3 地中海・4 温帯・5 ツンドラ・6 岩・7 雪（名前は `desert`・`tropic`・`mediterran`・`temperate`・`tundra`・`rocky`・`arctic`。`game.CLIMATES`）。0（水）は塗る手では扱わない（地面が水になる・水の上を塗ると水位が下がる）。水は `tool_change_water_height` で入れる。
+- **橋を架けた後に気候を塗っても、浮いた橋桁の絵はすぐには変わらない**（本体は地面しか描き直さない。雪線が動くか、読み直すまで残る）。橋桁の雪の絵を撮るときは、塗ってから架ける（[記録](records/2026-12-27_river-bridge-snow.md)、#1356）。
 - 本体は 1 タイルも変わらなくても成功を返すので、塗れたかは画面で見る。塗るのは道具 `tool_set_climate`（矩形）。
 - 月は 0 始まり（0 = 1 月）。`world.get_time().month` で読める。本体の季節は月だけで決まり（OTRP の `simworld.cc` の `month_to_season`。`game.MONTH_TO_SEASON`）、スクリプトから季節を直に指定する手が無いので、目的の月まで早送りする。
 
