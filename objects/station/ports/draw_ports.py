@@ -45,6 +45,9 @@ PORTS = {
 PORTS.update({
     "quay_busy": dict(PORTS["quay"], name="pak256_quay_busy", intro_year=1950,
                       note="岸壁（荷役中）。岸壁にフォークリフトと荷を足した物"),
+    # 上屋の無い岸壁（#1289）。列の繰り返しを減らすために混ぜる物で、性能も建てられる年も岸壁と同じ
+    "quay_plain": dict(PORTS["quay"], name="pak256_quay_plain", glow=False, note="岸壁（舗装）。上屋の無い、舗装と係船柱だけの岸壁"),
+    "quay_moor": dict(PORTS["quay"], name="pak256_quay_moor", note="岸壁（係船具）。舗装の岸壁に、係船の綱・車止め・柱の灯を足した物"),
     "large_berth_busy": dict(PORTS["large_berth"], name="pak256_large_berth_busy", intro_year=1950,
                              note="大型船の船着き場（荷役中）。大型船の船着き場に荷の山とパレットを足した物"),
 })
