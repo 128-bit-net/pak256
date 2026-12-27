@@ -76,8 +76,9 @@ class TableTest(unittest.TestCase):
         silent = no_sound_factories()
         for path, obj in tables():
             kind, name = obj.get("obj"), obj.get("name")
-            # 停留所から発車しない車両（動力が無い付随車・郵便車・貨車）には音を付けない。動力の欄が無い車両は音が要る
-            exempt = (kind == "vehicle" and obj.get("power") == 0) or (kind == "factory" and name in silent)
+            # 停留所から発車しない車両（動力が無い付随車・郵便車・貨車）には音を付けない。動力の欄が無い車両は音が要る。
+            # 馬車は蹄の音に合う音が無いので付けない（#1410。docs/sound.md）
+            exempt = (kind == "vehicle" and (obj.get("power") == 0 or name in ("pak256_horse_omnibus", "pak256_horse_wagon"))) or (kind == "factory" and name in silent)
             if kind in ("factory", "vehicle") and not exempt:
                 self.assertIn("sound", obj, f"{path}: {name}")
             if "sound" in obj:
