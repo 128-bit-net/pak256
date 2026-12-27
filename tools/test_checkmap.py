@@ -542,6 +542,7 @@ class FigureTest(unittest.TestCase):
             through = sum(c[4] == 0 for c in built)  # 0 は向かいの口まで掘る（2 口）
             self.assertEqual(len(built) + through, len(mouths))
             self.assertGreater(through, 0)
+            self.assertEqual(len({(c[1], c[2]) for c in built}), len(built))  # 同じ口に 2 度建てない
             for face in SLOPES2:
                 axis = 1 if face in (F.EAST2, F.WEST2) else 0  # 坑口が並ぶ向き
                 lines = {}
@@ -693,7 +694,8 @@ class FigureTest(unittest.TestCase):
                         if not (c[0] == "ST" and c[3] != i["name"]):  # 付属の建物の付属先は読まない
                             self.assertIn((c[1], c[2]), read, c)
                     mine = [c[3] for c in cmds(fig, "DP", "HS", "SG", "ST", "HT")] + [c[5] for c in cmds(fig, "B")]
-                    if i["obj"] in ("building", "roadsign", "bridge"):
+                    mine += [c[3] for c in cmds(fig, "T")] + [c[5] for c in cmds(fig, "W", "RV")]
+                    if i["obj"] in ("building", "roadsign", "bridge", "tunnel", "way") and not inside:  # 中を読む図が敷くのはトンネル
                         self.assertIn(i["name"], mine)
                     for c in cmds(fig, "B"):
                         self.assertLessEqual({(c[1], c[2]), (c[3], c[4])}, read)
