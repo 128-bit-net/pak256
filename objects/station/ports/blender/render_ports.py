@@ -7,6 +7,7 @@
     python -X utf8 objects/station/ports/blender/render_ports.py                 # 9 種
     python -X utf8 objects/station/ports/blender/render_ports.py pier quay       # 名前を絞る
     python -X utf8 objects/station/ports/blender/render_ports.py quay --variants 0 0_snow   # 試し（シートは書かず、--work に <変種>.png を書く）
+    python -X utf8 objects/station/ports/blender/render_ports.py quay_busy --icons-only      # 道具の絵だけを描き、今の PNG のその行だけを替える（地図に置く絵は 1 画素も変えない）
 CI では流さない。
 """
 import argparse
@@ -84,21 +85,38 @@ def places(key):
     return out
 
 
+def replace_icon(key, cells):
+    """今の <物>.png の、道具の絵のセルだけを描き直した物に替える。全部を描き直すと、GPU の描画の揺れで地図に置く絵の画素も変わる。"""
+    path = os.path.join(PORTS_DIR, f"{key}.png")
+    out = Image.open(path)
+    out.load()
+    icon = level_art(tool_art.tool_icon(icon_art(key, cells), ICON_BG, key), f"station/ports/{key}")
+    out.paste(icon.convert(out.mode), (0, CELL * icon_row(PORTS[key])))
+    out.save(path)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("keys", nargs="*", choices=list(PORTS), help="描く物（既定は 9 種）")
     ap.add_argument("--blender", help="Blender の実行ファイル")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "ports"), help="途中の絵とログの置き場")
     ap.add_argument("--variants", nargs="+", help="試し: この変種だけを描き、シートは書かない")
+    ap.add_argument("--icons-only", action="store_true", help="道具の絵だけを描き、今の PNG のその行だけを替える")
     a = ap.parse_args(argv)
+    if a.icons_only and a.variants:
+        ap.error("--icons-only と --variants は一緒に使わない")
     for key in a.keys or PORTS:
         work = os.path.join(os.path.abspath(a.work), key)
         icons = [f"icon_{k}" for k in range(PORTS[key]["tiles"])] if key == "large_jetty" else ["icon"]
-        cells = render.cells(os.path.join(HERE, f"{key}.py"), work, a.variants or [*places(key), *icons], a.blender)
+        cells = render.cells(os.path.join(HERE, f"{key}.py"), work, a.variants or (icons if a.icons_only else [*places(key), *icons]), a.blender)
         if a.variants:
             for name, im in cells.items():
                 im.save(os.path.join(work, f"{name}.png"))
             print(f"[ports] {key}: 試しの絵を {work} に書いた", flush=True)
+            continue
+        if a.icons_only:
+            replace_icon(key, cells)
+            print(f"[ports] {key}.png の道具の絵を替えた", flush=True)
             continue
         out = level_art(sheet(key, cells), f"station/ports/{key}")
         out = lit_sheet(out, work, places(key), key in SIGN_KEYS)

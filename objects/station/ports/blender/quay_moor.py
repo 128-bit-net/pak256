@@ -2,6 +2,7 @@
 
 舗装だけの岸壁（quay_plain.py）に、巻いた係船の綱 2 つ・低い車止め 2 本・柱の灯を足した物。舗装の升が続く所の繰り返しを崩し、夜の灯も足せる。
 部品は高さ 0.45m まで（灯の柱を除く）で、どれも黄色の線より陸の側に置く。灯の位置と形は quay.py と同じ。
+道具の絵（icon）だけは、48px で舗装の岸壁と見分けられるように、巻いた綱・係船柱・柱の灯を大きく置く（#1391）。
 """
 import math
 import os
@@ -12,14 +13,36 @@ sys.path.insert(0, HERE)
 import bpy  # noqa: E402
 import quay  # noqa: E402
 import quay_plain  # noqa: E402
-from common import G, cyl, ico, mat  # noqa: E402
+from common import G, box, cyl, ico, mat  # noqa: E402
 from parts_port import SN, TILE, Snow, materials, wbox, xy  # noqa: E402
 
 CELL, ORIGIN_Y, VARIANTS = quay.CELL, quay.ORIGIN_Y, quay.VARIANTS
 Z = quay.Z
 
 
+def icon():
+    """道具の絵: 巻いた綱を 6.4 倍、その水の側に太い係船柱、右に太い柱の灯。"""
+    P = quay_plain.build("icon")
+    M, water = materials(), quay.WATER[0]
+    e = bpy.data.objects.new("grown", None)
+    bpy.context.scene.collection.objects.link(e)
+    k = 6.4
+    x, y = xy(water, 0.48, 0.34)
+    # coil は升の中心から測った位置と床の高さ Z を使うので、広げた後の足元が (x, y, Z) に来るように親をずらす
+    e.parent, e.scale, e.location = P, (k, k, k), G(x, y, Z - Z * k)
+    coil(water, 0.5, 0.5, e, None)
+    x, y = xy(water, 0.80, 0.66)
+    for r, z0, z1 in ((1.7, 0.0, 0.7), (1.0, 0.7, 2.5), (1.75, 2.5, 3.5)):
+        cyl("iconboll", x, y, Z + (z0 + z1) / 2, r, z1 - z0, "z", M["iron"], verts=32, parent=P)
+    x, y = xy(water, 0.42, 0.82)
+    for r, z0, z1, m in ((0.75, 0.0, 8.0, M["steel"]), (1.45, 8.0, 10.2, M["yellow"]), (1.45, 10.2, 11.8, M["lamp"])):
+        box("iconlamp", x - r, x + r, y - r, y + r, Z + z0, Z + z1, m, parent=P)
+    return P
+
+
 def build(variant):
+    if variant == "icon":
+        return icon()
     P = quay_plain.build(variant, narrow=0.39)   # 雪の波を舗装の岸壁より浅くする（同じ波が升ごとに続かない）
     name, on = SN.split(variant)
     water = quay.WATER[0 if name == "icon" else int(name)]
