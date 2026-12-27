@@ -31,6 +31,23 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 見本の 3 種（[#1418](https://github.com/128-bit-net/pak256/issues/1418)）: 製材所（`pak256_sawmill`。煙の位置を 4 つ持つ）、炭鉱（`pak256_coal_mine`。滑車が動く。滑車の写るタイルは向きごとに違い、`draw_industry.py` に書く）、商店（`pak256_shop`。道を向く 4 通りで、角の形は持たない）。配置 0 の絵は前のまま。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。
 
+## 4 向きを足す手順
+
+順に進める。見本の 3 種の差分（#1418 の PR）が手本。
+
+1. **表**: 産業は `draw_*.py` の物に `layouts=4`、街の建物は `draw_buildings.py` の `layouts=4` と `render_buildings.py` の `TURNED`・`FOUR`、敷地は `ground.py` の `TURNED`。流し直して `.yaml` を書く。
+2. **モデル**: `VARIANTS` を `parts_industry.turned_variants(...)`（街は `turns.variants(...)`）にし、`build` の最初で `split_layout`、最後で `turn_site`（街は `turns.turn`）。産業の描くスクリプトは `lit.render_layouts(..., layouts=4, keep=<今の PNG>)`。配置 0 は今の PNG の画素のまま残る（差が大きいと止まる）。
+3. **描いて 4 向きを並べて見る**: 途中の絵は `build/blender/<名前>/full_<季節>_<番号>.png`。画面に見える面は、回す前の呼び方で 配置 0 = +y と +x、1 = -x と +y、2 = -y と -x、3 = +x と -y。
+4. **足りない面を作る**: -x と -y の面に、その建物らしい見分けの付く物（戸・窓・搬入口・配管・外階段・裏の置き物）と、配置 1〜3 で見える夜の灯りを足す。配置 0 で見える所（輪郭の外へのはみ出し、手前の地面への影）には足さない。文字は描かない。
+5. **動く部品の写る升**: 回した升と同じとは限らない（背の高い部品は隣の升の列にも写る。炭鉱の滑車は配置 2 で 2 升）。`anim["tiles"]` を `{配置: [(x, y), ...]}` で書く。違えば描画の `trim` が「コマの表に無いのに…違う」で止まるので、出た升を足す。
+6. **灯りが動く部品に掛かって止まるとき**（「back にコマ 0 を重ねた絵が、分ける前の絵と違う」）: 灯りの色が動く部品の縁の画素を置き換えている。`tools/blender/motion.py` は動く所に灯りを置かない。
+7. **煙**: `draw_*.py` の `smoketile`・`smokeoffset` を `art.smoke_places(煙突の寸法, w, 4)` にする（添字 i は配置 `(4 - i) % 4`。上の決まり）。
+8. **上に空ける段数**: 回すと高い物が奥の升へ行き、1 段増えることがある。増える物は `height_clearance` に配置 0 の段数を書く（`tools/test_industry.py` が見る。前の版で 1 段の高さに通せた道や線路の条件を変えないため）。
+9. **テストと表**: `tools/test_industry.py`・`test_smoke.py`・`test_town_buildings.py`（灯りの画素数、道が画面の奥の向きの `ROADSIDE_LAYOUTS`）、この文書の表（`test_layouts.py`）。
+10. **ゲームで撮る**: [撮る台本](records/2026-12-28_four-directions-screens/shoot.py)（4 向きと地図の回転・雪・煙・滑車・商店の道の 9 通り）。見る順は、向きと地図の回転、商店の道、雪、夜、煙、滑車、前の版の保存データ（前の版の pak で建てて保存し、今の pak で読んで名前・在庫・向きを比べる）。
+
+かかる時間の目安（4 向き、GPU）: 2×2 の動かない産業は約 3 分、動く部品があると約 8 分、1×1 の街の建物は約 1 分。裏の面の作り込みは別（見本は 1 件 5〜8 分をサブエージェントで）。pak は見本の 2×2 の産業が 1 件 +0.9MB、商店が +0.15MB。
+
 ## 4 通りに満たない物
 
 | 名前 | 違う絵 | 足すか | 理由 |
