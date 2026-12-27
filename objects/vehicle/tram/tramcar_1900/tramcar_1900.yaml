@@ -10,7 +10,7 @@ payload: 44
 engine_type: electric
 sound: pak256_tram.wav  # 停留所から発車するときの音（docs/sound.md）
 power: 82
-speed: 50
+speed: 30
 gear: 90
 intro_year: 1900
 retire_year: 1935

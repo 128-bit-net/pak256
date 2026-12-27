@@ -45,7 +45,7 @@ SPEC1900 = {
     "real_length_m": 8.25, "width_m": 2.0, "height_m": 3.22,  # 外接の検査の高さは下の段の屋根の肩
     "collector_m": 6.9,  # 集電装置の棒の先が架線に触れる位置（前の端から後ろへ m。tramcar_1900.py の pole の end_x）
     "engine_type": "electric", "sound": "pak256_tram.wav",
-    "payload": 44, "power": 82, "speed": 50, "gear": 90, "weight": 13,
+    "payload": 44, "power": 82, "speed": 30, "gear": 90, "weight": 13,
     "cost": 1110000, "runningcost": 45, "intro_year": 1900, "retire_year": 1935,
 }
 
