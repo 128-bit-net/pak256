@@ -265,6 +265,7 @@ BUILDINGS = {
     "office_stone": dict(
         name="pak256_office_stone",
         layouts=4,   # 道に正面を向ける 4 つ（#1432）
+        height_clearance=3,   # 上に空けておく段数。1 向きの絵から本体が決めていた値（番号 2 はドームが奥へ来て 4 になる）
         years=(1900, 1960),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 3, "chance": 100},

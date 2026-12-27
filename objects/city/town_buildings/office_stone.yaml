@@ -9,6 +9,7 @@ type: com
 level: 3
 chance: 100
 dims: 1,1,4
+height_clearance: 3  # 上に空けておく段数。向きを足す前に本体が絵から決めていた値（高架・橋の下に建つ条件を変えない）
 intro_year: 1900
 retire_year: 1960
 # 絵は地面を持たないので、下の地面（気候・雪）は本体に描かせる。無いと本体が地面を描かず、前の画面が残る（docs/buildings.md）

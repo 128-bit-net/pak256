@@ -31,6 +31,8 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 見本の 3 種（[#1418](https://github.com/128-bit-net/pak256/issues/1418)）: 製材所（`pak256_sawmill`。煙の位置を 4 つ持つ）、炭鉱（`pak256_coal_mine`。滑車が動く。滑車の写るタイルは向きごとに違い、`draw_industry.py` に書く）、商店（`pak256_shop`。道を向く 4 通りで、角の形は持たない）。配置 0 の絵は前のまま。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。
 
+街の建物 9 件（[#1432](https://github.com/128-bit-net/pak256/issues/1432)）: 事務所（`pak256_office`・`pak256_office_brick`・`pak256_office_stone`）、店（`pak256_store`・`pak256_store_round`・`pak256_store_terrace`）、工場（`pak256_factory`）、倉庫（`pak256_warehouse`）、市役所（`pak256_townhall`）。-x と -y の面に、通用口・搬入口・外階段・配管と夜の灯りを足し、敷地の裏に荷捌き場や庭を置く。配置 0 の行は前の PNG の画素のまま。石の事務所は `height_clearance` が 3。冷却塔の羽根が回る `pak256_office` は、front の行がコマごとに配置の 4 行ずつ並ぶ。
+
 ## 4 向きを足す手順
 
 順に進める。見本の 3 種の差分（#1418 の PR）が手本。
@@ -65,15 +67,6 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 | `pak256_furniture_factory` | 1 | 足す | 非対称 |
 | `pak256_furniture_store` | 1 | 足す | 非対称 |
 | `pak256_furniture_store_1900` | 1 | 足す | 非対称 |
-| `pak256_factory` | 1 | 足す | 道で向きが決まる。今は道を向かない |
-| `pak256_office` | 1 | 足す | 同上 |
-| `pak256_office_brick` | 1 | 足す | 同上 |
-| `pak256_office_stone` | 1 | 足す | 同上 |
-| `pak256_store` | 1 | 足す | 同上 |
-| `pak256_store_round` | 1 | 足す | 丸い塔はあるが、角と壁は非対称 |
-| `pak256_store_terrace` | 1 | 足す | 道で向きが決まる |
-| `pak256_townhall` | 1 | 足す | 道で向きが決まる。新しい街の道の敷き方が変わる |
-| `pak256_warehouse` | 1 | 足す | 道で向きが決まる |
 | `pak256_row_shops` | 2 | 後で | 3×1 の形。2 配置で道の両向きには合う。裏側の 2 向きは後の issue |
 | `pak256_slab_flats` | 2 | 後で | 同上 |
 | `pak256_corner_l_e` | 2 | 後で | 向き違いの 2 つの dat で街に 2 つの形が出る |
