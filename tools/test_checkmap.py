@@ -442,7 +442,7 @@ class OutputTest(unittest.TestCase):
     def test_views_show_whole_cells(self):
         """画面 1 枚の升は、撮る位置と拡大率で、どの角も道具の帯と下の帯の間に来る。"""
         cell = lambda x, w, h: dict(x=x, y=10, w=w, h=h, section="01")
-        rows = [cell(20 + 12 * i, 10, 8) for i in range(4)] + [cell(80, 40, 40)]
+        rows = [cell(20 + 12 * i, 10, 8) for i in range(4)] + [cell(80, 40, 40), dict(cell(130, 3, 8), call=checkmap.F.Figure())]
         shown = []
         for chunk, _ in checkmap.views(rows):
             x, y, zoom = checkmap.shot_view(chunk)
@@ -452,7 +452,9 @@ class OutputTest(unittest.TestCase):
             for c in chunk:
                 shown.append(c)
                 w, h = checkmap.box(c)
-                for i, j in ((c["x"], c["y"]), (c["x"] + w - 1, c["y"]), (c["x"], c["y"] + h - 1), (c["x"] + w - 1, c["y"] + h - 1)):
+                x0, y0, s = c["x"], c["y"], int("call" in c)
+                x1, y1 = x0 + s + w - 1, y0 + s + h - 1
+                for i, j in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
                     px, py = sx + ((i - x) - (j - y)) * r // 2, sy + ((i - x) + (j - y)) * r // 4
                     self.assertTrue(0 <= px <= 1600 and 58 <= py <= 878, (chunk, zoom, px, py))
         self.assertEqual(shown, rows)

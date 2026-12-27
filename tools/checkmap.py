@@ -1026,7 +1026,8 @@ def frame(chunk, zoom=SHOT_ZOOM):
     r = game.TILE_RASTER * num // den  # タイル 1 枚の幅（画面の画素）
     sx, sy = game.jump_center(zoom)  # 飛んだタイルの中心が来る画面の座標
     x0, y0 = min(c["x"] for c in chunk), min(c["y"] for c in chunk)
-    x1, y1 = max(c["x"] + box(c)[0] for c in chunk) - 1, max(c["y"] + box(c)[1] for c in chunk) - 1
+    shift = [int(isinstance(c.get("call"), F.Figure)) for c in chunk]  # 図は升の左上から 1 タイルずれて建つ（left・top）
+    x1, y1 = max(c["x"] + s + box(c)[0] for c, s in zip(chunk, shift)) - 1, max(c["y"] + s + box(c)[1] for c, s in zip(chunk, shift)) - 1
     # 画面の横は x-y、縦は x+y に比例する。上は物の高さの分を広く取る
     left_, right = (x0 - y1) * r / 2 - r / 2, (x1 - y0) * r / 2 + r / 2
     upper, lower = (x0 + y0) * r / 4 - r * 3 / 4, (x1 + y1) * r / 4 + r / 4
@@ -1037,7 +1038,10 @@ def frame(chunk, zoom=SHOT_ZOOM):
 
 
 def shot_view(chunk):
-    """升の組を撮る (x, y, 拡大)。1 升でも収まらなければ、収まるまで縮める。"""
+    """升の組を撮る (x, y, 拡大)。1 升でも収まらなければ、収まるまで縮める。
+    車両の升は、縮めると車両の絵が見えないので、端が切れても拡大率を変えない。"""
+    if all(c.get("item", {}).get("obj") == "vehicle" for c in chunk):
+        return (*frame(chunk)[:2], SHOT_ZOOM)
     for zoom in range(SHOT_ZOOM, len(game.ZOOM_RATIOS)):
         x, y, fits = frame(chunk, zoom)
         if fits:
