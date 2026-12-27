@@ -67,9 +67,11 @@ intercity_road_length = 6000
 intercity_road[0] = pak256_road_city,0,1930
 intercity_road[1] = pak256_road_inter,1930,2999
 
-# 街が建てる道路（生活道路）。登場年を 0 にすると、本体はその道路自身の登場年
-# （pak256 の街の道路は 1900 年）に置き換える。1900 年より前に始めると、本体が代わりの道路を使う。
-city_road[0] = pak256_road_city,0,2999
+# 街が建てる道路（生活道路）。1920 年までは石畳の道、1920 年からは舗装の街の道路。登場年を 0 にすると、本体はその道路自身の登場年
+# （pak256 の石畳の道は 1900 年）に置き換える。1900 年より前に始めると、本体が代わりの道路を使う。
+# 順番に意味がある: 年代設定を切った地図では、本体は一覧の最初の道路を街の道路にする。舗装を city_road[0] に置く（#1406・#1408）。
+city_road[0] = pak256_road_city,1920,2999
+city_road[1] = pak256_road_cobble,0,1920
 
 # 道をまたぐ高架・橋は、下の道から 2 段上げる（判断 75、docs/records と site/spec/elevated.md）。
 way_height_clearance = 2

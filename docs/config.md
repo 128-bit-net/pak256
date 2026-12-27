@@ -31,11 +31,12 @@ pak256 は右側通行にそろえ、`drive_left = 0` と `signals_on_left = 0`�
 
 ### 道路（街が建てる道路・街どうしをつなぐ道路）
 
-pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`infra/road/`）を使う。#335 より前は、同梱の AMI の生活道路・一般道（`ami_road_local`・`ami_road_general`）を指定していた。AMI の高速道路（`ami_road_expressway`。1990 年〜）は街どうしの自動の道路に使わず、`ami-256-alpha.1` には一般道が無かった（`alpha.2`、#64 で追加）。街の道路が指定の名前で建つことは、その AMI の指定のときにゲームで確かめた（タイムライン無効で。有効のときの年の判定はコードを読んだだけ）。今の指定の名前では確かめていない。
+pak256 の道路の名前（`pak256_road_city`・`pak256_road_cobble`・`pak256_road_inter`。`infra/road/`）を使う。#335 より前は、同梱の AMI の生活道路・一般道（`ami_road_local`・`ami_road_general`）を指定していた。AMI の高速道路（`ami_road_expressway`。1990 年〜）は街どうしの自動の道路に使わず、`ami-256-alpha.1` には一般道が無かった（`alpha.2`、#64 で追加）。街の道路が指定の名前で建つことは、その AMI の指定のときにゲームで確かめた（タイムライン無効で。有効のときの年の判定はコードを読んだだけ）。今の指定の名前では確かめていない。
 
 | キー | 値 | 理由 |
 |---|---|---|
-| `city_road[0]` | `pak256_road_city,0,2999` | 街の中は街の道路（40km/h、1900 年〜）。登場年を 0 にすると、本体はその道路自身の登場年（1900 年）に置き換える。1900 年より前に始めたときは、本体が速さ 50km/h 以下の別の道路で代わりにする（街どうしは 80km/h 以下）。開始年は 1930 年なので影響しない。 |
+| `city_road[0]` | `pak256_road_city,1920,2999` | 1920 年からの街の中は舗装の街の道路（40km/h）。年代設定を切った地図では、本体は一覧の最初の道路を使うので、舗装を必ず 0 番に置く（`dataobj/settings.cc` の `get_timeline_road_type`。[#1406](https://github.com/128-bit-net/pak256/issues/1406)・[#1408](https://github.com/128-bit-net/pak256/issues/1408)）。 |
+| `city_road[1]` | `pak256_road_cobble,0,1920` | 1920 年までは石畳の道（40km/h）。登場年の 0 は、本体がその道路自身の登場年（1900 年）に置き換える。1900 年より前に始めたときは、本体が速さ 50km/h 以下の別の道路で代わりにする（街どうしは 80km/h 以下）。開始年は 1930 年なので影響しない。 |
 | `intercity_road[0]` | `pak256_road_city,0,1930` | 1930 年までは街どうしも街の道路。 |
 | `intercity_road[1]` | `pak256_road_inter,1930,2999` | 1930 年から街どうしの道路（120km/h）。 |
 | `city_road` の並び | — | 年代設定を切った地図は、一覧の**最初の行**を街の道路にする（`dataobj/settings.cc` の `get_timeline_road_type`。2026-12-27 にゲームでも確かめた。#1406）。古い街の道路を足すときは、今の舗装を `city_road[0]` に置く。街は、歩道の無い道を含め、建物の隣の道を 1 升ずつ今の `city_road` に張り替える（`simcity.cc` の `update_city_street`。「街の道路にしない」の道は除く）。 |
