@@ -181,6 +181,23 @@ class TestTram(unittest.TestCase):
                 got = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
                 self.assertGreater(got, 30, f"{spec['name']} {d}: 会社の色の画素が少ない（{got}）")
 
+    def test_tram_1900(self):
+        # 初期の路面電車（#1407）。表・連結（自分どうしだけ）・docs/standards.md の大きさ
+        spec = self.mod.SPEC1900
+        d = os.path.join(TRAM_DIR, spec["dir"])
+        with open(os.path.join(d, spec["stem"] + ".yaml"), encoding="utf-8", newline="") as f:
+            raw = f.read()
+        self.assertEqual(raw, self.mod.yaml_lines(spec))
+        table = yaml.safe_load(raw)
+        self.assertEqual((table["waytype"], table["engine_type"], table["freight"]), ("tram_track", "electric", "Passagiere"))
+        for key in ("prev", "next"):
+            self.assertEqual(table["constraint"][key], {0: "none", 1: "pak256_tram_1900"})
+        target, length = standards_rows()["初期の路面電車（棒の形の集電装置込み）"]
+        self.assertEqual(length, self.mod.length_of(spec))
+        got = screen_size(self.sheet(spec), V.CELL)
+        for g, want, tol, key in zip(got, target, (5, TOL, TOL), ("長さ", "幅", "高さ")):
+            self.assertLessEqual(abs(g - want), tol, f"{key}: {g} 目標 {want}")
+
     def test_city_tram(self):
         # 世代 2（#679）。表・特別な色・連結
         spec = self.mod.SPEC2

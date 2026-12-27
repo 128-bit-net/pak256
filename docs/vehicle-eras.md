@@ -269,6 +269,8 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `emu`・`emu_trailer` | 線路の順 4 ③ の世代 2（`emu_2`・`emu_trailer_2`、1971。済。#735） | 世代 2 の登場 + 8 年 = 1979 年（#735） |
 | `diesel_loco` | 線路の順 3（`diesel_loco_2`、1960。済。#698） | 順 3 の登場 + 8 年 = 1968 年（#698） |
 | `steam_loco` | 線路の順 2・3（`electric_loco_2` 1956・`diesel_loco_2` 1960） | 1968 年（#751） |
+| `steam_loco_1900` | `steam_loco`（1930） | 後継の登場 + 8 年 = 1938 年（#1407） |
+| `tram_1900` | `tram`（1930） | 後継の登場 + 5 年 = 1935 年（#1407） |
 | `railcar_2`・`railcar_trailer_2` | 同じ気動車の後継は無い（電車 2 形と機関車 + 客車が受ける） | 1985 年（収支の上限。#751） |
 | `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
 | `coal_wagon`・`log_wagon`・`steel_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
