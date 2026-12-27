@@ -132,3 +132,13 @@ python -X utf8 docs/records/2026-12-27_cobblestone-road-ideas/check.py
 ```
 
 クラウドで描くには、AMI の道具の描画（Eevee）に画面の部品が要る。無いと Blender が終了コード -6 で止まる。`apt-get install libegl1 libgl1-mesa-dri libegl-mesa0 libgl1` で入った。`tools/ci/setup_cloud.sh` には入っていない。
+
+## 本番の形（#1408）
+
+案 A を本番の形にした絵（2026-12-27）。
+
+![全部の向き](2026-12-27_cobblestone-road-ideas/made_cells.png)
+
+![街に敷いた所](2026-12-27_cobblestone-road-ideas/made_town.png)
+
+![つなぎ目](2026-12-27_cobblestone-road-ideas/made_joints.png)
