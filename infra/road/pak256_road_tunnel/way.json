@@ -8,6 +8,7 @@
     "label": "120"
   },
   "look": "smooth",
+  "mound": true,
   "dat": {
     "intro_year": 1930,
     "topspeed": 120,

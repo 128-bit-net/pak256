@@ -211,9 +211,10 @@ def concrete(name, rgb, cloud=0.05, cloud_scale=0.9, mottle=0.0, mottle_scale=2.
     return make
 
 
-def snowed(make, name, rgb=(0.92, 0.94, 0.97), glow=0.0):
+def snowed(make, name, rgb=(0.92, 0.94, 0.97), glow=0.0, slant=0.9):
     """make の材質の写しで、上を向いた面だけを雪の色にした材質を返す関数。
-    glow: 雪の面に足す明るさ。桁の影の中の小さな面が、雪に見えない灰色になるのを防ぐ（日なたが明るくなりすぎない分、元の色を下げる）"""
+    glow: 雪の面に足す明るさ。桁の影の中の小さな面が、雪に見えない灰色になるのを防ぐ（日なたが明るくなりすぎない分、元の色を下げる）
+    slant: 雪の載る面の傾きの限り（法線の上向きの成分がこれより大きい面に載せる）"""
     def snow():
         found = bpy.data.materials.get(name)
         if found:
@@ -227,7 +228,7 @@ def snowed(make, name, rgb=(0.92, 0.94, 0.97), glow=0.0):
         tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], nor.inputs[0])
         mix = tree.nodes.new("ShaderNodeMix")
         mix.data_type = "RGBA"
-        up = N.math("GREATER_THAN", nor.outputs[2], 0.9)
+        up = N.math("GREATER_THAN", nor.outputs[2], slant)
         tree.links.new(up, mix.inputs["Factor"])
         if glow:
             shader = tree.nodes["Principled BSDF"]
