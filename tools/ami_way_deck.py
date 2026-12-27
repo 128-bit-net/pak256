@@ -402,10 +402,14 @@ def install(R, profile, road, bridge, sidewalk=None):
     def finished(name, obs, *args, **kw):
         snow = last["snow"] = "_snow_" in name
         cell = name.removeprefix(profile["sheet"]).removeprefix("_snow").lstrip("_")
-        if bridge and cell.startswith("up"):  # 平地から上がる坂は下が全部躯体。鋼の桁を出すと、下の端で地面より下へはみ出し、躯体の色の上に帯がにじむ（#1416）
+        if bridge and cell.startswith("up"):  # 平地から上がる坂は下が全部躯体。鋼の桁を出すと躯体の上に帯がにじみ、道路は下の端で地面より下へもはみ出す（#1416）
             for ob in [ob for ob in obs if ob.name.startswith("elev_body")]:
                 obs.remove(ob)
                 bpy.data.objects.remove(ob, do_unlink=True)
+            for ob in [ob for ob in obs if road and ob.name.startswith("rampbody")]:  # 桁を外すと、道路は高い側の端の列で躯体と床の間が 1 画素透ける（#1416）
+                for i in {i for f in ob.data.polygons if f.normal.z > 0.5 for i in f.vertices if ob.data.vertices[i].co.z > 1.0}:
+                    ob.data.vertices[i].co.z += 0.03
+                ob.data.update()
         for ob in obs:
             if ob.name.startswith("elev_body"):
                 paint(ob, look.body()(), look.body()())

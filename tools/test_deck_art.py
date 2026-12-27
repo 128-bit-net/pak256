@@ -93,11 +93,13 @@ class TunnelSoilTest(unittest.TestCase):
         self.assertIn("ami_way_portal_look.py", ami_way.TOOL_FILES)
 
 
-# 橋の平地側の坂（backramp・backramp2）の下の縁が、まっすぐなこと（#1416: 鋼の桁が地面より下へはみ出し、縁に 2px の折れが出ていた）
+# 橋の平地側の坂（backramp・backramp2）の下に鋼の桁が出ないこと（#1416: 躯体に鋼の色の帯がにじみ、道路の橋は下の縁が 2px 折れていた）
 RAMP_BRIDGES = [f"infra/{folder}/pak256_{way}_bridge/pak256_{way}_bridge.png"
                 for folder, way in (("rail", "rail"), ("narrow", "narrow_rail"), ("wide", "wide_rail"), ("road", "road"))]
 RAMP_CELLS = [(row, col) for row in (1, 9) for col in (0, 1, 5, 6)]  # 行 1 は夏、9 は雪。列 0・1 と 5・6 は 1 段と 2 段の、壁が手前に見える向き
-BEND_PX = 1.0  # 直した後は 0.6 以下、直す前は 1.4 以上
+BEND_PX = 1.0  # 直した後は 0.81 以下、直す前の道路の橋は 1.4 以上（線路の橋は直す前も 0.81 以下で、下の色の検査が守る）
+GIRDER_DEPTH = 20  # 下の端からこの px までの、鋼の色（青・緑）の画素を数える
+GIRDER_PIXELS = 250  # 夏の 1 段の坂（行 1 の列 0・1）で、直した後は 188 以下、直す前は 312 以上
 
 
 def bottom_bend(sheet_image, row, col):
@@ -115,7 +117,24 @@ def bottom_bend(sheet_image, row, col):
     return worst
 
 
+def steel_near_bottom(sheet_image, row, col):
+    """マスの絵の、列ごとの一番下の画素から GIRDER_DEPTH px 以内にある、鋼の色の画素の数"""
+    pixels = np.asarray(sheet_image.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)).convert("RGB")).astype(int)
+    opaque = (pixels != CLEAR).any(axis=2)
+    steel = opaque & (pixels[..., 2] - pixels[..., 0] > 8) & (pixels[..., 1] - pixels[..., 0] > 4)
+    bottom = CELL - 1 - np.argmax(opaque[::-1], axis=0)
+    depth = bottom - np.arange(CELL)[:, None]
+    return int((steel & opaque.any(axis=0) & (depth >= 0) & (depth < GIRDER_DEPTH)).sum())
+
+
 class BridgeRampEdgeTest(unittest.TestCase):
+    def test_no_girder_colour_along_the_foot_of_ramps(self):
+        for sheet in RAMP_BRIDGES:
+            with Image.open(os.path.join(ROOT, sheet)) as image:
+                for col in (0, 1):
+                    with self.subTest(sheet=sheet, col=col):
+                        self.assertLess(steel_near_bottom(image, 1, col), GIRDER_PIXELS)
+
     def test_bottom_edge_of_ramps_is_straight(self):
         for sheet in RAMP_BRIDGES:
             with Image.open(os.path.join(ROOT, sheet)) as image:
