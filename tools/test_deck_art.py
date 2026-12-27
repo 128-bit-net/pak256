@@ -10,6 +10,7 @@ import os
 import sys
 import unittest
 
+import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -90,6 +91,62 @@ class TunnelSoilTest(unittest.TestCase):
     def test_look_is_a_tool_file(self):
         """坑口の見た目の部品が変わったら描き直す。"""
         self.assertIn("ami_way_portal_look.py", ami_way.TOOL_FILES)
+
+
+# 橋の平地側の坂（backramp・backramp2）の下に鋼の桁が出ないこと（#1416: 躯体に鋼の色の帯がにじみ、道路の橋は下の縁が 2px 折れていた）
+RAMP_BRIDGES = [f"infra/{folder}/pak256_{way}_bridge/pak256_{way}_bridge.png"
+                for folder, way in (("rail", "rail"), ("narrow", "narrow_rail"), ("wide", "wide_rail"), ("road", "road"))]
+RAMP_CELLS = [(row, col) for row in (1, 9) for col in (0, 1, 5, 6)]  # 行 1 は夏、9 は雪。列 0・1 と 5・6 は 1 段と 2 段の、壁が手前に見える向き
+BEND_PX = 1.0  # 直した後は 0.81 以下、直す前の道路の橋は 1.4 以上（線路の橋は直す前も 0.81 以下で、下の色の検査が守る）
+GIRDER_DEPTH = 20  # 下の端からこの px までの、鋼の色（青・緑）の画素を数える
+GIRDER_PIXELS = 250  # 夏の 1 段の坂（行 1 の列 0・1）で、直した後は 188 以下、直す前は 312 以上
+
+
+def bottom_bend(sheet_image, row, col):
+    """マスの絵の、列ごとの一番下の画素を、一番下の角の左右で直線に当てたときの、ずれの最大（px）"""
+    pixels = np.asarray(sheet_image.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)).convert("RGB"))
+    opaque = (pixels != CLEAR).any(axis=2)
+    xs = np.flatnonzero(opaque.any(axis=0))
+    ys = CELL - 1 - np.argmax(opaque[::-1, xs], axis=0)
+    corner = int(np.argmax(ys))
+    worst = 0.0
+    for part in (slice(3, corner - 3), slice(corner + 3, len(xs) - 3)):
+        if len(xs[part]) > 20:
+            line = np.polyfit(xs[part], ys[part], 1)
+            worst = max(worst, float(np.abs(ys[part] - np.polyval(line, xs[part])).max()))
+    return worst
+
+
+def steel_near_bottom(sheet_image, row, col):
+    """マスの絵の、列ごとの一番下の画素から GIRDER_DEPTH px 以内にある、鋼の色の画素の数"""
+    pixels = np.asarray(sheet_image.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)).convert("RGB")).astype(int)
+    opaque = (pixels != CLEAR).any(axis=2)
+    steel = opaque & (pixels[..., 2] - pixels[..., 0] > 8) & (pixels[..., 1] - pixels[..., 0] > 4)
+    bottom = CELL - 1 - np.argmax(opaque[::-1], axis=0)
+    depth = bottom - np.arange(CELL)[:, None]
+    return int((steel & opaque.any(axis=0) & (depth >= 0) & (depth < GIRDER_DEPTH)).sum())
+
+
+class BridgeRampEdgeTest(unittest.TestCase):
+    def test_no_girder_colour_along_the_foot_of_ramps(self):
+        for sheet in RAMP_BRIDGES:
+            with Image.open(os.path.join(ROOT, sheet)) as image:
+                for col in (0, 1):
+                    with self.subTest(sheet=sheet, col=col):
+                        self.assertLess(steel_near_bottom(image, 1, col), GIRDER_PIXELS)
+
+    def test_bottom_edge_of_ramps_is_straight(self):
+        for sheet in RAMP_BRIDGES:
+            with Image.open(os.path.join(ROOT, sheet)) as image:
+                for row, col in RAMP_CELLS:
+                    with self.subTest(sheet=sheet, cell=(row, col)):
+                        self.assertLess(bottom_bend(image, row, col), BEND_PX)
+
+    def test_check_finds_a_bend(self):
+        with Image.open(os.path.join(ROOT, RAMP_BRIDGES[0])) as image:
+            broken = image.convert("RGB")
+        broken.paste((128, 128, 128), (CELL // 2 + 60, CELL + 250, CELL // 2 + 80, CELL + 320))  # 1 行 0 列の壁の下に出っ張りを足す
+        self.assertGreater(bottom_bend(broken, 1, 0), BEND_PX)
 
 
 if __name__ == "__main__":
