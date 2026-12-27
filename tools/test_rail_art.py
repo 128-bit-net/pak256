@@ -98,8 +98,8 @@ class LevelTrackTest(unittest.TestCase):
 
 
 class CommittedRailTest(unittest.TestCase):
-    def assert_no_pink(self, bad, total):
-        self.assertGreater(total, 10000, "灰色の画素が少なすぎる（読む絵が違う）")
+    def assert_no_pink(self, bad, total, least=10000):
+        self.assertGreater(total, least, "灰色の画素が少なすぎる（読む絵が違う）")
         self.assertLess(bad / total, 0.005, f"赤紫が {bad}/{total}")
 
     def test_ground_tracks_have_no_pink(self):
@@ -136,7 +136,8 @@ class CommittedRailTest(unittest.TestCase):
                     kinds, counts = np.unique(inside, axis=0, return_counts=True)
                     b, t = pinkish((int(n), tuple(map(int, c))) for n, c in zip(counts, kinds))
                     bad, total = bad + b, total + t
-                self.assert_no_pink(bad, total)
+                # 土の盛り上がる坑口（#1353）は、灰色の側面と縁が土に替わった分だけ少ない（標準軌で 9,058 画素）
+                self.assert_no_pink(bad, total, 8000 if ami_way.load_spec(path).get("mound") else 10000)
             checked.append(name)
         self.assertEqual(len(checked), 9, checked)  # 3 つの軌間の高架・橋・坑口
 
