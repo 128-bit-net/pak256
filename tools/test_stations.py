@@ -537,6 +537,7 @@ class StationTest(unittest.TestCase):
         for folder, key in stops_all:
             with Image.open(stop_sheet_path(folder, key)) as im:
                 sheet = im.convert("RGB")
+            self.assertEqual(sheet.size, (256 * 16, 256 * (SNOW_ROW + 2)), f"{key}: シートの大きさ")   # crop は外を黒で埋めるので、先に確かめる
             cells = [(top + row, col, (row == 1) == (col < 8)) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(16)] + [(2, 0, True)]  # 雪の絵でも同じ
             for row, col, want in cells:
                 found = colors(sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)))
