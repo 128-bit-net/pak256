@@ -247,7 +247,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - 床は地面の高さ。坂の岸の大型船の船着き場の床と同じ高さで、平らな岸の岸壁（床 1m）とは段が残る。色と目地は岸壁の舗装に合わせる。
 - 向きは 4 通りで、荷の並びは向きごとに違う。向きを選ばずに置くと本体が隣の停留所の側で選ぶので、同じ部品を続けると同じ並びになる。Ctrl を押して道具を選ぶと向きを選ぶ窓が出る（本体の `simtool.cc` の `tool_build_station_t::init`。コードの読み）。
 - 水ぎわに直に敷くと縁に壁が無く、板が水に接して見える。水ぎわには岸壁を置く（護岸は [#1392](https://github.com/128-bit-net/pak256/issues/1392)）。
-- 場面の比べは [記録](records/2026-12-28_port-yard-screens/scene.py) の台本で撮り直せる。年代ごとの道具の並びは [同じフォルダの台本](records/2026-12-28_port-yard-screens/toolbar.py) で撮る。
+- 場面の比べは [記録](records/2026-12-28_port-yard-screens/scene.py) の台本で撮り直せる。年代ごとの道具の並びは [同じフォルダの台本](records/2026-12-28_port-yard-screens/toolbar.py) で撮る。撮った画像: [昼](records/2026-12-28_port-yard-screens/day.jpg)・[夜](records/2026-12-28_port-yard-screens/night.jpg)・[雪](records/2026-12-28_port-yard-screens/snow.jpg)・[1/2](records/2026-12-28_port-yard-screens/half.jpg)・[道具の並び](records/2026-12-28_port-yard-screens/toolbar.png)。
 
 ## 路面電車の停留所（pak256 の物）
 
