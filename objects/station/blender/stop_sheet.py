@@ -84,7 +84,7 @@ def glow_sheet(sheet, work, places, under=None):
     (打ち消したシート, 重ねる絵のシート RGBA) を返す。重ねる絵は、シートと同じ列で、夏の行（下の絵の行の順）の下に雪の行。
     下の絵が 1 行の物は 0 行 = 夏、1 行 = 雪。光のマスクの無い変種は空の升。
     under は {前の絵の変種: (列, 行)}。車両より手前に描く絵の床は、そのままでは光の重ねを隠すので、光の掛かる画素を同じ見た目のまま後ろの絵のその升へ移す
-    （手前の待合室のあるバス停。移す先の行が、重ねる絵のシートの行を決める）。"""
+    （手前の待合室のある停留所。移す先の行が、重ねる絵のシートの行を決める）。"""
     under = under or {}
     out = sheet.copy()
     cols = sheet.width // CELL
@@ -107,6 +107,16 @@ def glow_sheet(sheet, work, places, under=None):
         snow = name.endswith(SNOW)
         glow.paste(over, (col * CELL, ((height if snow else 0) + rows[snow].index(row)) * CELL))
     return out, glow
+
+
+def side_glow_sheet(sheet, work):
+    """16 向きの停留所（バス停・路面電車の停留所）の床の灯り（#1288）。待合室が奥の向き 0〜7 は後ろの絵、手前の向き 8〜15 は前の絵の床
+    （光の掛かる画素は後ろの絵へ移す。glow_sheet）。(シート, 重ねる絵のシート) を返す。"""
+    seasons = (("", 0), (SNOW, SNOW_ROW))
+    places = {f"b{i}{suffix}": (i, top) for suffix, top in seasons for i in range(8)}
+    under = {f"f{i}{suffix}": (i, top) for suffix, top in seasons for i in range(8, 16)}
+    places.update({f"f{i}{suffix}": (i, top + 1) for suffix, top in seasons for i in range(8, 16)})
+    return glow_sheet(sheet, work, places, under)
 
 
 def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=None, sign=False, layouts=LAYOUTS):
