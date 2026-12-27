@@ -15,6 +15,7 @@ export default defineConfig({
     nav: [
       { text: '導入方法', link: '/install' },
       { text: 'はじめての遊び方', link: '/play' },
+      { text: '乗り物の一覧', link: '/vehicles' },
       { text: 'アドオン作者向けの仕様', link: '/spec/' },
       { text: 'ダウンロード', link: `${repo}/releases/latest` },
     ],
@@ -22,6 +23,7 @@ export default defineConfig({
       { text: 'pak256.LongScale とは', link: '/' },
       { text: '導入方法', link: '/install' },
       { text: 'はじめての遊び方', link: '/play' },
+      { text: '乗り物の一覧', link: '/vehicles' },
       {
         text: 'アドオン作者向けの仕様',
         items: [
