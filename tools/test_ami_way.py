@@ -536,8 +536,8 @@ class SeamTest(unittest.TestCase):
 
     def test_rail_tunnel_portals_sit_on_the_ground_like_road(self):
         """線路・モノレールの坑口の上端は、道路の坑口（地面にそろう）と同じ高さ。下げる前は 2px 上だった。
-        土の盛り上がる坑口（way.json の mound。#1353）は箱の上の角が無いので、上端は今までの箱の上端（向きごとに 125〜128 行目）より上に出ないことだけを見る
-        （ずれは下端で分かる）。"""
+        土の盛り上がる坑口（way.json の mound。#1353）の上端は、奥を向く口（s・e）では正面の壁の上の縁が下がり始める角で、壁の形から決まる。
+        手前を向く口（n・w）では土の奥の端で、不ぞろいなので幅で見る。どれも箱の上端（125〜128 行目）には届かない。"""
         def edges(folder, name, rows, side):
             im, out = self.sheet(folder, name), []
             for row in rows:
@@ -555,7 +555,13 @@ class SeamTest(unittest.TestCase):
 
         for folder, name in (("road", "pak256_road_tunnel"), ("rail", "pak256_rail_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"),
                              ("wide", "pak256_wide_rail_tunnel"), ("monorail", "pak256_monorail_track_tunnel"), ("canal", "pak256_canal_tunnel")):
-            self.assertTrue(all(a >= b for a, b in zip(tops(folder, name), (128, 126, 125, 128) * 2)), name)
+            wing = ami_way.ami_way_mound.Shape.around({"road": 4.66, "canal": 3.60}.get(folder, 1.70), 1.5, 2.9).wing
+            for season in (0, 4):
+                n, s, e, w = tops(folder, name)[season:season + 4]
+                for y in (s, e):
+                    self.assertAlmostEqual(y, 256 - 64 - 6.4 * (5 + wing), delta=1.5, msg=name)
+                for y in (n, w):
+                    self.assertTrue(138 <= y <= 158, (name, y))
             self.assertEqual(bottoms(folder, name), bottoms("road", "pak256_road_tunnel"), name)
 
     def test_bridge_ramp_foot_is_painted_like_the_abutment(self):
@@ -1972,8 +1978,10 @@ class MoundTest(unittest.TestCase):
         self.assertLess(text.index("level_sheet(stage"), text.index("mound_mouths(stage"))
         self.assertLess(text.index("mound_mouths(stage"), text.index("icons(stage)"))
 
+    CORNERS = {"n": (0, 0, 2, 2), "s": (2, 2, 0, 0), "e": (0, 2, 2, 0), "w": (2, 0, 0, 2)}  # 口の升の角の高さ（sw・se・ne・nw）
+
     @staticmethod
-    def unground(face, corners, ribi):
+    def unground(corners, ribi):
         """本体が口の升の地面のうち描かない画素（256 の升）。道が ribi（"n"・"w" の並び）へつながるとき、grund.cc の clip_way_background は
         升の北・西の辺（nw の角の高さだけ上げる）の外を切り抜く。口の線から数えるので、ami_way_mound.unground とは別に書く"""
         import numpy as np
@@ -1996,8 +2004,7 @@ class MoundTest(unittest.TestCase):
         （奥の絵も同じ線で切り抜かれるので、手前の絵で見る）。6 種 × 4 向き × 端 × 夏・雪のすべてで（#1353）"""
         import numpy as np
         from PIL import Image
-        corners = {"n": (0, 0, 2, 2), "s": (2, 2, 0, 0), "e": (0, 2, 2, 0), "w": (2, 0, 0, 2)}  # sw・se・ne・nw
-        areas = {face: self.unground(face, c, "nw") for face, c in corners.items()}
+        areas = {face: self.unground(c, "nw") for face, c in self.CORNERS.items()}
         self.assertEqual({face: int(a.sum()) > 1500 for face, a in areas.items()}, {"n": False, "s": True, "e": True, "w": False})
         tunnels = [p for p in ami_way.specs().values() if ami_way.load_spec(p)["kind"] in ami_way.TUNNEL_KINDS]
         self.assertEqual(len(tunnels), 6)
@@ -2026,15 +2033,145 @@ class MoundTest(unittest.TestCase):
                     z = shape.height(s, t, *M.world(face, s, t), opened)
                     self.assertLessEqual(float(z.max()), M.TOP + 0.02, (bore, face, opened))
                     self.assertGreaterEqual(float((z - M.slope(s)).min()), -0.2, (bore, face, opened))
+                    # 真ん中は、手前から奥まで壁の上の高さ（坂の面のままだと、手前で 2 段ほど低い）
+                    self.assertGreater(float(z[(abs(t) < 1) & (s < 9)].min()), M.TOP - 0.45, (bore, face, opened))
+                    for u in (1, -1):  # 隣に口の無い側の端は、坂の面へ落ちる。口のある側は落ちない
+                        rise = (z - M.slope(s))[(t * u > 4.99) & (s > 3.5) & (s < 7)]
+                        self.assertTrue(rise.min() > 0.8 if u in opened else rise.max() < 0.8, (bore, face, opened, u))
 
     def test_neighbours_meet_at_the_border(self):
-        """並べた口の土は、升の境で高さがつながる。"""
+        """並べた口の土は、升の境で高さがつながり、壁の上の高さのまま（両方とも坂の面まで落ちていても差は 0 なので、高さも見る）。"""
         import numpy as np
         M = ami_way.ami_way_mound
         shape, s = M.Shape.around(1.70, 1.5, 2.9), np.linspace(M.DEEP, M.TILE, 80)
         for face in M.DIRS:
             a, b = (shape.height(s, t, *M.world(face, s, t), (1, -1)) for t in (np.full_like(s, 5.0), np.full_like(s, -5.0)))
             self.assertLess(float(abs(a - b).max()), 1e-6, face)
+            self.assertGreater(float(min(a.min(), b.min())), M.TOP - 0.45, face)
+        for u in (1, -1):  # 片側だけに隣があるときも、その側の境は同じ高さ。壁の上の縁も下がらない
+            z = shape.height(s, np.full_like(s, 5.0 * u), *M.world("n", s, np.full_like(s, 5.0 * u)), (u,))
+            self.assertGreater(float(z.min()), M.TOP - 0.45, u)
+            self.assertAlmostEqual(float(shape.wall_top(5.0 * u, (u,))), M.TOP)
+            self.assertLess(float(shape.wall_top(-5.0 * u, (u,))), M.TOP - 1)
+
+    # 口の壁の、画面で奥（上）になる側（t の符号）。この側の上の角は、後ろに土が重ならず、外形の角になる
+    FAR = {"n": 1, "s": -1, "e": 1, "w": -1}
+
+    @staticmethod
+    def pixel(face, s, t, z):
+        """口の座標 (s, t, z) の、升の絵（512）の上の (行, 列)"""
+        M = ami_way.ami_way_mound
+        x, y = M.world(face, s, t)
+        return int(256 + 6.4 * (x - y) - 64 / M.TOP * z), int(256 + 12.8 * (x + y))
+
+    def test_committed_sheets_are_mounds(self):
+        """コミットした 6 種の絵が、箱でなく土の形。箱の壁の上の奥の角だった所は、隣に口が無ければ透明、あれば絵がある。
+        壁の真ん中は上まで絵がある。4 向き × 端 × 夏・雪。"""
+        import numpy as np
+        from PIL import Image
+        M = ami_way.ami_way_mound
+        checked = 0
+        for name, path in ami_way.specs().items():
+            if ami_way.load_spec(path)["kind"] not in ami_way.TUNNEL_KINDS:
+                continue
+            checked += 1
+            base = os.path.join(os.path.dirname(path), name)
+            with Image.open(base + ".png") as im:
+                solid = (np.asarray(im.convert("RGB")) != M.CLEAR).any(-1)
+            for face in M.DIRS:
+                for end in ami_way.mouth_ends(base + ".dat"):
+                    for season in (0, 1):
+                        row, col = ami_way.dat_cell(base + ".dat", f"frontimage[{face}{end}][{season}]")
+                        cell = solid[row * 512:(row + 1) * 512, col * 512:(col + 1) * 512]
+                        where = (name, face, end, season)
+                        joined = end in ("m", "r" if self.FAR[face] > 0 else "l")
+                        self.assertEqual(bool(cell[self.pixel(face, 0.0, 4.9 * self.FAR[face], M.TOP - 0.25)]), joined, where)
+                        self.assertTrue(cell[self.pixel(face, 0.0, 0.0, M.TOP - 0.15)], where)
+        self.assertEqual(checked, 6)
+
+    def test_apply_repaints_only_the_outside(self):
+        """計算で作った箱の坑口を塗り替える。壁の低い所・穴の中は同じ画素のまま、外形の外へ出ず、車両の届く所は隠したまま、
+        本体が地面を描かないことのある所も塗る。上の角は消え、壁は渡した素材の色、土は夏と雪で違う色になる。隣に口のある側は、
+        壁の角も、その奥の土も、升の端まで壁の上の高さで続く。"""
+        import numpy as np
+        from PIL import Image
+        M = ami_way.ami_way_mound
+        bore, opened = 1.70, {"": (), "m": (1, -1)}
+        shape = M.Shape.around(bore, 1.515, 2.879)
+
+        def cast(face, inside):
+            """視線を上から降ろして、inside(s, t, z) に初めて入る点。(座標と有無) の配列"""
+            out = np.zeros((M.CELL, M.CELL, 4), np.float32)
+            part = out[M.WINDOW]
+            for z in np.arange(M.TOP, -0.001, -0.02):
+                x, y = M.point(z)
+                new = (part[..., 3] == 0) & inside(*M.along(face, x, y), z)
+                part[new] = np.stack([x, y, np.full_like(x, z), np.ones_like(x)], -1)[new]
+            return out
+
+        def at(face, end, season, front):
+            return "nsew".index(face), ("", "m").index(end) * 4 + season * 2 + front
+
+        wall_rgb, inner = (200, 40, 40), (10, 10, 60)
+        sheet = np.empty((4 * M.CELL, 8 * M.CELL, 3), np.uint8)
+        sheet[:] = M.CLEAR
+        with Image.open(os.path.join(ami_way.ROOT, M.GROUND)) as im:
+            ground = np.asarray(im.convert("RGB"))
+        noise = np.random.default_rng(1353).integers(-12, 13, (M.CELL, M.CELL, 1))
+        boxes = {}
+        with tempfile.TemporaryDirectory() as folder:
+            with open(os.path.join(folder, "shape.json"), "w", encoding="utf-8") as f:
+                json.dump(vars(shape), f)
+            for face in M.DIRS:
+                hole = lambda s, t, z: (abs(t) < bore) & (z < 3.03)
+                box = cast(face, lambda s, t, z: (s >= 0) & (s <= M.TILE) & (abs(t) <= 5) & ~hole(s, t, z))
+                boxes[face] = box
+                paint = np.clip(np.array((150, 130, 100)) + noise, 0, 255)
+                s, t = M.along(face, box[..., 0], box[..., 1])
+                inside = (s > 0.06) & (s < 9.9) & (abs(t) < bore + 0.05) & (box[..., 2] < 3.03)
+                paint = np.where(inside[..., None], inner, paint)
+                for end, sides in opened.items():
+                    low = cast(face, lambda s, t, z: (s >= 0) & (s <= M.DEEP) & (abs(t) <= 5) & (z <= shape.wall_top(t, sides)) & ~hole(s, t, z))
+                    color = np.zeros((M.CELL, M.CELL, 4), np.float32)
+                    color[..., :3], color[..., 3] = np.array(wall_rgb) / 255, low[..., 3]
+                    np.savez(os.path.join(folder, f"{face}{end}.npz"), opened=np.array(sides, int), box=box, wall=color, wall_snow=color, wall_pos=low)
+                    for season in (0, 1):
+                        for front in (0, 1):
+                            r, c = at(face, end, season, front)
+                            cell = sheet[r * 512:(r + 1) * 512, c * 512:(c + 1) * 512]
+                            cell[box[..., 3] > 0] = paint[box[..., 3] > 0]
+            before = sheet.copy()
+            out = M.apply(sheet, ground, folder, at, tuple(opened))
+        np.testing.assert_array_equal(sheet, before)  # 渡した配列は変えない
+        for face, box in boxes.items():
+            s, t = M.along(face, box[..., 0], box[..., 1])
+            had, z = box[..., 3] > 0, box[..., 2]
+            keep = had & ((s > 0.06) & (s < 9.9) & (abs(t) < bore + 0.05) & (z < 3.03) | (s < 0.05) & (abs(t) < 4.9) & (z < 1.4))
+            need = np.zeros_like(had)
+            need[M.WINDOW] = M.vehicle(face, shape, 0.0, M.RUN) > 0
+            bare = np.zeros_like(had)
+            bare[64:320, 128:384] = self.unground(self.CORNERS[face], "nw")
+            for end in opened:
+                shown = []
+                for season in (0, 1):
+                    for front in (0, 1):
+                        r, c = at(face, end, season, front)
+                        old, new = (v[r * 512:(r + 1) * 512, c * 512:(c + 1) * 512].astype(int) for v in (sheet, out))
+                        solid, where = (new != M.CLEAR).any(-1), (face, end, season, front)
+                        self.assertFalse((solid & ~had).any(), where)
+                        self.assertTrue((new == old)[keep].all(), where)
+                        if front:
+                            self.assertTrue(solid[(need | bare) & had].all(), where)
+                            for depth, down in ((0.0, 0.25), (5.0, 0.35)):  # 壁の角と、奥の土
+                                corner = self.pixel(face, depth, 4.9 * self.FAR[face], M.TOP - down)
+                                self.assertEqual(bool(solid[corner]), bool(end), (where, depth))
+                            wall = (abs(new - np.array(wall_rgb)) < 10).all(-1)
+                            self.assertGreater(int(wall.sum()), 200, where)
+                            shown.append(new[solid & had & ~keep & ~wall & (z > M.TOP - 0.1) & (s > 3)])
+                summer, snow = (v.mean(0) for v in shown)
+                self.assertGreater(summer[0] - summer[2], 20, (face, end))   # 土は茶色
+                self.assertGreater(snow[2] - snow[0], 5, (face, end))        # 雪は青白い
+                self.assertGreater(snow[2], summer[2] + 40, (face, end))
 
     def test_light_is_the_grounds(self):
         """面の明るさは、本体が地面の絵に掛ける光（LightTexture を 8 段に切った値 ÷ 16）と、平らと 2 段の坂で同じ。"""
