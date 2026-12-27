@@ -647,6 +647,8 @@ pak256_mixed_wagon
 Mixed Goods Wagon
 pak256_steam_loco
 Steam Locomotive
+pak256_steam_loco_1900
+Tank Locomotive
 pak256_passenger_coach
 Passenger Coach
 pak256_passenger_coach_2
@@ -711,6 +713,8 @@ pak256_oil_truck
 Tank Truck
 pak256_tram
 Tram
+pak256_tram_1900
+Early Tram
 pak256_city_tram
 City Tram
 pak256_lowfloor_tram_front

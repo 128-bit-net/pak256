@@ -40,6 +40,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/rail/diesel_loco/blender/` | ディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#683） |
 | `objects/vehicle/rail/steam_loco/blender/`・`objects/vehicle/rail/electric_loco/blender/` | 蒸気機関車（`steam_loco.py`）・電気機関車（`electric_loco.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_*.py`。#760） |
 | `objects/vehicle/wide/diesel_loco/blender/`・`objects/vehicle/narrow/diesel_loco/blender/` | 広軌・狭軌のディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#760） |
+| `objects/vehicle/rail/steam_loco_1900/blender/`・`objects/vehicle/tram/tramcar_1900/blender/` | タンク式蒸気機関車（`steam_loco_1900.py`。512 のセル）と初期の路面電車（`tramcar_1900.py`。256 のセル）のモデルと描くスクリプト（`render_*.py`。#1407） |
 | `objects/vehicle/rail/diesel_loco_2/blender/` | ディーゼル機関車 2 形のモデル（`diesel_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco_2.py`。#698） |
 | `objects/vehicle/rail/electric_loco_2/blender/` | 電気機関車 2 形のモデル（`electric_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_electric_loco_2.py`。#734） |
 | `objects/vehicle/rail/emu_2/blender/`・`objects/vehicle/rail/emu_trailer_2/blender/` | 電車 2 形の電動車（`emu_2.py`）と付随車（`emu_trailer_2.py`）のモデル（形は共有の `emu_2/blender/parts_emu_2.py`）（512 のセル・8 方向）と描くスクリプト（`render_emu_2.py`・`render_emu_trailer_2.py`。#735）。車体の側面と前面は会社の色1、車体は前後で `GAP_TRIM_M` ずつ短い（#814） |
