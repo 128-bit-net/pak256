@@ -103,7 +103,9 @@ class NoSignTest(unittest.TestCase):
         with open(checkmap.NUT, encoding="utf-8") as f:
             lib = f.read()
         codes = [checkmap.batch_code(lib, rows, 0), *(checkmap.combo_code(lib, [], n, x, y) for n, _, x, y in checkmap.combos())]
-        for code in codes:
+        g = FakeGame()
+        checkmap.lay(g, [{"item": {"obj": "way", "type": ""}, "call": "f({x}, {y})", "x": 16, "y": 16}], [])
+        for code in codes + [c for c, _ in g.calls]:
             self.assertNotIn("tool_set_marker", code)
 
 
