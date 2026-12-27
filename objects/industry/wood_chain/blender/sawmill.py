@@ -9,6 +9,7 @@
 ・出荷待ちの板の束に鋼製の結束帯を付ける。
 
 磨き直し（#1242）: 屋根の色違いの板・わだち・おがくずの山・止め杭・煙突の金物・重機と車を足した。
+4 向き（#1418）: 配置 1〜3 で見える -x と -y の面の作り込みは back_sides。配置 0 では建物の陰に入る所だけに置く。
 
 配置の座標は敷地の奥の角が原点。単位は m。
 共通部品に渡すときに敷地中心を原点に変換する。
@@ -34,9 +35,9 @@ sys.path.insert(
 
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 from common import G, box, cyl, mat
-from parts import bmat, light_inside, mesh_obj, snow_mat
+from parts import bmat, light_inside, mesh_obj, snow_mat, wbox
 from parts_coal import coal_heap, snowy
-from parts_industry import lit_window, work_lamp
+from parts_industry import lit_window, split_layout, turn_site, turned_variants, work_lamp
 from parts_industrial import (
     downpipe,
     gutter,
@@ -51,7 +52,7 @@ from parts_town_a import cone, ventilator
 
 CELL = 512
 ORIGIN_Y = 256
-VARIANTS = ("summer", "winter")
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 
 SITE = 52.8
 HALF = SITE / 2
@@ -148,7 +149,8 @@ PATCH_COLORS = {
 RUTS = ((23.2, 28.7, 4.0),)
 RUT_GAUGE = 0.95      # 2 本の筋の、中心からの距離
 RUT_HALF = 0.36       # 筋の幅の半分（画面で 3〜4px）
-BARK_SPOTS = ((20.6, 38.4, 1.7, 1.1), (20.4, 27.6, 1.5, 0.8), (10.5, 38.4, 3.4, 0.9), (20.7, 47.6, 1.4, 1.6))
+BARK_SPOTS = ((20.6, 38.4, 1.7, 1.1), (20.4, 27.6, 1.5, 0.8), (10.5, 38.4, 3.4, 0.9), (20.7, 47.6, 1.4, 1.6),
+              (4.2, 3.4, 2.2, 1.5), (18.6, 4.4, 2.4, 1.0), (2.2, 14.0, 1.0, 2.0))   # この行は裏の庭（#1418）
 SAWDUST = (47.0, 21.7, 1.80, 1.40, 1.30)      # おがくずの山（中心の x・y、半径、高さ）
 TRUCK = (51.4, 48.6)        # 板の束・フォークリフトとの間に地面が見える所（重なると 1 つの塊に見える）
 LOADER = (22.7, 35.0)
@@ -1551,6 +1553,7 @@ def wear(P, m, winter):
     add("iron", (0.060, 0.058, 0.058), rough=0.7, spec=0.25)
     add("sooty", (0.235, 0.218, 0.195), rough=0.85, spec=0.2, noise=(2.0, 0.12))
     add("sawdust", (0.70, 0.500, 0.250), rough=0.95, spec=0.08, noise=(2.2, 0.10), bump=(14, 0.35))
+    add("chips", (0.255, 0.140, 0.068), rough=0.95, spec=0.08, noise=(2.6, 0.13), bump=(12, 0.40))
     add("bark_hi", (0.40, 0.225, 0.100), rough=0.9, spec=0.12, noise=(2.8, 0.10))
     add("stake", (0.275, 0.265, 0.240), rough=0.65, spec=0.25, noise=(1.8, 0.06))
     add("tyre", (0.030, 0.030, 0.031), rough=0.85, spec=0.15)
@@ -1562,7 +1565,8 @@ def wear(P, m, winter):
     add("fork", (0.56, 0.175, 0.045), rough=0.5, spec=0.35, noise=(1.6, 0.04))
     add("lamp_glass", (0.72, 0.70, 0.60), rough=0.4, spec=0.4)
     if winter:
-        snowy(m["sawdust"], P, 0.85, 0.35, 0.75, scale=0.6, bare=0.95, band=(0.44, 0.56))
+        for key in ("sawdust", "chips"):
+            snowy(m[key], P, 0.85, 0.35, 0.75, scale=0.6, bare=0.95, band=(0.44, 0.56))
 
 
 def rig(P, name, x, y, turn):
@@ -1773,9 +1777,235 @@ def chimney_ladder(P, m, cx, cy, radius):
         cyl("chimney_rung", out(z), 0.0, z, 0.065, 0.62, "y", m["ladder"], verts=10, parent=R)
 
 
+# ---------- 裏の面（-x と -y。#1418） ----------
+# 配置 0 で見えない範囲: 視線は x・y へ同じだけ進み、1m ごとに 0.82m 上がる。壁から d m 離れた高さ z の物は、z + 0.82d が軒（製材建屋 6.6m、
+# ボイラー室 4.9m、上屋 4.1m）より低く、+x・+y の端から d m 以上内側なら隠れる。影は +x・-y へ、高さ 1m ごとに 0.84m ずつ伸びる。
+
+def cap_snow(P, x0, x1, y0, y1, z, h=0.12):
+    """冬: 裏の物の上の面に雪を載せる。"""
+    if SNOW:
+        block(P, "snow_back", x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, z - 0.03, z + h, SNOW["roof"], bevel=0.03)
+
+
+def sliding_door(P, m, side, wall, center, width, height, lit=None):
+    """二枚の引き戸。上のレール、縁の枠、戸の上半分の明かり窓（lit は夜の灯り。小さい窓は点に見えるので点けない）。"""
+    p, c, z0 = u(wall), u(center), GROUND
+    half = width / 2
+    wbox(P, side, p, c - half - 0.45, c + half + 0.45, -0.02, 0.30, z0 + height, z0 + height + 0.24, m["steel"], name="slide_rail")
+    for s, d in ((-1, 0.10), (1, 0.16)):
+        a0, a1 = sorted((c + s * 0.04, c + s * half))
+        z1 = z0 + height
+        wbox(P, side, p, a0, a1, -0.02, d, z0 + 0.06, z1, m["machine"], name="slide_leaf")
+        for b0, b1 in ((a0, a0 + 0.20), (a1 - 0.20, a1)):
+            wbox(P, side, p, b0, b1, 0.0, d + 0.05, z0 + 0.05, z1 - 0.01, m["duct"], name="slide_stile")
+        for q in (z0 + 0.05, z0 + height * 0.46, z1 - 0.23):
+            wbox(P, side, p, a0 + 0.20, a1 - 0.20, 0.0, d + 0.04, q, q + 0.20, m["duct"], name="slide_bar")
+        g0 = z0 + height * 0.46 + 0.42
+        outer = p + (d if side in ("+x", "+y") else -d)
+        lit_window(P, lit, side, outer, (a0 + a1) / 2, g0, half - 1.05, z1 - 0.45 - g0, 1, 1,
+                   m["sash"], m["mill_glass_lo"], m["mill_glass_hi"], inset=(0.12, 0.10, 0.10))
+
+
+def canopy(P, m, side, wall, a0, a1, depth, z):
+    """戸の上の鋼板の庇と、両端の方杖。"""
+    lo, hi = wall - depth, wall + 0.02
+    if side == "-y":
+        block(P, "canopy", a0, a1, lo, hi, z, z + 0.16, m["duct"], bevel=0.02)
+        block(P, "canopy_edge", a0 - 0.03, a1 + 0.03, lo - 0.05, lo + 0.05, z - 0.12, z + 0.18, m["trim"])
+        cap_snow(P, a0, a1, lo + 0.05, hi, z + 0.16)
+    else:
+        block(P, "canopy", lo, hi, a0, a1, z, z + 0.16, m["duct"], bevel=0.02)
+        block(P, "canopy_edge", lo - 0.05, lo + 0.05, a0 - 0.03, a1 + 0.03, z - 0.12, z + 0.18, m["trim"])
+        cap_snow(P, lo + 0.05, hi, a0, a1, z + 0.16)
+
+
+def mill_back(P, doors, m):
+    """製材建屋の長い裏の壁（-y）。表と同じ付け柱と帯に、製品の引き戸・窓・通用口・電気盤・壁の集じん管を付ける。"""
+    x0, x1, y0, _ = MILL
+    for x in (5.36, 11.0, 15.0, 23.0, 27.0, 32.30):
+        block(P, "back_pilaster", x - 0.28, x + 0.28, y0 - 0.14, y0 + 0.025, 0.54, 6.38, m["post"])
+    block(P, "back_band", x0 + 0.03, x1 - 0.12, y0 - 0.08, y0 + 0.02, 4.86, 5.12, m["post"])
+    gutter("x", u(x0 - 0.10), u(x1 - 0.20), u(y0 - 0.28), 6.38, m["trim"], P)
+    for x in (11.52, 27.52):
+        downpipe(P, "-y", u(y0), u(x), GROUND, 6.40, m["trim"], 0.30)
+
+    for x in (13.2, 30.0):
+        lit_window(P, "warm", "-y", u(y0), u(x), 2.20, 2.60, 2.12, 2, 2,
+                   m["sash"], m["mill_glass_lo"], m["mill_glass_hi"], m["coping"])
+
+    sliding_door(P, m, "-y", y0, 19.0, 5.4, 3.75, lit="warm_dim")
+    canopy(P, m, "-y", y0, 15.7, 22.3, 1.55, 4.42)
+
+    steel_door(doors, "-y", u(y0), u(24.75), 1.15, 2.30, m["sash"], m["door"], m["glass_hi"], hood=m["trim"], step=m["concrete"])
+    work_lamp(P, u(24.75), u(y0 - 0.12), 3.35)
+    block(P, "switch_box", 25.80, 26.55, y0 - 0.32, y0 + 0.02, 1.00, 2.35, m["hub"], bevel=0.03)
+    block(P, "switch_label", 26.02, 26.33, y0 - 0.345, y0 - 0.30, 1.72, 2.02, m["loader"])
+
+
+def wall_dust(P, m):
+    """裏の壁に沿う集じん管と、削りくずを受ける箱（四本脚と漏斗）。"""
+    Q = group(P, "back_dust")
+    y, z, r = 6.36, 5.52, 0.27
+    xa, xb = 7.90, 24.60
+    pipe_x(Q, "back_duct", xa, xb, y, z, r, m["duct"], verts=24)
+    for x in (11.0, 16.0, 21.0):
+        pipe_x(Q, "back_duct_joint", x - 0.17, x + 0.17, y, z, r + 0.055, m["duct_band"])
+        block(Q, "back_duct_bracket", x - 0.09, x + 0.09, y, 7.02, z - 0.10, z + 0.10, m["steel"])
+    for x in (xa, xb):
+        block(Q, "back_duct_elbow", x - 0.33, x + 0.33, y - 0.33, y + 0.33, z - 0.33, z + 0.33, m["duct"], bevel=0.10)
+    pipe_y(Q, "back_duct_wall", xb, y + 0.1, 7.03, z, r, m["duct"], verts=24)
+    pipe_z(Q, "back_duct_drop", xa, y, 3.85, z - 0.1, r, m["duct"], verts=24)
+
+    bx0, bx1, by0, by1 = 6.50, 9.30, 4.50, 6.74
+    cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+    for x in (bx0 + 0.18, bx1 - 0.18):
+        for yy in (by0 + 0.18, by1 - 0.18):
+            block(Q, "bin_foot", x - 0.32, x + 0.32, yy - 0.30, yy + 0.30, GROUND, 0.46, m["concrete"])
+            block(Q, "bin_leg", x - 0.13, x + 0.13, yy - 0.13, yy + 0.13, 0.42, 1.98, m["cyclone_column"])
+    taper(Q, "bin_hopper", cx, cy, 0.86, 1.96, 0.36, 1.05, m["hopper"])
+    block(Q, "bin_body", bx0, bx1, by0, by1, 1.92, 3.78, m["cyclone"], bevel=0.04)
+    block(Q, "bin_belt", bx0 - 0.06, bx1 + 0.06, by0 - 0.06, by1 + 0.06, 1.86, 2.10, m["machine"])
+    for x in (bx0 + 0.93, bx1 - 0.93):
+        block(Q, "bin_rib", x - 0.08, x + 0.08, by0 - 0.07, by0 + 0.02, 2.08, 3.74, m["duct_band"])
+    block(Q, "bin_lid", bx0 - 0.09, bx1 + 0.09, by0 - 0.09, by1 + 0.07, 3.76, 3.94, m["duct"], bevel=0.03)
+    cap_snow(Q, bx0, bx1, by0, y - 0.36, 3.94)
+    # 漏斗の下にこぼれた、おがくず
+    small_heap(P, "bin_heap", (cx, cy - 0.15, 1.15, 0.95, 0.62), m["sawdust"])
+
+
+def small_heap(P, name, place, material):
+    """小さい山（中心の x・y、半径、高さ）。"""
+    cx, cy, rx, ry, h = place
+
+    def height(x, y):
+        a, b = (x - u(cx)) / rx, (y - u(cy)) / ry
+        angle = math.atan2(b, a)
+        r = math.hypot(a, b) * (1 + 0.08 * math.sin(3 * angle + 1.9) + 0.04 * math.sin(5 * angle + 0.7))
+        return h * (1.06 - math.sqrt(r * r + 0.018)) + 0.04 * h * math.sin(3.3 * x) * math.sin(3.9 * y)
+
+    obj = coal_heap(P, name, height, u(cx - rx * 1.25), u(cx + rx * 1.25), u(cy - ry * 1.25), u(cy + ry * 1.25), GROUND, 0.12, material)
+    obj.data.shade_smooth()
+
+
+def mill_gable(P, m):
+    """製材建屋の妻の裏（-x）。資材の引き戸と、目立て室へ上がる外階段。"""
+    x0, _, y0, y1 = MILL
+    for y in (7.36, 12.75, 20.40):
+        block(P, "gable_pilaster", x0 - 0.14, x0 + 0.04, y - 0.28, y + 0.28, 0.54, 6.38, m["post"])
+    block(P, "gable_band", x0 - 0.07, x0 + 0.02, y0 + 0.03, y1 - 0.25, 4.87, 5.11, m["post"])
+    lit_window(P, "warm_dim", "-x", u(x0 + 0.02), u(14.0), 7.17, 3.65, 0.66, 3, 1, m["sash"], m["sky"], m["sky"], inset=(0.15, 0.08, 0.08))
+
+    sliding_door(P, m, "-x", x0, 10.05, 4.0, 3.55)
+    canopy(P, m, "-x", x0, 7.75, 12.35, 1.35, 4.22)
+    lit_window(P, "warm", "-x", u(x0), u(18.15), 2.85, 2.60, 1.75, 2, 1,
+               m["sash"], m["mill_glass_lo"], m["mill_glass_hi"], m["coping"])
+
+    # 外階段: 手前から上がり、踊り場から 2 階の戸へ入る
+    top = 3.20
+    R = rig(P, "gable_stair", x0 - 0.62, 0.0, 90)     # u = 敷地の y、v = 壁の外の向き
+    ya, yb = 19.30, 15.20
+    slope = top / (ya - yb)
+    for v in (-0.50, 0.50):
+        profile(R, "stair_string", [(ya + 0.12, 0.0), (ya - 0.28, 0.0), (yb, top - 0.32), (yb, top), (ya, 0.10)], v - 0.06, v + 0.06, m["machine"])
+    n = 8
+    for i in range(n):
+        yy = ya - (i + 0.5) * (ya - yb) / n
+        z = (ya - yy) * slope
+        box("stair_tread", yy - 0.20, yy + 0.20, -0.46, 0.46, z - 0.08, z + 0.05, m["duct"], parent=R)
+    box("stair_landing", 13.25, yb + 0.02, -0.60, 0.60, top - 0.14, top + 0.04, m["duct"], parent=R)
+    for yy in (13.42, yb - 0.14):
+        box("stair_leg", yy - 0.10, yy + 0.10, 0.38, 0.58, 0.0, top - 0.12, m["machine"], parent=R)
+    rail = 1.02
+    profile(R, "stair_rail", [(ya, 0.10 + rail), (yb, top + rail), (yb, top + rail + 0.14), (ya, 0.24 + rail)], 0.44, 0.56, m["ladder"])
+    box("landing_rail", 13.25, yb, 0.44, 0.56, top + rail, top + rail + 0.14, m["ladder"], parent=R)
+    box("landing_rail_end", 13.25, 13.37, -0.56, 0.44, top + rail, top + rail + 0.13, m["ladder"], parent=R)
+    for yy, z in ((ya - 0.08, 0.05), ((ya + yb) / 2, top / 2), (yb - 0.02, top), (13.31, top)):
+        box("rail_post", yy - 0.06, yy + 0.06, 0.445, 0.555, z, z + rail + 0.06, m["ladder"], parent=R)
+    if SNOW:
+        box("snow_landing", 13.40, yb - 0.10, -0.55, 0.40, top + 0.02, top + 0.13, SNOW["roof"], bevel=0.03, parent=R)
+
+    loft = group(P, "loft_door", GROUND + top - 0.12)
+    steel_door(loft, "-x", u(x0), u(14.20), 1.10, 2.15, m["sash"], m["door"], m["glass_hi"], hood=m["trim"])
+
+
+def boiler_back(P, m):
+    """ボイラー室の裏（-y と -x）。窓、蒸気の管、灰の箱。"""
+    x0, _, y0, _ = 38.0, 48.0, 10.0, 19.0
+    for x in (38.34, 43.35):
+        block(P, "boiler_back_pilaster", x - 0.26, x + 0.26, y0 - 0.14, y0 + 0.02, 0.51, 4.48, m["brick"])
+    block(P, "boiler_back_band", x0 + 0.03, 47.70, y0 - 0.08, y0 + 0.02, 3.87, 4.10, m["coping"])
+    window(P, m, "-y", y0, 40.85, 1.74, 2.70, 1.6, lit="warm")
+    window(P, m, "-x", x0, 13.40, 1.90, 2.60, 1.5)
+
+    x, y = 44.45, y0 - 0.34
+    pipe_z(P, "steam_pipe", x, y, 0.60, 3.40, 0.19, m["duct"])
+    block(P, "steam_valve", x - 0.34, x + 0.34, y - 0.30, y0 + 0.02, 0.50, 1.10, m["machine"], bevel=0.04)
+    block(P, "steam_elbow", x - 0.25, x + 0.25, y - 0.25, y0 + 0.02, 3.20, 3.68, m["duct"], bevel=0.07)
+
+    block(P, "ash_box", 38.55, 40.25, 8.05, 9.35, GROUND + 0.10, 1.28, m["steel"], bevel=0.03)
+    block(P, "ash_rim", 38.48, 40.32, 7.98, 9.42, 1.18, 1.34, m["duct_band"])
+    block(P, "ash_fill", 38.66, 40.14, 8.16, 9.24, 1.26, 1.42, SNOW["roof"] if SNOW else m["hub"], bevel=0.05)
+
+
+def shed_back_side(P, doors, m):
+    """乾燥の上屋の裏の壁（-y）。柱の筋、通風のよろい板、窓、通用口、壁際の板の束。"""
+    y0 = SHED_BACK[0]
+    x0, x1 = SHED_X
+    for x in (27.35, 34.30, 41.30, 48.30):
+        block(P, "shed_back_post", x - 0.20, x + 0.20, y0 - 0.12, y0 + 0.02, GROUND, 3.92, m["steel"])
+    block(P, "shed_back_plinth", x0 + 0.02, x1 - 0.15, y0 - 0.07, y0 + 0.02, GROUND, 0.62, m["concrete"])
+    block(P, "shed_back_rail", x0 + 0.02, x1 - 0.15, y0 - 0.08, y0 + 0.02, 3.50, 3.74, m["trim"])
+
+    cx, w = 30.80, 4.20
+    block(P, "louvre_back", cx - w / 2, cx + w / 2, y0 - 0.03, y0 + 0.02, 1.66, 3.26, m["dark"])
+    for q in (1.62, 2.18, 2.74):
+        block(P, "louvre_slat", cx - w / 2, cx + w / 2, y0 - 0.13, y0 + 0.01, q, q + 0.40, m["duct"])
+    for x in (cx - w / 2, cx + w / 2):
+        block(P, "louvre_frame", x - 0.10, x + 0.10, y0 - 0.16, y0 + 0.02, 1.54, 3.34, m["trim"])
+    block(P, "louvre_head", cx - w / 2 - 0.12, cx + w / 2 + 0.12, y0 - 0.18, y0 + 0.02, 3.24, 3.38, m["trim"])
+
+    window(P, m, "-y", y0, 37.80, 1.85, 3.80, 1.30, 3, 1, lit="warm_dim")
+    steel_door(doors, "-y", u(y0), u(44.80), 1.15, 2.25, m["sash"], m["door"], m["glass_hi"], hood=m["trim"], step=m["concrete"])
+    lumber_stack(P, m, 28.7, 25.35, 4.3, 1.35, 1, index=2)
+    cap_snow(P, 28.7, 33.0, 25.35, 26.70, GROUND + 0.90)
+
+
+def back_yard(P, m):
+    """裏の庭に積んだ物: 板の束、短い丸太、樹皮の山。"""
+    for x, y, length, layers, index in ((11.9, 1.7, 4.2, 2, 1), (21.9, 2.1, 3.9, 1, 3)):
+        shipping_stack(P, m, x, y, length, 2.3, layers, index=index)
+        cap_snow(P, x, x + length, y, y + 2.3, GROUND + 0.90 * layers, 0.15)
+
+    r = 0.43
+    rise = r * math.sqrt(3.0)
+    for level in range(2):
+        for i in range(3 - level):
+            x = 1.25 + 0.88 * (i + level / 2)
+            z = GROUND + r + rise * level
+            a, b = 13.0 + 0.10 * ((i + level) % 2), 16.6 - 0.12 * (i % 2)
+            pipe_y(P, "short_log", x, a, b, z, r, m["bark"][(i + level) % 3])
+            for e in (a, b):
+                pipe_y(P, "short_log_cut", x, e - 0.028, e + 0.028, z, r - 0.07, m["cut"])
+    if SNOW:
+        block(P, "snow_short_logs", 1.55, 2.70, 13.25, 16.35, GROUND + 2 * r + rise - 0.10, GROUND + 2 * r + rise + 0.09, SNOW["roof"], bevel=0.03)
+
+    small_heap(P, "bark_heap", (3.1, 3.3, 2.1, 1.9, 1.55), m["chips"])
+
+
+def back_sides(P, doors, m):
+    """配置 1〜3 で見える裏の面の物をまとめて置く。どの配置でも同じ形にする（配置 0 では陰に入る）。"""
+    mill_back(P, doors, m)
+    wall_dust(P, m)
+    mill_gable(P, m)
+    boiler_back(P, m)
+    shed_back_side(P, doors, m)
+    back_yard(P, m)
+
+
 def build(variant):
     if variant not in VARIANTS:
         raise ValueError(f"変種が無い: {variant}")
+    variant, layout = split_layout(variant)
 
     P = bpy.data.objects.new("pak256_sawmill_b", None)
     bpy.context.scene.collection.objects.link(P)
@@ -1835,5 +2065,6 @@ def build(variant):
     log_loader(P, m)
     forklift(P, m)
     lumber_truck(P, m)
+    back_sides(P, doors, m)
 
-    return P
+    return turn_site(P, layout)

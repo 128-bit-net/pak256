@@ -38,7 +38,7 @@ ALLOWED = {
     "objects/industry/steel_chain/builders_yard.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・作業灯・看板（#1185）
     "objects/industry/steel_chain/builders_yard_b.png": (0x57656F, 0x4D4D4D),  # 夜の窓・作業灯（#1185）
     "objects/city/town_buildings/office.png": (0x57656F, 0x9B9B9B),  # 夜の窓・入口の灯り（tools/lights.py。#938）
-    "objects/city/town_buildings/shop.png": (0x57656F,),
+    "objects/city/town_buildings/shop.png": (0x57656F, 0x4D4D4D),  # 裏と横の面の夜の窓（#1418）
     "objects/city/town_buildings/store.png": (0x57656F,),
     "objects/city/town_buildings/apartment.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/apartment_tile.png": (0x57656F, 0x4D4D4D),

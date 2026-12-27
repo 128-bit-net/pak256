@@ -10,6 +10,8 @@ import os
 import random
 import sys
 
+import math
+
 import bpy
 from mathutils import Vector
 
@@ -40,6 +42,28 @@ def site(name, cx, cy):
     P = bpy.data.objects.new(name, None)
     bpy.context.scene.collection.objects.link(P)
     P.location = G(-cx, -cy, 0)
+    return P
+
+
+def turned_variants(names):
+    """向き 4 通りの変種の名前。配置 0 は名前のまま、配置 1〜3 は末尾に _1〜_3（blender/lit.py の render_layouts）。"""
+    return tuple(v + (f"_{n}" if n else "") for n in range(4) for v in names)
+
+
+def split_layout(variant):
+    """変種の名前を (向きの無い名前, 配置) に分ける。"""
+    head, _, tail = variant.rpartition("_")
+    return (head, int(tail)) if tail in ("1", "2", "3") else (variant, 0)
+
+
+def turn_site(P, layout):
+    """site() の親 P を、敷地の中心（カメラの原点）の回りに配置 layout の向きへ回す。光とカメラは回さない。
+    向きは街の建物の blender/turns.py と同じ（industry_art.turn_point と合う）。配置 0 は何もしない。"""
+    if layout % 4:
+        pivot = bpy.data.objects.new("turn", None)
+        bpy.context.scene.collection.objects.link(pivot)
+        pivot.rotation_euler = (0.0, 0.0, math.radians(90 * (layout % 4)))
+        P.parent = pivot
     return P
 
 

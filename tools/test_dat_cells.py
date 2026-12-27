@@ -84,11 +84,11 @@ INTENTIONAL = [
     ("pak256_stadium", "frontimage", 8, "街灯の足元の光も窓の灯りも無い角の升（球技の場・駐車場・木立）は、手前の絵が空（街灯の頭と塔の灯具は奥の絵にある。#1093・#1126）"),
     ("pak256_twin_towers", "frontimage", 6, "奥の側の升のうち、屋上の天窓や庭だけが見える升は、夜の灯りが無い（#1094）"),
     ("pak256_coal_kraftwerk", "frontimage", 10, _FRONT),
-    ("pak256_coal_mine", "frontimage", 2, _FRONT),
+    ("pak256_coal_mine", "frontimage", 6, _FRONT),   # 4 向きの分（#1418）
     ("pak256_forest_plantation", "frontimage", 16, _FRONT),
     ("pak256_furniture_factory", "frontimage", 2, _FRONT),
     ("pak256_furniture_store_1900", "frontimage", 2, _FRONT),
-    ("pak256_sawmill", "frontimage", 2, _FRONT),
+    ("pak256_sawmill", "frontimage", 8, _FRONT),     # 4 向きの分（#1418）
     ("pak256_iron_mine", "frontimage", 8, _FRONT),
     ("pak256_steel_mill", "frontimage", 12, _FRONT),
     ("pak256_builders_yard_1880", "frontimage", 4, _FRONT),

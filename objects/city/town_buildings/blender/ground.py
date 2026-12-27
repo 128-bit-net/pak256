@@ -216,6 +216,19 @@ def shop(s):
     s.bench(1.6, 7.1)
 
 
+def shop_yard(s):
+    """商店の裏（番号 1〜3 だけ）: 搬入口の前の土間と重ねたパレット、外階段の上り口から店の前へ続く通路、奥の低い生け垣"""
+    r = (-5.5, 5.5, -4.0, 4.0)
+    s.box("yard", -6.2, 6.2, -9.2, r[2] - 0.6, 0.045)
+    s.kerb((-8.54, 6.54, -9.54, r[2] - 0.7), 0.34, 0.12, gaps=(("+y", -8.54, 6.54),))
+    s.box("pave", -8.2, -6.2, -9.2, 8.0, 0.055)                          # 横の通路（店の前の舗装につなぐ）
+    s.box("kerb", -8.54, -8.2, r[2] - 1.04, 8.34, 0.12)
+    s.box("kerb", -8.2, -6.6, 8.0, 8.34, 0.12)
+    s.pallets(5.2, -8.2, 3)
+    s.pallets(3.7, -8.3, 2)
+    s.hedge(-8.4, 1.4, -10.7, -9.7, 0.7)
+
+
 def store(s):
     """量販店: 店の前いっぱいの舗装と、道に沿った植え込み"""
     r = (-10.0, 10.0, -6.0, 6.0)
@@ -448,6 +461,7 @@ TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house
           "apartment_tile": (apartment_tile_yard, apartment_tile_corner),
           "apartment_gable": (apartment_gable_yard, apartment_gable_corner), "apartment": (apartment_yard, apartment_corner),
           "workshop": (workshop_yard, workshop_corner), "house_wide": (house_wide_yard, house_wide_corner),
+          "shop": (shop_yard, shop),   # 4 向きだけ（番号 4〜7 は描かない）
           "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner),
           **{name: (_no_yard, getattr(site, name + "_corner")) for name, site in ERAS.items()}}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))

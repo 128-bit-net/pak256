@@ -6,7 +6,7 @@
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools"))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "blender"))
@@ -16,30 +16,70 @@ import lights  # noqa: E402
 import motion  # noqa: E402
 import post  # noqa: E402
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+import industry_art  # noqa: E402
+
 CELL = 256
+KEEP_DIFF = 8       # 配置 0 を描き直した絵と今の絵の、画素の許す差（GPU の描画の揺れ）
+KEEP_PIXELS = 200   # 許す差を超えてよい画素の数
 
 
-def render_seasons(model, work, n, site_origin, blender=None, level=None, anim=None):
+def render_layouts(model, work, n, site_origin, blender=None, level=None, anim=None, layouts=1, keep=None):
+    """向きが layouts 通りの物の 1 枚のシート。配置 0〜layouts-1 の render_seasons を縦に並べる（塊の順と行は industry_art.block_rows）。
+    keep（今コミットしてある PNG のパス）があれば、配置 0 の塊はその画素のままにする（GPU の描画は描くたびに 1 段ほど揺れるので）。
+    描き直した配置 0 との差が KEEP_DIFF を超える画素があれば止まる（モデルの配置 0 の形が変わっている）。"""
+    blocks = []
+    for layout in range(layouts):
+        tiles = anim and {**anim, "tiles": industry_art.anim_tiles({"w": n, "anim": anim}, layout)}
+        blocks.append(render_seasons(model, work, n, site_origin, blender, level, tiles, layout))
+    if keep:
+        blocks[0] = keep_block(blocks[0], keep)
+    out = Image.new("RGBA", (blocks[0].width, sum(b.height for b in blocks)), (0, 0, 0, 0))
+    y = 0
+    for b in blocks:
+        out.paste(b, (0, y))
+        y += b.height
+    return out
+
+
+def keep_block(block, png):
+    """block の代わりに png の左上の同じ大きさを返す。2 つが KEEP_DIFF より違う画素が KEEP_PIXELS を超えれば止まる。"""
+    with Image.open(png) as img:
+        old = img.convert("RGBA").crop((0, 0, block.width, block.height))
+    diff = ImageChops.difference(old, block).split()
+    worst = diff[0]
+    for band in diff[1:]:
+        worst = ImageChops.lighter(worst, band)
+    over = sum(worst.histogram()[KEEP_DIFF + 1:])
+    print(f"[lit] 配置 0 の今の絵との差: {KEEP_DIFF} を超える画素 {over}、最大 {worst.getextrema()[1]}", flush=True)
+    if over > KEEP_PIXELS:
+        raise SystemExit(f"配置 0 の絵が今の PNG と違う（{over} 画素）")
+    return old
+
+
+def render_seasons(model, work, n, site_origin, blender=None, level=None, anim=None, layout=0):
     """夏・雪を描き、灯りを置いて切った 1 枚のシート（stack の並び）を返す。level は灰色の段をそろえる後処理（tools/greys.py）で、
     昼の打ち消しを崩さないよう、灯りを置く前にかける。全体の 1 枚は work の full_<季節>.png に書く。
     anim（表の anim。phases と tiles）があれば動く部品があり、front の行がコマの数だけ並ぶ（tools/blender/motion.py）。"""
+    suffix = f"_{layout}" if layout else ""
     if anim:
-        return trim(stack([moving_layers(model, os.path.join(os.path.abspath(work), s), s, n, site_origin, anim["phases"], blender, level)
+        return trim(stack([moving_layers(model, os.path.join(os.path.abspath(work), s + suffix), s, n, site_origin, anim["phases"], blender, level, suffix)
                            for s in ("summer", "winter")]), anim, n, n)
     seasons = []
     for season in ("summer", "winter"):
-        w = os.path.join(os.path.abspath(work), season)
-        full, parts, _ = cells.render_site(model, w, season, n, n, site_origin, blender)
-        full.save(os.path.join(os.path.abspath(work), f"full_{season}.png"))
+        variant = season + suffix
+        w = os.path.join(os.path.abspath(work), variant)
+        full, parts, _ = cells.render_site(model, w, variant, n, n, site_origin, blender)
+        full.save(os.path.join(os.path.abspath(work), f"full_{variant}.png"))
         if level:
             level(full)
-        seasons.append(layers(full, parts, os.path.join(w, f"{season}_light.png"), n, n, site_origin))
+        seasons.append(layers(full, parts, os.path.join(w, f"{variant}_light.png"), n, n, site_origin))
     return stack(seasons)
 
 
-def moving_layers(model, work, season, n, site_origin, phases, blender=None, level=None):
+def moving_layers(model, work, season, n, site_origin, phases, blender=None, level=None, suffix=""):
     """動く部品のある季節を描き、(back, front のコマ 0, コマ 1, ...) を返す。全体の 1 枚は work の full_<変種>.png。"""
-    names = [season, f"{season}_base"] + [f"{season}_p{p}" for p in range(1, phases)]
+    names = [v + suffix for v in [season, f"{season}_base"] + [f"{season}_p{p}" for p in range(1, phases)]]
     os.makedirs(work, exist_ok=True)
     render.run_blender(render.command(render.find_blender(blender), model, work, names), os.path.join(work, "blender.log"))
     full, maps = {}, {}
@@ -49,13 +89,14 @@ def moving_layers(model, work, season, n, site_origin, phases, blender=None, lev
         if level:
             level(full[v])
         full[v].save(os.path.join(os.path.dirname(work), f"full_{v}.png"))
+    season, base = names[0], names[1]
     frames = [season] + names[2:]
     mask = Image.open(os.path.join(work, f"{season}_light.png")).convert("RGBA").getchannel("R")
-    moved, back, fronts = motion.split(full[f"{season}_base"], [full[v] for v in frames], mask)
-    still = motion.owners(maps[season], maps[f"{season}_base"], moved)
+    moved, back, fronts = motion.split(full[base], [full[f] for f in frames], mask)
+    still = motion.owners(maps[season], maps[base], moved)
     out = [motion.cut(back, still, n, n, site_origin, CELL, cells.ORIGIN)]
-    for v, front in zip(frames, fronts):
-        out.append(motion.cut(front, motion.owners(still, maps[v], moved), n, n, site_origin, CELL, cells.ORIGIN))
+    for f, front in zip(frames, fronts):
+        out.append(motion.cut(front, motion.owners(still, maps[f], moved), n, n, site_origin, CELL, cells.ORIGIN))
     return tuple(out)
 
 

@@ -8,19 +8,23 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 縞の庇は布（赤白 9 本、1 本 1.1m = 256 で約 5px）。出 1.1m・下がり 0.55m、縞ごとに布がふくらみ、前の垂れの下端は縞ごとの弧。
 - 1 階の店先は、腰・方立で 5 枚に割ったガラス・両開きのガラスの戸。ガラスの奥に商品の塊（3px 以上）を置く。
 - 2 階は住まい（戸建てと同じ引き違いの窓に、窓ごとのカーテン）。屋上は縁（パラペット・笠木）・防水の面・室外機 2 台・点検口。
+- 配置 1〜3 は、配置 0 で見えない裏（-y）と左の横（-x）に back の部品を足して回す。配置 0 には足さない（影も出さない）。
+  -y = 裏口・作業場の窓・搬入のシャッター・その上のベランダ、-x = 2 階の住まいの玄関へ上がる鉄の外階段。
 - 冬は、屋上の面・笠木・室外機・点検口の上に雪を載せる。壁・窓・庇・看板は夏と同じ（庇は布の斜面で雪が滑る）。
 """
 import random
+from types import SimpleNamespace
 
 import bpy
 
+import turns
 from common import box, mat
-from parts import ac_unit, bmat, decal_mat, flat_shade_caps, light_inside, light_window, snow_cap, snow_mat, wbox, window_cur
+from parts import ac_unit, bmat, decal_mat, flat_shade_caps, light_inside, light_window, slab, snow_cap, snow_mat, wbox, window_cur
 from parts_town_b import awning, parapet_ring, roof_snow, roof_unit, sign_board, storefront, wall_pipe
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 W, D, H, TOP = 11.0, 8.0, 7.0, 7.5     # 幅（x）・奥行き（y）・壁の高さ・屋上の縁の上端
 PAR_T, PAR_OUT = 0.25, 0.03            # 屋上の縁の厚さ・壁の外への出
@@ -33,9 +37,20 @@ CURTAINS = ("left", "open", "both", "right", "both", "top", "left", "right")
 # 夜に点く窓 {(面, 階, 窓): 灯り}。1 階は店なので全部、2 階は住まいなので、カーテンの無い 1 つ（5 つのうち。ほかは光る所が等倍で幅 1px の縦線になる。#1004）。
 # カーテンは光らせない（明るい面に灯りを重ねると、縮小で青緑に寄る）
 LIT = {("+x", 0, 0): "warm", ("+x", 0, 1): "warm", ("+y", 1, 0): "warm"}
+# 裏（-y）と左の横（-x）の窓: (面, 中心, 下端, 幅, 高さ, カーテン, 灯り)。配置 1〜3 だけ。灯りは、どの配置でも配置 0 と同じくらいになる数だけ点ける
+BACK_WINS = (("-y", -1.65, 1.35, 2.2, 1.3, "open", "warm"),      # 作業場
+             ("-y", -4.0, 4.45, 1.4, 1.5, "both", None),
+             ("-y", -1.35, 4.45, 1.4, 1.5, "open", "warm"),
+             ("-y", 2.4, 3.75, 2.4, 2.0, "both", "warm"),        # ベランダの掃き出し窓
+             ("-x", -2.9, 1.3, 1.2, 1.1, "open", "warm"),        # 踊り場の下の物置
+             ("-x", 1.75, 4.45, 1.4, 1.5, "open", "warm"))
+# 外階段（-x の面に沿って、+y の端から -y の端の踊り場へ上がる）: 上り口と踊り場の y・踊り場の端の y・高さ・幅・段の数
+ST_Y0, ST_Y1, ST_Y2, ST_Z, ST_W, ST_N = 2.5, -2.1, -3.75, 3.7, 1.2, 15
+BALC = (0.6, 4.2, 3.5, 1.05)           # ベランダ（x0, x1, 床の下端, 出）
 
 
 def build(variant):
+    variant, layout = turns.split(variant)
     P = bpy.data.objects.new("shop", None)
     bpy.context.scene.collection.objects.link(P)
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
@@ -124,6 +139,11 @@ def build(variant):
     wall_pipe(P, "+x", x1, -3.72, 0.25, H - 0.45, gut)
     ac_unit(P, "+x", x1, 0.0, mech, dark)
 
+    if layout:
+        back(P, x0, y0, SimpleNamespace(
+            alu=alu, sash=sash, glass=glasses[0], trim=trim, curtain=curtain, stone=stone, gut=gut, mech=mech, dark=dark, red=red,
+            cap=cap, goods=goods, stain=stain, snow=snow_mat(P) if variant == "winter" else None))
+
     # 屋上: 室外機 2 台と点検口
     flat = []
     for (ux, uy) in UNITS:
@@ -138,4 +158,90 @@ def build(variant):
                   UNITS, ZR + 0.75, dark)
         snow_cap("snowHatch", P, hx0 - 0.05, hx1 + 0.05, hy0 - 0.05, hy1 + 0.05, ZR + HATCH_H + 0.07, 0.12, snow_mat(P),
                  inset=0.04)
-    return P
+    return turns.turn(P, layout)
+
+
+def back(P, x0, y0, m):
+    """配置 1〜3 で見える裏（-y）と左の横（-x）。小物は 3px 以上（壁に沿って 0.65m、高さ 0.5m）にする"""
+    steel = bmat("s_steel", (0.085, 0.135, 0.135), P, rough=0.5, spec=0.4, noise=(3, 0.08))      # 階段・手すり・裏口の戸
+    shut = bmat("s_shutter", (0.40, 0.43, 0.44), P, rough=0.5, spec=0.4, noise=(2, 0.05), streak=(1.6, 0.10, True))
+    groove = bmat("s_groove", (0.20, 0.215, 0.22), P, rough=0.7)
+    door = bmat("s_door", (0.25, 0.115, 0.05), P, rough=0.6, noise=(4, 0.08))                    # 住まいの玄関
+    carton = bmat("s_carton", (0.42, 0.27, 0.13), P, rough=0.9, noise=(4, 0.10))
+    crate = bmat("s_crate", (0.55, 0.32, 0.035), P, rough=0.6, noise=(4, 0.08))
+    face = {"-y": y0, "-x": x0}
+
+    def put(side, a0, a1, d0, d1, z0, z1, mt, name, snow=False):
+        wbox(P, side, face[side], a0, a1, d0, d1, z0, z1, mt, name=name)
+        if snow and m.snow:
+            wbox(P, side, face[side], a0 + 0.03, a1 - 0.03, d0 + 0.03, d1 - 0.03, z1, z1 + 0.09, m.snow, name="snowBack")
+
+    for side, a, zb, w, h, kind, lit in BACK_WINS:
+        before = set(P.children)
+        window_cur(P, side, face[side], a, zb, w, h, m.sash, *m.glass, m.trim, kind, m.curtain)
+        if lit:
+            light_window(P, before, side, a, zb, w, h, kind, {**{g: lit for g in m.glass}, m.sash: "floor"})
+        if zb > 4:          # 2 階の窓の下の染み（ベランダの窓の下は床で隠れる）
+            put(side, a - 0.72, a + 0.72, 0.006, 0.012, zb - 1.1, zb - 0.19, m.stain, "stain")
+
+    def leaf(side, a, z, mt):
+        """片開きの戸（0.95×2.0m）: 明るい枠・戸・上のガラス"""
+        put(side, a - 0.62, a + 0.62, -0.04, 0.05, z, z + 2.15, m.trim, "bframe")
+        put(side, a - 0.48, a + 0.48, 0.0, 0.08, z, z + 2.0, mt, "bdoor")
+        put(side, a - 0.28, a + 0.28, 0.0, 0.09, z + 1.15, z + 1.75, m.glass[1], "bpane")
+
+    # 裏（-y）: 裏口と小さい庇・段、作業場の窓の脇の室外機と配管、搬入のシャッター、段ボールとビールケース
+    leaf("-y", -4.0, 0.3, steel)
+    put("-y", -4.75, -3.25, 0.0, 0.85, 0.0, 0.28, m.stone, "bstep")
+    put("-y", -4.85, -3.15, 0.0, 0.9, 2.62, 2.76, m.red, "bcanopy", snow=True)
+    ac_unit(P, "-y", y0, 0.25, m.mech, m.dark)
+    put("-y", 0.18, 0.32, 0.02, 0.14, 0.62, 3.3, m.gut, "duct")
+    sx, sw, sh = 2.4, 1.35, 2.55
+    put("-y", sx - sw, sx + sw, -0.04, 0.03, 0.3, sh, shut, "shutter")
+    for z in (0.95, 1.79):
+        put("-y", sx - sw, sx + sw, 0.0, 0.035, z, z + 0.14, groove, "groove")
+    for e in (sx - sw - 0.14, sx + sw):
+        put("-y", e, e + 0.14, -0.04, 0.1, 0.05, sh, m.alu, "sjamb")
+    put("-y", sx - sw - 0.14, sx + sw + 0.14, -0.04, 0.26, sh, sh + 0.36, m.alu, "sbox")
+    put("-y", sx - sw - 0.1, sx + sw + 0.1, 0.0, 0.7, 0.0, 0.3, m.stone, "dock")
+    put("-y", 4.2, 4.95, 0.12, 0.8, 0.0, 0.62, carton, "carton", snow=True)
+    put("-y", 4.28, 4.88, 0.95, 1.5, 0.0, 0.5, crate, "crate", snow=True)
+    wall_pipe(P, "-y", y0, -5.25, 0.25, H - 0.45, m.gut)
+    wall_pipe(P, "-y", y0, 5.25, 0.25, H - 0.45, m.gut)
+    # ベランダ（シャッターの庇を兼ねる）: 床・明るい腰壁・笠木
+    b0, b1, bz, bd = BALC
+    put("-y", b0, b1, -0.02, bd, bz, bz + 0.16, m.cap, "bslab")
+    put("-y", b0 + 0.04, b1 - 0.04, bd - 0.12, bd - 0.03, bz + 0.16, bz + 0.92, m.trim, "bpanel")
+    for e in (b0 + 0.04, b1 - 0.12):
+        put("-y", e, e + 0.08, 0.0, bd - 0.12, bz + 0.16, bz + 0.92, m.trim, "bpanelside")
+    put("-y", b0, b1, bd - 0.17, bd + 0.02, bz + 0.92, bz + 1.02, steel, "brail")
+    for e in (b0, b1 - 0.16):
+        put("-y", e, e + 0.16, 0.0, bd - 0.17, bz + 0.92, bz + 1.02, steel, "brailside")
+
+    # 左の横（-x）: 外階段。段は厚みを重ねて斜めの板に見せる（1 段 1.5px）
+    run, rise = (ST_Y0 - ST_Y1) / ST_N, ST_Z / ST_N
+    for i in range(ST_N - 1):
+        z = rise * (i + 1)
+        put("-x", ST_Y0 - run * (i + 1), ST_Y0 - run * i, 0.1, ST_W - 0.09, max(0.0, z - 0.3), z, m.cap, "tread")
+    put("-x", ST_Y2, ST_Y1, 0.0, ST_W - 0.09, ST_Z - 0.16, ST_Z, m.cap, "landing")
+    out = x0 - ST_W
+    slab("stringer", out, out + 0.09, ST_Y0 + 0.05, ST_Y1, 0.05, ST_Z - 0.1, 0.3, steel, P)
+    slab("handrail", out, out + 0.09, ST_Y0, ST_Y1, 1.05, ST_Z + 0.95, 0.12, steel, P)
+    put("-x", ST_Y2, ST_Y1, ST_W - 0.09, ST_W, ST_Z - 0.26, ST_Z + 0.02, steel, "lbeam")
+    put("-x", ST_Y2, ST_Y1, ST_W - 0.09, ST_W, ST_Z + 0.9, ST_Z + 1.02, steel, "lrail")
+    put("-x", ST_Y2, ST_Y2 + 0.09, 0.0, ST_W - 0.09, ST_Z + 0.9, ST_Z + 1.02, steel, "lrailend")
+    put("-x", ST_Y2, ST_Y2 + 0.09, 0.0, ST_W - 0.09, ST_Z - 0.26, ST_Z - 0.17, steel, "lbeamend")
+    for k in range(4):      # 手すりの柱
+        y = ST_Y0 - 0.1 - (ST_Y0 - ST_Y1 - 0.1) * k / 3
+        z = ST_Z * (ST_Y0 - y) / (ST_Y0 - ST_Y1)
+        put("-x", y - 0.05, y + 0.05, ST_W - 0.085, ST_W - 0.005, z, z + 1.0, steel, "rpost")
+    put("-x", ST_Y2 + 0.005, ST_Y2 + 0.13, ST_W - 0.12, ST_W - 0.005, 0.0, ST_Z + 0.95, steel, "lpost")
+    put("-x", ST_Y1 - 0.13, ST_Y1 - 0.005, ST_W - 0.12, ST_W - 0.095, 0.0, ST_Z - 0.2, steel, "lpost")
+    leaf("-x", -2.9, ST_Z, door)
+    put("-x", -3.7, -2.1, 0.0, 0.7, ST_Z + 2.3, ST_Z + 2.44, m.red, "lcanopy", snow=True)
+    put("-x", -1.55, -0.85, 0.15, 0.85, 0.0, 0.6, crate, "crate")          # 階段の下のビールケース
+    put("-x", -1.5, -0.9, 0.2, 0.8, 0.6, 1.1, m.goods[0], "crate")
+    put("-x", -0.7, 0.0, 0.15, 0.85, 0.0, 0.65, carton, "carton")
+    put("-x", 2.85, 3.45, 0.0, 0.2, 1.25, 2.0, m.mech, "meter")            # メーターの箱と引き込みの管
+    put("-x", 3.08, 3.22, 0.02, 0.12, 2.0, 3.6, m.gut, "conduit")
+    wall_pipe(P, "-x", x0, 3.75, 0.25, H - 0.45, m.gut)

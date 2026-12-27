@@ -9,6 +9,7 @@ tools/blender/run.py が読む形（CELL・ORIGIN_Y・VARIANTS・TILES・build�
   立坑の櫓（滑車の上端 17m） → 坑口の建屋・積替え塔 → 斜めの運搬廊 → 積込み小屋（下で貨車に落とす） → 張り出しコンベヤー → 石炭の山
   櫓の滑車 → 綱 2 本 → 巻上げ小屋（煉瓦）
 まわりに、坑内の小さな炭車・坑木の束・変圧器・詰所・トラックを置く。
+敷地は 4 向きに回す（#1418）。配置 1〜3 で手前に来る -x・-y の面の戸・窓・灯りは、配置 0 の絵を変えないよう、壁の端から出張りの分だけ内側に置く。
 """
 import math
 import os
@@ -22,8 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
 from parts_coal import (Batch, coal_heap, coal_lumps, coal_materials, coal_snow, face_points, foot_points, heap_lumps, pile_lumps, snowy)  # noqa: E402
-from parts_industry import (bmat, box, cyl, light_mat, lit_window, mat, seg_cyl, site, snow_ground_mat, snow_mat, transformer, weather, work_lamp)  # noqa: E402
-from parts_industrial import (gable, gutter, plate, roller_shutter, roof_sheet, steel_door, steel_window, wall_sheet)  # noqa: E402
+from parts_industry import (bmat, box, cyl, light_mat, lit_window, mat, seg_cyl, site, snow_ground_mat, snow_mat, split_layout, transformer, turn_site, turned_variants, weather, work_lamp)  # noqa: E402
+from parts_industrial import (downpipe, gable, gutter, plate, roller_shutter, roof_sheet, steel_door, steel_window, wall_sheet)  # noqa: E402
 from parts_town_a import ventilator  # noqa: E402
 from parts import _range, slope  # noqa: E402
 
@@ -31,8 +32,8 @@ CELL = 512
 ORIGIN_Y = 256
 # 雪の変種は、夏の経路を変えない（材質に雪を混ぜ、屋根に雪の板を足し、棟の笠を置かない）。
 # 動き（#1018）: 季節だけの名前がコマ 0、_p1〜_p3 がコマ 1〜3、_base は動く部品（滑車の輻）の無い絵
-VARIANTS = ("summer", "summer_base", "summer_p1", "summer_p2", "summer_p3",
-            "winter", "winter_base", "winter_p1", "winter_p2", "winter_p3")
+VARIANTS = turned_variants(("summer", "summer_base", "summer_p1", "summer_p2", "summer_p3",
+                            "winter", "winter_base", "winter_p1", "winter_p2", "winter_p3"))   # 配置 1〜3 は末尾に _1〜_3
 PHASES = 4
 SPOKES = 8
 
@@ -220,15 +221,15 @@ def sheave(P, m, y, phase):
     cyl("hub", cx, y, cz, 0.42, 0.6, "y", m["wheel"], verts=20, parent=P)
 
 
-def headframe(P, m, phase):
+def headframe(P, m, phase, layout):
     t = Batch()
     # 脚
     for ix in (0, 1):
         for iy in (0, 1):
             t.bar(leg(ix, iy, Z0 + 0.3), leg(ix, iy, DECK_Z), 0.52)
-    # 横材と筋かい。手前の 2 面（+y・+x）だけ X にする
+    # 横材と筋かい。その配置で手前に来る 2 面（配置 0 は +y・+x）だけ X にする
     zs = (3.6, 6.5, 9.4, DECK_Z - 0.3)
-    faces = (((0, 1), (1, 1), True), ((1, 1), (1, 0), True), ((0, 0), (1, 0), False), ((0, 1), (0, 0), False))
+    faces = (((0, 1), (1, 1), layout in (0, 1)), ((1, 1), (1, 0), layout in (0, 3)), ((0, 0), (1, 0), layout in (2, 3)), ((0, 1), (0, 0), layout in (1, 2)))
     for (a, b_, front) in faces:
         for i, z in enumerate(zs):
             t.bar(leg(*a, z), leg(*b_, z), 0.34)
@@ -299,6 +300,16 @@ def headframe(P, m, phase):
     roller_shutter(P, "+x", x1 + 0.08, 14.0, 3.4, 2.7, m["shutter"], m["steel"], m["steel"], m["dark"], period=0.55)
     # 隅の見切り（波板の端が光って縦の筋に見えないように）
     box("bank_c", x1 - 0.12, x1 + 0.13, y1 - 0.12, y1 + 0.13, 0.82, h - 0.06, m["steel"], parent=P)
+    # -x・-y の面: 波板、片流れの屋根の下のすき間をふさぐ板、坑口の通用口と窓
+    wall_sheet("bank_nx", P, "-x", x0, y0, y1 - 0.12, 0.8, h - 0.02, 0.01, 0.75, 0.07, m["clad"])
+    wall_sheet("bank_ny", P, "-y", y0, x0, x1 - 0.12, 0.8, h - 0.02, 0.01, 0.75, 0.07, m["clad"])
+    f = Batch()
+    f.prism("-x", x0, [(y0, h - 0.05), (y1 - 0.8, h - 0.05), (y1 - 0.8, h + 0.70), (y0, h + 0.70)], -0.1, 0.0)
+    f.prism("-y", y0, [(x0 + 0.1, h - 0.05), (x1 - 0.3, h - 0.05), (x1 - 0.3, h + 0.01), (x0 + 0.1, h + 0.69)], -0.1, 0.0)
+    f.done("bank_fill", m["clad"], P)
+    box("bank_c2", x0 - 0.13, x0 + 0.12, y0 - 0.13, y0 + 0.12, 0.82, h - 0.02, m["steel"], parent=P)
+    steel_door(P, "-y", y0 - 0.08, 12.0, 1.2, 2.3, m["sash"], m["door"], m["glass_hi"], hood=m["trim"], step=m["concrete"])
+    lit_window(P, "warm", "-y", y0 - 0.08, 15.2, 1.6, 2.1, 1.2, 3, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["trim"])
     # 積替え塔（スキップの石炭を受けて、運搬廊へ送る）
     x0, x1, y0, y1, h = GAL_X - 2.1, GAL_X + 2.1, 17.35, 20.6, 5.7      # 奥の壁は、櫓の脚と筋かいに当たらない所まで（#866）
     box("skip", x0, x1, y0, y1, Z0, h, m["clad"], parent=P)
@@ -309,6 +320,12 @@ def headframe(P, m, phase):
     roof_sheet("skip_roofw", "x", x0 - 0.25, x1 + 0.25, y1 + 0.3, h - 0.02, y0 - 0.2, h + 0.7, 0.13, 0.75, 0.08, m["clad_roof"], P)
     roof_snow("sn_skip", "x", x0 - 0.2, x1 + 0.2, y1 + 0.3, h - 0.02, y0 - 0.2, h + 0.7, m, P, 0.21, ridge=False)
     steel_window(P, "+x", x1 + 0.08, 19.72, 3.7, 1.0, 1.1, 2, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["trim"])
+    wall_sheet("skip_nx", P, "-x", x0, y0, y1 - 0.12, 0.8, h - 0.02, 0.01, 0.75, 0.07, m["clad"])
+    f = Batch()
+    f.prism("-y", y0, [(x0, h - 0.05), (x1 - 0.8, h - 0.05), (x1 - 0.8, h + 0.63), (x0, h + 0.63)], -0.1, 0.0)
+    f.prism("-x", x0, [(y0 + 0.1, h - 0.05), (y1 - 0.3, h - 0.05), (y1 - 0.3, h + 0.08), (y0 + 0.1, h + 0.61)], -0.1, 0.0)
+    f.done("skip_fill", m["clad"], P)
+    lit_window(P, "warm", "-x", x0 - 0.08, 19.5, 3.6, 1.3, 1.2, 2, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["trim"])
 
 
 # ---------- 運搬廊（坑口 → 積込み小屋） ----------
@@ -335,7 +352,8 @@ def gallery(P, m):
         s.bar((x + sx * (w / 2 + 0.06), a[0], zf(a[0]) + 0.15), (x + sx * (w / 2 + 0.06), b[0] - 1.3, zf(b[0] - 1.3) + 0.15), 0.2, 0.42)
     y = a[0] + 1.6
     while y < b[0] - 1.6:                 # 廊の外の縦の押さえ（2.2m ごと）
-        s.bar((x + w / 2 + 0.05, y, zf(y) + 0.3), (x + w / 2 + 0.05, y, zf(y) + h), 0.18)
+        for sx in (-1, 1):
+            s.bar((x + sx * (w / 2 + 0.05), y, zf(y) + 0.3), (x + sx * (w / 2 + 0.05), y, zf(y) + h), 0.18)
         y += 2.2
     # 中ほどの架台
     yt = 27.4
@@ -346,13 +364,15 @@ def gallery(P, m):
     gl = Batch()
     y = a[0] + 2.1
     while y < b[0] - 2.4:                 # 廊の窓（勾配に沿う平行四辺形）
-        gl.prism("+x", x + w / 2, [(y, zf(y) + 1.15), (y + 1.2, zf(y + 1.2) + 1.15), (y + 1.2, zf(y + 1.2) + 1.8), (y, zf(y) + 1.8)], -0.05, 0.04)
+        for side, sx in (("+x", 1), ("-x", -1)):
+            gl.prism(side, x + sx * w / 2, [(y, zf(y) + 1.15), (y + 1.2, zf(y + 1.2) + 1.15), (y + 1.2, zf(y + 1.2) + 1.8), (y, zf(y) + 1.8)], -0.05, 0.04)
         y += 2.2
     gl.done("gal_glass", m["glass_hi"], P)
     lit = Batch()                         # 夜は廊の窓が続けて点く（縁は残す）
     y = a[0] + 2.1
     while y < b[0] - 2.4:
-        lit.prism("+x", x + w / 2, [(y + 0.1, zf(y + 0.1) + 1.25), (y + 1.1, zf(y + 1.1) + 1.25), (y + 1.1, zf(y + 1.1) + 1.7), (y + 0.1, zf(y + 0.1) + 1.7)], 0.03, 0.042)
+        for side, sx in (("+x", 1), ("-x", -1)):
+            lit.prism(side, x + sx * w / 2, [(y + 0.1, zf(y + 0.1) + 1.25), (y + 1.1, zf(y + 1.1) + 1.25), (y + 1.1, zf(y + 1.1) + 1.7), (y + 0.1, zf(y + 0.1) + 1.7)], 0.03, 0.042)
         y += 2.2
     lit.done("gal_lit", light_mat(m["glass_hi"], "warm_dim"), P)
 
@@ -365,6 +385,35 @@ def _lift(P, z):
     e.parent = P
     e.location = (0, 0, z)
     return e
+
+
+def loading_back(P, m):
+    """積込み小屋の -y（運搬廊が入る面）と -x の妻。波板・床の桁の帯・窓・樋、下の階の控え柱と通用口"""
+    x0, x1, y0, y1, zb, H, R = LOAD
+    ym = (y0 + y1) / 2
+    wall_sheet("ld_ny", P, "-y", y0, x0, x1 - 0.12, zb + 0.24, H - 0.05, 0.01, 0.75, 0.08, m["clad"])
+    wall_sheet("ld_nx", P, "-x", x0, y0, y1 - 0.12, zb + 0.24, H, 0.01, 0.75, 0.08, m["clad"])
+    st = Batch()
+    st.box(x0 - 0.12, x1 - 0.25, y0 - 0.15, y0 + 0.2, zb - 0.26, zb + 0.24)
+    st.box(x0 - 0.13, x0 + 0.2, y0 + 0.21, y1 - 0.22, zb - 0.27, zb + 0.23)
+    st.box(x0 - 0.17, x0 + 0.17, y0 - 0.17, y0 + 0.17, zb + 0.25, H - 0.1)
+    st.done("ld_steel2", m["steel"], P)
+    for a, lit in ((7.9, None), (10.7, "warm"), (16.7, "warm_dim"), (19.5, "warm"), (22.2, None)):   # 13.6 は運搬廊
+        lit_window(P, lit, "-y", y0 - 0.09, a, 6.7, 2.0, 1.25, 3, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["trim"])
+    for a, lit in ((ym - 2.4, "warm"), (ym + 2.4, None)):
+        lit_window(P, lit, "-x", x0 - 0.09, a, 6.7, 2.1, 1.25, 3, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["trim"])
+    box("ld_louver2", x0 - 0.2, x0 - 0.02, ym - 0.8, ym + 0.8, 9.05, 9.75, m["steel"], parent=P)
+    steel_window(P, "-y", ym - 1.35, (x0 + x1) / 2, R - 0.12, x1 - x0 - 7.0, 0.62, 9, 1, m["sash"], m["glass_hi"], m["glass_hi"])
+    gutter("x", x0 - 0.2, x1 - 0.3, y0 - 0.45, H - 0.36, m["trim"], P)
+    downpipe(P, "-y", y0 - 0.09, x0 + 0.65, zb + 0.24, H - 0.4, m["trim"], 0.36)
+    # 下の階
+    c = Batch()
+    for k in range(5):
+        x = x0 + 0.62 + (x1 - x0 - 1.24) * k / 4
+        c.box(x - 0.36, x + 0.36, y0 - 0.08, y0 + 0.12, Z0, zb - 0.3)
+    c.done("ld_conc2", m["concrete"], P)
+    steel_door(P, "-y", y0 + 0.1, 17.2, 1.3, 2.4, m["sash"], m["door"], m["glass_hi"], hood=m["trim"], step=m["concrete"])
+    steel_window(P, "-y", y0 + 0.1, 21.2, 1.7, 2.0, 1.1, 3, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["coping"])
 
 
 def loading_house(P, m):
@@ -422,6 +471,7 @@ def loading_house(P, m):
         a = x0 + 1.9 + k * (x1 - x0 - 3.8) / 4
         lit_window(P, {2: "warm_dim", 3: "warm"}.get(k), "+y", y1 + 0.09, a, 6.7, 2.1, 1.25, 3, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["trim"])
     gutter("x", x0 - 0.3, x1 + 0.3, y1 + 0.54, H - 0.16, m["trim"], P, r=0.14)
+    loading_back(P, m)
     # +x の妻の外階段（戸 → 踊り場 → 手前の地面へ下りる）
     sa, sb = x1 + 0.2, x1 + 1.45
     ly0, ly1, ye = y1 - 3.9, y1 - 2.3, y1 + 1.5
@@ -593,10 +643,30 @@ def winding_house(P, m):
     bs["glass_hi"].prism("+x", x1, arch(ym, 3.1, 2.8, 1.25), -0.05, 0.10)
     # 欄間の下の横木。戸と欄間の隙間の奥の面だけだと 1px ほどの線になり、GPU の描きでは消える
     bs["dark"].prism("+x", x1, [(ym - 1.4, 2.95), (ym + 1.4, 2.95), (ym + 1.4, 3.1), (ym - 1.4, 3.1)], -0.05, 0.115)
+    # -y の面（窓 3 つと通用口）と、綱の来る -x の妻（窓 2 つ・通用口・丸窓）
+    for k in range(n + 1):
+        a = x0 + (x1 - x0) * k / n
+        lo, hi = max(x0, a - 0.36), min(x1 - 0.2, a + 0.36)
+        bs["brick"].prism("-y", y0, [(lo, 0.9), (hi, 0.9), (hi, H - 0.45), (lo, H - 0.45)], -0.02, 0.17)
+    for lo, hi in ((y0 - 0.17, y0 + 0.36), (y1 - 0.56, y1 - 0.2)):
+        bs["brick"].prism("-x", x0, [(lo, 0.9), (hi, 0.9), (hi, H - 0.45), (lo, H - 0.45)], -0.02, 0.17)
+    bs["coping"].prism("-y", y0, [(x0 - 0.24, H - 0.45), (x1 - 0.27, H - 0.45), (x1 - 0.27, H - 0.12), (x0 - 0.24, H - 0.12)], -0.02, 0.24)
+    bs["coping"].prism("-x", x0, [(y0 + 0.03, H - 0.45), (y1 - 0.27, H - 0.45), (y1 - 0.27, H - 0.12), (y0 + 0.03, H - 0.12)], -0.02, 0.23)
+    for k in (0, 2, 3):
+        arch_window(bs, "-y", y0, x0 + (x1 - x0) * (k + 0.5) / n, 1.75, 1.7, 3.1, lit=k in (0, 2))
+    for a in (y0 + 1.95, y1 - 1.95):
+        arch_window(bs, "-x", x0, a, 1.75, 1.55, 3.1, lit=a > ym)
+    da = x0 + (x1 - x0) * 1.5 / n
+    bs["brick_hi"].prism("-y", y0, arch(da, 0.5, 2.3, 3.75), -0.05, 0.05)
+    bs["glass_hi"].prism("-y", y0, arch(da, 2.75, 1.5, 1.1), -0.05, 0.08)
+    steel_door(P, "-y", y0 - 0.06, da, 1.4, 2.5, m["sash"], m["door"], m["glass_hi"], step=m["concrete"])
+    steel_door(P, "-x", x0 - 0.06, ym, 1.4, 2.5, m["sash"], m["door"], m["glass_hi"], hood=m["trim"], step=m["concrete"])
     circ = [(ym + 0.55 * math.cos(2 * math.pi * k / 16), 6.55 + 0.55 * math.sin(2 * math.pi * k / 16)) for k in range(16)]
     circ2 = [(ym + (a - ym) * 1.5, 6.55 + (z - 6.55) * 1.5) for a, z in circ]
     bs["coping"].prism("+x", x1, circ2, -0.05, 0.06)
     bs["glass_lo"].prism("+x", x1, circ, -0.05, 0.09)
+    bs["coping"].prism("-x", x0, circ2, -0.05, 0.06)
+    bs["glass_lo"].prism("-x", x0, circ, -0.05, 0.09)
     for k, b in bs.items():
         b.done("wh_" + k, light_mat(m[k[:-4]], "warm") if k.endswith("_lit") else light_mat(m[k[:-4]], "floor") if k.endswith("_bar") else m[k], P)
     # 屋根（波板）と、妻の笠石・棟
@@ -612,6 +682,7 @@ def winding_house(P, m):
     if "snow" not in m:
         box("wh_ridge", x0 + 0.27, x1 - 0.27, ym - 0.28, ym + 0.28, R + 0.05, R + 0.30, m["trim"], parent=P)
     gutter("x", x0, x1, y1 + 0.45, H - 0.12, m["trim"], P)
+    gutter("x", x0, x1 - 0.5, y0 - 0.4, H - 0.34, m["trim"], P)   # 配置 0 で屋根の軒の上に出ないよう、少し低い
     for vx in (34.3, 37.2):
         ventilator(P, vx, ym + 2.4, R - 1.05, m["trim"], m["coping"], m["dark"], r=0.5, h=0.75)
     # 綱の口（屋根の櫓の側の小さな小屋。綱はその向こうの面から入る）
@@ -665,13 +736,16 @@ def wagon(P, m, x0, x1, y, zr, fill, seed):
     for k in range(n + 1):
         x = x0 + 0.1 + (x1 - x0 - 0.2) * k / n
         b.box(x - 0.09, x + 0.09, y + w - 0.01, y + w + 0.1, zb + 0.02, zt - 0.17)
+        b.box(x - 0.09, x + 0.09, y - w - 0.1, y - w + 0.01, zb + 0.02, zt - 0.17)
     for yy in (y - 0.5, y + 0.5):
         b.box(x1 - 0.01, x1 + 0.09, yy - 0.09, yy + 0.09, zb + 0.02, zt - 0.17)
+        b.box(x0 - 0.09, x0 + 0.01, yy - 0.09, yy + 0.09, zb + 0.02, zt - 0.17)
     b.box(x0 - 0.06, x1 + 0.1, y + w - 0.05, y + w + 0.12, zt - 0.18, zt + 0.03)
     b.box(x1 - 0.05, x1 + 0.11, y - w, y + w - 0.06, zt - 0.17, zt + 0.02)
     b.done("wg_body", m["wagon"], P)
     for x in (x0 + 1.2, x0 + 2.6, x1 - 2.6, x1 - 1.2):
-        cyl("wheel", x, y + 0.8, zr + 0.42, 0.44, 0.16, "y", m["steel"], verts=16, parent=P)
+        for sy in (-0.8, 0.8):
+            cyl("wheel", x, y + sy, zr + 0.42, 0.44, 0.16, "y", m["steel"], verts=16, parent=P)
 
     def h(px, py):
         u = min(px - x0, x1 - px) / 1.5
@@ -715,6 +789,22 @@ def lamp_house(P, m):
         lit_window(P, "warm", "+x", x1, a, 1.5, 1.4, 1.3, 2, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["coping"])
     steel_door(P, "+x", x1, y0 + 6.5, 1.0, 2.2, m["sash"], m["door"], m["glass_hi"], hood=m["trim"], step=m["concrete"])
     lit_window(P, "warm", "+y", y1, xm, 1.5, 2.2, 1.3, 3, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["coping"])
+    # -x の面（窓 4 つ）と -y の妻（通用口と窓）
+    for a, lit in ((y0 + 1.6, "warm"), (y0 + 4.1, None), (y0 + 6.6, "warm"), (y0 + 9.1, "warm")):
+        lit_window(P, lit, "-x", x0, a, 1.5, 1.4, 1.3, 2, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["coping"])
+    steel_door(P, "-y", y0, x0 + 1.5, 1.0, 2.2, m["sash"], m["door"], m["glass_hi"], hood=m["trim"], step=m["concrete"])
+    lit_window(P, "warm", "-y", y0, x0 + 3.8, 1.5, 1.8, 1.3, 2, 1, m["sash"], m["glass_lo"], m["glass_hi"], m["coping"])
+
+
+def back_yard(P, m):
+    """巻上げ小屋の裏の置き場（配置 0 では小屋に隠れる）。綱の巻き枠 2 つと、予備の枕木"""
+    y = 6.3
+    for x in (33.9, 35.9):
+        for d in (-0.5, 0.5):
+            cyl("reel", x, y + d, Z0 + 0.85, 0.85, 0.14, "y", m["bark"][1], verts=24, parent=P)
+        cyl("reel_rope", x, y, Z0 + 0.85, 0.62, 0.86, "y", m["rope"], verts=20, parent=P)
+        cyl("reel_hub", x, y, Z0 + 0.85, 0.16, 1.24, "y", m["steel"], verts=12, parent=P)
+    sleeper_stack(P, m, 27.6, 5.0)
 
 
 def props(P, m, x0, x1, y0, n, rows, r=0.27, seed=3):
@@ -771,15 +861,17 @@ def truck(P, m, x, y):
     for k in range(5):
         a = x + 0.05 + k * 0.95
         r.bar((a, y + 1.12, z + 1.0), (a, y + 1.31, z + 2.1), 0.14, 0.12)
+        r.bar((a, y - 1.12, z + 1.0), (a, y - 1.31, z + 2.08), 0.14, 0.12)
     r.done("tk_rib", m["steel"], P)
     box("tk_cab", x + 4.4, x + 6.1, y - 1.15, y + 1.15, z + 0.7, z + 2.5, m["cab"], bevel=0.12, parent=P)
     box("tk_hood", x + 6.05, x + 6.6, y - 1.0, y + 1.0, z + 0.7, z + 1.5, m["cab"], bevel=0.1, parent=P)
     box("tk_ws", x + 6.02, x + 6.13, y - 0.95, y + 0.95, z + 1.6, z + 2.25, m["glass_lo"], parent=P)
     box("tk_sw", x + 4.75, x + 5.85, y + 1.08, y + 1.17, z + 1.6, z + 2.25, m["glass_lo"], parent=P)
+    box("tk_sw2", x + 4.75, x + 5.85, y - 1.17, y - 1.08, z + 1.6, z + 2.25, m["glass_lo"], parent=P)
 
 
 def lamps(P):
-    """夜の作業灯 6 つ。櫓の頭の床の手すり（手前の 2 辺に 1 つずつ）と、人の出入りと積み下ろしのある所だけに置く。
+    """夜の作業灯 6 つと、配置 1〜3 で手前に来る通用口の 3 つ。櫓の頭の床の手すり（手前の 2 辺に 1 つずつ）と、人の出入りと積み下ろしのある所だけに置く。
     縮小では 1 つが区画 1 つに太るので、近くに並べない（櫓の頭の並びと控え脚の灯は、1/4・1/8 で塊と点線になった。#1004）"""
     zr = DECK_Z + 1.35
     work_lamp(P, 12.6, 17.25, zr)                        # 櫓の頭の床
@@ -788,9 +880,13 @@ def lamps(P):
     work_lamp(P, 8.6, LOAD[3] + 0.3, 6.35)               # 貨車へ落とすシュートの付け根の上
     work_lamp(P, LOAD[1] + 0.3, LOAD[3] - 3.1, 7.1)      # 外階段の戸の上
     work_lamp(P, PILE[0] - 0.5, BOOM_Y + 1.05, 9.85)     # 石炭の山の上（コンベヤーの先）
+    work_lamp(P, 13.4, 9.1, 3.1)                         # 坑口の建屋の裏の通用口
+    work_lamp(P, 17.2, LOAD[2] - 0.12, 3.3)              # 積込み小屋の下の階の通用口
+    work_lamp(P, HOUSE[0] - 0.2, 14.0, 3.5)              # 巻上げ小屋の、櫓の側の通用口
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     season, _, part = variant.partition("_")
     phase = None if part == "base" else int(part[1:] or 0)
     P = site("mine", S / 2, S / 2)
@@ -801,7 +897,7 @@ def build(variant):
     # 道（トラックの通り道。巻上げ小屋の前から東の縁へ）と、巻上げ小屋・櫓の土間
     box("road", 30.8, S, 20.9, 24.9, Z0, Z0 + 0.03, m["asphalt"], parent=P)
     box("apron", 40.1, 44.2, 9.2, 20.9, Z0, Z0 + 0.04, m["apron"], parent=P)
-    headframe(P, m, phase)
+    headframe(P, m, phase, layout)
     winding_house(P, m)
     gallery(P, m)
     loading_house(P, m)
@@ -825,5 +921,6 @@ def build(variant):
     transformer(P, 48.3, 16.7, m["trans"], m["trans"], m["porc"], m["steel"])
     for x in (6.0, 9.6):
         sleeper_stack(P, m, x, 49.4)
+    back_yard(P, m)
     truck(P, m, 36.0, 23.0)
-    return P
+    return turn_site(P, layout)

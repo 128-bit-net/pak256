@@ -99,8 +99,18 @@ class SmokeTest(unittest.TestCase):
                     continue
                 found.add(obj["key"])
                 tile, offset = art.smoke_place(obj["chimney"])
-                self.assertIn(f'smoketile: {{0: "{tile}"}}', table, obj["key"])
-                self.assertIn(f'smokeoffset: {{0: "{offset}"}}', table, obj["key"])
+                if obj.get("layouts", 1) == 1:
+                    self.assertIn(f'smoketile: {{0: "{tile}"}}', table, obj["key"])
+                    self.assertIn(f'smokeoffset: {{0: "{offset}"}}', table, obj["key"])
+                    continue
+                # 向きのある物は、本体が使う添字 (4 - 配置) % 4 に、回した煙突の口を書く。配置 0 は回さない位置
+                tiles, offsets = art.smoke_places(obj["chimney"], obj["w"], obj["layouts"])
+                self.assertEqual((tiles[0], offsets[0]), (tile, offset), obj["key"])
+                if obj["key"] == "sawmill":   # 回す向きと添字の対応を、ゲームで合うと確かめた値で固定する（#1418）
+                    self.assertEqual(tiles, {0: "1,0", 1: "1,1", 2: "0,1", 3: "0,0"})
+                for key, values in (("smoketile", tiles), ("smokeoffset", offsets)):
+                    want = ", ".join(f'{i}: "{v}"' for i, v in values.items())
+                    self.assertIn(f"{key}: {{{want}}}", table, obj["key"])
         self.assertTrue(found, "煙突を持つ産業が 1 つも見つからない")  # 何が煙を出すかは test_expected_objects_smoke が守る
 
     def test_png_frames_match_dat(self):
