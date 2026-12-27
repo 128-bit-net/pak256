@@ -1,4 +1,4 @@
-"""集合住宅の 2 つめの絵（apartment_tile.py・apartment_gable.py。白の apartment.py も使う）が共有する部品: 材質・灯る窓・+x へ張り出すバルコニー・切妻の屋根・庭木。MIT License。
+"""集合住宅の 2 つめの絵（apartment_tile.py・apartment_gable.py。apartment.py も使う）が共有する部品: 材質・灯る窓・+x へ張り出すバルコニー・切妻の屋根・庭木。MIT License。
 
 tools/blender/run.py がモデルを読むときに、同じフォルダのこのファイルを import する（bpy が要る）。
 座標は「ゲームの座標」（x = 東、y = 南、z = 上。m）。下の形は parts.py・parts_town_*.py（直さない）。
@@ -15,7 +15,7 @@ CURTAINS = ("left", "both", "open", "right", "both", "top", "right", "left")
 
 
 def materials(P, prefix):
-    """窓・設備・葉の材質（色は今の集合住宅と同じ組）"""
+    """窓・設備・葉の材質（色は apartment.py の前の形（#1373 の前）と同じ組）"""
     def b(name, color, **k):
         return bmat(f"{prefix}_{name}", color, P, **k)
     return {

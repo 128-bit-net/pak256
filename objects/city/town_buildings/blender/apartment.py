@@ -459,7 +459,7 @@ def corner_face(P, m, winter):
         tall(P, m, "+y", CFP, 0.0, FL * f + 0.72, 0.88, 1.92, 3, 700 + f, "warm_dim" if f in (1, 3) else None, 0.3)
     wbox(P, "+y", CFP, -2.3, 2.3, -0.32, 0.10, h + PAR - 0.13, h + PAR + 0.62, m["trim"], name="crown")
     wbox(P, "+y", CFP, -1.25, 1.25, -0.30, 0.08, h + PAR + 0.62, h + PAR + 1.05, m["trim"], name="crown2")
-    wbox(P, "+y", CFP, -1.05, 1.05, 0.0, 0.13, h + PAR + 0.05, h + PAR + 0.45, m["joint"], name="plaque")
+    wbox(P, "+y", CFP, -1.05, 1.05, 0.0, 0.13, h + PAR + 0.05, h + PAR + 0.45, m["joint"], name="crownpanel")   # 字の無い石の彫り込み（銘板ではない）
     caps = ((-2.4, -1.25, 0.62), (1.25, 2.4, 0.62), (-1.37, 1.37, 1.05))
     for a0, a1, z in caps:
         wbox(P, "+y", CFP, a0, a1, -0.40, 0.18, h + PAR + z, h + PAR + z + 0.14, m["cap"], name="crowncap")
