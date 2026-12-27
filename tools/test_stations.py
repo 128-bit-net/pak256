@@ -45,6 +45,19 @@ def stops():
             yield p, yaml.safe_load(f)
 
 
+def colors(im):
+    """im（RGB）の (画素の数, 色) の並び。画素を 1 個ずつ読まずに数える。"""
+    return im.getcolors(im.width * im.height)
+
+
+def matching(im, wanted):
+    """im（RGB）の画素のうち、wanted の色のどれかである画素の真偽の面。"""
+    import numpy as np
+    a = np.asarray(im, dtype=np.int32)
+    code = a[..., 0] << 16 | a[..., 1] << 8 | a[..., 2]
+    return np.isin(code, [r << 16 | g << 8 | b for r, g, b in wanted])
+
+
 def names(o):
     out = []
     if isinstance(o, dict):
@@ -138,7 +151,7 @@ class StationTest(unittest.TestCase):
 
                 def has_art(row, col):
                     cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
-                    return len(set(cell.get_flattened_data())) > 1  # 透明色だけでない
+                    return len(colors(cell)) > 1  # 透明色だけでない
 
                 # 道具の絵は、192px の四角を左上の角から隙間なく置く（隙間があると、本体が見える範囲だけを縮めて置き、枠がずれて灰色に見える。#71）
                 icon = im.crop((0, 512, 256, 768))
@@ -523,20 +536,21 @@ class StationTest(unittest.TestCase):
                                    ("monorail_stops", "monorail_station"), ("monorail_stops", "monorail_station_elev"), ("rail_stops", "train_station_wait")]
         for folder, key in stops_all:
             with Image.open(stop_sheet_path(folder, key)) as im:
-                px = im.convert("RGB").load()
+                sheet = im.convert("RGB")
+            self.assertEqual(sheet.size, (256 * 16, 256 * (SNOW_ROW + 2)), f"{key}: シートの大きさ")   # crop は外を黒で埋めるので、先に確かめる
             cells = [(top + row, col, (row == 1) == (col < 8)) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(16)] + [(2, 0, True)]  # 雪の絵でも同じ
             for row, col, want in cells:
-                found = [px[col * 256 + x, row * 256 + y] for x in range(256) for y in range(256)]
-                n1 = sum(1 for p in found if p in PLAYER1_RGB)
-                n2 = sum(1 for p in found if p in pc2)
+                found = colors(sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)))
+                n1 = sum(n for n, c in found if c in PLAYER1_RGB)
+                n2 = sum(n for n, c in found if c in pc2)
                 self.assertEqual((n1 > 100, n2 > 0), (want, want), f"{key}: {row} 行 {col} 列（色1 {n1}・色2 {n2}）")
         for key in ("train_station_open", "train_station_open_both"):   # 屋根の無い駅（#1303）は、駅名の板が全部の升にある
             with Image.open(stop_sheet_path("rail_stops", key)) as im:
                 sheet = im.convert("RGB")
             columns = 8 if key.endswith("_both") else 16
             for row, col in [(top + r, c) for top in (0, SNOW_ROW) for r in (0, 1) for c in range(columns) if key.endswith("_both") or (r == 1) == (c < 8)]:
-                found = sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).get_flattened_data()
-                self.assertTrue(any(p in pc2 for p in found), f"{key}: {row} 行 {col} 列に駅名の板が無い")
+                found = colors(sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)))
+                self.assertTrue(any(c in pc2 for _, c in found), f"{key}: {row} 行 {col} 列に駅名の板が無い")
         # 両側にホームのある駅（#1086）は、後ろも前も全部の向きに屋根の帯と駅名の板がある
         for folder, prefix in (("rail_stops", ""), ("narrow_stops", "narrow_"), ("wide_stops", "wide_")):
             extra = {"train_station_wait_both": 8} if prefix == "" else {}   # 屋根の無い駅は、単独の升に屋根が無い（#1303）
@@ -546,9 +560,9 @@ class StationTest(unittest.TestCase):
                     sheet = im.convert("RGB")
                 cells = [(top + row, col, True) for top in (0, SNOW_ROW) for row in (0, 1) for col in range(layouts)] + [(2, 0, True)]
                 for row, col, want in cells:
-                    found = sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).get_flattened_data()
-                    n1 = sum(1 for p in found if p in PLAYER1_RGB)
-                    n2 = sum(1 for p in found if p in pc2)
+                    found = colors(sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)))
+                    n1 = sum(n for n, c in found if c in PLAYER1_RGB)
+                    n2 = sum(n for n, c in found if c in pc2)
                     self.assertEqual((n1 > 100, n2 > 0), (want, want), f"{key}: {row} 行 {col} 列（色1 {n1}・色2 {n2}）")
 
     def test_truck_stop_icon_has_truck(self):
@@ -844,22 +858,24 @@ class SnowArtTest(unittest.TestCase):
             for r in rows:
                 for c in range(im.width // 256):
                     summer, snow = (im.crop((c * 256, y * 256, c * 256 + 256, y * 256 + 256)) for y in (r, r + top))
-                    if len(set(summer.get_flattened_data())) > 1 and not (r == 0 and c in SUMMER_BACK.get(name, ())):
+                    if len(colors(summer)) > 1 and not (r == 0 and c in SUMMER_BACK.get(name, ())):
                         yield name, summer, snow, r, c
 
     def test_snow_differs_from_summer(self):
         """雪の升は夏の写しでない（雪の部品が足されないまま描き直すと落ちる）。"""
+        import numpy as np
         for name, summer, snow, r, c in self.pairs():
-            changed = sum(1 for a, b in zip(summer.get_flattened_data(), snow.get_flattened_data()) if max(abs(x - y) for x, y in zip(a, b)) > 24)
+            a, b = (np.asarray(cell, dtype=np.int32) for cell in (summer, snow))
+            changed = int((np.abs(a - b).max(-1) > 24).sum())
             self.assertGreater(changed, 20, f"{name} {r} 行 {c} 列の雪の絵が夏と同じ")
 
     def test_snow_lamps_match_summer(self):
         """灯りの色の画素は夏と同じ位置。標識の縁の 1 画素は、後ろが透明か雪かで板の白に数えるかが変わる。"""
         lamps = {(201, 201, 201), (87, 101, 111), (77, 77, 77)}
         for name, summer, snow, r, c in self.pairs():
-            a, b = ({i for i, px in enumerate(cell.get_flattened_data()) if px in lamps} for cell in (summer, snow))
+            a, b = (matching(cell, lamps) for cell in (summer, snow))
             limit = 3 if name.startswith("train_station_wait") else 1   # 待合室の駅は、駅名の板の上の雪が後ろの窓に 3 画素掛かる（#1303）
-            self.assertLessEqual(len(a ^ b), limit, f"{name} {r} 行 {c} 列の灯りが夏と違う")
+            self.assertLessEqual(int((a != b).sum()), limit, f"{name} {r} 行 {c} 列の灯りが夏と違う")
 
 
 class LevelTest(unittest.TestCase):

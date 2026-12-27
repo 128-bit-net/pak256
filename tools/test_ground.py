@@ -207,7 +207,8 @@ class CornerLightTest(unittest.TestCase):
     def test_committed_sheet_matches_the_drawing_code(self):
         with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
             sheet = f.convert("RGBA")
-        for number, _, _ in self.CORNERS:
+        # 28・56 は角の形でない斜面（画素ごとに地面の点を求める枝を通る）
+        for number in [n for n, _, _ in self.CORNERS] + [28, 56]:
             with self.subTest(number=number):
                 x, y = number % 9 * CELL, number // 9 * CELL
                 drawn = draw_ground.lightmap(number % 3, number // 3 % 3, number // 9 % 3, number // 27)
