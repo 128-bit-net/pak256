@@ -187,6 +187,9 @@ class ChangedTest(TempRepo):
     def setUp(self):
         super().setUp()
         self.put("tools/requirements.txt", "numpy==1\n")
+        self.put("config/x.tab", "a=1\n")
+        # 出力の名前を組み立てて、名前のつながりでは選ばれないようにする（書く物の表だけが b.yaml と結ぶ）
+        self.put(SECOND, WRITER.format(text="two\n", name="b.yaml").replace("'b.yaml'", "'b.' + 'yaml'"))
         self.commit()
         self.versions = dict(self.NOW)
         patch = mock.patch.object(R, "installed_versions", lambda: dict(self.versions))
@@ -250,16 +253,31 @@ class ChangedTest(TempRepo):
         self.assertIn("2 本を流す・0 本は飛ばす", out)
         self.assertIn("tools/requirements.txt: 読むスクリプトを追えない", out)
 
+    def test_a_config_change_runs_everything(self):
+        # Blender の側の IGNORED は config/ を数えないが、Pillow の側では全部を流す
+        self.record()
+        self.put("config/x.tab", "a=2\n")
+        code, out = self.changed(list_only=True)
+        self.assertIn("2 本を流す・0 本は飛ばす", out)
+        self.assertIn("config/x.tab: 読むスクリプトを追えない", out)
+
     def test_list_runs_nothing(self):
         self.record()
         self.put(SCRIPT, WRITER.format(text="changed\n", name="a.yaml"))
         code, out = self.changed(list_only=True)
         self.assertEqual((code, self.ran(out)), (0, []), out)
 
-    def test_a_failed_or_partial_run_keeps_no_new_record(self):
+    def test_a_failed_run_keeps_no_new_record(self):
         self.put(SCRIPT, WRITER.format(text="changed\n", name="a.yaml"))
         self.assertEqual(self.check()[0], 1)
         self.assertFalse(os.path.isfile(R.versions_path(self.root)))
+
+
+class VersionsTest(unittest.TestCase):
+    def test_the_drawing_parts_are_recorded(self):
+        found = R.installed_versions()
+        for name in ("Python", "Pillow", "numpy", "PyYAML"):
+            self.assertTrue(found.get(name), name)
 
 
 class PictureTest(TempRepo):

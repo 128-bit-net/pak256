@@ -221,6 +221,8 @@ class RealPillowGraphTest(unittest.TestCase):
                 ("objects/power/blender/masts.png", {"objects/power/draw_power.py"}),
                 ("objects/ground/Outside/outside.dat", {ground, gui, river}),                          # 出力だけが変わった
                 ("sound/pak256_bus.wav", {"tools/make_sounds.py"}),
+                ("objects/ground/Outside/outside.png", {ground}),                                      # 出力の PNG だけ
+                ("objects/vehicle/water/barge_bulk/barge_bulk.png", {"objects/vehicle/water/draw_ships.py"}),
                 ("tools/make_sounds.py", {"tools/make_sounds.py"})):
             with self.subTest(changed):
                 picked, everything = self.pick(changed)
