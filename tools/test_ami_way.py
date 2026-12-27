@@ -363,7 +363,8 @@ class CommittedTest(unittest.TestCase):
                 self.assertIs(profile.get("open_tee"), True, name)
             # 書かないと AMI の幹線の道路の値（破線・斜めの分岐・追加画像）が黙って残る
             if kind.startswith("road") and spec["base"].startswith("ami_road_trunk"):
-                self.assertIn(profile.get("center"), ("solid", "dash"), name)
+                self.assertIn("center", profile, name)
+                self.assertIn(profile["center"], ("solid", "dash", None), name)  # None は中央線の無い道（石畳）
                 self.assertIs(profile.get("switch_diag"), False, name)
                 self.assertIs(profile.get("ex_switches"), False, name)
             if kind == "monorail_elevated":
@@ -1804,14 +1805,14 @@ class HooksTest(unittest.TestCase):
     def test_road_lines_per_object(self):
         """物ごとの線種と、路側線・角の寸法（#386 の決定）。"""
         found = ami_way.specs()
-        for name, center, edge in (("pak256_road_city", "solid", 8.9), ("pak256_road_inter", "dash", 8.65)):
+        for name, center, edge in (("pak256_road_city", "solid", 8.9), ("pak256_road_cobble", None, 8.9), ("pak256_road_inter", "dash", 8.65)):
             spec = ami_way.load_spec(found[name])
             dims = spec["dims"]
             self.assertEqual(spec["profile"]["center"], center, name)
-            self.assertEqual(bool(spec["profile"].get("road_curb")), name.endswith("city"), name)
+            self.assertEqual(bool(spec["profile"].get("road_curb")), name.endswith(("city", "cobble")), name)
             self.assertEqual((dims["road.edge_line"], dims["road.corner_r"]), (edge, 0), name)
             # 縁石のある街の道路は、AMI の口で路側線を外し、縁石の角を丸める
-            curb = name.endswith("city")
+            curb = name.endswith(("city", "cobble"))
             self.assertEqual(spec["profile"].get("edge_line", True), not curb, name)
             self.assertEqual(dims.get("road.edge_curb_corner_r", 0), 4.2 if curb else 0, name)
             if curb:  # 角の丸めの中心はタイルの半幅（13.2m）。舗装の半幅だけを変えると、角が内へ寄る
