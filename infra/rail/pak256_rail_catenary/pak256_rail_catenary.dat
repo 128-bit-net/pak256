@@ -90,3 +90,7 @@ backimage[sew2]=pak256_rail_catenary.3.8,-128,-64
 frontimage[sew2]=pak256_rail_catenary.7.8,-128,-64
 backimage[nsew2]=pak256_rail_catenary.3.9,-128,-64
 frontimage[nsew2]=pak256_rail_catenary.7.9,-128,-64
+backdiagonal[close1]=pak256_rail_catenary.8.0,-128,-64
+backdiagonal[close2]=pak256_rail_catenary.8.1,-128,-64
+frontdiagonal[close1]=pak256_rail_catenary.8.2,-128,-64
+frontdiagonal[close2]=pak256_rail_catenary.8.3,-128,-64
