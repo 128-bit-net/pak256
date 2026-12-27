@@ -229,12 +229,17 @@ def shop_yard(s):
     s.hedge(-8.4, 1.4, -10.7, -9.7, 0.7)
 
 
+def back_edge(s, y):
+    """裏の舗装の端: 裏が見えない番号 0 は y まで、番号 1〜3 は敷地の端まで（裏の荷捌き場）"""
+    return -EDGE if s.layout in (1, 2, 3) else y
+
+
 def store(s):
     """量販店: 店の前いっぱいの舗装と、道に沿った植え込み"""
     r = (-10.0, 10.0, -6.0, 6.0)
-    s.box("pave", -IN, IN, -7.98, IN, 0.04)
+    s.box("pave", -IN, IN, back_edge(s, -8.0) + 0.02, IN, 0.04)
     s.box("walk", -2.6, 2.6, r[3], H, 0.065)
-    s.kerb((-EDGE, EDGE, -8.0, EDGE), gaps=(("+y", -2.6, 2.6),))
+    s.kerb((-EDGE, EDGE, back_edge(s, -8.0), EDGE), gaps=(("+y", -2.6, 2.6),))
     s.planter(-11.7, -3.4, 10.0, 11.9, 0.5)
     s.planter(3.4, 11.7, 10.0, 11.9, 0.5, seed=8)
     s.bench(-6.6, 9.1)
@@ -349,12 +354,43 @@ def apartment_gable(s):
         s.bush(x, y, 0.75, 0.85, i)
 
 
+def _loading(s, x0, x1, y1, lines):
+    """荷捌きの台の前のコンクリートと、車を止める白い線"""
+    s.box("yard", x0, x1, -EDGE + 0.36, y1, 0.055)
+    for x in lines:
+        s.box("line", x - 0.15, x + 0.15, -EDGE + 0.7, y1 - 0.4, 0.068)
+
+
+def store_yard(s):
+    """量販店の裏（番号 1〜3 だけ）: 荷捌き場、重ねたパレット、奥の植え込み"""
+    _loading(s, -8.6, -0.4, -7.5, (-8.1, -4.45, -0.8))
+    s.pallets(1.2, -10.6, 4)
+    s.pallets(2.7, -10.8, 2)
+    s.planter(5.0, 11.7, -11.9, -10.2)
+
+
+def store_round_yard(s):
+    """円い塔の量販店の裏（番号 1〜3 だけ）: 荷捌き場と、重ねたパレット"""
+    _loading(s, -9.6, 1.6, -10.5, ())      # 奥行きが 1.4m しかなく、線は点に見えるので引かない
+    s.pallets(5.3, -11.2, 3)
+    s.pallets(6.8, -11.2, 2)
+
+
+def store_terrace_yard(s):
+    """雑居ビルの裏（番号 1〜3 だけ）: 荷捌き場、重ねたパレット、左の横に植え込み"""
+    _loading(s, -6.2, 0.8, -8.8, (-5.9, -2.7, 0.5))
+    s.pallets(2.6, -10.9, 3)
+    s.pallets(4.1, -11.0, 2)
+    s.planter(-11.9, -10.3, -8.6, 3.6)
+    s.planter(6.4, 11.7, -11.9, -10.3)
+
+
 def store_terrace(s):
     """屋上テラスの雑居ビル: 角まで回り込む舗装。入口の道、道沿いの花と鉢、右の脇に低い木の帯"""
     m = load("store_terrace")
-    s.box("pave", -IN, IN, -9.38, IN, 0.04)
+    s.box("pave", -IN, IN, back_edge(s, -9.4) + 0.02, IN, 0.04)
     s.box("walk", -1.9, 1.9, m.Y1, H, 0.065)
-    s.kerb((-EDGE, EDGE, -9.4, EDGE), gaps=(("+y", -1.9, 1.9),))
+    s.kerb((-EDGE, EDGE, back_edge(s, -9.4), EDGE), gaps=(("+y", -1.9, 1.9),))
     s.planter(-11.7, -2.7, 10.2, 11.9, 0.5, seed=12)
     s.planter(2.7, 7.4, 10.2, 11.9, 0.5, seed=13)
     s.planter(10.3, 11.9, -8.6, 4.6)
@@ -365,9 +401,9 @@ def store_terrace(s):
 def store_round(s):
     """円い塔の量販店: 店の前いっぱいの舗装。広い入口の道と、左に長い植え込み、右に短い植え込み"""
     m = load("store_round")
-    s.box("pave", -IN, IN, -10.4, IN, 0.04)
+    s.box("pave", -IN, IN, back_edge(s, -10.42) + 0.02, IN, 0.04)
     s.box("walk", -1.4, 3.5, m.Y1, H, 0.065)
-    s.kerb((-EDGE, EDGE, -10.42, EDGE), gaps=(("+y", -1.4, 3.5),))
+    s.kerb((-EDGE, EDGE, back_edge(s, -10.42), EDGE), gaps=(("+y", -1.4, 3.5),))
     s.planter(-11.8, -2.2, 10.3, 11.9, 0.5, seed=21)
     s.planter(4.3, 11.8, 10.3, 11.9, 0.5, seed=22)
     s.bench(-8.6, 9.2)
@@ -494,9 +530,9 @@ TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house
           "office": (office_yard, office),   # 同上
           "office_brick": (office_brick_yard, office_brick),   # 4 向きだけ
           "office_stone": (office_stone_yard, office_stone),   # 4 向きだけ
-          "store": (_no_yard, store),   # 4 向きだけ
-          "store_round": (_no_yard, store_round),   # 4 向きだけ
-          "store_terrace": (_no_yard, store_terrace),   # 4 向きだけ
+          "store": (store_yard, store),   # 4 向きだけ
+          "store_round": (store_round_yard, store_round),   # 4 向きだけ
+          "store_terrace": (store_terrace_yard, store_terrace),   # 4 向きだけ
           "factory": (_no_yard, factory),   # 4 向きだけ
           "warehouse": (_no_yard, warehouse),   # 4 向きだけ
           "townhall": (_no_yard, townhall),   # 4 向きだけ

@@ -5,6 +5,8 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 壁は白い大きな板（窓は少ない）、縁に深い青緑の帯。看板は +y の壁の大きな板（青緑の地に白と橙の丸、下に白い帯。字は書かない）と、+x の壁の垂れ幕 3 枚。
 - 屋上は白線の駐車場に車 7 台と、車路の出入口の小屋・昇降機の塔屋。
 - 足元は ground.py。
+- 配置 1〜3 は、裏（-y）と左の横（-x）に back の部品を足して回す（配置 0 には足さない）。-y = 荷捌きの台と巻き上げ戸 3 つ・庇・通用口・ごみ箱・
+  事務室の連続窓・太いダクト 2 本・丸い印の看板、-x = 鉄の外階段・通用口・自動販売機・連続窓・垂れ幕。
 """
 import bpy
 
@@ -14,6 +16,7 @@ from parts import bmat, flat_shade_caps, light_inside, snow_cap, snow_mat, wbox
 from parts_store_2 import glass_drum, ribbon, roof_car
 from parts_town_a import cone
 from parts_town_b import storefront, wall_pipe
+from store import BackKit
 
 CELL = 256
 ORIGIN_Y = 192
@@ -101,8 +104,9 @@ def build(variant):
         light_inside(P, before | ds, side, a0 + 0.25, a1 - 0.25, 0.78, 2.1, lit1)
         light_inside(P, set(P.children) - ds, side, a0 + 0.25, a1 - 0.25, 0.78, 2.45, lit1)
     wbox(P, "+y", Y1, -0.35, 2.45, 0.0, 0.9, 0.0, 0.3, stone, name="step")
-    wbox(P, "+y", Y1, -10.9, 4.5, -0.02, 1.1, 3.45, 3.85, white, name="canopy")
-    wbox(P, "+x", X1, -8.9, -0.1, -0.02, 0.8, 3.45, 3.85, white, name="canopy")
+    cut = 1.1 if n == 2 else 0.0         # 表の 2 面が見えない配置 2 では、裏の角の陰から庇の端だけが浮いて見えるので縮める
+    wbox(P, "+y", Y1, -10.9 + cut, 4.5, -0.02, 1.1, 3.45, 3.85, white, name="canopy")
+    wbox(P, "+x", X1, -8.9 + cut, -0.1, -0.02, 0.8, 3.45, 3.85, white, name="canopy")
 
     # 壁の板の横の目地
     z = 7.75
@@ -131,6 +135,9 @@ def build(variant):
             ribbon(P, "+x", X1, a - 0.75, a + 0.75, z, 1.7, 1, alu, pal, white, blind, 60 + 2 * j + i,
                    {0: "warm_dim"} if (i, j) in ((0, 1), (1, 0)) else {}, blinds=0.0)
     wall_pipe(P, "+x", X1, -8.8, 4.0, H - 1.0, alu)
+
+    if n:
+        back(P, winter, dict(teal=teal, white=white, orange=orange, must=must, alu=alu, blind=blind, joint=joint, stone=stone, dark=dark, red=paint["red"], pal=pal))
 
     # 屋上の駐車場: 白線・車・車路の小屋・昇降機の塔屋
     for x in STALLS_B:
@@ -162,6 +169,48 @@ def build(variant):
         for t in tops:
             snow_cap("snowHut", P, *t, 0.15, snow, inset=0.04)
         cone("snowHat", P, CX, CY, 14.98, 16.45, R - 0.05, 0.25, snow, verts=48)
-        wbox(P, "+y", Y1, -10.86, 4.0, 0.3, 1.06, 3.84, 3.95, snow, name="snowCanopy")
-        wbox(P, "+x", X1, -8.86, -0.6, 0.3, 0.76, 3.84, 3.95, snow, name="snowCanopy")
+        wbox(P, "+y", Y1, -10.86 + cut, 4.0, 0.3, 1.06, 3.84, 3.95, snow, name="snowCanopy")
+        wbox(P, "+x", X1, -8.86 + cut, -0.6, 0.3, 0.76, 3.84, 3.95, snow, name="snowCanopy")
     return turns.turn(P, n)
+
+
+def back(P, winter, m):
+    """配置 1〜3 で見える裏（-y）と左の横（-x）"""
+    k = BackKit(P, X0, Y0, m["teal"], m["dark"], m["stone"], winter)
+
+    def windows(side, a0, a1, z, count, seed, lit):
+        ribbon(P, side, k.face[side], a0, a1, z, 1.7, count, m["alu"], m["pal"], m["white"], m["blind"], seed, lit, blinds=0.35)
+
+    # 裏: 大きい荷捌き（巻き上げ戸 3 つ、真ん中が半開き）・通用口・箱・ごみ箱
+    k.bay(((-7.6, 0.0), (-4.0, 1.45), (-0.4, 0.0)), 2.9, 0.95, 3.5, -9.3, 1.3, 1.6, 4.0)
+    k.service("-y", 3.0)
+    k.boxes("-y", 4.6)
+    k.trash("-y", 7.0)
+    windows("-y", -9.6, -0.6, 5.25, 6, 71, {1: "warm", 2: "warm", 5: "warm_dim"})
+    windows("-y", -9.6, -0.6, 8.55, 6, 72, {3: "warm", 4: "warm"})
+    k.put("-y", -10.6, 3.9, -0.02, 0.012, 7.55, 7.72, m["joint"], "joint")
+    k.riser("-y", 0.75, 4.35, TOP - 0.7)
+    k.riser("-y", 2.35, 4.35, TOP - 1.3)
+    # 丸い印の看板（表の看板の小さい形）
+    k.put("-y", 4.3, 10.1, -0.02, 0.22, 4.95, 10.35, m["white"], "signedge")
+    k.put("-y", 4.55, 9.85, 0.2, 0.28, 5.2, 10.1, m["teal"], "sign")
+    k.put("-y", 4.58, 9.82, 0.26, 0.31, 5.5, 5.9, m["white"], "bar")
+    for o in (cyl("mark", 7.2, Y0 - 0.29, 8.0, 1.6, 0.08, "y", m["white"], verts=40, parent=P),
+              cyl("mark2", 7.2, Y0 - 0.32, 8.0, 0.95, 0.09, "y", m["orange"], verts=40, parent=P)):
+        for f in o.data.polygons:
+            f.use_smooth = False
+
+    # 左の横: 外階段・箱・通用口・自動販売機・室外機・連続窓・垂れ幕
+    k.stairs(-7.4, -1.2, (4.2, 7.8))
+    k.boxes("-x", -5.0)
+    k.service("-x", 0.2)
+    k.vending("-x", 1.7, (m["red"], m["white"]))
+    k.acs("-x", 5.3, (0.3, 1.65), 4.4)
+    for z, seed, lit in ((5.25, 73, {0: "warm", 1: "warm"}), (8.55, 74, {2: "warm"})):
+        windows("-x", -0.4, 3.8, z, 3, seed, lit)
+    k.put("-x", -0.8, 4.1, -0.02, 0.012, 7.55, 7.72, m["joint"], "joint")
+    for a, c in ((5.25, m["orange"]),):
+        k.put("-x", a - 0.7, a + 0.7, 0.12, 0.2, 4.9, 10.2, c, "banner")
+        k.put("-x", a - 0.8, a + 0.8, -0.02, 0.26, 10.2, 10.36, m["alu"], "bar")
+        k.put("-x", a - 0.72, a + 0.72, 0.105, 0.215, 5.5, 6.1, m["white"], "bstripe")
+    wall_pipe(P, "-x", X0, -8.4, 0.3, H - 1.0, m["alu"])

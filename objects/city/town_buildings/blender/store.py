@@ -12,14 +12,17 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 屋上: 縁（パラペット・笠木）・防水の面・看板塔（黄、濃い帯）・室外機 3 台（少なめ）。
 - 細部（#1244。add_fittings）: 看板 2 枚の丸い印・屋上の塔屋・台に載せた空調 2・天窓 2・入口の庇・3〜4 階の窓下の帯。
 - 冬は、屋上の面・笠木・室外機・看板塔・塔屋の上に雪を載せる（天窓のガラスは出したまま）。壁・窓・看板の帯は夏と同じ。
+- 配置 1〜3 は、配置 0 で見えない裏（-y）と左の横（-x）に back の部品を足して回す。配置 0 には足さない（影も出さない）。
+  -y = 荷捌きの台と巻き上げ戸 2 つ（1 つは半開き）・庇・通用口・ごみ箱・階段室の小窓・排気ダクト・室外機の列、-x = 鉄の外階段・通用口・自動販売機・壁の看板。
+  部品の道具 BackKit は store_round.py・store_terrace.py も使う。
 """
 import random
 
 import bpy
 
 import turns
-from common import box, cyl, mat
-from parts import bmat, decal_mat, flat_shade_caps, light_inside, light_window, snow_cap, snow_mat, wbox
+from common import box, cyl, light_mat, mat
+from parts import bmat, decal_mat, flat_shade_caps, light_inside, light_window, slab, snow_cap, snow_mat, wbox
 from parts_town_b import parapet_ring, roof_snow, roof_unit, sign_board, storefront, wall_pipe, window_alu
 
 CELL = 256
@@ -50,6 +53,10 @@ LIT = {("+x", 0, 0): "warm_dim", ("+x", 0, 1): "warm", ("+x", 0, 2): "warm",
        ("+y", 3, 0): "warm_dim", ("+y", 3, 1): "warm_dim",
        ("+y", 2, 4): "warm", ("+y", 2, 5): "warm", ("+x", 2, 2): "warm",
        ("+x", 1, 0): "warm_dim", ("+x", 3, 1): "warm"}
+# 裏（-y）と左の横（-x）の窓の中心と、点く窓 {(面, 階, 窓): 灯り}。配置 1〜3 だけ
+BACK_COLS = {"-y": (-8.0, -5.2, -2.4, 0.4), "-x": (2.7, 4.7)}
+BACK_LIT = {("-y", 1, 0): "warm", ("-y", 1, 1): "warm", ("-y", 2, 3): "warm", ("-y", 3, 1): "warm", ("-y", 3, 2): "warm_dim",
+            ("-x", 1, 0): "warm", ("-x", 2, 1): "warm"}
 
 
 def build(variant):
@@ -159,6 +166,10 @@ def build(variant):
 
     add_fittings(P, variant == "winter", dict(tile=tile, cap=cap, yellow=yellow, dark=dark, stone=stone))
 
+    if n:
+        back(P, x0, y0, variant == "winter", dict(alu=alu, pal=pal, sill=sill, blind=blind, stone=stone, dark=dark, yellow=yellow, red=signband,
+                                                  tile=tile, band=band, gut=gut))
+
     if variant == "winter":
         snow = snow_mat(P)
         roof_snow(P, x0, x1, y0, y1, PAR_OUT, PAR_T, ZR, caps, TOP, snow_mat(P, "snow_roof", drift=True), snow,
@@ -215,3 +226,184 @@ def add_fittings(P, winter, m):
             snow_cap("snowCooler", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, ZR + STAND + 0.79, 0.12, snow)
             flat.append(cyl("snowCoolerFan", x, y, ZR + STAND + 0.92, 0.27, 0.03, "z", m["dark"], verts=16, parent=P))   # 口が無いと灰色の三角に見える
     flat_shade_caps(flat)
+
+
+# ---------- 配置 1〜3 の裏（-y）と左の横（-x） ----------
+class BackKit:
+    """量販店 3 種の裏の部品。面は '-y'（x に沿う。壁の位置 y0）と '-x'（y に沿う。壁の位置 x0）。d は壁から外への深さ。
+    accent = 庇と戸の色、snow = 冬の雪の材質（夏は None）。細い物は 2px（0.4m）を目安に、それより細い線は 3px 以上の間を空ける"""
+
+    def __init__(self, P, x0, y0, accent, dark, stone, winter):
+        self.P, self.face = P, {"-y": y0, "-x": x0}
+        self.accent, self.dark, self.stone = accent, dark, stone
+        self.snow = snow_mat(P) if winter else None
+        self.steel = bmat("k_steel", (0.075, 0.12, 0.13), P, rough=0.5, spec=0.4, noise=(3, 0.08))       # 外階段・通用口の戸
+        self.tread = bmat("k_tread", (0.38, 0.40, 0.40), P, rough=0.7, noise=(3, 0.06))
+        self.frame = bmat("k_frame", (0.60, 0.61, 0.60), P, rough=0.5)
+        self.shut = bmat("k_shut", (0.52, 0.55, 0.56), P, rough=0.5, spec=0.4, noise=(2, 0.05), streak=(1.6, 0.10, True))
+        self.groove = bmat("k_groove", (0.25, 0.27, 0.28), P, rough=0.7)
+        self.duct = bmat("k_duct", (0.58, 0.60, 0.60), P, rough=0.5, spec=0.4, noise=(1.5, 0.05), streak=(1.2, 0.10, True))
+        self.unit = bmat("k_unit", (0.62, 0.62, 0.58), P, rough=0.6, noise=(2, 0.05))
+        self.guard = bmat("k_guard", (0.62, 0.40, 0.03), P, rough=0.6, noise=(4, 0.08))
+        self.carton = [bmat(f"k_carton{i}", c, P, rough=0.9, noise=(4, 0.10)) for i, c in enumerate(((0.44, 0.28, 0.135), (0.33, 0.20, 0.09)))]
+        self.crates = [bmat(f"k_crate{i}", c, P, rough=0.6, noise=(4, 0.08)) for i, c in enumerate(((0.55, 0.32, 0.035), (0.42, 0.07, 0.04), (0.05, 0.15, 0.30)))]
+        self.bins = [bmat(f"k_bin{i}", c, P, rough=0.6, noise=(4, 0.08)) for i, c in enumerate(((0.05, 0.18, 0.09), (0.05, 0.13, 0.28)))]
+        self.pane = mat("k_pane", (0.11, 0.16, 0.20), rough=0.2, spec=0.3)
+        self.inside = mat("k_inside", (0.15, 0.12, 0.08), rough=0.9)
+
+    def put(self, side, a0, a1, d0, d1, z0, z1, m, name, white=False):
+        """箱。white: 冬は上に雪を載せる"""
+        wbox(self.P, side, self.face[side], a0, a1, d0, d1, z0, z1, m, name=name)
+        if white and self.snow:
+            wbox(self.P, side, self.face[side], a0 + 0.04, a1 - 0.04, max(d0, 0.0) + 0.02, d1 - 0.04, z1, z1 + 0.1, self.snow, name="snowBack")
+
+    def leaf(self, side, a, z, d=0.0, w=0.55, h=2.1, lit="warm"):
+        """片開きの戸: 明るい枠・濃い戸・点くガラス"""
+        self.put(side, a - w - 0.17, a + w + 0.17, d - 0.04, d + 0.06, z, z + h + 0.17, self.frame, "bframe")
+        self.put(side, a - w, a + w, d - 0.04, d + 0.10, z, z + h, self.steel, "bdoor")
+        self.put(side, a - w * 0.62, a + w * 0.62, d - 0.04, d + 0.13, z + h * 0.48, z + h * 0.86, light_mat(self.pane, lit), "bpane")
+
+    def service(self, side, a, z=0.35):
+        """通用口: 戸・庇・石段"""
+        self.leaf(side, a, z)
+        self.put(side, a - 1.05, a + 1.05, -0.02, 1.0, z + 2.55, z + 2.75, self.accent, "bcanopy", white=True)
+        self.put(side, a - 0.95, a + 0.95, 0.0, 0.95, 0.0, z, self.stone, "bstep")
+
+    def bay(self, bays, w, zd, zt, a0, a1, depth, canopy):
+        """荷捌き（-y）: 台（高さ zd、奥行き depth）と緩衝材、巻き上げ戸（bays = ((中心, 開いた高さ), ...)、幅 w、上端 zt）、a0〜a1 に通した庇（下端 canopy）。
+        開いた戸の下は中の灯りと荷が見える"""
+        put, sd = self.put, "-y"
+        put(sd, a0, a1, 0.0, depth, 0.0, zd - 0.02, self.stone, "bdock")
+        put(sd, a0, a1, depth, depth + 0.09, zd - 0.32, zd, self.guard, "bdockedge")
+        for c, up in bays:
+            zo = zd + up
+            if up:
+                put(sd, c - w / 2, c + w / 2, -0.04, 0.03, zd, zo, light_mat(self.inside, "warm_bright"), "binside")
+                put(sd, c - w * 0.40, c - w * 0.08, 0.03, 0.75, zd, zd + 0.95, self.carton[0], "bcarton")
+                put(sd, c + w * 0.02, c + w * 0.30, 0.03, 0.55, zd, zd + 0.6, self.carton[1], "bcarton")
+            put(sd, c - w / 2, c + w / 2, -0.04, 0.09, zo, zt, self.shut, "bshutter")
+            z = zo + 0.5
+            while z < zt - 0.25:
+                put(sd, c - w / 2, c + w / 2, -0.04, 0.11, z, z + 0.14, self.groove, "bgroove")
+                z += 0.62
+            for e in (c - w / 2 - 0.22, c + w / 2):
+                put(sd, e, e + 0.22, -0.04, 0.17, zd, zt, self.guard, "bjamb")
+            put(sd, c - w / 2 - 0.22, c + w / 2 + 0.22, -0.04, 0.30, zt, zt + 0.32, self.frame, "bbox")
+            for e in (c - w * 0.32, c + w * 0.32):
+                put(sd, e - 0.2, e + 0.2, depth, depth + 0.24, 0.12, zd - 0.32, self.dark, "bbumper")
+        put(sd, a0 - 0.1, a1 + 0.1, -0.02, depth - 0.1, canopy, canopy + 0.22, self.accent, "bcanopy", white=True)
+        put(sd, a0 - 0.1, a1 + 0.1, depth - 0.1, depth, canopy - 0.12, canopy + 0.30, self.frame, "bcanopyedge")
+
+    def stairs(self, y0, y1, zs, last_rail=1.05):
+        """鉄の外階段（-x）: y0〜y1、階の床の高さ zs へ折り返して上る。両端に踊り場、踊り場ごとに点く戸"""
+        P, sd, x0, put = self.P, "-x", self.face["-x"], self.put
+        ln, do = 1.35, 1.3
+        ends = ((y0, y0 + ln), (y1 - ln, y1))
+        xo, prev_z, prev, tops = x0 - do, 0.0, 1, {}
+        for i, z in enumerate(zs):
+            e = 1 - prev
+            ya, yb = (ends[1][0], ends[0][1]) if e == 0 else (ends[0][1], ends[1][0])
+            slab("bflight", xo + 0.10, x0 - 0.12, ya, yb, prev_z, z, 0.2, self.tread, P)
+            slab("bstringer", xo, xo + 0.11, ya, yb, prev_z, z, 0.36, self.steel, P)
+            slab("bhandrail", xo, xo + 0.11, ya, yb, prev_z + 1.05, z + 1.05, 0.15, self.steel, P)
+            l0, l1 = ends[e]
+            put(sd, l0, l1, 0.0, do - 0.1, z - 0.14, z + 0.02, self.tread, "blanding", white=True)
+            put(sd, l0, l1, do - 0.1, do, z - 0.24, z + 0.06, self.steel, "blandedge")
+            put(sd, l0, l1, do - 0.1, do, z + 0.96, z + 1.12, self.steel, "blandrail")
+            s0 = l0 if e == 0 else l1 - 0.1
+            for zz, h in ((z - 0.24, 0.3), (z + 0.96, 0.16)):
+                put(sd, s0, s0 + 0.1, 0.0, do - 0.1, zz, zz + h, self.steel, "blandside")
+            self.leaf(sd, (l0 + l1) / 2, z + 0.03, w=0.42, h=2.0, lit="warm" if i % 2 == 0 else "warm_dim")
+            tops[e] = z
+            prev_z, prev = z, e
+        for e, z in tops.items():
+            u = y0 if e == 0 else y1 - 0.15
+            put(sd, u, u + 0.15, do - 0.13, do + 0.02, 0.0, z + 1.1, self.steel, "bpost")
+
+    def acs(self, side, a, zs, pipe_top, w=1.25):
+        """壁の腕に載せた室外機の縦の列と、脇を通る冷媒の管"""
+        for z in zs:
+            self.put(side, a - w / 2 - 0.05, a + w / 2 + 0.05, 0.0, 0.85, z - 0.14, z, self.steel, "bbracket")
+            self.put(side, a - w / 2, a + w / 2, 0.12, 0.80, z, z + 1.05, self.unit, "bac", white=True)
+            self.put(side, a - 0.36, a + 0.28, 0.80, 0.83, z + 0.2, z + 0.84, self.dark, "bacfan")
+        self.put(side, a + w / 2 + 0.12, a + w / 2 + 0.36, 0.02, 0.24, zs[0], pipe_top, self.duct, "bpipe")
+
+    def riser(self, side, a, z0, z1, w=0.85, d=0.7):
+        """太い排気ダクト: 下に送風機の箱、継ぎ目の帯、上で外へ向く口"""
+        self.put(side, a - w / 2, a + w / 2, 0.0, d, z0 + 0.8, z1, self.duct, "bduct", white=True)
+        self.put(side, a - w / 2 - 0.2, a + w / 2 + 0.2, 0.0, d + 0.2, z0, z0 + 0.95, self.unit, "bfanbox")
+        z = z0 + 2.3
+        while z < z1 - 0.8:
+            self.put(side, a - w / 2 - 0.1, a + w / 2 + 0.1, 0.0, d + 0.08, z, z + 0.17, self.groove, "bflange")
+            z += 1.8
+        self.put(side, a - w / 2 + 0.12, a + w / 2 - 0.12, d, d + 0.03, z1 - 0.65, z1 - 0.15, self.dark, "bmouth")
+
+    def trash(self, side, a, count=3):
+        """ふた付きのごみ箱の列"""
+        for k in range(count):
+            e = a + 1.12 * k
+            self.put(side, e, e + 0.96, 0.35, 1.25, 0.12, 1.1, self.bins[k % 2], "bbin")
+            self.put(side, e - 0.04, e + 1.0, 0.30, 1.32, 1.1, 1.26, self.tread, "bbinlid", white=True)
+
+    def boxes(self, side, a, d=0.2):
+        """積んだ段ボールと、色の付いた通い箱（幅 1.9m）"""
+        for a0, w, z0, h, m in ((0.0, 0.9, 0.0, 0.75, self.carton[0]), (0.1, 0.7, 0.75, 0.6, self.carton[1])):
+            self.put(side, a + a0, a + a0 + w, d, d + 0.8, z0, z0 + h, m, "bcarton", white=z0 > 0)
+        for k, m in enumerate(self.crates):
+            self.put(side, a + 1.05, a + 1.9, d, d + 0.75, 0.42 * k, 0.42 * k + 0.40, m, "bcrate", white=k == 2)
+
+    def vending(self, side, a, colors):
+        """自動販売機: 色の胴と、点く見本の窓・取り出し口（1 台 1.15m）"""
+        for k, m in enumerate(colors):
+            e = a + 1.3 * k
+            self.put(side, e, e + 1.15, 0.1, 0.85, 0.08, 2.05, m, "bvend", white=True)
+            self.put(side, e + 0.16, e + 0.99, 0.85, 0.88, 1.0, 1.85, light_mat(self.frame, "warm"), "bvendwin")
+            self.put(side, e + 0.2, e + 0.95, 0.85, 0.88, 0.3, 0.6, self.dark, "bvendslot")
+
+
+def back(P, x0, y0, winter, m):
+    """量販店の裏。窓の乱数は自分の物を使う（配置 0 の窓の引き順を変えない）"""
+    k = BackKit(P, x0, y0, m["red"], m["dark"], m["stone"], winter)
+    rnd = random.Random(1432)
+    for side, cols in BACK_COLS.items():
+        for fl in (1, 2, 3):
+            if side == "-x" and fl == 3:
+                continue                    # 壁の看板の所
+            for i, a in enumerate(cols):
+                lit = BACK_LIT.get((side, fl, i))
+                g = m["pal"][rnd.randrange(4)]
+                bl = m["blind"] if rnd.random() < 0.35 and not lit else None
+                zb = 0.4 + fl * FLOOR + 1.1
+                before = set(P.children)
+                window_alu(P, side, k.face[side], a, zb, WIN_W, WIN_H, m["alu"], g[0], g[1], m["sill"], blind=bl, blind_h=rnd.choice((0.4, 0.6)))
+                if lit:
+                    light_window(P, before, side, a, zb, WIN_W, WIN_H, "open", {c: lit for c in g})
+
+    # 裏: 荷捌き・通用口・ごみ箱
+    k.bay(((-6.3, 0.0), (-2.6, 1.35)), 2.9, 0.9, 3.35, -8.3, -0.7, 1.5, 3.85)
+    k.service("-y", 1.0)
+    k.boxes("-y", 2.6)
+    k.trash("-y", 5.6)
+    # 室外機の列・排気ダクト・階段室（壁より 0.4m 出た縦の帯に、踊り場の小窓）
+    k.acs("-y", 2.55, (4.5, 7.9, 11.3), H - 0.3)
+    k.riser("-y", 4.75, 3.7, TOP - 0.5)       # 上端は縁より下（越えると、配置 1 で屋上の奥に切れ端だけが浮く）
+    k.put("-y", 6.2, 9.2, -0.02, 0.4, 3.3, H - 0.35, m["band"], "bcore", white=True)
+    for j, z in enumerate((4.3, 6.2, 8.1, 10.0, 11.7)):
+        k.put("-y", 6.95, 8.45, 0.3, 0.46, z - 0.12, z + 1.12, k.frame, "bwinframe")
+        k.put("-y", 7.08, 8.32, 0.3, 0.50, z, z + 1.0, light_mat(k.pane, "warm" if j in (1, 2, 4) else "warm_dim"), "bwin")
+    wall_pipe(P, "-y", y0, 9.6, 0.25, H - 0.5, m["gut"])
+
+    # 左の横: 外階段・通用口・自動販売機・黄色い壁の看板（表の看板と同じ印）
+    k.stairs(-4.6, 1.1, [0.4 + fl * FLOOR for fl in (1, 2, 3)])
+    k.boxes("-x", -2.4)
+    k.service("-x", 2.1)
+    k.vending("-x", 3.3, (m["red"], k.crates[2]))
+    k.put("-x", 1.75, 5.6, -0.02, 0.3, 10.7, 13.1, m["yellow"], "sign")
+    k.put("-x", 2.1, 5.25, 0.3, 0.33, 11.05, 12.75, m["red"], "signband")
+    flat_shade_caps([cyl("mark", x0 - 0.35, 3.675, 11.9, 0.55, 0.06, "x", m["yellow"], parent=P)])
+
+    # 屋上の看板塔の裏の面
+    tx0, tx1, ty0, ty1 = TOWER
+    wbox(P, "-y", ty0, tx0 + 0.5, tx1 - 0.5, 0.0, 0.03, 14.7, 16.1, m["red"], name="towerband")
+    wbox(P, "-x", tx0, ty0 + 0.25, ty1 - 0.25, 0.0, 0.03, 14.7, 16.1, m["red"], name="towerband")
+    cyl("mark", (tx0 + tx1) / 2, ty0 - 0.04, 15.4, 0.5, 0.06, "y", m["yellow"], parent=P)
