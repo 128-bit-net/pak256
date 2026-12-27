@@ -912,13 +912,16 @@ python -X utf8 tools/checkmap.py --plan --version plan
 4. 次の両方がそろった物だけを省く。
    - スクリプトの出す「関わる変更」の**全部**が、**その物から呼ばれない処理の変更**。呼ぶかは、描くスクリプトとモデルを読んで確かめる（`git grep` で関数名を引き、呼ぶ条件も見る。例: `render_glow_mask` は、場面に淡い光の目印（`glow_point`）がある物だけが通る）。
    - **場面の値の違いが 0**。
+
+   スクリプトが「全部を描く理由がある」と出したとき（`tools/requirements.txt`・`ci.env` の版や、どのスクリプトも読まないファイルの変更。「関わる変更」には出ない）は、どれも省かない。`common.py` の描き出しの関数の中の変更は値に出ないので、「呼ばれない」を読んで確かめる。
 5. 確かめられない物は描く。省いた単位と、その根拠を記録に残す。
+6. 比べた後に main へ入った変更で、読み込む部品が変わった物は描く（下の実例の `render_power.py`。[#1397](https://github.com/128-bit-net/pak256/issues/1397) で部品が変わった）。
 
-共通のファイルだけが理由の物がどれかは、基点に今の共通のファイルを重ねた一時のコミット（`git commit-tree`。ブランチは作らない）を基点にした `--list` と、元の基点の `--list` の差で分けられる。
+共通のファイルだけが理由の物がどれかは、基点に今の共通のファイルを重ねた一時のコミット（`git commit-tree`。ブランチは作らない）を基点にした `--list` と、元の基点の `--list` の差で分けられる。一時のコミットは、作業中の index を汚さないように、環境変数 `GIT_INDEX_FILE` を別のファイルにして `git read-tree <基点>`・`git update-index --add --cacheinfo <モード>,<今の blob>,<パス>`・`git write-tree` の後に、`git commit-tree <ツリー> -p <基点>` で作る。
 
-**この手順で省けない変更**: 場面を作った後で画素を加工する処理（`greys.py`・`post.py` などの後の処理と、描くスクリプトの中の加工）の、その物が通る変更。場面の値に出ないので、値の違いが 0 でも絵は変わりうる。`.py` 以外（絵・表・dat・json）の変更と、消えたモデルがある物も省かない（スクリプトは「描く」と出す）。後の処理でも、前と後で出力が同じことを別に確かめられるなら省ける。
+**場面の値で確かめられない変更**: 場面を作った後で画素を加工する処理（`greys.py`・`post.py` などの後の処理と、描くスクリプトの中の加工）の、その物が通る変更。場面の値に出ないので、値の違いが 0 でも絵は変わりうる。`.py` 以外（絵・表・dat・json）の変更と、消えたモデルがある物も省かない（スクリプトは「描く」と出す）。ただし画素ごとの処理は、起こりうる入力の全部（全色と、使う幅の全部）で前と後の出力が一致すると確かめたときは省いてよい。確かめていなければ描く。
 
-実例（[#1367](https://github.com/128-bit-net/pak256/issues/1367)、2026-12-27、基点 `v0.22.0`）: 選ばれた 131 本のうち 91 本を省いた。`greys.py` の変更は、画素ごとの処理だったので、全 16,777,216 色を入力にして、表にある全部の幅で前と後の出力が同じことを確かめた。`common.py`・`lights.py` の変更は、目印の `height`・`depth` と新しい `glow_layer` を使うスクリプトが、省く物の読み込みに入らないことで確かめた（`render_glow_mask` という語は共通の読み込みに出るので、語の有無では分けられない）。`common.py` の描き出しの関数の中の変更も値に出ないので、4 の「呼ばれない」を読んで確かめる。
+実例（[#1367](https://github.com/128-bit-net/pak256/issues/1367)、2026-12-27、基点 `v0.22.0`）: 選ばれた 131 本のうち 91 本を省いた。`greys.py` の変更は、画素ごとの処理だったので、全 16,777,216 色を入力にして、表にある全部の幅で前と後の出力が同じことを確かめた。`common.py`・`lights.py` の変更は、目印の `height`・`depth` と新しい `glow_layer` を使うスクリプトが、省く物の読み込みに入らないことで確かめた（`render_glow_mask` という語は共通の読み込みに出るので、語の有無では分けられない）。
 
 `work/scene_values.py`（`python -X utf8 work/scene_values.py <基点> <描くスクリプト>…`。2026-12-27 に `v0.22.0` を基点に `render_emu.py` で流した。1 本で約 1 分、うち Blender の枠の待ちを含む。街の建物の種、モデルが見つからない物、消えたファイルや `.py` 以外の変更がある物は「描く」にする）:
 
@@ -930,6 +933,10 @@ import redraw_scene as S
 
 base, units = sys.argv[1], sys.argv[2:]
 scene = S.Scene(".", R.BLENDER_SCRIPTS, lambda s: R.split_keys(".", s), base)
+everything = scene.select_all(R.BLENDER_SCRIPTS)
+if everything:
+    print(f"全部を描く理由がある（描く）: {everything}")
+    sys.exit(1)
 for unit in units:
     script, _, kind = unit.partition(":")
     closure = scene.graph.closure(script)

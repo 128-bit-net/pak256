@@ -551,7 +551,7 @@ python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"
 CI は Linux で Blender を持たないので、次は飛ぶ。これに関わる物を触ったときは、手元で流す。
 
 - Windows だけのテスト: `test_game.py`・`test_priority.py`・`test_title_shot.py` の一部
-- Blender が要るテスト: `test_blender_art.py` の 1 件と、`test_redraw_scene.py` の `DigestTest`（`scene_digest.py` を直したときに流す）
+- Blender が要るテスト: `test_blender_art.py` の 1 件と、`test_redraw_scene.py` の `DigestTest`（`scene_digest.py`・`digest_run.py`・`redraw_scene.py` の場面の値の組み方を直したときに流す）
 - AMI の道具が要るテスト: `test_slots.py` の 2 件
 
 全部を手元で流すのは、CI の失敗を再現するときなど。`python -X utf8 tools/run_tests.py` を使う。
