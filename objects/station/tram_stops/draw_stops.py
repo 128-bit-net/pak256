@@ -61,7 +61,7 @@ ICON_CROP = (8, 64, 200, 256)  # 道具の絵: 4 つの待合室が入る所を�
 
 
 def both_sheet():
-    return rs.both_sheet(os.path.join(HERE, "tram_stop.png"), icon_crop=ICON_CROP, icon_day=True)
+    return rs.both_sheet(os.path.join(HERE, "tram_stop.png"), icon_crop=ICON_CROP)
 
 
 def table(key, o):

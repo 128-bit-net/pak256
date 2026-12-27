@@ -255,12 +255,12 @@ class Head:
 
     # ---- 目印と標識 ----
 
-    def mark(self, kind, z, big=1.0):
+    def mark(self, kind, z):
         """種類の目印（2 つの形で同じ）。z はその上の端の高さ。"""
         M, d = self.M, 0.38
         if kind == "priority":   # 白い下向きの三角の板
-            def t(u, down):   # big は道具の絵の元で板を大きくする倍率（上の端の高さは変えない）
-                return (u * big, z - 0.15 - (down - 0.15) * big)
+            def t(u, down):
+                return (u, z - down)
 
             tri = [t(-0.95, 0.15), t(0, 1.65), t(0.95, 0.15)]
             self.prism(tri, d, d + 0.05, M["edge"], name="mark_back")
