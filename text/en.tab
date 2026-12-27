@@ -217,6 +217,10 @@ New world record for narrowgauges: %.1f km/h by %s.
 Narrow gauge train at\n%.1f km/h by %s:\nNew world record!
 Bridge blocked by way below or above.
 The bridge deck needs at least 2 levels of height from any river, road or track below or above it.
+The gradient does not fit a tunnel
+Tunnel mouths need a straight two-level slope
+Tunnel muss an\neinfachem\nHang beginnen!\n
+Tunnel mouths need a\nstraight two-level\nslope!\n
 pak256_coal_mine
 Coal Mine
 pak256_coal_kraftwerk
@@ -481,6 +485,10 @@ pak256_quay
 Quay
 pak256_quay_busy
 Quay (Loading)
+pak256_quay_plain
+Quay (Paved)
+pak256_quay_moor
+Quay (Mooring Gear)
 pak256_canal_wharf
 Canal Wharf
 pak256_large_berth

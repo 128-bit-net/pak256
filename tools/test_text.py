@@ -46,6 +46,10 @@ OVERRIDES.update({
 })
 # 橋が架からないときの文。上下の道（川を含む）との高さが 2 段以上いることが分かる文にする（#1163）
 OVERRIDES["Bridge blocked by way below or above."] = "gui"
+# トンネルの口は pak256 では 2 段の坂だけ。本体の訳（直線の坂）は逆の手掛かりになる（#1355）
+# 画面に出るのはカーソルの吹き出し、スクリプトの戻り値と地下の表示は下の文
+OVERRIDES["The gradient does not fit a tunnel"] = "gui"
+OVERRIDES['Tunnel muss an\\neinfachem\\nHang beginnen!\\n'] = "gui"
 # 一覧窓（dialog_tool 37〜40。OTRP の gui/infra_edit.cc ほか。#630）の文言。本体の英語の原文のまま ja.tab にだけ足す。
 # en.tab には足さない（en の訳は原文と同じで、本体は同じ訳を捨てるため）。種類は gui で、OVERRIDES の後に並べる
 JA_ONLY_OVERRIDES = ["way builder", "wayobj builder", "halt builder", "roadsign builder", "Filter names:", "Waytype", "Road", "Image", "Icon", "Cursor", "overheadlines", "unknown", "show ground", "show elevated", "show bridge", "show tunnel", "Min. speed", "Max. cost", "Min. cost", "Max. maintenance", "0 = no limit", "Min. level", "Max. level", "Level", "stop", "extension", "harbour", "for end", "for many tiles", "for diagonal", "for slope", "is_signal", "is_no_signal", "Type", "Pre-signal", "Priority signal", "Longblock signal", "Choose sign", "End of choose area", "One-way sign", "Private road", "No foreground", "Traffic light", "Plain sign", "Way", "Elevated way", "Bridge", "Tunnel", "Max. axle load", "Max. length", "Max. height", "Size", "Layouts", "Construction cost", "4 layouts", "more than 15 layouts", "more than 47 layouts", "more than 79 layouts", "Thumbnails"]
