@@ -13,7 +13,7 @@ smoke: pak256_smoke_ship  # 加速中に出る（objects/smoke/。docs/smoke.md�
 power: 510
 speed: 26
 gear: 200
-intro_year: 1930
+intro_year: 1900
 retire_year: 1958
 cost: 1507848
 runningcost: 676

@@ -319,7 +319,7 @@ VEHICLES = [
         "width_m": 2.4, "height_m": 3.4, "floor_m": 0.9, "bogie_width_m": 1.8,
         "freight": "Post",
         "payload": 65, "power": 0, "speed": 112, "gear": 100, "weight": 26,
-        "cost": 5294000, "runningcost": 64, "intro_year": 1930,
+        "cost": 5294000, "runningcost": 64, "intro_year": 1900,
         "body": (200, 62, 52), "band": (236, 220, 120), "cab": False,
         "blender": True,  # 絵は Blender（mail_van/blender/render_mail_van.py。#762）。このスクリプトは表だけ書く
         "player_body": True,  # 裾の帯が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
@@ -334,7 +334,7 @@ VEHICLES = [
         "width_m": 2.6, "height_m": COAL_TOP, "floor_m": _CZ, "bogie_width_m": 2.0,
         "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS, "freight_types": vehicle_art.BULK_TYPES,
         "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 13,
-        "cost": 350000, "runningcost": 10, "intro_year": 1930,
+        "cost": 350000, "runningcost": 10, "intro_year": 1900,
         "blender": True,  # 絵は Blender（coal_wagon/blender/render_coal_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
@@ -360,7 +360,7 @@ VEHICLES = [
         "width_m": 2.2, "height_m": LOG_TOP, "floor_m": LOG_Z, "bogie_width_m": 1.8,
         "freight": "Holz", "freight_image": True, "boxes_rows": LOG_ROWS, "freight_types": ("Holz", "Bretter"),
         "payload": 12, "power": 0, "speed": 50, "gear": 100, "weight": 4,
-        "cost": 258000, "runningcost": 7, "intro_year": 1930,
+        "cost": 258000, "runningcost": 7, "intro_year": 1900,
         "blender": True,  # 絵は Blender（log_wagon/blender/render_log_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
@@ -373,7 +373,7 @@ VEHICLES = [
         "width_m": 2.4, "height_m": STEEL_TOP, "floor_m": STEEL_Z, "bogie_width_m": 1.8,
         "freight": "Stahl", "freight_image": True, "boxes_rows": STEEL_ROWS,
         "payload": 30, "power": 0, "speed": 70, "gear": 100, "weight": 8,
-        "cost": 490000, "runningcost": 10, "intro_year": 1930,
+        "cost": 490000, "runningcost": 10, "intro_year": 1900,
         "blender": True,  # 絵は Blender（steel_wagon/blender/render_steel_wagon.py。#1185）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側ばりと両端の板が会社の色1（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）
@@ -386,7 +386,7 @@ VEHICLES = [
         "width_m": 2.2, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.8,
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
         "payload": 20, "power": 0, "speed": 90, "gear": 100, "weight": 16,
-        "cost": 999000, "runningcost": 15, "intro_year": 1930,
+        "cost": 999000, "runningcost": 15, "intro_year": 1900,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
@@ -429,7 +429,7 @@ VEHICLES = [
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere",
         "payload": 44, "power": 0, "speed": 115, "gear": 100, "weight": 24,
-        "cost": 2969000, "runningcost": 35, "intro_year": 1930, "retire_year": 1961,  # 引退年 = 後継（passenger_coach_2）の登場年 1951 + 10（#699）
+        "cost": 2969000, "runningcost": 35, "intro_year": 1900, "retire_year": 1961,  # 引退年 = 後継（passenger_coach_2）の登場年 1951 + 10（#699）
         "body": (70, 96, 72), "band": (186, 160, 100), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#761）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#815。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める

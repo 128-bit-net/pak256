@@ -146,6 +146,19 @@ class TestFormula(unittest.TestCase):
         self.assertEqual(lstar.months(dict(intro_year=1950)), (1950 * 12, lstar.LAST_YEAR * 12 + 11))
 
 
+class TestSpeedbonusFrom1930(unittest.TestCase):
+    """1930 年から後の道路と路面電車の基準の速さは pak128 の表と同じ（#1406 で足したのは、前の行だけ）。"""
+
+    def test_same_as_pak128(self):
+        table = lstar.load_speedbonus()
+        pak128 = {"road": [(1920, 30), (1950, 50), (1970, 70), (2020, 100)],
+                  "tram_track": [(1940, 50), (1970, 70), (1986, 76), (2025, 108)]}
+        for way, points in pak128.items():
+            want = [(y * 12, v) for y, v in points]
+            for ym in range(1930 * 12, 2051 * 12):
+                self.assertEqual(lstar.v_ref(table[way], ym), lstar.v_ref(want, ym), (way, ym // 12, ym % 12))
+
+
 class TestSpeed(unittest.TestCase):
     """本体の式の速さが、記録の実測（収入から逆算した速さ）と合うこと。車両の値を変えたら数を直す。"""
 

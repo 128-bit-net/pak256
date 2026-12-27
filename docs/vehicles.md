@@ -63,7 +63,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 電気機関車の世代 2（#734） | `Renfe_276_(French)`（1956〜1997） | 1 | `skoda180`（1958〜1995。90km/h・`runningcost` 249。客車 2 形 4 両で 1996 年に `L*` が 100% を超える）・`SBB_Re4_4_II`（1964〜2014。130km/h・cost 1 億・`runningcost` 361。高い）。1950 年の基準の速さ 85km/h を超え、現役の間の `L*` の上限（100%）を 2030 年まで守る（2031 年に約 100%）（客車 2 形 4 両。[balance.md](balance.md) の 5 章）。ユーザーが選んだ（2026-12-19） |
 | 郵便車 | `Post_waggon_0`（1918） | 1 | なし |
 | 石炭の貨車 | `RVg_Bulk_Waggon_00`（1850） | 1 | なし |
-| 石油のタンク車 | `fluid_03_CSD-556_Tank_Wagon`（1920。値だけを使い、登場年はほかの貨車にそろえて 1930） | 1 | `fluid_04_Esso_Tank_Wagon`（1940） |
+| 石油のタンク車 | `fluid_03_CSD-556_Tank_Wagon`（1920。値だけを使う。登場年は、開始年の 1930 年にそろえた（ほかの貨車は #1406 で 1900 年にした。石油の産業は 1921 年から）） | 1 | `fluid_04_Esso_Tank_Wagon`（1940） |
 | 長物用の貨車 | `Holzwagen_0`（1880） | 1 | `Plank_waggon_1` |
 | 鋼材の貨車（#1185） | `Stahlwagen_3`（1912〜1980） | 1 | `Stahlwagen_2`（1880〜1940。25t・50km/h）。定員の基にする v0.7.0 の値が無いので、登場年が 1930 に近い方を選んだ。`L*` はどの機関車と組んでも帯（15〜44%）の中 |
 | 混載用の貨車 | `Goods_waggon_1`（1925） | 1 | `RVg-Goods_waggon` |
@@ -128,7 +128,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
   - **大きさ**: 手本は `Planck_Truck_0`（長さ 43px・幅 12px。pak128 の PNG の `sw`・`se` の外接枠を測った。[測った表](records/2026-11-26_scale-check.md) には無い）と `Goods_Truck_0`（47・15・16。測った表にある）の 2 倍で、どちらも `length` 8（目標の長さは 86px・94px で、描く長さは 90.5px）。高さは `Planck_Truck_0` を測っていないので、長物用は石炭のトラックと同じ 28px に合わせた仮。幅は 24px にそろえた（`Goods_Truck_0` の手本の 2 倍は 30px だが、郵便のトラックと同じ 24px に絞った。30px は試していない）。ゲームで走らせた結果は[記録](records/2026-12-02_wood-trucks.md)、幅を 24px に直した後は[記録](records/2026-12-13_truck-width.md)。
   - **分類と積み荷ごとの絵**: 本体は車両の `freight` の**分類**で積み荷を受ける。長物用は `freight: Holz` で、同じ分類 6 の `Bretter` も積める（`objects/goods/goods.yaml`）。絵は積み荷ごとに分けられる（`freightimage[番号][向き]` と `freightimagetype[番号]`。本体は積んでいる貨物の名前と `freightimagetype` が一致する絵を選び、一致しないときは番号 0 の絵、何も積まないときは `emptyimage`。`vehicle_desc.h` の `get_image_id`）ので、長物用はシートの 1 行目（空）の次に `Holz`（丸太を 2 段に積んだ山）・`Bretter`（淡い色の板の束）の 2 行を持つ。混載用は分類 1 の `Moebel`（`freight: Moebel`）で、積んだ絵は 1 行（色の違う箱を 3 つ並べた物）。貨物を足す・変えるときは、`freightimagetype` も合わせる。
 - **ばら積みの積み荷の絵**（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）: 石炭の車両（標準軌・狭軌の貨車、モノレールのホッパー車、トラック 2 形、貨物船）は、積んだ絵を石炭・鉄鉱石の 2 行持つ。表は `freight_types: vehicle_art.BULK_TYPES`、鉄鉱石の色と材質は `tools/blender/bulk_loads.py`（全部の車両で共通。石炭は、貨物船とトラック 2 形がそれぞれのモデルの材質を使う）。分類 2 の貨物を足すときは、この 2 か所と各車両の行を足す（足さないと、その貨物は 0 番の石炭の黒い山で表示される）。
-- **鋼材のトラックと貨車**（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）: 鋼材（`Stahl`）は分類 0 で、`freight: Stahl` の車両だけが運べる。どちらも低い平らな鋼の床に木のくさびが並び、積むと横に寝かせたコイル（丸めた鋼板。`tools/blender/steel_loads.py`）が載る。登場年は、貨車が 1930 年（pak256 の開始年。製鉄所は 1856 年からあるので、鋼材を運べない年を作らない）で、引退年は書かない。トラックは 1 代目のトラックの運転台で描いた。登場は、ボンネット型の `pak256_steel_truck_1930`（1930）を足したときに 1930 年から 1947 年にした（#1290）。大きさは長物用のトラックと同じ。狭軌の車両と船は作っていない。
+- **鋼材のトラックと貨車**（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）: 鋼材（`Stahl`）は分類 0 で、`freight: Stahl` の車両だけが運べる。どちらも低い平らな鋼の床に木のくさびが並び、積むと横に寝かせたコイル（丸めた鋼板。`tools/blender/steel_loads.py`）が載る。登場年は、貨車が 1900 年（製鉄所は 1856 年からあるので、鋼材を運べない年を作らない。#1406 で 1930 年から前倒し）で、引退年は書かない。トラックは 1 代目のトラックの運転台で描いた。登場は、ボンネット型の `pak256_steel_truck_1930`（1930）を足したときに 1930 年から 1947 年にした（#1290）。大きさは長物用のトラックと同じ。狭軌の車両と船は作っていない。
 - 旅客と郵便は、バス停（`pak256_bus_stop`。[stations.md](stations.md)）で積み降ろす。トラックの荷役所（`pak256_truck_stop`）は貨物だけで、旅客・郵便は扱わない。石炭は、炭鉱の脇と発電所の脇に置いた荷役所（[stations.md](stations.md)）で行う（最初の産業の連鎖。[goods.md](goods.md)・[industry.md](industry.md)）。
 - 車庫は `pak256_road_depot`（[stations.md](stations.md)）を使う。
 - 曲がり・十字路・坂・向かい合う 2 台のすれ違いの見え方はサイトの「道路の車両」の「本体の動きの注意」（確かめは [#116](https://github.com/128-bit-net/pak256/issues/116)。[記録](records/2026-11-26_truck-curves-passing.md)）。
@@ -168,19 +168,19 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_railcar` | 気動車 / Railcar | `Passagiere` | 20m・2.8m・3.6m | 12 | 52 | 60 | 181 | 110 | 23 | 4468000 | 100 | 1930 |
 | `pak256_railcar_trailer` | 気動車の付随車 / Railcar Trailer | `Passagiere` | 20m・2.8m・3.6m | 12 | 70 | 82 | 0 | 100 | 23 | 2582000 | 43 | 1930 |
 | `pak256_diesel_loco` | ディーゼル機関車 / Diesel Locomotive | `None` | 13.2m（仮）・2.2m・3.5m | 8 | 0 | 90 | 1000 | 100 | 89 | 26248000 | 176 | 1930 |
-| `pak256_mail_van` | 郵便車 / Mail Van | `Post` | 13.2m（仮）・2.4m・3.4m | 8 | 65 | 112 | 0 | 100 | 26 | 5294000 | 64 | 1930 |
-| `pak256_coal_wagon` | 石炭の貨車 / Coal Wagon | `Kohle` | 8.25m（仮）・2.6m・2.1m | 5 | 20 | 50 | 0 | 100 | 13 | 350000 | 10 | 1930 |
+| `pak256_mail_van` | 郵便車 / Mail Van | `Post` | 13.2m（仮）・2.4m・3.4m | 8 | 65 | 112 | 0 | 100 | 26 | 5294000 | 64 | 1900 |
+| `pak256_coal_wagon` | 石炭の貨車 / Coal Wagon | `Kohle` | 8.25m（仮）・2.6m・2.1m | 5 | 20 | 50 | 0 | 100 | 13 | 350000 | 10 | 1900 |
 | `pak256_oil_wagon` | 石油のタンク車 / Tank Wagon | `Oel` | 13.2m（仮）・2.4m・3.3m（胴の上） | 8 | 15 | 70 | 0 | 100 | 7 | 359000 | 7 | 1930 |
-| `pak256_log_wagon` | 長物用の貨車 / Log Wagon | `Holz` | 13.2m（仮）・2.2m・2.4m | 8 | 12 | 50 | 0 | 100 | 4 | 258000 | 7 | 1930 |
-| `pak256_steel_wagon` | 鋼材の貨車 / Steel Wagon | `Stahl` | 13.2m（仮）・2.4m・1.44m（両端の板の上。積むと 2.5m） | 8 | 30 | 70 | 0 | 100 | 8 | 490000 | 10 | 1930 |
-| `pak256_mixed_wagon` | 混載用の貨車 / Mixed Goods Wagon | `Moebel` | 13.2m（仮）・2.2m・2.4m | 8 | 20 | 90 | 0 | 100 | 16 | 999000 | 15 | 1930 |
+| `pak256_log_wagon` | 長物用の貨車 / Log Wagon | `Holz` | 13.2m（仮）・2.2m・2.4m | 8 | 12 | 50 | 0 | 100 | 4 | 258000 | 7 | 1900 |
+| `pak256_steel_wagon` | 鋼材の貨車 / Steel Wagon | `Stahl` | 13.2m（仮）・2.4m・1.44m（両端の板の上。積むと 2.5m） | 8 | 30 | 70 | 0 | 100 | 8 | 490000 | 10 | 1900 |
+| `pak256_mixed_wagon` | 混載用の貨車 / Mixed Goods Wagon | `Moebel` | 13.2m（仮）・2.2m・2.4m | 8 | 20 | 90 | 0 | 100 | 16 | 999000 | 15 | 1900 |
 | `pak256_steam_loco` | 蒸気機関車 / Steam Locomotive | `None` | 16.5m・2.6m・4.5m | 10 | 0 | 112 | 1348 | 95 | 92 | 33722000 | 242 | 1930 |
 | `pak256_steam_loco_1900` | タンク式蒸気機関車 / Tank Locomotive | `None` | 9.9m・2.4m・4.0m | 6 | 0 | 55 | 390 | 85 | 48 | 5147000 | 70 | 1900 |
 | `pak256_electric_loco` | 電気機関車 / Electric Locomotive | `None` | 13.2m・2.4m・5.1m（パンタグラフ込み。画面の高さは ×1.20 で 6.1m 相当） | 8 | 0 | 70 | 1323 | 100 | 102 | 42400000 | 284 | 1930 |
 | `pak256_diesel_loco_2` | ディーゼル機関車 2 形 / Diesel Locomotive Mk II | `None` | 13.2m（仮）・2.2m・3.5m | 8 | 0 | 120 | 1195 | 100 | 101 | 23802000 | 129 | 1960 |
 | `pak256_railcar_2` | 気動車 2 形 / Railcar Mk II | `Passagiere` | 20m・2.8m・3.6m | 12 | 56 | 100 | 400 | 116 | 40 | 11498000 | 132 | 1953 |
 | `pak256_railcar_trailer_2` | 気動車の付随車 2 形 / Railcar Trailer Mk II | `Passagiere` | 20m・2.8m・3.6m | 12 | 102 | 100 | 0 | 100 | 25 | 3760000 | 51 | 1953 |
-| `pak256_passenger_coach` | 客車 / Passenger Coach | `Passagiere` | 20m・2.8m・3.6m | 12 | 44 | 115 | 0 | 100 | 24 | 2969000 | 35 | 1930 |
+| `pak256_passenger_coach` | 客車 / Passenger Coach | `Passagiere` | 20m・2.8m・3.6m | 12 | 44 | 115 | 0 | 100 | 24 | 2969000 | 35 | 1900 |
 | `pak256_passenger_coach_2` | 客車 2 形 / Passenger Coach Mk II | `Passagiere` | 20m・2.8m・3.6m | 12 | 100 | 140 | 0 | 100 | 34 | 7462000 | 72 | 1951 |
 | `pak256_emu` | 電車（電動車） / Electric Multiple Unit (Motor Car) | `Passagiere` | 20m・2.8m・3.6m（パンタグラフ込み 5.08m） | 12 | 64 | 100 | 550 | 110 | 39 | 14531000 | 252 | 1950 |
 | `pak256_emu_trailer` | 電車の付随車 / Electric Multiple Unit Trailer | `Passagiere` | 20m・2.8m・3.6m | 12 | 82 | 100 | 0 | 100 | 23 | 2924000 | 39 | 1950 |
@@ -260,8 +260,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅 | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `pak256_ferry` | 旅客船 / Passenger Ship | `Passagiere` | 30m・7m | 18 | 310 | 26 | 510 | 200 | 345 | 1507848 | 676 | 1930 |
-| `pak256_cargo_ship` | 貨物船 / Cargo Ship | `Kohle` | 36m・8m | 22 | 200 | 20 | 3800 | 100 | 680 | 3438700 | 764 | 1930 |
+| `pak256_ferry` | 旅客船 / Passenger Ship | `Passagiere` | 30m・7m | 18 | 310 | 26 | 510 | 200 | 345 | 1507848 | 676 | 1900 |
+| `pak256_cargo_ship` | 貨物船 / Cargo Ship | `Kohle` | 36m・8m | 22 | 200 | 20 | 3800 | 100 | 680 | 3438700 | 764 | 1900 |
 | `pak256_large_ferry` | 大型フェリー / Large Ferry | `Passagiere` | 224.5m・27m（0.47 倍で描く） | 64 | 1200 | 29 | 2400 | 100 | 990 | 12070600 | 3170 | 1930 |
 | `pak256_liner` | 大型客船 / Ocean Liner | `Passagiere` | 175m・22.6m（0.47 倍で描く） | 50 | 1900 | 32 | 6800 | 100 | 1075 | 33826100 | 4910 | 1950 |
 | `pak256_barge_bulk` | ばら積みはしけ / Bulk Barge | `Kohle` | 23.1m・7.5m | 14 | 165 | 25 | 0 | 100 | 90 | 782042 | 573 | 1930 |
@@ -274,7 +274,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_freighter` | 雑貨船 / General Cargo Ship | `Moebel` | 42m・9m | 25 | 300 | 20 | 2500 | 100 | 820 | 6789800 | 1323 | 1930 |
 | `pak256_mail_ship` | 郵便船 / Mail Ship | `Post` | 24m・5.6m | 15 | 220 | 30 | 440 | 140 | 87 | 375280 | 534 | 1930 |
 
-- **`runningcost` は手本の値から下げた**（[#720](https://github.com/128-bit-net/pak256/issues/720)、2026-12-19。収支のレンジ。[balance.md](balance.md) の 5 章）。手本のままだと損益分岐の乗車率 `L*` が 63〜66% で、帯 31〜53% の上に出ていた。旅客船 892 → 676・大型フェリー 3993 → 3170・大型客船 6288 → 4910 で、登場年の `L*` が 50%（現役の間 67% 以下。[記録](records/2026-12-19_ship-range.md)）。`payload`・`speed`・`power`・`cost` などは手本のまま。
+- **`runningcost` は手本の値から下げた**（[#720](https://github.com/128-bit-net/pak256/issues/720)、2026-12-19。収支のレンジ。[balance.md](balance.md) の 5 章）。手本のままだと損益分岐の乗車率 `L*` が 63〜66% で、帯 31〜53% の上に出ていた。旅客船 892 → 676・大型フェリー 3993 → 3170・大型客船 6288 → 4910 で、登場年（1900 年）の `L*` が 41%（1930 年は 50%）（現役の間 67% 以下。[記録](records/2026-12-19_ship-range.md)）。`payload`・`speed`・`power`・`cost` などは手本のまま。
 - 値の手本は上の「値の手本」。旅客船は `fixed_cost: 200`、大型フェリーは `fixed_cost: 3000`、大型客船は `fixed_cost: 4000` も持つ。
 - 大型客船（[#667](https://github.com/128-bit-net/pak256/issues/667)）は旅客船の世代 2（[vehicle-eras.md](vehicle-eras.md) の 3.4 の順 1）。登場 1950 年、引退年なし。速さ 32km/h は運河の制限（60km/h）以下で、1950 年の基準の速さ（`config/speedbonus.tab` の `water=1900,24,1972,33` から約 30km/h）以上。`ferry`・`large_ferry` は、後継の登場年 + 8 年の **1958 年に引退**（`retire_year`）する。これで 1930〜2040 年のどの年にも旅客船が 1 つ以上買える（検査: `tools/test_vehicle_eras.py`）。実物の長さ 175m・幅 22.6m は一般に知られる値で、ここでは確かめていない。年代設定を有効にしたときの買える船は、本体のコード（`descriptor/obj_base_desc.h` の `is_available` が引退年の月から外す）で読み、ゲームでの実測と収支の比（運行費を下げて `L*` を 50% にした。[記録](records/2026-12-19_ship-range.md)。κ は仮定）は、船では測っていない。運河の通り抜け（幅 10.6m の大型船）も未確認。
 - 大きさ・`length`・描く位置・セルの決まりは、サイトの [船・港](https://128-bit-net.github.io/pak256/spec/ship)（元は [site/spec/ship.md](../site/spec/ship.md)）。旅客船・貨物船・#1277 の 9 隻は中型船（実物比例）、大型フェリー・大型客船は大型船で、描く大きさ・セルが違う（同じページ）。基準点は胴の真ん中（押し船だけは船首から 7 単位）で、港への停め方は同じページに書く（中型船は #559、判断 396 で船首の先から変えた。[記録](records/2026-12-15_ship-midship.md)）。中型船はゲームで海と運河（当時は同梱の AMI の物）を走らせて撮った（[記録](records/2026-11-26_ships.md)）。

@@ -136,8 +136,10 @@ def groups(v):
 
 
 def line_of(v):
-    """後継を探す範囲。"""
-    return (v["waytype"], v["role"] if v["waytype"] in RAIL_LIKE else v["freight"])
+    """後継を探す範囲。線路の貨車は役（wagon）が同じでも積む物が違えば後継でないので、積む物も見る。"""
+    if v["waytype"] not in RAIL_LIKE:
+        return (v["waytype"], v["freight"])
+    return (v["waytype"], v["role"], v["freight"] if v["role"] == "wagon" else None)
 
 
 def coverage_errors(vs):
@@ -214,6 +216,12 @@ class VehicleErasTest(unittest.TestCase):
 
     def test_eras(self):
         self.assertEqual(errors(self.vehicles), [])
+
+    def test_1900_has_trains_cars_and_ships(self):
+        """1900 年の地図で、客車・郵便車・貨車と船が買える（#1406。機関車は別の issue で足す）。"""
+        for way, freights in (("track", ("Passagiere", "Post", "Kohle", "Holz", "Moebel", "Stahl")), ("water", ("Passagiere", "Kohle"))):
+            have = {v["freight"] for v in on_sale([v for v in self.vehicles if v["waytype"] == way], 1900)}
+            self.assertEqual([f for f in freights if f not in have], [], way)
 
     def test_exceptions_are_used(self):
         by = {v["name"]: v for v in self.vehicles}
