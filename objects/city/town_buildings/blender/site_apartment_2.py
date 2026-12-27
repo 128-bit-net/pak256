@@ -1,4 +1,4 @@
-"""切妻の集合住宅と白い集合住宅の、向きの番号 1〜7 の敷地（舗装・植え込み・通路）。MIT License。#1068。
+"""切妻の集合住宅と戦前向きの集合住宅（apartment）の、向きの番号 1〜7 の敷地（舗装・植え込み・通路）。MIT License。#1068。
 
 ground.py が読む（番号 0 の敷地は ground.py の apartment_gable・apartment）。座標は升の中心が原点で、番号 0 か 4 の向き。建物の寸法はモデルから読む。
 生け垣と植え込みは、舗装の縁の縁石に付ける（芝の上に離すと、浮いて見える）。
@@ -65,7 +65,7 @@ def apartment_gable_corner(s):
 
 
 def apartment_yard(s):
-    """白い集合住宅の裏（番号 1〜3 だけ）: 階段室の戸から道への通路、窓の下の土、物置き場の砂利と生け垣、妻の通用口の前"""
+    """集合住宅（apartment）の裏（番号 1〜3 だけ）: 階段室の戸から道への通路、窓の下の土、物置き場の砂利と生け垣、妻の通用口の前"""
     y0, d, e = -a.D / 2, a.STAIR, a.END_DOOR
     _back_strip(s, -7.6, d)
     s.box("walk", d - 1.2, d + 1.2, -H, y0 - a.STAIR_D, 0.135)
@@ -80,7 +80,7 @@ def apartment_yard(s):
 
 
 def apartment_corner(s):
-    """白い集合住宅の角の形（番号 4〜7）: 角の玄関から升の角へ石の道、+x の入口と妻の通用口から道への道、道沿いの植え込み。中庭は生け垣と木の庭"""
+    """集合住宅（apartment）の角の形（番号 4〜7）: 角の玄関から升の角へ石の道、+x の入口と妻の通用口から道への道、道沿いの植え込み。中庭は生け垣と木の庭"""
     c, e, st, k0 = a.CDOOR, a.CEND, a.CSTAIR, 9.4
     s.box("pave", -IN, IN, -IN, IN, 0.04)
     s.kerb((-EDGE, EDGE, -EDGE, EDGE), gaps=(("+y", k0, EDGE - 0.34), ("+x", c - 1.4, c + 1.4), ("+x", k0, EDGE - 0.34), ("-y", e - 0.9, e + 0.9)))

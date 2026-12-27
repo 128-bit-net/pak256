@@ -168,6 +168,7 @@ LIBRARIES = (
     "objects/industry/industry_art.py",
     "objects/power/power_layout.py",  # 送電線の寸法・電線の高さ（draw_power.py・blender/ のモデルが読む）
     "objects/signal/road_sign_layout.py",  # 道路の信号機と標識の位置・並びの決まり（draw_road_sign.py・blender/ のモデル・検査が読む）
+    "objects/signal/signal_icons.py",  # 信号と標識の道具の絵を組む部品（blender/render_signals.py・検査が読む）
     "objects/signal/signal_layout.py",  # 信号の種類・位置・並びの決まり（draw_signal.py・blender/ のモデルが読む）
     "objects/station/ports/layout.py",  # 港の辺と向きの決まり（draw_ports.py・blender/ のモデルが読む）
     "objects/station/monorail_stops/layout.py",  # モノレールの駅の寸法（blender/ のモデル・draw_stops.py・検査が読む）

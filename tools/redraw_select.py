@@ -140,6 +140,9 @@ KNOWN_CALLS = {
     "objects/smoke/blender/render_smoke.py": {
         'Image.open(path)',
     },
+    "objects/signal/blender/render_signals.py": {   # --icons-only が読むのは自分の書くシート（変われば出力の対応で選ばれる）
+        "Image.open(os.path.join(SIGNAL_ROOT, s['folder'], f\"{s['key']}.png\"))",
+    },
     "objects/station/station_plaza/blender/render_plaza.py": {   # 作業フォルダの途中の絵
         "Image.open(os.path.join(work, f'{v}_glow.png'))",
         "Image.open(os.path.join(work, f'{v}_light.png'))",
