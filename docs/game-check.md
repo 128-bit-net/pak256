@@ -209,7 +209,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **地形を上げた直後に長い線路を敷かない**（#811）: `grid_raise` の直後に長い区間へ `build_way` すると、端の升だけ敷かれて途中が抜け、エラーも返らない。地形は別の呼び出しで上げ、線路は 10 升ずつ区切って、端の点の高さ z を地面の高さ（`square_x(x, y).get_ground_tile().z`）に合わせて敷く。高さが合わないと空文字のエラーになる。`tools/vehicle_check/slope.nut` がその組み方。
 - **斜面に道を置く**（#1354）: 台地をまたぐ 2 点を `build_way` で結ぶと、斜面を避けて回り込む。斜面の升に道を置くには、1 升ずつ `straight=true` で敷く。
 - 雪の側は、温帯の並びを x+512 に置いて z=8 を渡す（x は 510 まで。地図の端の列は斜面）。
-- 検証の地図の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `pak256_road_city`。書き換えを止めると本体が代わりの道路を選ぶ（上の「保存データの道路名」）。
+- 検証の地図の街の道路（街の道路の道具・街が建てる道）は、`game.py` が道路名を書き換えるので `pak256_road_city`（年代設定を有効にして 1920 年より前にすると `pak256_road_cobble`）。書き換えを止めると本体が代わりの道路を選ぶ（上の「保存データの道路名」）。
 - **建てた値段は `player_x(0).get_construction()[0]` の前後の差で測る**（支出は負の値。`[0]` は今月の値なので、間で月をまたがない。公共で建てた物は `player_x(1)` を読む）。`get_current_cash()` の差は、残高が大きいと丸まる（検証の地図は残高が約 -58 億で、880 の道路が -1024 と出た。2026-12-27、OTRP v64、#1309）。
 - **送電線は `get_way(wt_power)` が `null`、`has_way(wt_power)` が偽になる**（way の扱いではないため）。`tile.find_object(mo_powerline)` で見る（2026-12-27、#1309）。
 - **公共のプレーヤーで流す**: Squirrel の道具は、呼び出しの `player_nr`（MCP の `run_squirrel` の引数）のプレーヤーで使われる。スクリプトの中で `player_x(1)` と書くだけでは変わらない。`Game.sq`・`sq_file`・`road`・`station`・`climate` は `player_nr=1` を、コマンドは `--player-nr 1` を渡す（開いたまま使うときは `--send` の側に付ける。`--interactive` には付けない。2026-11-26、[#142](https://github.com/128-bit-net/pak256/issues/142)）。

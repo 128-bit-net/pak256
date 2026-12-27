@@ -55,7 +55,7 @@ class WaySurfaceTest(unittest.TestCase):
         self.assertIn("ami_way_surface.py", ami_way.TOOL_FILES)
 
     def test_way_json_uses_a_known_look(self):
-        for group, names in (("road", surface.ROADS), ("canal", surface.CANALS), ("tram", surface.TRAMS)):
+        for group, names in (("road", {**surface.ROADS, **surface.SETTS}), ("canal", surface.CANALS), ("tram", surface.TRAMS)):
             for folder in os.listdir(os.path.join(ROOT, "infra", group)):
                 path = os.path.join(ROOT, "infra", group, folder, "way.json")
                 if os.path.exists(path):
@@ -267,6 +267,79 @@ class WaySurfaceTest(unittest.TestCase):
         out = ami_way_hooks.level_canal(np.array([water + rest], np.uint8))[0]
         self.assertEqual({(int(g) - int(r), int(b) - int(r)) for r, g, b in out[:len(water)]}, {(40, 56)})
         self.assertEqual([tuple(int(v) >> 3 for v in c) for c in out[len(water):]], [tuple(v >> 3 for v in c) for c in rest])
+
+
+class SettRoadTest(unittest.TestCase):
+    """石畳の道（SETTS。#1408）"""
+
+    def draw(self, paths, corners=(), snow=False, look=None):
+        return surface.road_image(look or surface.SETTS["setts"], paths, corners, HALF_ROAD, paths, 1.0, snow)
+
+    def test_tiles_join(self):
+        """直線・丁字・十字の、隣り合う升の辺の色が同じ"""
+        straight, cross = self.draw([NS]), self.draw([NS, EW], CORNERS)
+        road = slice(int((5 - HALF_ROAD + 0.1) * surface.DENSITY), int((5 + HALF_ROAD - 0.1) * surface.DENSITY))
+        for a, b in ((band(straight, "n"), band(straight, "s")), (band(straight, "n"), band(cross, "s")), (band(cross, "n"), band(straight, "s"))):
+            self.assertLess(np.abs(a - b)[road].mean(), 2 * STEP)
+
+    def test_flat_stones_only_at_junctions(self):
+        """歩いて渡る所の平らな石は、丁字・十字だけに出る"""
+        bare = dict(surface.SETTS["setts"], crosswalk=False)
+        for paths, flat in (([NS], False), ([EW, [(0, -P), (0, 0)]], True), ([NS, EW], True)):
+            self.assertEqual(not np.array_equal(self.draw(paths), self.draw(paths, look=bare)), flat, paths)
+
+    def test_level_setts(self):
+        """赤だけが 1 段上の赤紫と青寄りを作らず、透明の色は変わらない"""
+        rgb = np.array([[(100, 92, 101), (90, 92, 130), (112, 106, 90), CLEAR]] * 8, np.uint8)
+        out = ami_way_hooks.level_setts(rgb).astype(int)
+        r, g, b = (out[..., i] >> 3 for i in range(3))
+        opaque = (out != CLEAR).any(axis=2)
+        self.assertFalse(((r > g) & (b >= g) & opaque).any())
+        self.assertFalse(((b > g) & opaque).any())
+        self.assertTrue((out[:, 3] == CLEAR).all())
+
+    def test_committed_colors(self):
+        """コミット済みの絵は、街の道路と同じ形（透明の所）で、赤紫に寄る画素がほとんど無い"""
+        def load(name):
+            with Image.open(os.path.join(ROOT, "infra", "road", name, name + ".png")) as image:
+                return image.convert("RGB")
+        cobble, city = load("pak256_road_cobble"), load("pak256_road_city")
+        a, b = np.array(cobble), np.array(city)
+        a[:CELL, :2 * CELL] = b[:CELL, :2 * CELL] = CLEAR  # アイコンとカーソル
+        np.testing.assert_array_equal((a == CLEAR).all(axis=2), (b == CLEAR).all(axis=2))
+        bad, total = pinkish(cobble.getcolors(cobble.width * cobble.height))
+        self.assertLess(bad / total, 0.005)
+        road = (b != CLEAR).any(axis=2)
+        self.assertGreater((np.abs(a.astype(int) - b)[road].sum(axis=1) > STEP).mean(), 0.2)  # 路面が街の道路と違う
+
+    def test_level_setts_snow(self):
+        """雪の行（下の半分）の明るい所は level_track でそろえ、上の半分の明るい石は黄みを残す"""
+        rgb = np.full((4, 1, 3), (205, 200, 185), np.uint8)
+        out = ami_way_hooks.level_setts(rgb).astype(int)
+        track = ami_way_hooks.level_track(rgb, CLEAR).astype(int)
+        track[..., 0] = np.minimum(track[..., 0], track[..., 1])
+        np.testing.assert_array_equal(out[2:], track[2:])
+        self.assertGreater(out[0, 0, 0], out[0, 0, 2])  # 上の半分は赤が青より上（灰色にならない）
+
+    def test_level_per_object(self):
+        """石畳の道だけが level_setts。路面軌道の "setts" は pave のまま"""
+        chosen = {}
+        for kind in ("road", "tram"):
+            for name in os.listdir(os.path.join(ROOT, "infra", kind)):
+                path = os.path.join(ROOT, "infra", kind, name, "way.json")
+                if os.path.exists(path):
+                    with open(path, encoding="utf-8") as f:
+                        spec = json.load(f)
+                    if "look" in spec:
+                        chosen[name] = ami_way_hooks.road_level(spec["kind"], spec["look"])
+        self.assertIn("pak256_tram_track", chosen)
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble"})
+
+    def test_city_road_order(self):
+        """年代設定を切った地図は一覧の最初を使うので、舗装が city_road[0]。年は 1920 で切れ目なくつながる"""
+        with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
+            rows = dict(line.strip().split(" = ", 1) for line in f if line.startswith("city_road["))
+        self.assertEqual(rows, {"city_road[0]": "pak256_road_city,1920,2999", "city_road[1]": "pak256_road_cobble,0,1920"})
 
 
 class CommittedPavementTest(unittest.TestCase):
