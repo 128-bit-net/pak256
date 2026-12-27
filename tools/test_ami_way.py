@@ -2092,12 +2092,13 @@ class MoundTest(unittest.TestCase):
     def test_apply_repaints_only_the_outside(self):
         """計算で作った箱の坑口を塗り替える。壁の低い所・穴の中は同じ画素のまま、外形の外へ出ず、車両の届く所は隠したまま、
         本体が地面を描かないことのある所も塗る。上の角は消え、壁は渡した素材の色、土は夏と雪で違う色になる。隣に口のある側は、
-        壁の角も、その奥の土も、升の端まで壁の上の高さで続く。"""
+        壁の角も、その奥の土も、升の端まで壁の上の高さで続く。奥の絵も同じに塗り替わり、手前の絵との違いは、車両より後ろの土だけ
+        （手前の絵に塗ると車両に重なる。車両の空間は、実装の vehicle を使わずに数える）。寸法は、その画素がいちばん多い道路の口。"""
         import numpy as np
         from PIL import Image
         M = ami_way.ami_way_mound
-        bore, opened = 1.70, {"": (), "m": (1, -1)}
-        shape = M.Shape.around(bore, 1.515, 2.879)
+        bore, opened = 4.66, {"": (), "m": (1, -1)}
+        shape = M.Shape.around(bore, 3.598, 3.03)
 
         def cast(face, inside):
             """視線を上から降ろして、inside(s, t, z) に初めて入る点。(座標と有無) の配列"""
@@ -2123,12 +2124,12 @@ class MoundTest(unittest.TestCase):
             with open(os.path.join(folder, "shape.json"), "w", encoding="utf-8") as f:
                 json.dump(vars(shape), f)
             for face in M.DIRS:
-                hole = lambda s, t, z: (abs(t) < bore) & (z < 3.03)
+                hole = lambda s, t, z: (abs(t) < bore) & (z < 3.2)
                 box = cast(face, lambda s, t, z: (s >= 0) & (s <= M.TILE) & (abs(t) <= 5) & ~hole(s, t, z))
                 boxes[face] = box
                 paint = np.clip(np.array((150, 130, 100)) + noise, 0, 255)
                 s, t = M.along(face, box[..., 0], box[..., 1])
-                inside = (s > 0.06) & (s < 9.9) & (abs(t) < bore + 0.05) & (box[..., 2] < 3.03)
+                inside = (s > 0.06) & (s < 9.9) & (abs(t) < bore + 0.05) & (box[..., 2] < 3.2)
                 paint = np.where(inside[..., None], inner, paint)
                 for end, sides in opened.items():
                     low = cast(face, lambda s, t, z: (s >= 0) & (s <= M.DEEP) & (abs(t) <= 5) & (z <= shape.wall_top(t, sides)) & ~hole(s, t, z))
@@ -2146,13 +2147,14 @@ class MoundTest(unittest.TestCase):
         for face, box in boxes.items():
             s, t = M.along(face, box[..., 0], box[..., 1])
             had, z = box[..., 3] > 0, box[..., 2]
-            keep = had & ((s > 0.06) & (s < 9.9) & (abs(t) < bore + 0.05) & (z < 3.03) | (s < 0.05) & (abs(t) < 4.9) & (z < 1.4))
-            need = np.zeros_like(had)
-            need[M.WINDOW] = M.vehicle(face, shape, 0.0, M.RUN) > 0
+            keep = had & ((s > 0.06) & (s < 9.9) & (abs(t) < bore + 0.05) & (z < 3.2) | (s < 0.05) & (abs(t) < 4.9) & (z < 1.4))
+            car = cast(face, lambda s, t, z: (s > -5) & (s < 10) & (abs(t) < shape.car_half) & (z < shape.car_tall))
+            need = cast(face, lambda s, t, z: (s > 0) & (s < M.RUN) & (abs(t) < shape.car_half) & (z < shape.car_tall))[..., 3] > 0
+            self.assertGreater(int((need & had).sum()), 5000, face)
             bare = np.zeros_like(had)
             bare[64:320, 128:384] = self.unground(self.CORNERS[face], "nw")
             for end in opened:
-                shown = []
+                shown, cells = [], {}
                 for season in (0, 1):
                     for front in (0, 1):
                         r, c = at(face, end, season, front)
@@ -2160,6 +2162,7 @@ class MoundTest(unittest.TestCase):
                         solid, where = (new != M.CLEAR).any(-1), (face, end, season, front)
                         self.assertFalse((solid & ~had).any(), where)
                         self.assertTrue((new == old)[keep].all(), where)
+                        cells[season, front] = new, solid
                         if front:
                             self.assertTrue(solid[(need | bare) & had].all(), where)
                             for depth, down in ((0.0, 0.25), (5.0, 0.35)):  # 壁の角と、奥の土
@@ -2168,6 +2171,14 @@ class MoundTest(unittest.TestCase):
                             wall = (abs(new - np.array(wall_rgb)) < 10).all(-1)
                             self.assertGreater(int(wall.sum()), 200, where)
                             shown.append(new[solid & had & ~keep & ~wall & (z > M.TOP - 0.1) & (s > 3)])
+                    (back, on), (new, seen) = cells[season, 0], cells[season, 1]
+                    self.assertTrue((back == new)[seen].all(), (face, end, season))  # 奥の絵も同じに塗り替わる
+                    behind = on & ~seen & (car[..., 3] > 0)
+                    # 奥を向く 1 本の口（s・e）の裾は、車両の後ろになる所がある（27〜59 画素）。ほかの口には無い
+                    if face in "se" and not end:
+                        self.assertGreater(int(behind.sum()), 20, (face, end, season))
+                    else:
+                        self.assertEqual(int(behind.sum()), 0, (face, end, season))
                 summer, snow = (v.mean(0) for v in shown)
                 self.assertGreater(summer[0] - summer[2], 20, (face, end))   # 土は茶色
                 self.assertGreater(snow[2] - snow[0], 5, (face, end))        # 雪は青白い
