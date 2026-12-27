@@ -67,6 +67,7 @@ CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
 RAIL_KINDS = ("track", "elevated", "bridge", "tunnel")  # 砂利の線路を描く kind（ami_way_rail.py。#954）
 DEPOT_RENDER = "objects/station/depots/blender/render_depots.py"  # 車庫の絵を描くスクリプト（#956）。この道具は、車庫は dat だけを書く
+BRIDGE_KINDS = ("bridge", "road_bridge", "canal_bridge", "monorail_bridge")  # dat に max_length（1 本の長さの上限）が要る（#1364）
 TUNNEL_KINDS = ("tunnel", "monorail_tunnel", "road_tunnel", "canal_tunnel")
 # 描き分けが決まっている kind の base（ほかの base だと、絵と dat が食い違う）
 FIXED_BASES = {"canal": "ami_canal", "canal_tunnel": "ami_monorail_straddle_tunnel",
@@ -149,9 +150,11 @@ def load_spec(path):
     # 省くと AMI の名前が黙って残るキーと、描き方を確かめた車庫
     if kind == "depot" and spec["base"] not in DEPOT_BASES:
         die(f"{path}: depot の base は {'・'.join(DEPOT_BASES)} だけ")
-    need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind in TUNNEL_KINDS else set())
+    need = set(DAT_KEYS) - ({"topspeed"} if kind == "depot" else set()) | ({"way"} if kind in TUNNEL_KINDS else set()) | ({"max_length"} if kind in BRIDGE_KINDS else set())
     if kind in CROSSING_KINDS:
         need = {"intro_year"}  # 速さは交わる道の way.json から取る
+    if kind in BRIDGE_KINDS and "max_length" in spec["dat"] and not (type(spec["dat"]["max_length"]) is int and 1 <= spec["dat"]["max_length"] <= 255):
+        die(f"{path}: max_length は 1〜255 の整数（本体は 1 バイトで持ち、0 は無制限）")
     if not need <= set(spec["dat"]):
         die(f"{path}: dat には {'・'.join(sorted(need))} が要る")
     return spec
@@ -252,7 +255,10 @@ def write_dat(ami, env, name, path):
             values[f"speed[{i}]"] = way["dat"]["topspeed"]
     if spec["kind"] == "monorail_bridge":
         values["pillar_distance"] = MONO_PILLARS[spec["pillar"]]
+    max_length = values.pop("max_length", None) if spec["kind"] in BRIDGE_KINDS else None  # 橋の 1 本の長さの上限（#1364）。AMI の dat に無い行なので、差し替えでなく足す
     text = convert_dat(text, spec["base"], name, values)
+    if max_length is not None:
+        text = text.replace(f"cell_size={CELL_SIZE}\n", f"cell_size={CELL_SIZE}\nmax_length={max_length}\n", 1)
     if ami_way_hooks.fixed_drawbridge(spec):  # 狭軌・広軌 × 運河
         # 水路を waytype[0] にし（番号の小さい方が [0]。#636）、閉じた絵も下りた床にする（#974）
         text = ami_way_hooks.always_down(ami_way_hooks.water_first(text))

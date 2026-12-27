@@ -219,6 +219,8 @@ Bridge blocked by way below or above.
 橋桁と、上下の川・道・線路との間が 2 段以上空いていないため、橋梁を建設できません
 The gradient does not fit a tunnel
 トンネルの口は、まっすぐな 2 段の坂にだけ作れます
+Transformer only on flat bare land!
+変圧所は、何も無い平らな土地に建設してください。
 Tunnel muss an\neinfachem\nHang beginnen!\n
 トンネルの口は、まっすぐな\n2 段の坂に作ってください。\n
 way builder
