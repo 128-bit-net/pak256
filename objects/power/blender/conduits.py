@@ -32,7 +32,7 @@ def build(variant):
         ps = [(r * dx - a * dy, r * dy + a * dx) for r, a in ((r0, a0), (r1, a0), (r1, a1), (r0, a1))]
         hexa("slab", [(x, y, z_at(x, y) + z0) for x, y in ps], [(x, y, z_at(x, y) + z1) for x, y in ps], m)
 
-    dirs = what if kind != "u" else {"n": "ns", "s": "ns", "e": "ew", "w": "ew"}[what]
+    dirs = what if not level else {"n": "ns", "s": "ns", "e": "ew", "w": "ew"}[what]
     dirs = "" if dirs == "none" else dirs
     end = L.HALF + 0.05
     for d in dirs:
