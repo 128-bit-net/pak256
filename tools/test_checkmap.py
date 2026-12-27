@@ -401,6 +401,284 @@ class CallTest(unittest.TestCase):
         self.assertEqual(len(figure(house, base_items() + [house]).checks), 8)
 
 
+# ---- 図に、見せたい向きとつなぎ方がそろっているか（#1404） ----
+N, E, S, W = (0, -1), (1, 0), (0, 1), (-1, 0)
+DIRS = (N, E, S, W)
+F = checkmap.F
+NS, EW = frozenset((N, S)), frozenset((E, W))
+ENDS = {frozenset((d,)) for d in DIRS}
+BENDS = {frozenset((a, b)) for a in (N, S) for b in (E, W)}
+JOINTS = {frozenset(DIRS) - {d} for d in DIRS} | {frozenset(DIRS)}
+RIBIS = ENDS | BENDS | JOINTS | {NS, EW}  # 1 本の道がタイルで取れる形の全部（15 通り）
+SLOPES1 = {F.EAST1, F.WEST1, F.NORTH1, F.SOUTH1}
+SLOPES2 = {F.EAST2, F.WEST2, F.NORTH2, F.SOUTH2}
+
+
+def cmds(fig, *ops):
+    return [c for c in fig.cmds if c[0] in ops]
+
+
+def ribis(fig, op="W", name=None):
+    """op の命令で敷く物の、タイル → つながる向き。name で敷く物を絞る。"""
+    out = {}
+    for c in cmds(fig, op):
+        if name not in (None, c[5]):
+            continue
+        line = F.tiles((c[1], c[2]), (c[3], c[4]))
+        for a, b in zip(line, line[1:]):
+            d = (b[0] - a[0], b[1] - a[1])
+            out.setdefault(a, set()).add(d)
+            out.setdefault(b, set()).add((-d[0], -d[1]))
+    return {p: frozenset(v) for p, v in out.items()}
+
+
+def bends(net, at=None):
+    """曲がりを、斜め（隣が逆向きの曲がり）と直角に分けた、向きの 2 組。"""
+    diagonal, square = set(), set()
+    for (x, y), r in net.items():
+        if r in BENDS and (at is None or (x, y) in at):
+            back = frozenset((-i, -j) for i, j in r)
+            (diagonal if any(net.get((x + i, y + j)) == back for i, j in r) else square).add(r)
+    return diagonal, square
+
+
+def slopes(fig):
+    return {(c[1], c[2]): c[3] for c in cmds(fig, "S")}
+
+
+def checked(fig, kind):
+    return {(c[1], c[2]) for c in fig.checks if c[0] == kind}
+
+
+def runs(values):
+    """隣り合う値の並びの長さ（長い順）。"""
+    out = []
+    for i, v in enumerate(sorted(values)):
+        if i and v - 1 == sorted(values)[i - 1]:
+            out[-1] += 1
+        else:
+            out.append(1)
+    return sorted(out, reverse=True)
+
+
+def placed(fig, op):
+    return [(c[1], c[2]) for c in cmds(fig, op)]
+
+
+class FigureTest(unittest.TestCase):
+    def assert_full_net(self, net):
+        self.assertEqual(set(net.values()), RIBIS)
+        self.assertEqual(bends(net), (BENDS, BENDS))
+
+    def test_way_figures_show_every_shape_and_slope(self):
+        road = item("road", waytype="road")
+        slope_art = {"imageup[3][0]": "x"}
+        ways = [item("rail", **slope_art), item("flat"), item("elev", system_type="1", **slope_art),
+                item("tram", waytype="tram_track", system_type="7", **slope_art),
+                item("river", waytype="water", system_type="255", **slope_art)]
+        for way in ways:
+            with self.subTest(way["name"]):
+                fig = figure(way, [road, way])
+                op = "RV" if way["name"] == "river" else "W"
+                net = ribis(fig, op, way["name"])
+                self.assert_full_net(net)
+                self.assertEqual(checked(fig, "way"), set(net))
+                on = {v for p, v in slopes(fig).items() if p in net}
+                self.assertEqual(on, set() if way["name"] == "flat" else SLOPES1 | SLOPES2)
+                if way["name"] == "tram":
+                    self.assertEqual(ribis(fig, op, "road"), net)
+        wire = item("wire", "way-object", own_waytype="electrified_track")
+        fig = figure(wire, [item("rail"), wire])
+        self.assert_full_net(ribis(fig, "O"))
+        self.assertEqual(ribis(fig, "O"), ribis(fig))
+        self.assertEqual(checked(fig, "obj"), set(ribis(fig)))
+        self.assertTrue(checked(fig, "electric"))
+
+    def test_power_line_shows_every_shape_and_both_slope_heights(self):
+        line = item("line", waytype="power")
+        fig = figure(line, [line])
+        net = ribis(fig)
+        self.assertEqual(set(net.values()), RIBIS)
+        self.assertEqual({v for p, v in slopes(fig).items() if p in net}, {F.EAST1, F.WEST1, F.EAST2, F.WEST2})
+        self.assertEqual(checked(fig, "power"), set(net))
+
+    def test_bridge_figure_shows_both_directions_from_flat_and_slope(self):
+        for keys, heights in (({}, [SLOPES1]), ({"backstart2[n][0]": "x"}, [SLOPES1, SLOPES1 | {F.EAST2, F.WEST2}])):
+            bridge = item("b", "bridge", pillar_distance="3", **keys)
+            fig = figure(bridge, [bridge])
+            up = slopes(fig)
+            spans = [((c[1], c[2]), (c[3], c[4])) for c in cmds(fig, "B")]
+            for axis, want in ((0, {F.EAST1, F.WEST1} if len(heights) == 1 else {F.EAST1, F.WEST1, F.EAST2, F.WEST2}),
+                               (1, {F.NORTH1, F.SOUTH1})):
+                mine = [(a, b) for a, b in spans if a[1 - axis] == b[1 - axis]]
+                self.assertEqual({up[p] for span in mine for p in span if p in up}, want, (keys, axis))
+                self.assertTrue(any(p not in up for span in mine for p in span), (keys, axis))  # 平らな端もある
+                for a, b in mine:
+                    self.assertGreater(abs(b[axis] - a[axis]), 3)  # 橋脚が出る長さ
+            self.assertEqual(checked(fig, "bridge"), {p for span in spans for p in span})
+        short = item("s", "bridge", pillar_distance="3", max_length="3")
+        for c in cmds(figure(short, [short]), "B"):
+            self.assertLessEqual(abs(c[3] - c[1]) + abs(c[4] - c[2]), 3)
+
+    def test_tunnel_figure_shows_every_mouth_and_a_through_one(self):
+        for keys, rows in (({}, [1]), ({"backimage[nl][0]": "x"}, [3, 1])):
+            tunnel = item("t", "tunnel", **keys)
+            fig = figure(tunnel, [tunnel])
+            mouths = {p: v for p, v in slopes(fig).items() if v in SLOPES2}
+            self.assertEqual(checked(fig, "tunnel"), set(mouths))
+            self.assertIn(0, [c[4] for c in cmds(fig, "T")])
+            for face in SLOPES2:
+                axis = 1 if face in (F.EAST2, F.WEST2) else 0  # 坑口が並ぶ向き
+                lines = {}
+                for p, v in mouths.items():
+                    if v == face:
+                        lines.setdefault(p[1 - axis], []).append(p[axis])
+                # 並べた台は 3 つ隣り合わせ（l・m・r が出る）、1 本の台は 1 つ
+                self.assertEqual(sorted((n for v in lines.values() for n in runs(v)), reverse=True), rows, (keys, face))
+            for c in cmds(fig, "T"):
+                self.assertIn((c[1], c[2]), mouths)
+
+    def test_inside_of_tunnel_is_read_in_both_directions(self):
+        for waytype, kind in (("track", "uway"), ("power", "upower")):
+            way = item("in", waytype=waytype, system_type="64")
+            tunnel = item("t", "tunnel", waytype, way="in")
+            fig = figure(way, [way, tunnel])
+            up = slopes(fig)
+            faces = set()
+            for x, y in checked(fig, kind):
+                self.assertEqual(up[(x, y)], F.ALL_UP)
+                for c in cmds(fig, "T"):
+                    if abs(c[1] - x) + abs(c[2] - y) == 1:
+                        faces.add(up[(c[1], c[2])])
+            self.assertTrue(faces & {F.EAST2, F.WEST2} and faces & {F.SOUTH2, F.NORTH2}, faces)  # 東西と南北
+            mouths = [v for v in up.values() if v in SLOPES2]
+            self.assertEqual(sorted(mouths), sorted(SLOPES2))
+            self.assertEqual(len(checked(fig, kind)), 2)
+            self.assertEqual(len(cmds(fig, "T")), 2)
+
+    def test_crossing_figure_crosses_in_both_directions(self):
+        x = item("x", "crossing", "", **{"waytype__0]": "track", "waytype__1]": "road"})
+        fig = figure(x, [item("rail"), item("road", waytype="road"), x])
+        rail, road = ribis(fig, name="rail"), ribis(fig, name="road")
+        at = checked(fig, "cross")
+        self.assertEqual(at, set(rail) & set(road))
+        self.assertEqual(sorted((tuple(sorted(rail[p])), tuple(sorted(road[p]))) for p in at),
+                         sorted((tuple(sorted(a)), tuple(sorted(b))) for a, b in ((NS, EW), (EW, NS))))
+
+    def test_depot_and_stop_figures_face_every_way(self):
+        rail = item("rail")
+        depot = item("d", "building", type="depot")
+        fig = figure(depot, [rail, depot])
+        self.assertEqual({ribis(fig)[p] for p in placed(fig, "DP")}, ENDS)
+        self.assertEqual(checked(fig, "depot"), set(placed(fig, "DP")))
+        straights = {NS, EW}
+        non_joint = ENDS | BENDS | straights
+        for layout, waytype, want in ((2, "air", ENDS), (4, "track", ENDS), (8, "track", ENDS | straights),
+                                      (16, "track", ENDS | straights), (48, "track", non_joint), (112, "track", non_joint),
+                                      (2, "track", None)):
+            with self.subTest(layout=layout, waytype=waytype):
+                way = item("w", waytype=waytype)
+                stop = item("s", "building", waytype, type="stop", dims=f"1,1,{layout}")
+                fig = figure(stop, [way, stop])
+                net, spots, up = ribis(fig), placed(fig, "ST"), slopes(fig)
+                got = {net[p] for p in spots}
+                self.assertEqual(checked(fig, "building"), set(spots))
+                if want is None:  # 向き 2 通りは、南北と東西
+                    self.assertEqual({NS if r & NS else EW for r in got}, straights)
+                    continue
+                # 48 通りは坂の位置を外すと南北の直線が残らない（今の pak256 に 48 通りの停留所は無い）
+                skip = {NS} if layout == 48 else set()
+                self.assertEqual(got - skip, want - skip)
+                if layout == 16:  # 隣り合うホーム
+                    for r, step in ((EW, (0, 1)), (NS, (1, 0))):
+                        self.assertTrue(any(net[p] == r and (p[0] + step[0], p[1] + step[1]) in spots for p in spots), r)
+                if layout > 16:
+                    self.assertEqual(bends(net, spots)[0], BENDS)  # 斜めの 4 向きに駅がある
+                    self.assertEqual({up[p] for p in spots if p in up}, SLOPES1 | SLOPES2 if layout > 48 else set())
+
+    def test_extension_and_landmark_show_every_facing(self):
+        items = [item("rail"), item("halt", "building", type="stop")]
+        ext = item("e", "building", type="extension", dims="2,1,4")
+        fig = figure(ext, items + [ext])
+        mine = [c for c in cmds(fig, "ST") if c[3] == "e"]
+        self.assertEqual(sorted(c[4] for c in mine), [1, 2, 4, 8])
+        line = {p[1] for p in ribis(fig)}
+        self.assertEqual(len(line), 1)
+        self.assertEqual(sorted(c[2] < min(line) for c in mine), [False, False, True, True])  # 線の両側
+        self.assertEqual(sorted((c[1], c[2]) for c in cmds(fig, "ST") if c[3] == "halt"), [(0, max(line)), (max(ribis(fig))[0], max(line))])
+        self.assertEqual(checked(fig, "building"), {(c[1], c[2]) for c in mine})
+        for layout in (1, 4, 8):
+            house = item("h", "building", "", type="res", dims=f"2,2,{layout}")
+            fig = figure(house, [house])
+            self.assertEqual([c[4] for c in cmds(fig, "HS")], list(range(layout)))
+            spots = placed(fig, "HS")
+            self.assertEqual(checked(fig, "building"), set(spots))
+            for i, a in enumerate(spots):
+                for b in spots[i + 1:]:
+                    self.assertTrue(abs(a[0] - b[0]) >= 2 or abs(a[1] - b[1]) >= 2, (a, b))
+
+    def test_signal_and_sign_figures_stand_on_every_branch(self):
+        road = item("road", waytype="road")
+        light = item("light", "roadsign", "road", **{"image__16]": "x"})
+        fig = figure(light, [road, light])
+        net = ribis(fig)
+        self.assertEqual(sorted(sorted(net[p]) for p in placed(fig, "SG")), sorted(sorted(r) for r in JOINTS))
+        self.assertEqual(checked(fig, "sign"), set(placed(fig, "SG")))
+        for single in ("0", "1"):
+            sign = item("sign", "roadsign", "road", single_way=single)
+            fig = figure(sign, [road, sign])
+            net, spots = ribis(fig), placed(fig, "SG")
+            center = next(p for p, r in net.items() if r == frozenset(DIRS))
+            self.assertEqual({(x - center[0], y - center[1]) for x, y in spots}, set(DIRS))
+            self.assertEqual(checked(fig, "sign"), set(spots))
+            self.assertEqual(sorted(spots.count(p) for p in set(spots)), [1, 1, 2, 2] if single == "1" else [1, 1, 1, 1])
+
+    def test_harbour_figure_faces_every_side(self):
+        for typ, quay in (("habour", False), ("dock", True)):
+            port = item("p", "building", "", type=typ)
+            fig = figure(port, [port])
+            [sea] = cmds(fig, "SEA")
+            self.assertEqual(sea[6], quay)
+            middle = checkmap.HARBOUR_M + checkmap.HARBOUR_K // 2
+            sides = set()
+            for x, y in placed(fig, "HT"):
+                dx, dy = x - middle, y - middle
+                sides.add((0, (dy > 0) - (dy < 0)) if abs(dy) > abs(dx) else ((dx > 0) - (dx < 0), 0))
+            self.assertEqual(sides, set(DIRS))
+            self.assertEqual(checked(fig, "building"), set(placed(fig, "HT")))
+
+    def test_mixed_tunnels_show_both_mouths_of_every_tunnel(self):
+        items = [item("a", "tunnel"), item("b", "tunnel")]
+        for mix, faces in zip(checkmap.mix_items(items), ({F.NORTH2, F.SOUTH2}, {F.EAST2, F.WEST2})):
+            fig = figure(mix, items)
+            up = slopes(fig)
+            got = sorted((c[3], up[(c[1], c[2])]) for c in fig.checks if c[0] == "tunnel")
+            self.assertEqual(got, sorted((n, face) for n in ("a", "a", "b") for face in faces))
+
+    def test_every_figure_of_this_pak_places_and_reads_things(self):
+        with tempfile.TemporaryDirectory() as d:
+            items = checkmap.read_items(checkmap.stage_dats(checkmap.ROOT, d))
+        count = 0
+        for i in items + checkmap.mix_items(items):
+            if i["obj"] in checkmap.EXCLUDED:
+                continue
+            for _, fig, why in checkmap.figure_items(i, items) or []:
+                with self.subTest(i["name"]):
+                    self.assertIsNone(why)
+                    self.assertTrue(fig.cmds and fig.checks)
+                    read = {(c[1], c[2]) for c in fig.checks}
+                    inside = {c[0] for c in fig.checks} <= {"uway", "upower"}  # 中を読む図は、坑口でなく中を読む
+                    for c in cmds(fig, "ST", "DP", "HS", "SG", "HT", *(() if inside else ("T",))):
+                        if not (c[0] == "ST" and c[3] != i["name"]):  # 付属の建物の付属先は読まない
+                            self.assertIn((c[1], c[2]), read, c)
+                    for c in cmds(fig, "B"):
+                        self.assertLessEqual({(c[1], c[2]), (c[3], c[4])}, read)
+                    for x, y in read:
+                        self.assertTrue(0 <= x < fig.w and 0 <= y < fig.h, (x, y))
+                    count += 1
+        self.assertGreater(count, 200)
+
+
 def vehicle(name, payload=0, power=0, prev=(), nxt=()):
     keys = {"payload": str(payload), "power": str(power)}
     keys.update({f"constraint__prev][{i}]": v for i, v in enumerate(prev)})
