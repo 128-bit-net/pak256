@@ -519,6 +519,14 @@ pak256_train_station_terminus
 Terminal Station
 pak256_train_station_both
 Two-Platform Station
+pak256_train_station_open
+Open Platform Station
+pak256_train_station_open_both
+Open Two-Platform Station
+pak256_train_station_wait
+Waiting Room Station
+pak256_train_station_wait_both
+Two-Platform Waiting Room Station
 pak256_train_station_bridge
 Footbridge Station
 pak256_narrow_train_station_terminus

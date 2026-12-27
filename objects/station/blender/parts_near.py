@@ -172,6 +172,10 @@ def tram_near(variant):
     s.low_walk(bank=0.95)
     for a0, a1 in TRAM_ROOFS:
         s.shelter(a0, a1)
+        # 上屋の灯り（#1359）。バス停の手前の待合室と同じ灯と置き方で、待合室ごとに 1 つ
+        mid = (a0 + a1) / 2
+        s.B(mid - 0.45, mid + 0.45, 12.66, 12.84, PS.RZ0 - 0.52, PS.RZ0 - 0.34, light_mat(mat("lamp", (0.72, 0.69, 0.58), rough=0.5), "lamp"), name="lamphead")
+        s.glow(mid, 12.9, WZ, height=0.2)
     PS.sign_post(s, 1.0, SIGN_C, WZ, s.M["green"], s.M["white"])
     s.planter(-2.4, -0.2)
     return s.finish()

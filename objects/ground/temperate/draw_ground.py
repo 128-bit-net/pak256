@@ -110,8 +110,8 @@ def from_pixels(pix):
 # ---------------------------------------------------------------- 光の絵（LightTexture）
 
 FLAT_LIGHT = 134    # 平らな地面の明るさ（本体の掛け算で、模様の色がそのまま出る）
-SHADE_STEP = 26     # 陰の面が、傾き 1 ごとに暗くなる量（108・90）
-LIT = {1: 152, 2: 160}  # 光の当たる面の明るさ（傾き 1・2）。陰と同じ幅（160・186）だと雪が真っ白になる（#233）
+SHADE = {1: 116, 2: 102}  # 陰の面の明るさ（傾き 1・2）。108・90 では升ごとの貼り合わせに見えた（#1354）
+LIT = {1: 152, 2: 160}  # 光の当たる面の明るさ（傾き 1・2）。平らから 26・52 の幅（160・186）にすると雪が真っ白になる（#233）
 
 
 def solve_uv(x, y, hfunc):
@@ -163,7 +163,7 @@ def lightmap(sw, se, ne, nw):
                     else:
                         gu, gv = se - sw, se - ne
                 tilt = gu - gv      # 正は光の当たる面、負は陰の面
-                b = LIT[tilt] if tilt > 0 else FLAT_LIGHT + SHADE_STEP * tilt
+                b = LIT[tilt] if tilt > 0 else SHADE[-tilt] if tilt < 0 else FLAT_LIGHT
             b = max(90, min(205, b))
             c = colors.get(b)
             if c is None:
