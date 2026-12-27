@@ -679,6 +679,14 @@ pak256_train_station_terminus
 行き止まりの駅
 pak256_train_station_both
 両側にホームのある駅
+pak256_train_station_open
+屋根の無いホームの駅
+pak256_train_station_open_both
+両側に屋根の無いホームのある駅
+pak256_train_station_wait
+待合室のあるホームの駅
+pak256_train_station_wait_both
+両側に待合室のあるホームの駅
 pak256_train_station_bridge
 跨線橋のある駅
 pak256_narrow_train_station_terminus

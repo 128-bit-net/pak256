@@ -62,6 +62,13 @@ STOPS = {
         dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="高架の貨物の駅。高架の床の中に収まる細いホームに、れんがの壁の倉庫と荷",
     ),
+    **{f"train_station_{kind}{'_both' if both else ''}": dict(
+        name=f"pak256_train_station_{kind}{'_both' if both else ''}",
+        dat={"waytype": "track", "enables_pax": 1, "enables_post": 1, "level": 4 if both else 2, "intro_year": 1900},
+        note=note + ("（旅客・郵便）。両側にホームがある" if both else "（旅客・郵便）"),
+        **({"layouts": 8} if both else {}),
+        glow=True,
+    ) for kind, note in (("open", "屋根の無いホームの駅"), ("wait", "待合室のあるホームの駅")) for both in (False, True)},
     **variants("track"),
 }
 
