@@ -7,10 +7,27 @@ import re
 import sys
 import unittest
 
+import numpy as np
 import yaml
 from PIL import Image, ImageChops
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _dir in (("tools",), ("tools", "blender"), ("objects", "signal"), ("objects", "signal", "blender")):
+    sys.path.insert(0, os.path.join(ROOT, *_dir))
+import render_signals  # noqa: E402
+import signal_icons  # noqa: E402
+import signal_layout  # noqa: E402
+
+L_SPECS = {s["key"]: s for s in signal_layout.SIGNALS}
+ICON_TRACKS = ("rail", "monorail", "narrow", "wide")
+ICON_KINDS = ("signal", "presignal", "prioritysignal", "longblocksignal", "choosesignal", "end_of_choose", "oneway")
+ICON_DIFFERENCE = 0.10   # 閉塞と先行（違いは灯の数と点く色）が一番似ている（線路で 0.148）
+SEMAPHORE_PAIR_DIFFERENCE = 0.05   # 腕木の閉塞と先行（本番の絵で 0.066）
+
+
+def yaml_path(key):
+    return os.path.join(ROOT, "objects", "signal", L_SPECS[key]["folder"], key + ".yaml")
+
 CLEAR = (231, 255, 255)
 DIRS = 4  # n・s・w・e
 DIAGONALS = 8  # 曲がり NE・SE・NW・SW × 中の 2 向き（roadsign_t::calc_diagonal_index の順）
@@ -160,6 +177,68 @@ class SignalTest(unittest.TestCase):
                 for x in range(192):
                     corner = (x < 24 or x > 167) and (y < 24 or y > 167)
                     self.assertTrue(corner or px[x, y] != CLEAR, f"{p}: 道具の絵の四角に透明色 ({x}, {y})")
+
+    def test_icons_are_the_same_on_every_track(self):
+        """同じ働きの道具の絵は、地の色のほかは 4 つの道（閉塞は路面電車も）で同じ（#1363）。地の色は道ごとに違うので、
+        2 つの道で同じ色の画素が物の絵。その場所がどの組でも同じことを見る（どの 1 つの道だけ印が違っても、組の場所がずれる）。"""
+        for suffix in ICON_KINDS:
+            tracks = [t for t in (*ICON_TRACKS, "tram") if f"{t}_{suffix}" in L_SPECS]
+            icons = {t: np.asarray(cell(load_sheet(yaml_path(f"{t}_{suffix}")), 1, 0), np.int16)[:192, :192] for t in tracks}
+            same = {(a, b): np.abs(icons[a] - icons[b]).max(-1) <= 8 for i, a in enumerate(tracks) for b in tracks[i + 1:]}
+            first = next(iter(same.values()))
+            for (a, b), got in same.items():
+                self.assertLess((got != first).mean(), 0.02, f"{suffix}: {a} と {b} で印が違う")
+            self.assertGreater(np.logical_and.reduce(list(same.values())).mean(), 0.08, f"{suffix}: 道どうしで同じ物の絵が少ない")
+
+    def test_icons_differ_by_kind(self):
+        """並んだボタンで種類が見分けられる: 48px の道具の絵の 7 種（色灯と標識）は、どの 2 つも決めた割合より多く違う（#1363）。"""
+        for track in ICON_TRACKS:
+            icons = {}
+            for suffix in ICON_KINDS:
+                a = np.asarray(cell(load_sheet(yaml_path(f"{track}_{suffix}")), 1, 0), np.int16)[:192, :192]
+                icons[suffix] = a.reshape(48, 4, 48, 4, 3).mean((1, 3))
+            for i, a in enumerate(ICON_KINDS):
+                for b in ICON_KINDS[i + 1:]:
+                    share = (np.abs(icons[a] - icons[b]).max(-1) > 64).mean()
+                    self.assertGreater(share, ICON_DIFFERENCE, f"{track}: {a} と {b} の道具の絵が似ている")
+
+    def test_semaphore_icons_differ_by_kind(self):
+        """腕木式の 5 種も見分けられる。閉塞と先行は腕の数だけが違うので、下限を低くする（#1363）。"""
+        keys = ["rail_semaphore" + k for k in ("", "_presignal", "_prioritysignal", "_longblocksignal", "_choosesignal")]
+        icons = {}
+        for key in keys:
+            a = np.asarray(cell(load_sheet(yaml_path(key)), 1, 0), np.int16)[:192, :192]
+            icons[key] = a.reshape(48, 4, 48, 4, 3).mean((1, 3))
+        for i, a in enumerate(keys):
+            for b in keys[i + 1:]:
+                floor = SEMAPHORE_PAIR_DIFFERENCE if (a, b) == tuple(keys[:2]) else ICON_DIFFERENCE
+                self.assertGreater((np.abs(icons[a] - icons[b]).max(-1) > 64).mean(), floor, f"{a} と {b} の道具の絵が似ている")
+
+    def test_presignal_icon_is_yellow(self):
+        """色灯の先行の道具の絵は、点いた灯が黄（閉塞と先行の違いの目印。#1363）。"""
+        for track in ICON_TRACKS:
+            lit = {}
+            for suffix in ("signal", "presignal"):
+                c = cell(load_sheet(yaml_path(f"{track}_{suffix}")), 1, 0).crop((0, 0, 192, 192))
+                lit[suffix] = sum(is_yellow(*rgb) for rgb in c.get_flattened_data())
+            self.assertGreater(lit["presignal"], lit["signal"] + 200, f"{track}: 先行の灯が黄でない")
+
+    def test_board_icons_are_drawn(self):
+        """標識の道具の絵は Blender を使わないので、コミットした絵が signal_icons.py の結果と一致する。"""
+        for spec in L_SPECS.values():
+            if spec["shape"] in ("board", "oneway"):
+                got = cell(load_sheet(yaml_path(spec["key"])), 1, 0)
+                self.assertEqual(got.tobytes(), signal_icons.tool_icon(spec, None).tobytes(), spec["key"])
+
+    def test_icons_only_keeps_other_cells(self):
+        """道具の絵のセルだけを書き換える口（render_signals.py --icons-only）は、ほかの画素を変えない。"""
+        for spec in L_SPECS.values():
+            sheet = load_sheet(yaml_path(spec["key"]))
+            out = render_signals.with_icon(sheet, Image.new("RGB", (256, 256), (1, 2, 3)))
+            back = out.copy()
+            back.paste(cell(sheet, 1, 0), (0, 256))
+            self.assertEqual(back.tobytes(), sheet.tobytes(), spec["key"])
+            self.assertEqual(cell(out, 1, 0).getpixel((0, 0)), (1, 2, 3), spec["key"])
 
     def test_states_differ(self):
         """状態の絵が見分けられる（状態の取り違えを防ぐ）。

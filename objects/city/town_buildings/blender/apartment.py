@@ -1,101 +1,77 @@
-"""集合住宅（pak256_apartment）の Blender モデル。MIT License。
+"""集合住宅（pak256_apartment。1900〜1949 年に建つ）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）と、
 向きの番号を付けた summer_<n>・winter_<n>（n = 0〜7。回し方は turns.py。番号の無い名前は番号 0 と同じ）。
-夜の灯り（住戸の窓・玄関）は tools/lights.py。
-- 大きさと位置は Blender にする前の PIL の絵（当時の draw_buildings.py の draw_apartment）と同じ: 幅 22m（x）× 奥行き 12m（y）、5 階建て（階高 3m）15m、
-  屋上の縁 15〜15.6m。中心は原点。画面の左の面（+y）が南のバルコニーの側、右の面（+x）が妻。
-- +y の 2〜5 階は、外形の中へ 1.0m 引っ込めたバルコニー（腰壁 1.1m の帯・戸境の隔て板・奥の掃き出し窓）。外接は今の絵と同じ。
-  手すりは 256 で 1px 未満なので、腰壁にした。
-  奥の掃き出し窓は 2 段のガラス（下を濃く）に、窓ごとのカーテン。
-- 1 階は +y に窓 5 つと、今の絵の戸の位置（左から 4 つ目の柱間）に玄関（ガラスの両開きの戸・庇・袖壁・段）。
-  +x の妻は各階に窓 3 つ（今の位置）。窓は引き違いで、窓ごとにカーテンの掛け方と色（2 色）を種で選ぶ（parts.window_cur）。
-- 屋上はパラペット（笠木付き。角で箱を重ねない）・防水の面（水の染みの大きな斑）・塔屋・高架水槽（設備は少なめ）。
-- 汚れは縦の面だけ（材質の雨だれと、+x の窓の下の染み）。1 階の前に植え込み、妻の前に室外機。
-- 2 階から上のバルコニーは、戸境の手前に小口（幅 0.30m）を立てて住戸の区切りを見せ、室外機と、夏だけ白と灰の洗濯物を 2 か所に置く。
-  手すりや窓に布は掛けない。屋上の室外機は台に載せる。水槽から管を引く（番号 2 は無し）。（#1244）
-- 冬は、屋上の面・パラペットの上・塔屋と水槽の上・玄関の庇に雪。壁・窓・バルコニーは、洗濯物を除いて夏と同じ。
-- 裏（-y）と裏側の妻（-x）は、番号 1〜3 だけに作る（番号 0 では見えない）: 裏は平らな壁に台所と浴室の窓、屋上より高く張り出す階段室と勝手口。
-- 番号 4〜7 は角の形（corner_block）: 角を 45° に落とした L 字。+y の道の側は 5 階で引っ込んだバルコニー、+x の道の側は 4 階で屋上テラス。
-  角の 45° の面に玄関と階段の窓の帯。中庭の 2 面は、階段室の張り出しと、張り出すバルコニーの列で変える。
+夜の灯り（住戸の窓・玄関・階段）は tools/lights.py。
+- 大きさ: 幅 22m（x）× 奥行き 12m（y）、5 階建て（階高 3m）15m、屋上の縁 15.6m。中心は原点。正面は +y（画面の左の面）。
+- 戦前の形（#1290）: 黄土のれんがの壁、淡い石の 1 階（横の目地 2 本）・階の帯・軒の蛇腹・笠木・角の隅石。通しのバルコニーは無い。
+  色は、隣に並ぶ長屋（薄い橙の壁・濃い灰の瓦）と店（赤れんが）から離した。
+- 窓は縦長の上げ下げ窓（tall）。2 つ 1 組か 1 つで、石のまぐさと窓台にまとめ、日よけとカーテンの掛け方を種で選ぶ。
+- 正面の 2 か所に、2〜4 階を通す箱の張り出し窓（oriel）。壁の端の面には、屋上の縁を越える煙突（breast）。
+- 屋上は階段の小屋・煙突・天窓・木の水の樽・換気の筒だけ。冷房の室外機や太陽光の板は載せない（town_blocks と同じ決まり）。
+- 冬は、屋上の面・笠木・屋上の物・張り出し窓の屋根・玄関の庇に雪。壁と窓は夏と同じ。
+- 裏（-y）と裏側の妻（-x）は、番号 1〜3 だけに作る（番号 0 では見えない）: 台所と浴室の窓、張り出す階段室と勝手口。
+- 番号 4〜7 は角の形（corner_block）: 角を 45° に落とした L 字。+y の道の側は 5 階、+x の道の側は 4 階で屋上へ出られる。
+  角の 45° の面に玄関と 3 連の窓と、縁の上の立ち上がり。中庭の側に階段室の張り出し。
 足元の敷地は、番号 0 が ground.py、裏と角の形が site_apartment_2.py。
 """
 import math
 import random
 
+import bmesh
 import bpy
 
 import turns
-from common import box
-from parts import (ac_unit, bmat, decal_mat, flat_shade_caps, light_inside, light_window, shrub, snow_cap, snow_mat, wbox, window_cur)
-from parts_apartment_2 import side_door, snowy_leaves, tree, wall_column
+from common import G, box
+from parts import bmat, decal_mat, flat_shade_caps, light_inside, mesh_obj, prism, shrub, snow_cap, snow_mat, wbox
+from parts_apartment_2 import side_door, snowy_leaves, tree
 from parts_corner import clip, outset, place, poly, ring
-from parts_industrial import downpipe
 from parts_town_a import glass_doors
-from parts_town_b import roof_unit, wall_pipe
+from parts_town_b import wall_pipe
 
 CELL = 256
 ORIGIN_Y = 192
 VARIANTS = turns.variants(("summer", "winter"))
 
 W, D, H = 22.0, 12.0, 15.0             # 幅（x）・奥行き（y）・屋上の面の高さ
-PAR = 0.6                               # パラペットの高さ（今の絵の屋上の縁 15〜15.6m）
+PAR = 0.6                               # 屋上の縁の高さ
 FL, NF = 3.0, 5                         # 階高・階の数
-BD = 1.0                                # バルコニーの奥行き（外形の中へ引っ込める）
-BAYS = 6                                # +y の柱間（今の絵の窓の列）
-ENTRANCE_BAY = 3                        # 玄関の柱間（今の絵の戸: 左から 4 つ目）
-WIN_X = (-4.0, 0.0, 4.0)                # +x の窓の中心 y（今の位置）
-CURTAINS = ("left", "open", "both", "right", "both", "top", "left", "right")
+SKIN = 0.06                             # 1 階の石の出（1 階の窓と戸は、この面から測る）
+ENTRANCE = -W / 2 + W / 6 * 3.5         # 玄関の中心（x。敷地の道と同じ）
+SHADES = ("open", "blind", "drape", "open", "open", "drape", "short", "drape")
 
-# 裏の面（番号 1〜3）。列は (面に沿った位置, 種類, 幅)。種類は parts_apartment_2.wall_column
-BACK = ((-9.6, "win", 1.5), (-7.2, "bath", None), (-5.2, "win", 1.2), (-2.6, "win", 1.2), (-0.9, "bath", None), (5.4, "win", 1.5), (7.5, "bath", None), (9.4, "win", 1.2))
+# 窓の列: (面に沿った位置, 種類, 始めの階, {階: 灯り})。種類は column。灯る窓は、日よけの無い暗いガラスにする（#1004）
+FRONT = ((-8.9, "pair", 0, {1: "warm"}), (-5.2, "oriel", 0, {2: "warm"}), (-1.83, "pair", 0, {4: "warm"}),
+         (ENTRANCE, "pair", 1, {1: "warm_dim"}), (5.2, "oriel", 0, {3: "warm"}), (8.9, "pair", 0, {2: "warm"}))
+RIGHT = ((-4.1, "one", 0, {3: "warm"}), (-2.0, "one", 0, {1: "warm_dim"}), (2.0, "one", 0, {2: "warm"}), (4.1, "one", 0, {4: "warm", 0: "warm_dim"}))
+BACK = ((-9.3, "one", 0, {1: "warm"}), (-7.4, "bath", 0, {}), (-5.0, "pair", 0, {3: "warm", 0: "warm_dim"}), (-2.2, "one", 0, {2: "warm"}), (-0.5, "bath", 0, {}),
+        (5.6, "pair", 0, {1: "warm", 4: "warm_dim"}), (7.8, "bath", 0, {}), (9.5, "one", 0, {2: "warm"}))
+LEFT = ((-4.2, "one", 0, {2: "warm"}), (0.4, "bath", 1, {}), (2.5, "one", 0, {1: "warm", 3: "warm_dim"}), (4.4, "one", 0, {4: "warm"}))
 STAIR, STAIR_W, STAIR_D = 2.3, 3.0, 0.9     # 階段室の張り出し（中心・幅・出）
-END = ((-3.6, "win", 1.5), (0.4, "bath", None), (3.0, "win", 1.2))
 END_DOOR = 0.4
-LIT_BACK = {("-y", 0): {1: "warm", 4: "warm_dim"}, ("-y", 2): {2: "warm"}, ("-y", 3): {3: "warm"}, ("-y", 5): {1: "warm_dim", 3: "warm"}, ("-y", 7): {2: "warm"},
-            ("-x", 0): {1: "warm", 3: "warm_dim"}, ("-x", 2): {2: "warm", 4: "warm"}}
+END_STACK = -2.2                            # -x の妻の煙突
 
 # 角の形（番号 4〜7。番号 4 の向き）
 CO, CN, CE, CT = -11.0, 1.0, 9.0, 3.6       # 妻の面・くぼんだ角（中庭）・道の側の面・45° に落とす辺
-CLX, CLB = 3.4, 4                           # バルコニーの範囲の右端（x）と、柱間の数
+CLX = 3.4                                   # 窓の下の土の右端（x。敷地が読む）
 CF5, CF4 = 5, 4                             # 階の数: +y の棟と角・+x の棟
 CDOOR = -3.4                                # +x の道の側の入口（y）
 CFP = (2 * CE - CT) / math.sqrt(2)          # 45° の面（升の中心から）
 CSTAIR = -5.9                               # 中庭の階段室の張り出し（x）
 CYDOOR = -8.0                               # +x の棟の中庭側の戸（y）
 CEND = 5.0                                  # +x の棟の妻の通用口（x）
-# 番号 5 の夜の灯りが少なくならないよう、ベランダの奥の窓を多めに点ける
-LIT_CORNER = {("+y", 1, 1): "warm", ("+y", 2, 3): "warm", ("+y", 4, 0): "warm", ("+y", 3, 2): "warm_dim",
-              ("+y", 1, 3): "warm", ("+y", 2, 0): "warm", ("+y", 3, 1): "warm_dim"}
-# 面ごとの列: (面, 壁の位置, 階の数, ((位置, 種類, 幅, 始めの階, {階: 灯り}), ...))
+CSTACK = 5.0                                # +y の棟の妻の煙突（y）
+# 面ごとの列: (面, 壁の位置, 階の数, 列)
 CORNER = (
-    ("+x", CE, CF4, ((-9.2, "win", 1.5, 0, {2: "warm"}), (-6.4, "win", 1.5, 0, {1: "warm"}), (-0.6, "win", 1.5, 0, {3: "warm_dim"}))),
-    ("+x", CE, CF5, ((3.2, "win", 1.9, 0, {1: "warm", 4: "warm"}),)),
-    ("-x", CO, CF5, ((2.6, "win", 1.3, 0, {1: "warm"}), (4.5, "bath", None, 1, {}), (6.4, "win", 1.5, 0, {3: "warm", 4: "warm_dim"}))),
-    ("-y", CO, CF4, ((2.7, "win", 1.5, 0, {1: "warm_dim"}), (CEND, "bath", None, 1, {}), (7.3, "win", 1.5, 0, {2: "warm"}))),
-    ("-y", CN, CF5, ((-9.5, "win", 1.5, 0, {3: "warm"}), (-2.7, "win", 1.2, 0, {1: "warm"}), (-1.0, "bath", None, 0, {}))),
-    ("-x", CN, CF4, ((CYDOOR, "bal", 3.6, 1, {2: "warm", 3: "warm"}), (-5.0, "bath", None, 0, {}), (-2.5, "bal", 3.0, 0, {1: "warm_dim", 2: "warm", 3: "warm"}))),
-    ("-y", CN, CF5, ((5.2, "win", 1.5, 4, {}), (7.4, "win", 1.5, 4, {4: "warm"}))),
+    ("+y", CE, CF5, ((-8.9, "pair", 0, {1: "warm", 4: "warm"}), (-4.9, "oriel", 0, {2: "warm"}), (-1.0, "pair", 0, {3: "warm"}), (3.0, "pair", 0, {1: "warm_dim"}))),
+    ("+x", CE, CF4, ((-8.0, "oriel", 0, {2: "warm"}), (-5.4, "one", 0, {1: "warm"}), (-1.2, "one", 0, {3: "warm_dim"}))),
+    ("+x", CE, CF5, ((3.1, "pair", 0, {1: "warm", 4: "warm"}),)),
+    ("-x", CO, CF5, ((2.75, "pair", 0, {1: "warm", 3: "warm_dim"}), (7.25, "pair", 0, {2: "warm"}))),
+    ("-y", CO, CF4, ((2.75, "pair", 0, {1: "warm_dim"}), (CEND, "bath", 1, {}), (7.25, "pair", 0, {2: "warm"}))),
+    ("-y", CN, CF5, ((-9.2, "pair", 0, {3: "warm"}), (-2.9, "one", 0, {1: "warm"}), (-1.0, "bath", 0, {}))),
+    ("-x", CN, CF4, ((CYDOOR, "pair", 1, {2: "warm"}), (-5.4, "bath", 0, {}), (-2.6, "pair", 0, {1: "warm_dim", 3: "warm"}))),
+    ("-y", CN, CF5, ((5.3, "one", 4, {}), (7.4, "one", 4, {4: "warm"}))),
 )
-# 夜に点く窓 {(面, 階, 柱間か窓): 灯り}（44 のうち 9）。住戸ごとに点く: +y は柱間 1 つが 1 戸、+x の手前の窓（2）は角の住戸、
-# 奥の窓（0・1）は裏の住戸。灯りの強さは住戸ごとに変える。光るのはカーテンの無いガラスだけなので、暗いガラスの広く見える窓を選ぶ
-# （明るいカーテンに灯りを重ねると、縮小で青緑に寄る。片側だけのカーテンの窓は、光る所が等倍で幅 1px の縦線になる。#1004）
-LIT = {("+y", 1, 0): "warm", ("+y", 1, 2): "warm", ("+y", 1, 3): "warm_dim",
-       ("+y", 3, 0): "warm", ("+y", 3, 5): "warm", ("+y", 4, 1): "warm",
-       ("+x", 1, 1): "warm", ("+x", 3, 0): "warm_dim", ("+x", 4, 2): "warm"}
-
-# ベランダの小物 {番号: ((階, 柱間, 種類), ...)}（#1244）。wash = 竿の洗濯物（白と灰の 2 枚。冬は出さない）、ac = 窓の脇の壁の金具に載せた室外機。
-# 灯る窓（LIT・LIT_CORNER）の柱間には置かない。番号ごとに位置を変え、向かい合う棟が同じ模様に見えないようにする
-LOGGIA_ITEMS = {
-    0: ((3, 2, "wash"), (1, 4, "wash"), (4, 2, "ac"), (1, 1, "ac")),
-    1: ((3, 3, "wash"), (1, 5, "wash"), (4, 3, "ac"), (2, 2, "ac")),
-    4: ((3, 0, "wash"), (1, 2, "wash"), (3, 3, "ac")),
-    5: ((4, 3, "wash"), (2, 2, "wash"), (4, 1, "ac")),
-}
-# ベランダの無い面の室外機 {番号: (面, 壁の位置, 面に沿った位置, 階)}。1 台だけ、窓と窓の間の壁に置く（窓の下だと、縮小で窓とつながって汚れに見える）
-WALL_UNIT = {2: ("-x", -W / 2, 4.86, 2), 3: ("+x", W / 2, 2.0, 2), 6: ("-x", CO, 8.15, 2), 7: ("+x", CE, -4.8, 3)}
-ROOF_UNITS = ((-1.6, 3.0), (1.0, 3.0))       # 屋上の室外機（番号 0〜3）
-STAND = 0.25                                # 屋上の室外機の台の高さ（冬の屋上の雪の厚さ。低いと雪に埋まって三角の点に見える）
 
 
 def build(variant):
@@ -107,249 +83,365 @@ def build(variant):
         corner_block(P, m, winter)
     else:
         straight_block(P, m, winter, n)
-    add_fittings(P, m, winter, n)
     return turns.turn(P, n)
 
 
 def all_materials(P):
-    """材質。番号 0 の絵が変わらないよう、作る順も変えない"""
-    # 色は今の絵の壁 (210,206,196)・屋上 (128,126,120)・戸 (86,90,98) に寄せた。汚れは地面から 0.4〜1.4m だけ
-    wall = bmat("a_wall", (0.73, 0.70, 0.62), P, rough=0.92, spec=0.15, noise=(2.2, 0.05), bump=(60, 0.1),
-                streak=(1.4, 0.08, True), grime=(0.15, 0.4, 1.4))
-    conc = bmat("a_conc", (0.30, 0.29, 0.27), P, rough=0.95, noise=(6, 0.1), bump=(60, 0.3))
-    cap = bmat("a_cap", (0.55, 0.55, 0.52), P, rough=0.5, noise=(2, 0.05), streak=(0.9, 0.3, True))
-    panel = bmat("a_panel", (0.62, 0.62, 0.58), P, rough=0.6)              # 隔て板
-    trim = bmat("a_trim", (0.75, 0.74, 0.70), P, rough=0.55)
-    sash = bmat("a_sash", (0.42, 0.42, 0.40), P, rough=0.35, metal=0.6)
-    g_lo = bmat("a_glass_lo", (0.05, 0.075, 0.10), P, rough=0.08, spec=0.5)
-    g_hi = bmat("a_glass_hi", (0.16, 0.21, 0.27), P, rough=0.08, spec=0.5)
-    curtains = (bmat("a_curtain", (0.62, 0.56, 0.44), P, rough=0.9),
-                bmat("a_curtain2", (0.55, 0.57, 0.56), P, rough=0.9))
-    roofm = bmat("a_roof", (0.19, 0.185, 0.17), P, rough=0.85, noise=(0.8, 0.10), bump=(40, 0.15),
-                 noise2=(0.35, 0.12, 0.44, 0.56))
-    gut = bmat("a_gutter", (0.42, 0.42, 0.40), P, rough=0.5, spec=0.4)
-    doorframe = bmat("a_doorframe", (0.10, 0.105, 0.115), P, rough=0.4, metal=0.5)
-    return dict(wall=wall, conc=conc, cap=cap, panel=panel, trim=trim, sash=sash, g_lo=g_lo, g_hi=g_hi, curtains=curtains, roof=roofm, gut=gut, dark=doorframe,
-                cur0=curtains[0], cur1=curtains[1], pale=wall, doors=(doorframe,))
+    """材質。れんがは、ゲームの色の段（8 きざみ）でも濃淡が残るよう、細かい斑と大きな斑を重ねる"""
+    def b(name, color, **k):
+        return bmat(f"a_{name}", color, P, **k)
+    stone = dict(rough=0.9, spec=0.15, noise=(2.0, 0.06), bump=(60, 0.1), streak=(1.3, 0.10, True))
+    m = dict(
+        wall=b("wall", (0.335, 0.222, 0.125), rough=0.95, spec=0.1, noise=(3.2, 0.10), bump=(45, 0.2), streak=(1.4, 0.12, True), noise2=(0.45, 0.05, 0.42, 0.58)),
+        base=b("base", (0.52, 0.475, 0.385), grime=(0.18, 0.4, 1.4), **stone),
+        joint=b("joint", (0.30, 0.27, 0.215), rough=0.95, spec=0.1),
+        trim=b("trim", (0.62, 0.575, 0.475), **stone),
+        cap=b("cap", (0.50, 0.475, 0.41), rough=0.8, spec=0.2, noise=(2, 0.05), streak=(0.9, 0.2, True)),
+        conc=b("conc", (0.30, 0.29, 0.27), rough=0.95, noise=(6, 0.1), bump=(60, 0.3)),
+        sash=b("sash", (0.60, 0.58, 0.52), rough=0.5, spec=0.3),
+        rail=b("rail", (0.33, 0.32, 0.29), rough=0.5, spec=0.3),
+        g_lo=b("glass_lo", (0.050, 0.070, 0.090), rough=0.08, spec=0.5),
+        g_hi=b("glass_hi", (0.125, 0.165, 0.205), rough=0.08, spec=0.5),
+        cur0=b("curtain", (0.42, 0.34, 0.225), rough=0.9),
+        cur1=b("curtain2", (0.33, 0.35, 0.33), rough=0.9),
+        roof=b("roof", (0.165, 0.158, 0.148), rough=0.9, noise=(0.8, 0.10), bump=(40, 0.15), noise2=(0.35, 0.12, 0.44, 0.56)),
+        lead=b("lead", (0.20, 0.215, 0.225), rough=0.6, spec=0.3, noise=(1.2, 0.05)),
+        gut=b("gutter", (0.17, 0.155, 0.135), rough=0.6, spec=0.3),
+        wood=b("wood", (0.150, 0.075, 0.036), rough=0.6, spec=0.3),
+        cask=b("cask", (0.34, 0.195, 0.095), rough=0.75, spec=0.2, noise=(2.2, 0.09)),
+        terra=b("terra", (0.46, 0.20, 0.115), rough=0.85),
+        leaf=b("leaf", (0.07, 0.15, 0.045), rough=0.9, noise=(8, 0.25), bump=(25, 0.6)),
+        stain=decal_mat("a_stain", (0.17, 0.115, 0.065), 0.34, 0.0, streaky=0.55),
+    )
+    m["doors"] = (b("door", (0.055, 0.105, 0.075), rough=0.5, spec=0.3),)
+    return m
 
 
-def win(P, m, side, p, a, zb, w, h, seed, lit=None, recess=None):
-    """窓。recess = (バルコニーの奥の壁, 手前の袖の壁の内側の端): 引っ込んだ奥の窓"""
+def out(side, p, d):
+    """面 side の位置 p を、外へ d ずらす"""
+    return p + d if side[0] == "+" else p - d
+
+
+# ---------- 窓 ----------
+def tall(P, m, side, p, a, zb, w, h, n, seed, lit=None, gap=0.5, sill=True):
+    """縦長の上げ下げ窓 n 枚を、1 つの石のまぐさと窓台にまとめる。中ほどに横の桟、上のガラスは空の映りで明るく"""
     rnd = random.Random(seed)
-    kind = CURTAINS[rnd.randrange(len(CURTAINS))]
-    cm = m["curtains"][rnd.randrange(2)]
+    half = (n * w + (n - 1) * gap) / 2
+    if sill:
+        wbox(P, side, p, a - half - 0.2, a + half + 0.2, -0.04, 0.11, zb + h, zb + h + 0.17, m["trim"], name="lintel")
+        wbox(P, side, p, a - half - 0.22, a + half + 0.22, -0.04, 0.17, zb - 0.17, zb, m["trim"], name="sill")
+    mid, cm = zb + h * 0.5, m[f"cur{rnd.randrange(2)}"]
+    for i in range(n):
+        c = a - half + w / 2 + i * (w + gap)
+        kind = "open" if lit else SHADES[rnd.randrange(len(SHADES))]
+        before = set(P.children)
+        wbox(P, side, p, c - w / 2, c + w / 2, -0.04, 0.065, zb, mid, m["g_lo"], name="glass")
+        wbox(P, side, p, c - w / 2, c + w / 2, -0.04, 0.065, mid, zb + h, m["g_hi"], name="glass")
+        for s0, s1 in ((c - w / 2 - 0.09, c - w / 2), (c + w / 2, c + w / 2 + 0.09)):
+            wbox(P, side, p, s0, s1, -0.03, 0.085, zb, zb + h, m["sash"], name="frame")
+        # 灯る窓の桟は暗くする（明るい桟は、昼の打ち消しで窓の中に桃色の横線が残る）
+        # 灯りはガラスと同じ強さにする。桟は 1px より細く、弱い灯り（floor）だと、桟が過半を取った画素だけが窓の中の暗い点になる（#1373）
+        wbox(P, side, p, c - w / 2, c + w / 2, -0.03, 0.085, mid - 0.04, mid + 0.04, m["gut"] if lit else m["rail"], name="rail")
+        if lit:
+            light_inside(P, before, side, c - w / 2 + 0.14, c + w / 2 - 0.14, zb + 0.17, zb + h - 0.2, {m["g_lo"]: lit, m["g_hi"]: lit, m["gut"]: lit})
+        elif kind == "drape":
+            for s0, s1 in ((c - w / 2 + 0.01, c - w / 2 + 0.23), (c + w / 2 - 0.23, c + w / 2 - 0.01)):
+                wbox(P, side, p, s0, s1, -0.02, 0.075, zb + 0.15, zb + h - 0.01, cm, name="cur")
+        elif kind != "open":
+            wbox(P, side, p, c - w / 2 + 0.01, c + w / 2 - 0.01, -0.02, 0.075, zb + h * (0.62 if kind == "blind" else 0.8), zb + h - 0.01, cm, name="cur")
+
+
+def column(P, m, side, p, a, kind, first, nf, seed, lit, winter):
+    """窓の列（first 階から nf 階まで）。kind: one・pair（縦長の窓 1 つ・2 つ）、bath（浴室の小窓）、oriel（張り出し窓。1 階と最上階は pair）"""
+    if kind == "oriel":
+        oriel(P, m, side, p, a, 1, nf - 1, seed + 40, lit, winter)
+    for f in range(first, nf):
+        if kind == "oriel" and 0 < f < nf - 1:
+            continue
+        z, q = FL * f, p if f else out(side, p, SKIN)
+        if kind == "bath":
+            tall(P, m, side, q, a, z + 1.35, 0.6, 1.15, 1, seed + f)
+        else:
+            n = 1 if kind == "one" else 2
+            tall(P, m, side, q, a, z + 0.72, 0.95 if n == 1 else 0.88, 1.92, n, seed + f, lit.get(f))
+            if f:   # 窓台の下の雨だれ（縦の面だけ）
+                wbox(P, side, p, a - 0.6 * n, a + 0.6 * n, 0.006, 0.012, z + 0.2, z + 0.55, m["stain"], name="stain")
+
+
+def oriel(P, m, side, p, a, f0, f1, seed, lit, winter):
+    """箱の張り出し窓（f0 階から f1 階の手前まで）: 段の付いた持ち送り・淡い石の枠・階の間の腰の板・前に 2 枚と脇に細い窓・鉛の屋根"""
+    h, d, t = 1.36, 0.72, m["trim"]
+    z0, z1 = FL * f0 + 0.2, FL * f1 - 0.1
+    wbox(P, side, p, a - h + 0.36, a + h - 0.36, -0.02, d - 0.40, z0 - 0.46, z0 - 0.22, t, name="corbel")
+    wbox(P, side, p, a - h + 0.16, a + h - 0.16, -0.02, d - 0.18, z0 - 0.22, z0, t, name="corbel")
+    wbox(P, side, p, a - h, a + h, -0.02, d, z0, z1, t, name="oriel")
+    for f in range(f0, f1):
+        z, q = FL * f, out(side, p, d)
+        wbox(P, side, p, a - h - 0.05, a + h + 0.05, 0.0, d + 0.06, z + 0.62, z + 0.78, m["cap"], name="osill")
+        tall(P, m, side, q, a, z + 0.80, 0.98, 1.84, 2, seed + f, lit.get(f), 0.34, sill=False)
+        for s in (-1, 1):   # 脇の細い窓
+            s0, s1 = sorted((a + s * (h - 0.05), a + s * (h + 0.02)))
+            wbox(P, side, p, s0, s1, 0.17, d - 0.15, z + 0.80, z + 1.72, m["g_lo"], name="oglass")
+            wbox(P, side, p, s0, s1, 0.17, d - 0.15, z + 1.72, z + 2.64, m["g_hi"], name="oglass")
+    wbox(P, side, p, a - h - 0.12, a + h + 0.12, -0.02, d + 0.13, z1, z1 + 0.16, m["cap"], name="ocornice")
+    wbox(P, side, p, a - h - 0.02, a + h + 0.02, -0.02, d + 0.02, z1 + 0.16, z1 + 0.30, m["lead"], name="oroof")
+    if winter:
+        wbox(P, side, p, a - h - 0.05, a + h + 0.05, 0.0, d + 0.05, z1 + 0.29, z1 + 0.42, snow_mat(P), name="snowOriel")
+
+
+# ---------- 壁の飾り ----------
+def band_rings(P, m, pts, floors):
+    """階の帯。1 階の上は太い石の段、ほかは細い帯（窓台の高さでなく、床の高さ）"""
+    for f in floors:
+        if f == 1:
+            ring("string", pts, 0.16, 0.17, FL - 0.1, FL + 0.16, m["trim"], P)
+        else:
+            ring("band", pts, 0.1, 0.075, FL * f - 0.07, FL * f + 0.17, m["trim"], P)
+
+
+def stone_floor(P, m, pts):
+    """1 階の石: 横の目地 2 本を、奥の暗い面で見せる"""
+    ring("plinth", pts, 0.14, 0.13, 0.0, 0.38, m["conc"], P)
+    ring("joint", pts, 0.1, 0.02, 0.3, FL - 0.08, m["joint"], P)
+    for z0, z1 in ((0.36, 1.14), (1.24, 2.02), (2.12, FL - 0.09)):
+        ring("course", pts, 0.12, SKIN, z0, z1, m["base"], P)
+
+
+def eaves(P, m, pts, h, winter):
+    """軒の蛇腹（2 段）・屋上の縁・笠木・屋上の面と、その雪"""
+    ring("bed", pts, 0.13, 0.14, h - 0.18, h + 0.02, m["trim"], P)
+    ring("cornice", pts, 0.18, 0.30, h + 0.02, h + 0.22, m["trim"], P)
+    ring("parapet", pts, 0.25, 0.0, h - 0.01, h + PAR - 0.12, m["wall"], P)
+    ring("coping", pts, 0.28, 0.06, h + PAR - 0.12, h + PAR, m["cap"], P)
+    poly("roofin", outset(pts, -0.24), h - 0.02, h + 0.08, m["roof"], P)
+    if winter:
+        poly("snowRoof", outset(pts, -0.23), h + 0.06, h + 0.33, snow_mat(P, "snow_roof", drift=True), P)
+        ring("snowPar", pts, 0.26, 0.03, h + PAR, h + PAR + 0.1, snow_mat(P), P)
+
+
+def quoins(P, m, x, y, sx, sy, h):
+    """直角の角の隅石（長短を交互に）。sx・sy は角から外への向き"""
+    k, z = 0, FL + 0.17
+    while z < h - 0.3:
+        lx, ly = (0.62, 0.40) if k % 2 else (0.40, 0.62)
+        xs, ys = sorted((x + sx * 0.055, x - sx * lx)), sorted((y + sy * 0.055, y - sy * ly))
+        box("quoin", *xs, *ys, z, min(z + 0.6, h - 0.19), m["trim"], parent=P)
+        z, k = z + 0.6, k + 1
+
+
+def rod(P, x, y, z0, z1, r0, r1, m, n=14):
+    """縦の円柱・円錐台。側面だけ滑らかに"""
+    c = [(math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n)) for i in range(n)]
+    v = [G(x + r * a, y + r * b, z) for r, z in ((r0, z0), (r1, z1)) for a, b in c]
+    o = mesh_obj("rod", v, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], m, P)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(o.data)
+    bm.free()
+    if r1 > 0.1:
+        flat_shade_caps([o])
+
+
+def stack_top(P, m, x0, x1, y0, y1, z, winter):
+    """煙突の頭: 首の帯・笠石・素焼きの煙出し"""
+    box("stackcap", x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, z, z + 0.2, m["cap"], parent=P)
+    n = 3 if max(x1 - x0, y1 - y0) > 1.6 else 2
+    for i in range(n):
+        f = (i + 0.5) / n
+        x, y = (x0 + (x1 - x0) * f, (y0 + y1) / 2) if x1 - x0 > y1 - y0 else ((x0 + x1) / 2, y0 + (y1 - y0) * f)
+        rod(P, x, y, z + 0.18, z + 0.75, 0.24, 0.19, m["terra"], 10)
+    if winter:
+        snow_cap("snowStack", P, x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, z + 0.2, 0.13, snow_mat(P))
+
+
+def breast(P, m, side, p, a, h, winter):
+    """外の壁に付いた煙突。地面から屋上の縁の上まで通す"""
+    top = h + 1.75
+    wbox(P, side, p, a - 0.82, a + 0.82, -0.02, 0.50, 0.0, 0.40, m["conc"], name="bplinth")
+    wbox(P, side, p, a - 0.76, a + 0.76, -0.02, 0.44, 0.40, FL - 0.1, m["base"], name="bbase")
+    wbox(P, side, p, a - 0.84, a + 0.84, -0.02, 0.52, FL - 0.1, FL + 0.16, m["trim"], name="bstring")
+    wbox(P, side, p, a - 0.70, a + 0.70, -0.42, 0.38, FL + 0.16, top, m["wall"], name="breast")
+    wbox(P, side, p, a - 0.78, a + 0.78, -0.50, 0.46, h + PAR + 0.1, h + PAR + 0.32, m["trim"], name="bneck")
+    x0, x1 = sorted((out(side, p, -0.42), out(side, p, 0.38)))
+    ends = (x0, x1, a - 0.7, a + 0.7) if side[1] == "x" else (a - 0.7, a + 0.7, x0, x1)
+    stack_top(P, m, *ends, top, winter)
+
+
+def porch(P, m, side, p, a, w, winter, name="porch"):
+    """玄関: 石の柱 2 本と平らな庇、木の両開きの戸（ガラス入り）、欄間、段"""
+    q = out(side, p, SKIN)
     before = set(P.children)
-    window_cur(P, side, p, a, zb, w, h, m["sash"], m["g_lo"], m["g_hi"], m["trim"], kind, cm)
-    if lit:   # バルコニーの窓は、腰壁に隠れる所から 1px 上までを光らせない
-        cut = 0.7 if recess else 0.0
-        if recess and kind == "open":   # 角の住戸の窓の右端は、手前の袖の壁に隠れる
-            r = min(a + w / 2, recess[1] - BD)
-            a, w = (a - w / 2 + r) / 2, r - (a - w / 2)
-        light_window(P, before, side, a, zb + cut, w, h - cut, kind, {m["g_lo"]: lit, m["g_hi"]: lit, m["sash"]: "floor"})   # 縦の桟は弱く（消すと縦線 2 本に見える。#1004）
+    glass_doors(P, side, q, a, w, 2.15, m["wood"], m["g_hi"], m["wood"])
+    light_inside(P, before, side, a - w / 2 + 0.2, a + w / 2 - 0.2, 0.75, 1.85, {m["g_hi"]: "warm_dim"})
+    wbox(P, side, q, a - w / 2, a + w / 2, -0.06, 0.11, 0.1, 0.55, m["wood"], name="kick")
+    h = w / 2 + 0.42
+    for s in (-1, 1):   # 庇の下を壁までふさぐ（横から見て宙に浮かない）
+        s0, s1 = sorted((a + s * (h - 0.28), a + s * h))
+        wbox(P, side, p, s0, s1, -0.02, 0.95, 0.0, 2.5, m["trim"], name=f"{name}pier")
+    wbox(P, side, p, a - h - 0.12, a + h + 0.12, -0.02, 1.10, 2.5, 2.88, m["trim"], name=name)
+    wbox(P, side, p, a - h - 0.02, a + h + 0.02, 0.18, 1.0, 2.88, 2.94, m["lead"], name=f"{name}top")
+    wbox(P, side, p, a - h + 0.29, a + h - 0.29, 0.0, 1.05, 0.0, 0.15, m["conc"], name="step")
+    if winter:
+        wbox(P, side, p, a - h - 0.08, a + h + 0.08, 0.18, 1.06, 2.87, 3.02, snow_mat(P), name="snowPorch")
 
 
-def loggia(P, m, x0, x1, y1, bays, seed, lit):
-    """+y の面の 2 階から上の、1.0m 引っ込んだバルコニー（1 階は呼ぶ側が作る）"""
-    bay, yb = (x1 - x0) / bays, y1 - BD
-    # バルコニーの両端の壁（外形の角を閉じる）
-    for (ex0, ex1) in ((x0, x0 + 0.3), (x1 - 0.3, x1)):
-        box("bend", ex0, ex1, yb, y1, FL - 0.2, H, m["wall"], parent=P)
-
-    # 2〜5 階のバルコニー: 床の先端（0.2m）・腰壁（1.1m、厚さ 0.15m）・戸境の隔て板・奥の掃き出し窓
-    bx0, bx1 = x0 + 0.3, x1 - 0.3
-    for f in range(1, NF):
-        zf = FL * f
-        box(f"slab{f}", bx0, bx1, yb, y1, zf - 0.2, zf, m["wall"], parent=P)
-        box(f"para{f}", bx0, bx1, y1 - 0.15, y1, zf, zf + 1.1, m["wall"], parent=P)
-        for k in range(1, bays):
-            xk = x0 + bay * k
-            box("fin", xk - 0.06, xk + 0.06, yb, y1 - 0.16, zf, zf + FL - 0.2, m["panel"], parent=P)
-        for i in range(bays):
-            a = x0 + bay * (i + 0.5)
-            # 掃き出し窓（1.8×2.0m）。ガラスは戸建てと同じ 2 段（下 62% を濃く）。引っ込んだ奥でカーテンもあるので、
-            # やや大きな戸建て（art-style 2.6）のような黒い穴には見えず、明るいガラスだけより窓の列として読める（試しの比べ）
-            win(P, m, "+y", yb, a, zf + 0.15, 1.8, 2.0, seed + 10 * f + i, lit.get(("+y", f, i)), (yb, x1 - 0.3))
-    box("roofslab", bx0, bx1, yb, y1, H - 0.2, H, m["wall"], parent=P)
+def stair_bay(P, m, side, p, a, nf, winter, lit, top=0.9):
+    """裏の階段室: 壁から張り出し、屋上の縁より高い箱。踊り場の窓は住戸の窓と半階ずれ、足元が勝手口"""
+    w, h = STAIR_W / 2, FL * nf + top
+    wbox(P, side, p, a - w - 0.13, a + w + 0.13, 0.0, STAIR_D + 0.13, 0.0, 0.38, m["conc"], name="bplinth")
+    wbox(P, side, p, a - w - SKIN, a + w + SKIN, 0.0, STAIR_D + SKIN, 0.38, FL - 0.1, m["base"], name="bbase")
+    wbox(P, side, p, a - w - 0.15, a + w + 0.15, 0.0, STAIR_D + 0.15, FL - 0.1, FL + 0.16, m["trim"], name="bstring")
+    wbox(P, side, p, a - w, a + w, -2.4, STAIR_D, FL + 0.1, h, m["wall"], name="bay")
+    wbox(P, side, p, a - w - 0.16, a + w + 0.16, -2.56, STAIR_D + 0.16, h, h + 0.2, m["cap"], name="baycap")
+    wbox(P, side, p, a - w + 0.1, a + w - 0.1, -2.3, STAIR_D - 0.1, h + 0.17, h + 0.23, m["roof"], name="bayroof")
+    q = out(side, p, STAIR_D)
+    for k in range(nf - 1):
+        tall(P, m, side, q, a, FL * k + 3.85, 0.95, 1.75, 2, 900 + k, "warm_dim" if k in lit else None, 0.2)
+    side_door(P, m, side, out(side, q, SKIN), a, (2.0, 0.9), winter)
+    if winter:
+        wbox(P, side, p, a - w - 0.12, a + w + 0.12, -2.52, STAIR_D + 0.12, h + 0.2, h + 0.33, snow_mat(P), name="snowBay")
 
 
+# ---------- 屋上の物 ----------
+def stair_hut(P, m, x0, x1, y0, y1, z, door, a, winter):
+    """屋上へ出る階段の小屋（れんが・笠木・木の戸・小窓）"""
+    box("hut", x0, x1, y0, y1, z - 0.02, z + 2.25, m["wall"], parent=P)
+    box("hutcap", x0 - 0.14, x1 + 0.14, y0 - 0.14, y1 + 0.14, z + 2.25, z + 2.43, m["cap"], parent=P)
+    box("hutroof", x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1, z + 2.4, z + 2.46, m["roof"], parent=P)
+    p = {"+y": y1, "-y": y0, "+x": x1, "-x": x0}[door]
+    wbox(P, door, p, a - 0.58, a + 0.58, -0.02, 0.05, z, z + 2.06, m["trim"], name="hutframe")
+    wbox(P, door, p, a - 0.45, a + 0.45, -0.01, 0.08, z + 0.01, z + 1.94, m["wood"], name="hutdoor")
+    if winter:
+        snow_cap("snowHut", P, x0 - 0.14, x1 + 0.14, y0 - 0.14, y1 + 0.14, z + 2.43, 0.15, snow_mat(P), inset=0.05)
+
+
+def chimney(P, m, x0, x1, y0, y1, z, h, winter):
+    box("stack", x0, x1, y0, y1, z - 0.02, z + h, m["wall"], parent=P)
+    stack_top(P, m, x0, x1, y0, y1, z + h, winter)
+
+
+def skylight(P, m, x0, x1, y0, y1, z, winter):
+    """切妻の天窓（棟が x の向き）: 立ち上がり・ガラス・太い桟"""
+    zb, zr = z + 0.45, z + 1.2
+    box("skycurb", x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, z - 0.02, zb, m["trim"], parent=P)
+    prism("skyglass", x0, x1, y0, y1, zb - 0.01, zr, m["g_hi"], P)
+    n = max(2, round((x1 - x0) / 1.0))
+    for i in range(n + 1):
+        c = x0 + (x1 - x0) * i / n
+        prism("skybar", c - 0.08, c + 0.08, y0 - 0.05, y1 + 0.05, zb - 0.02, zr + 0.06, m["sash"], P)
+    ym = (y0 + y1) / 2
+    box("skyridge", x0 - 0.09, x1 + 0.09, ym - 0.1, ym + 0.1, zr - 0.05, zr + 0.12, m["sash"], parent=P)
+    if winter:
+        box("snowSky", x0 - 0.07, x1 + 0.07, ym - 0.22, ym + 0.22, zr - 0.12, zr + 0.2, snow_mat(P), bevel=0.06, parent=P)
+
+
+def barrel(P, m, x, y, z, winter):
+    """木の水の樽（台・鉄のたが・円錐の蓋）"""
+    for i in (-1, 1):
+        box("bleg", x + i * 0.6 - 0.14, x + i * 0.6 + 0.14, y - 0.9, y + 0.9, z - 0.02, z + 0.5, m["wood"], parent=P)
+    rod(P, x, y, z + 0.48, z + 0.62, 1.12, 1.12, m["wood"], 18)
+    rod(P, x, y, z + 0.6, z + 2.1, 1.02, 0.96, m["cask"], 18)
+    for f in (0.95, 1.6):
+        rod(P, x, y, z + f, z + f + 0.13, 1.05, 1.04, m["gut"], 18)
+    rod(P, x, y, z + 2.1, z + 2.65, 1.14, 0.05, m["snow"] if winter else m["lead"], 18)
+
+
+def vent(P, m, x, y, z):
+    """換気の筒（円い笠）"""
+    rod(P, x, y, z - 0.02, z + 1.0, 0.26, 0.26, m["lead"], 12)
+    rod(P, x, y, z + 1.0, z + 1.32, 0.5, 0.06, m["snow"] if "snow" in m else m["lead"], 12)
+
+
+# ---------- 番号 0〜3 ----------
 def straight_block(P, m, winter, layout):
-    """番号 0〜3 の形（正面 +y）。番号 0 の画素を変えないよう、裏の部品は番号 1〜3 だけに足す"""
-    wall, conc, cap, trim, g_hi, roofm, gut, doorframe = (m[k] for k in ("wall", "conc", "cap", "trim", "g_hi", "roof", "gut", "dark"))
+    """正面 +y の棟。裏の部品は番号 1〜3 だけに足す"""
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
-    bay = W / BAYS
-    yb = y1 - BD                        # バルコニーの奥の壁
+    pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    if winter:
+        m["snow"] = snow_mat(P)
+    box("core", x0, x1, y0, y1, 0.3, H, m["wall"], parent=P)
+    stone_floor(P, m, pts)
+    band_rings(P, m, pts, range(1, NF))
+    eaves(P, m, pts, H, winter)
+    for x, y in pts:
+        quoins(P, m, x, y, 1 if x > 0 else -1, 1 if y > 0 else -1, H)
 
-    # 基礎・壁の芯（バルコニーの奥まで）・1 階の前の壁
-    box("plinth", x0 - 0.04, x1 + 0.04, y0 - 0.04, y1 + 0.04, 0, 0.35, conc, parent=P)
-    box("core", x0, x1, y0, yb, 0.3, H, wall, parent=P)
-    box("ground", x0, x1, yb, y1, 0.3, FL - 0.2, wall, parent=P)
-    loggia(P, m, x0, x1, y1, BAYS, 5000, LIT)
+    faces = [("+y", y1, FRONT), ("+x", x1, RIGHT)] + ([("-y", y0, BACK), ("-x", x0, LEFT)] if layout else [])
+    for k, (side, p, cols) in enumerate(faces):
+        for i, (a, kind, first, lit) in enumerate(cols):
+            column(P, m, side, p, a, kind, first, NF, 1000 * k + 50 * i + 7, lit, winter)
+    porch(P, m, "+y", y1, ENTRANCE, 1.8, winter)
+    breast(P, m, "+x", x1, 0.0, H, winter)
+    breast(P, m, "-x", x0, END_STACK, H, winter)
 
-    # 1 階（+y）: 窓 5 つと玄関
-    wins = []
-    for i in range(BAYS):
-        a = x0 + bay * (i + 0.5)
-        if i == ENTRANCE_BAY:
-            continue
-        win(P, m, "+y", y1, a, 0.9, 1.4, 1.6, 4000 + i, LIT.get(("+y", 0, i)))
-    ea = x0 + bay * (ENTRANCE_BAY + 0.5)
-    before = set(P.children)
-    glass_doors(P, "+y", y1, ea, 1.8, 2.3, doorframe, g_hi, doorframe)
-    light_inside(P, before, "+y", ea - 0.7, ea + 0.6, 0.27, 1.85, {g_hi: "warm_dim"})   # 灯りの下の端。強い灯りだと、縮小で下端の行が落ちたときに打ち消した紫の色が出る
-    wbox(P, "+y", y1, ea - 1.5, ea + 1.5, -0.02, 1.4, 2.6, 2.8, trim, name="canopy")
-    wbox(P, "+y", y1, ea + 1.51, ea + 1.67, 0.0, 1.45, 0.0, 2.6, wall, name="wing")
-    wbox(P, "+y", y1, ea - 1.3, ea + 1.3, 0.0, 1.2, 0.0, 0.15, conc, name="step")   # 段は光らせない（昼に点々が出た）
-
-    # +x の妻: 各階に窓 3 つ（1.4×1.6m、今の位置）
-    for f in range(NF):
-        zb = FL * f + 0.9
-        for j, a in enumerate(WIN_X):
-            win(P, m, "+x", x1, a, zb, 1.4, 1.6, 6000 + 10 * f + j, LIT.get(("+x", f, j)))
-            wins.append(("+x", x1, a, zb))
-    # 縦樋は屋上のドレンから下ろす。上に集水器（0.36m 角）を付け、笠木の影で暗い点が出ないようにする
-    downpipe(P, "+x", x1, y0 + 0.35, 0.35, H - 0.1, gut, 0.17)
-    wbox(P, "+x", x1, y0 + 0.17, y0 + 0.53, 0.02, 0.26, H - 0.25, H + 0.15, gut, name="header")
-
-    # 窓の下の染み（水切りから下へ、縦の筋）
-    stain = decal_mat("a_stain", (0.40, 0.37, 0.32), 0.38, 0.0, streaky=0.55)
-    for side, p, a, zb in wins:
-        wbox(P, side, p, a - 0.8, a + 0.8, 0.006, 0.012, max(0.5, zb - 1.1), zb - 0.2, stain, name="stain")
-
-    # 屋上: パラペット（厚さ 0.25m、角で箱を重ねない）と笠木（0.04m 外へ）・防水の面
-    t = 0.25
-    pars = ((x0, x1, y0, y0 + t), (x0, x1, y1 - t, y1), (x0, x0 + t, y0 + t, y1 - t), (x1 - t, x1, y0 + t, y1 - t))
-    for (ax0, ax1, ay0, ay1) in pars:
-        box("parapet", ax0, ax1, ay0, ay1, H, H + PAR - 0.1, wall, parent=P)
-    caps = ((x0 - 0.04, x1 + 0.04, y0 - 0.04, y0 + t + 0.02), (x0 - 0.04, x1 + 0.04, y1 - t - 0.02, y1 + 0.04),
-            (x0 - 0.04, x0 + t + 0.02, y0 + t + 0.02, y1 - t - 0.02), (x1 - t - 0.02, x1 + 0.04, y0 + t + 0.02, y1 - t - 0.02))
-    for (ax0, ax1, ay0, ay1) in caps:
-        box("coping", ax0, ax1, ay0, ay1, H + PAR - 0.1, H + PAR, cap, parent=P)
-    zr = H + 0.08
-    box("roofin", x0 + t, x1 - t, y0 + t, y1 - t, H - 0.02, zr, roofm, parent=P)
-
-    # 塔屋（階段）と高架水槽（コンクリートの台の上の FRP の箱）
-    mech = bmat("a_mech", (0.62, 0.60, 0.55), P, rough=0.8, noise=(2, 0.06), streak=(1.2, 0.08, True))
-    frp = bmat("a_frp", (0.58, 0.60, 0.57), P, rough=0.6, noise=(3, 0.04))
-    box("pent", -7.6, -4.4, -4.0, -0.8, zr, zr + 2.5, mech, parent=P)
-    box("pentcap", -7.7, -4.3, -4.1, -0.7, zr + 2.5, zr + 2.65, cap, parent=P)
-    wbox(P, "+y", -0.8, -6.6, -5.7, -0.02, 0.05, zr, zr + 2.0, doorframe, name="pentdoor")
-    box("tankbase", 2.6, 5.2, -3.8, -1.4, zr, zr + 0.5, conc, parent=P)
-    box("tank", 2.8, 5.0, -3.6, -1.6, zr + 0.5, zr + 2.0, frp, parent=P)
-    for k in range(1, 3):
-        box("tankrib", 2.8 + 0.733 * k - 0.04, 2.8 + 0.733 * k + 0.04, -1.6, -1.56, zr + 0.5, zr + 2.0, frp, parent=P)
-
-    # 外の物: 1 階の窓の前の植え込み、妻の前の室外機
-    leaf = bmat("a_leaf", (0.07, 0.15, 0.045), P, rough=0.9, noise=(8, 0.25), bump=(25, 0.6))
-    for i in range(BAYS):
-        if i == ENTRANCE_BAY:
-            continue
-        a = x0 + bay * (i + 0.5)
-        shrub(P, a - 0.6, y1 + 0.55, 0.5, 0.8, leaf, 80 + i)
-        shrub(P, a + 0.6, y1 + 0.55, 0.45, 0.75, leaf, 90 + i)
-    acb = bmat("a_acbody", (0.70, 0.70, 0.67), P, rough=0.5)
-    acf = bmat("a_acfan", (0.06, 0.06, 0.06), P, rough=0.8)
-    for a in (-2.0, 2.0):
-        ac_unit(P, "+x", x1, a, acb, acf)
-
+    z = H + 0.08
+    stair_hut(P, m, -8.0, -4.9, -3.6, -0.7, z, "+y", -6.4, winter)
+    chimney(P, m, -3.1, -2.3, 1.2, 3.2, z, 1.6, winter)
+    skylight(P, m, -0.6, 3.4, -1.7, 0.7, z, winter)
+    barrel(P, m, 7.0, -2.4, z, winter)
+    for x, y in ((-8.4, 2.9), (5.4, 2.7), (-1.8, -3.9)):
+        vent(P, m, x, y, z)
+    for i in range(6):                  # 1 階の窓の前の植え込み
+        if i != 3:
+            for k, (da, r, h) in enumerate(((-0.6, 0.5, 0.8), (0.6, 0.45, 0.75))):
+                shrub(P, x0 + W / 6 * (i + 0.5) + da, y1 + 0.62, r, h, m["leaf"], 80 + 10 * k + i)
     if layout:
         back_side(P, m, winter)
-    if winter:
-        add_snow(P, x0, x1, y0, y1, t, zr, caps, ea)
-
-
-def add_snow(P, x0, x1, y0, y1, t, zr, caps, ea):
-    """屋上の雪。屋上の面（パラペットの内側）に 0.25m、笠木・塔屋・水槽の上と玄関の庇に薄い塊。"""
-    snow = snow_mat(P)
-    box("snowRoof", x0 + t - 0.02, x1 - t + 0.02, y0 + t - 0.02, y1 - t + 0.02, zr - 0.02, zr + 0.25,
-        snow_mat(P, "snow_roof", drift=True), parent=P)
-    for (ax0, ax1, ay0, ay1) in caps:
-        snow_cap("snowPar", P, ax0, ax1, ay0, ay1, H + PAR, 0.10, snow)
-    snow_cap("snowPent", P, -7.7, -4.3, -4.1, -0.7, zr + 2.65, 0.15, snow, inset=0.05)
-    snow_cap("snowTank", P, 2.8, 5.0, -3.6, -1.6, zr + 2.0, 0.15, snow, inset=0.04)
-    snow_cap("snowCanopy", P, ea - 1.5, ea + 1.5, y1 + 0.02, y1 + 1.4, 2.8, 0.12, snow, inset=0.04)
-
-
-# ---------- 番号 1〜3 の裏 ----------
-def stair_bay(P, m, side, p, a, nf, winter, lit, top=0.9):
-    """裏の階段室: 壁から張り出し、屋上の縁より top 高い箱。踊り場の窓は住戸の窓と半階ずれ、足元が勝手口"""
-    w, q, h = STAIR_W / 2, p, FL * nf + top
-    wbox(P, side, q, a - w - 0.04, a + w + 0.04, 0.0, STAIR_D + 0.04, 0.0, 0.33, m["conc"], name="bplinth")
-    wbox(P, side, q, a - w, a + w, -2.4, STAIR_D, 0.3, h, m["wall"], name="bay")
-    wbox(P, side, q, a - w - 0.07, a + w + 0.07, -2.47, STAIR_D + 0.07, h, h + 0.16, m["cap"], name="baycap")
-    q += STAIR_D if side[0] == "+" else -STAIR_D
-    for k in range(nf - 1):
-        z = FL * k + 3.7
-        before = set(P.children)
-        wbox(P, side, q, a - 0.92, a + 0.92, -0.02, 0.07, z - 0.14, z + 1.54, m["sash"], name="sframe")
-        wbox(P, side, q, a - 0.78, a + 0.78, -0.02, 0.09, z, z + 0.85, m["g_lo"], name="sglass")
-        wbox(P, side, q, a - 0.78, a + 0.78, -0.02, 0.09, z + 0.85, z + 1.4, m["g_hi"], name="sglass")
-        if k in lit:
-            light_inside(P, before, side, a - 0.52, a + 0.52, z + 0.17, z + 1.13, {m["g_lo"]: "warm_dim", m["g_hi"]: "warm_dim"})
-    side_door(P, m, side, q, a, (2.2, 1.0), winter)
-    if winter:
-        wbox(P, side, p, a - w - 0.02, a + w + 0.02, -2.42, STAIR_D + 0.02, h + 0.16, h + 0.29, snow_mat(P), name="snowBay")
 
 
 def back_side(P, m, winter):
     y0, x0 = -D / 2, -W / 2
-    for i, (a, kind, w) in enumerate(BACK):
-        wall_column(P, m, "-y", y0, a, kind, range(NF), 300 + 10 * i, LIT_BACK.get(("-y", i)), w)
     stair_bay(P, m, "-y", y0, STAIR, NF, winter, (0, 2))
-    for a in (-6.2, 8.45):
-        wall_pipe(P, "-y", y0, a, 0.35, H - 0.1, m["gut"])
-    for i, (a, kind, w) in enumerate(END):
-        wall_column(P, m, "-x", x0, a, kind, range(1 if a == END_DOOR else 0, NF), 400 + 10 * i, LIT_BACK.get(("-x", i)), w)
-    side_door(P, m, "-x", x0, END_DOOR, winter=winter)
-    wall_pipe(P, "-x", x0, -1.5, 0.35, H - 0.1, m["gut"])
-    fan = bmat("a_acfan", (0.06, 0.06, 0.06), P, rough=0.8)
-    for a in (-7.2, 7.5):
-        ac_unit(P, "-y", y0, a, m["trim"], fan)
-    z0, x = H + 0.08, -6.0   # 塔屋の裏の小窓
-    wbox(P, "-y", -4.0, x - 0.6, x + 0.6, -0.02, 0.05, z0 + 0.9, z0 + 1.9, m["trim"], name="lframe")
-    wbox(P, "-y", -4.0, x - 0.46, x + 0.46, -0.02, 0.07, z0 + 1.02, z0 + 1.78, m["g_lo"], name="lglass")
-    leaf = bmat("a_leaf", (0.07, 0.15, 0.045), P)
+    side_door(P, m, "-x", out("-x", x0, SKIN), END_DOOR, winter=winter)
+    for a in (-6.75, 8.6):
+        wall_pipe(P, "-y", out("-y", y0, 0.13), a, 0.38, H - 0.2, m["gut"])
     for i, x in enumerate((-10.2, -9.0, -5.6, -4.4, -3.2, -2.0, 5.0, 6.2, 9.6)):
-        shrub(P, x, y0 - 0.6, 0.5, 0.78, leaf, 110 + i)
-    for i, y in enumerate((-4.6, -3.4, -2.2, 2.4, 3.6, 4.8)):
-        shrub(P, x0 - 0.6, y, 0.5, 0.75, leaf, 125 + i)
+        shrub(P, x, y0 - 0.65, 0.5, 0.78, m["leaf"], 110 + i)
+    for i, y in enumerate((-4.6, -3.4, 2.4, 3.6, 4.8)):
+        shrub(P, x0 - 0.65, y, 0.5, 0.75, m["leaf"], 125 + i)
 
 
 # ---------- 角の形（番号 4〜7） ----------
 def corner_block(P, m, winter):
     """角を 45° に落とした L 字。番号 4 の向き（+y と +x が道）で作る"""
-    h5, h4, yb = FL * CF5, FL * CF4, CE - BD
-    tall = [(CO, CN), (CE, CN), (CE, CE - CT), (CE - CT, CE), (CO, CE)]
+    h5, h4 = FL * CF5, FL * CF4
+    if winter:
+        m["snow"] = snow_mat(P)
+    whole = [(CO, CN), (CN, CN), (CN, CO), (CE, CO), (CE, CE - CT), (CE - CT, CE), (CO, CE)]
+    tall_ = [(CO, CN), (CE, CN), (CE, CE - CT), (CE - CT, CE), (CO, CE)]
     low = [(CN, CO), (CE, CO), (CE, CN + 0.5), (CN, CN + 0.5)]   # 角の棟の中へ 0.5m 入れて、壁の所で切る（壁の際に縁を作らない）
-    poly("plinth", outset([(CO, CN), (CN, CN), (CN, CO), (CE, CO), (CE, CE - CT), (CE - CT, CE), (CO, CE)], 0.04), 0, 0.35, m["conc"], P)
-    poly("core", [(CO, CN), (CE, CN), (CE, CE - CT), (CE - CT, CE), (CLX, CE), (CLX, yb), (CO, yb)], 0.3, h5, m["wall"], P)
+    poly("core", tall_, 0.3, h5, m["wall"], P)
     box("core4", CN, CE, CO, CN, 0.3, h4, m["wall"], parent=P)
-    box("ground", CO, CLX, yb, CE, 0.3, FL - 0.2, m["wall"], parent=P)
-    loggia(P, m, CO, CLX, CE, CLB, 5000, LIT_CORNER)
-    for i in range(CLB):
-        a = CO + (CLX - CO) / CLB * (i + 0.5)
-        win(P, m, "+y", CE, a, 0.9, 1.4, 1.6, 4100 + i)
+    stone_floor(P, m, whole)
+    band_rings(P, m, whole, range(1, CF4))
+    band_rings(P, m, tall_, (CF4,))
+    eaves(P, m, tall_, h5, winter)
+    before = set(P.children)
+    eaves(P, m, low, h4, winter)
+    for o in set(P.children) - before:
+        clip(o, (0, CN), (0, 1))
+    for x, y, sx, sy, h in ((CO, CE, -1, 1, h5), (CO, CN, -1, -1, h5), (CN, CO, -1, -1, h4), (CE, CO, 1, -1, h4)):
+        quoins(P, m, x, y, sx, sy, h)
+
     for k, (side, p, nf, cols) in enumerate(CORNER):
-        for i, (a, kind, w, first, lit) in enumerate(cols):
-            wall_column(P, m, side, p, a, kind, range(first, nf), 600 + 50 * k + 10 * i, lit, w, depth=1.2, winter=winter)
+        for i, (a, kind, first, lit) in enumerate(cols):
+            column(P, m, side, p, a, kind, first, nf, 3000 + 300 * k + 50 * i, lit, winter)
     corner_face(P, m, winter)
     road_stair(P, m, winter)
+    breast(P, m, "-x", CO, CSTACK, h5, winter)
     stair_bay(P, m, "-y", CN, CSTAIR, CF5, winter, (1, 3))
-    side_door(P, m, "-x", CN, CYDOOR, None, winter)
-    side_door(P, m, "-y", CO, CEND, winter=winter)
-    wall_pipe(P, "+x", CE, CN - 0.3, 0.35, h4 - 0.1, m["gut"])
-    wall_pipe(P, "-x", CO, CN + 0.4, 0.35, h5 - 0.1, m["gut"])
-    wall_pipe(P, "-y", CO, CE - 0.4, 0.35, h4 - 0.1, m["gut"])
-    fan = bmat("a_acfan", (0.06, 0.06, 0.06), P, rough=0.8)
-    ac_unit(P, "-x", CO, 4.5, m["trim"], fan)
-    ac_unit(P, "-x", CN, -5.0, m["trim"], fan)
-    corner_roof(P, m, winter, tall, low, h5, h4)
-    leaf = bmat("a_leaf", (0.07, 0.15, 0.045), P, rough=0.9, noise=(8, 0.25), bump=(25, 0.6))
+    side_door(P, m, "-x", out("-x", CN, SKIN), CYDOOR, (1.8, 0.9), winter)
+    side_door(P, m, "-y", out("-y", CO, SKIN), CEND, winter=winter)
+    wall_pipe(P, "+x", out("+x", CE, 0.13), CN - 0.5, 0.38, h4 - 0.2, m["gut"])
+    corner_roof(P, m, winter, h5, h4)
+
     for i in range(10):
-        shrub(P, -10.4 + 1.4 * i, CE + 0.6, 0.5, 0.8, leaf, 80 + i)
+        shrub(P, -10.4 + 1.4 * i, CE + 0.67, 0.5, 0.8, m["leaf"], 80 + i)
     for i, y in enumerate((-10.2, -8.9, -7.6, -6.3, -1.1, 0.2, 1.5, 2.8, 4.1)):
-        shrub(P, CE + 0.6, y, 0.5, 0.8, leaf, 95 + i)
-    for i, y in enumerate((1.8, 3.0, 6.0, 7.2)):
-        shrub(P, CO - 0.6, y, 0.5, 0.75, leaf, 105 + i)
+        shrub(P, CE + 0.67, y, 0.5, 0.8, m["leaf"], 95 + i)
+    for i, y in enumerate((1.8, 3.0, 6.4, 7.6)):
+        shrub(P, CO - 0.67, y, 0.5, 0.75, m["leaf"], 105 + i)
     m.update(trunk=bmat("a_trunk", (0.15, 0.10, 0.062), P, rough=0.95),
              leaf0=bmat("a_leaf0", (0.095, 0.185, 0.050), P, rough=0.9, spec=0.12, noise=(1.6, 0.22), bump=(5, 0.6)),
              leaf1=bmat("a_leaf1", (0.125, 0.225, 0.062), P, rough=0.9, spec=0.12, noise=(1.6, 0.22), bump=(5, 0.6)))
@@ -359,159 +451,39 @@ def corner_block(P, m, winter):
 
 
 def corner_face(P, m, winter):
-    """角の 45° の面: 玄関（ガラスの戸・庇・段）と、上の階の階段の窓の帯、屋上の縁の上の立ち上がり"""
+    """角の 45° の面: 玄関、2 階から上は付け柱の間に 3 連の窓、屋上の縁の上に石の立ち上がり"""
     before, h = set(P.children), FL * CF5
-    for s in (-1, 1):   # 窓の帯の両脇の付け柱
-        wbox(P, "+y", CFP, s * 1.75 - 0.2, s * 1.75 + 0.2, -0.02, 0.22, FL - 0.1, h + PAR + 0.5, m["trim"], name="pier")
-    for k in range(CF5 - 1):
-        z = FL * k + 3.7
-        glass = set(P.children)
-        wbox(P, "+y", CFP, -1.42, 1.42, -0.02, 0.07, z - 0.14, z + 2.04, m["sash"], name="sframe")
-        wbox(P, "+y", CFP, -1.28, 1.28, -0.02, 0.09, z, z + 1.15, m["g_lo"], name="sglass")
-        wbox(P, "+y", CFP, -1.28, 1.28, -0.02, 0.09, z + 1.15, z + 1.9, m["g_hi"], name="sglass")
-        if k in (0, 2):
-            light_inside(P, glass, "+y", -1.02, 1.02, z + 0.17, z + 1.63, {m["g_lo"]: "warm_dim", m["g_hi"]: "warm_dim"})
-        wbox(P, "+y", CFP, -0.07, 0.07, -0.02, 0.12, z, z + 1.9, m["trim"], name="smull")
-    wbox(P, "+y", CFP, -1.95, 1.95, -0.3, 0.12, h + PAR - 0.02, h + PAR + 0.75, m["wall"], name="crown")
-    wbox(P, "+y", CFP, -2.02, 2.02, -0.37, 0.19, h + PAR + 0.75, h + PAR + 0.9, m["cap"], name="crowncap")
-    glass = set(P.children)
-    glass_doors(P, "+y", CFP, 0.0, 1.9, 2.35, m["dark"], m["g_hi"], m["dark"])
-    light_inside(P, glass, "+y", -0.7, 0.7, 0.3, 1.85, {m["g_hi"]: "warm_dim"})
-    wbox(P, "+y", CFP, -1.8, 1.8, -0.02, 1.3, 2.62, 2.86, m["trim"], name="canopy")
-    wbox(P, "+y", CFP, -1.4, 1.4, 0.0, 1.2, 0.0, 0.15, m["conc"], name="step")
-    for s in (-1.68, 1.68):   # 両脇の袖壁（無いと、番号 5・7 で横から見た庇が宙に浮く）
-        wbox(P, "+y", CFP, s - 0.1, s + 0.1, -0.02, 1.26, 0.0, 2.63, m["wall"], name="wing")
-    if winter:
-        wbox(P, "+y", CFP, -1.76, 1.76, 0.25, 1.26, 2.86, 2.98, snow_mat(P), name="snowCanopy")
-        wbox(P, "+y", CFP, -1.98, 1.98, -0.34, 0.16, h + PAR + 0.9, h + PAR + 1.0, snow_mat(P), name="snowCrown")
+    for s in (-1, 1):
+        wbox(P, "+y", CFP, s * 2.05 - 0.24, s * 2.05 + 0.24, -0.02, 0.2, FL + 0.16, h - 0.18, m["trim"], name="pier")
+    for f in range(1, CF5):
+        tall(P, m, "+y", CFP, 0.0, FL * f + 0.72, 0.88, 1.92, 3, 700 + f, "warm_dim" if f in (1, 3) else None, 0.3)
+    wbox(P, "+y", CFP, -2.3, 2.3, -0.32, 0.10, h + PAR - 0.13, h + PAR + 0.62, m["trim"], name="crown")
+    wbox(P, "+y", CFP, -1.25, 1.25, -0.30, 0.08, h + PAR + 0.62, h + PAR + 1.05, m["trim"], name="crown2")
+    wbox(P, "+y", CFP, -1.05, 1.05, 0.0, 0.13, h + PAR + 0.05, h + PAR + 0.45, m["joint"], name="crownpanel")   # 字の無い石の彫り込み（銘板ではない）
+    caps = ((-2.4, -1.25, 0.62), (1.25, 2.4, 0.62), (-1.37, 1.37, 1.05))
+    for a0, a1, z in caps:
+        wbox(P, "+y", CFP, a0, a1, -0.40, 0.18, h + PAR + z, h + PAR + z + 0.14, m["cap"], name="crowncap")
+        if winter:
+            wbox(P, "+y", CFP, a0 + 0.03, a1 - 0.03, -0.37, 0.15, h + PAR + z + 0.14, h + PAR + z + 0.24, snow_mat(P), name="snowCrown")
+    porch(P, m, "+y", CFP, 0.0, 1.9, winter)
     place(P, before, (0, 0), 45)
 
 
 def road_stair(P, m, winter):
-    """+x の道の側の入口: 半階ずれた階段の窓の列と、庇と袖壁のある玄関"""
-    a = CDOOR
+    """+x の道の側の入口: 半階ずれた階段の窓の列と玄関"""
     for k in range(CF4 - 1):
-        z = FL * k + 3.7
-        before = set(P.children)
-        wbox(P, "+x", CE, a - 0.72, a + 0.72, -0.02, 0.07, z - 0.14, z + 1.54, m["sash"], name="sframe")
-        wbox(P, "+x", CE, a - 0.58, a + 0.58, -0.02, 0.09, z, z + 0.85, m["g_lo"], name="sglass")
-        wbox(P, "+x", CE, a - 0.58, a + 0.58, -0.02, 0.09, z + 0.85, z + 1.4, m["g_hi"], name="sglass")
-        if k == 1:
-            light_inside(P, before, "+x", a - 0.32, a + 0.32, z + 0.17, z + 1.13, {m["g_lo"]: "warm_dim", m["g_hi"]: "warm_dim"})
-    before = set(P.children)
-    glass_doors(P, "+x", CE, a, 1.6, 2.25, m["dark"], m["g_hi"], m["dark"])
-    light_inside(P, before, "+x", a - 0.55, a + 0.55, 0.3, 1.8, {m["g_hi"]: "warm_dim"})
-    wbox(P, "+x", CE, a - 1.3, a + 1.3, -0.02, 1.2, 2.6, 2.8, m["trim"], name="canopy")
-    wbox(P, "+x", CE, a - 1.1, a + 1.1, 0.0, 1.1, 0.0, 0.15, m["conc"], name="step")
-    if winter:
-        wbox(P, "+x", CE, a - 1.26, a + 1.26, 0.02, 1.16, 2.8, 2.92, snow_mat(P), name="snowCanopy")
+        tall(P, m, "+x", CE, CDOOR, FL * k + 3.95, 1.1, 1.6, 1, 800 + k, "warm_dim" if k == 1 else None)
+    porch(P, m, "+x", CE, CDOOR, 1.5, winter, "sideporch")
 
 
-def corner_roof(P, m, winter, tall, low, h5, h4):
-    """屋上: 5 階の面に塔屋と換気の煙突、4 階の面はテラス（角の棟からの戸・水槽・室外機）"""
-    for pts, h in ((tall, h5), (low, h4)):
-        before = set(P.children)
-        ring("parapet", pts, 0.25, 0.0, h - 0.01, h + PAR - 0.1, m["wall"], P)
-        ring("coping", pts, 0.27, 0.04, h + PAR - 0.1, h + PAR, m["cap"], P)
-        poly("roofin", outset(pts, -0.24), h - 0.02, h + 0.08, m["roof"], P)
-        if winter:
-            poly("snowRoof", outset(pts, -0.23), h + 0.06, h + 0.33, snow_mat(P, "snow_roof", drift=True), P)
-            ring("snowPar", pts, 0.25, 0.02, h + PAR, h + PAR + 0.1, snow_mat(P), P)
-        if pts is low:
-            for o in set(P.children) - before:
-                clip(o, (0, CN), (0, 1))
-    mech = bmat("a_mech", (0.62, 0.60, 0.55), P, rough=0.8, noise=(2, 0.06), streak=(1.2, 0.08, True))
-    frp = bmat("a_frp", (0.58, 0.60, 0.57), P, rough=0.6, noise=(3, 0.04))
+def corner_roof(P, m, winter, h5, h4):
+    """屋上: 5 階の面に階段の小屋・煙突・天窓、4 階の面は角の棟からの戸・水の樽・換気の筒"""
     z5, z4 = h5 + 0.08, h4 + 0.08
-    box("pent", 1.6, 4.8, 2.6, 5.6, z5, z5 + 2.4, mech, parent=P)
-    box("pentcap", 1.5, 4.9, 2.5, 5.7, z5 + 2.4, z5 + 2.55, m["cap"], parent=P)
-    wbox(P, "-x", 1.6, 3.6, 4.6, -0.02, 0.05, z5, z5 + 2.0, m["dark"], name="pentdoor")
-    wbox(P, "+y", 5.6, 2.7, 3.7, -0.02, 0.05, z5 + 0.9, z5 + 1.9, m["g_lo"], name="pentwin")
-    stacks = (-8.6, -4.0)
-    for x in stacks:   # 換気の煙突
-        box("stack", x - 0.7, x + 0.7, 4.4, 5.4, z5, z5 + 1.3, mech, parent=P)
-        box("stackcap", x - 0.8, x + 0.8, 4.3, 5.5, z5 + 1.3, z5 + 1.45, m["cap"], parent=P)
-    wbox(P, "-y", CN, 2.5, 3.7, -0.02, 0.06, z4, z4 + 2.2, m["trim"], name="rdframe")   # テラスへ出る戸
-    wbox(P, "-y", CN, 2.64, 3.56, -0.02, 0.09, z4, z4 + 2.06, m["dark"], name="rdoor")
-    box("tankbase", 3.6, 6.4, -9.2, -6.8, z4, z4 + 0.5, m["conc"], parent=P)
-    box("tank", 3.8, 6.2, -9.0, -7.0, z4 + 0.5, z4 + 2.0, frp, parent=P)
-    flat, units = [], ((3.0, -4.2), (4.6, -4.2))
-    fan = bmat("a_acfan", (0.06, 0.06, 0.06), P, rough=0.8)
-    for x, y in units:
-        raised_unit(P, m, x, y, z4, fan, flat, winter)
-    flat_shade_caps(flat)
-    if winter:
-        snow = snow_mat(P)
-        snow_cap("snowPent", P, 1.5, 4.9, 2.5, 5.7, z5 + 2.55, 0.15, snow, inset=0.05)
-        snow_cap("snowTank", P, 3.8, 6.2, -9.0, -7.0, z4 + 2.0, 0.15, snow, inset=0.04)
-        for x in stacks:
-            snow_cap("snowStack", P, x - 0.8, x + 0.8, 4.3, 5.5, z5 + 1.45, 0.13, snow, inset=0.04)
-
-
-# ---------- ベランダと屋上の細部（#1244） ----------
-def add_fittings(P, m, winter, n):
-    """ベランダの仕切りの小口・洗濯物・室外機と、屋上の室外機・水槽の台と管"""
-    corner = turns.is_corner(n)
-    m["unit"] = bmat("a_unit", (0.60, 0.60, 0.57), P, rough=0.5)
-    m["unitfan"] = bmat("a_unitfan", (0.27, 0.27, 0.26), P, rough=0.8)   # 壁の室外機の吹き出し。暗いと、縮小で黒い点に見える
-    if n in LOGGIA_ITEMS:
-        x0, x1, y1, bays = (CO, CLX, CE, CLB) if corner else (-W / 2, W / 2, D / 2, BAYS)
-        loggia_fittings(P, m, winter, x0, (x1 - x0) / bays, y1, bays, 1 if n % 4 == 0 else -1, LOGGIA_ITEMS[n])
-    if n in WALL_UNIT:
-        side, p, a, f = WALL_UNIT[n]
-        wall_unit(P, m, side, p, a, FL * f + 0.02)
-    if not corner:
-        flat, fan = [], bmat("a_acfan", (0.06, 0.06, 0.06), P, rough=0.8)
-        for x, y in ROOF_UNITS:
-            raised_unit(P, m, x, y, H + 0.08, fan, flat, winter)
-        flat_shade_caps(flat)
-    tank_fittings(P, m, winter, n, corner)
-
-
-def loggia_fittings(P, m, winter, x0, bay, y1, bays, near, items):
-    """near: カメラに近い側（+1 = +x）。手前の物は奥の壁の near と逆の側を隠すので、仕切りの小口は near の側へ太らせ、窓に掛けない"""
-    for f in range(1, NF):
-        for k in range(1, bays):   # 小口 0.30m（約 1.5px）。隔て板（0.12m）だけだと、手前から仕切りが見えない
-            a, b = sorted((x0 + bay * k - 0.07 * near, x0 + bay * k + 0.23 * near))
-            box("finface", a, b, y1 - 0.22, y1 - 0.03, FL * f + 1.09, FL * (f + 1) - 0.19, m["wall"], parent=P)
-    cloth = (bmat("a_cloth", (0.70, 0.70, 0.67), P, rough=0.95, spec=0.1), bmat("a_cloth2", (0.46, 0.47, 0.47), P, rough=0.95, spec=0.1))
-    for f, i, kind in items:
-        a, z = x0 + bay * (i + 0.5), FL * f
-        if kind == "ac":   # 奥の壁の中ほど（奥の壁は、上の階の床に隠れて下から 2.0m までしか見えない）
-            wall_unit(P, m, "+y", y1 - BD, a - 1.3 * near, z + 1.3)
-        elif not winter:
-            for k in (0, 1):   # 2 枚とも幅 3px より広く、すき間を空けない
-                c0 = a - 0.3 * near - 0.72 + 0.72 * k
-                box("wash", c0, c0 + 0.72, y1 - 0.5, y1 - 0.44 + 0.02 * k, z + (1.1 if k else 1.4), z + 2.2, cloth[(k + i) % 2], parent=P)
-
-
-def wall_unit(P, m, side, p, a, z):
-    """壁の金具に載せた室外機（0.84×0.36×0.62m）"""
-    wbox(P, side, p, a - 0.42, a + 0.42, 0.06, 0.42, z, z + 0.62, m["unit"], name="hac")
-    wbox(P, side, p, a - 0.26, a + 0.18, 0.42, 0.44, z + 0.09, z + 0.53, m["unitfan"], name="hacfan")
-
-
-def raised_unit(P, m, x, y, z, fan, flat, winter):
-    """台に載せた屋上の室外機。胴は屋上の雪より暗い灰にして、冬も箱に見えるようにする"""
-    body = bmat("a_roofunit", (0.50, 0.50, 0.48), P, rough=0.5)
-    box("rustand", x - 0.42, x + 0.42, y - 0.32, y + 0.32, z - 0.01, z + STAND, m["conc"], parent=P)
-    roof_unit(P, x, y, z + STAND, body, fan, flat)
-    if winter:
-        snow_cap("snowUnit", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, z + STAND + 0.79, 0.12, snow_mat(P))
-
-
-def tank_fittings(P, m, winter, n, corner):
-    """水槽の台の下の広い縁と、画面の左に見える面を下りて短く走り、立ち上がりの箱に入る管（冬は横の管が雪の下）。
-    番号 2 は管が階段室の陰から端だけ出るので、縁だけにする"""
-    z, (tx0, tx1, ty0, ty1) = (FL * CF4 + 0.08, (3.8, 6.2, -9.0, -7.0)) if corner else (H + 0.08, (2.8, 5.0, -3.6, -1.6))
-    box("tankcurb", tx0 - 0.5, tx1 + 0.5, ty0 - 0.5, ty1 + 0.5, z - 0.02, z + 0.2, m["gut"], parent=P)
-    if n == 2:
-        return
-    side = turns.seen(n)[0]
-    p = {"+x": tx1, "-x": tx0, "+y": ty1, "-y": ty0}[side]
-    a = (ty0 + ty1) / 2 if side[1] == "x" else (tx0 + tx1) / 2
-    wbox(P, side, p, a - 0.12, a + 0.12, 0.02, 0.26, z + 0.2, z + 1.7, m["gut"], name="tankpipe")
-    wbox(P, side, p, a - 0.12, a + 0.12, 0.26, 1.0, z + 0.21, z + 0.42, m["gut"], name="tankrun")
-    wbox(P, side, p, a - 0.3, a + 0.3, 0.9, 1.5, z - 0.01, z + 0.6, m["cap"], name="pipebox")
-    if winter:
-        wbox(P, side, p, a - 0.27, a + 0.27, 0.93, 1.47, z + 0.6, z + 0.7, snow_mat(P), name="snowPipebox")
+    stair_hut(P, m, 1.6, 4.6, 2.6, 5.4, z5, "-x", 4.0, winter)
+    chimney(P, m, -3.4, -1.4, 4.4, 5.2, z5, 1.5, winter)
+    skylight(P, m, -9.0, -5.6, 3.8, 6.2, z5, winter)
+    for x, y, z in ((-1.2, 7.4, z5), (6.4, 3.0, z5), (2.8, -3.4, z4), (6.8, -1.6, z4)):
+        vent(P, m, x, y, z)
+    wbox(P, "-y", CN, 2.5, 3.7, -0.02, 0.06, z4, z4 + 2.2, m["trim"], name="rdframe")   # 4 階の屋上へ出る戸
+    wbox(P, "-y", CN, 2.64, 3.56, -0.01, 0.09, z4 + 0.01, z4 + 2.06, m["wood"], name="rdoor")
+    barrel(P, m, 5.4, -7.6, z4, winter)
