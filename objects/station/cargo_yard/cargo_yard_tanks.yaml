@@ -1,0 +1,24 @@
+# 港の荷さばき場の部品（#1391）。この表は draw_yard.py、PNG は blender/render_yard.py が書き出す。
+obj: building
+name: pak256_cargo_yard_tanks
+copyright: pak256.LongScale チーム
+# 港の荷さばき場のタンク置き場（小〜中の円筒 2〜3 基）
+type: extension
+waytype: water
+enables_ware: 1
+level: 1
+intro_year: 1900
+needs_ground: 1
+noinfo: 1
+dims: 1,1,4
+icon: "> cargo_yard_tanks.2.0"
+cursor: cargo_yard_tanks_cursor.0.0,0,-16
+backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは停留所のある側（0 北・1 西・2 南・3 東）
+  0:
+    0: {0: {0: {0: {0: cargo_yard_tanks.0.0, 1: cargo_yard_tanks.1.0}}}}
+  1:
+    0: {0: {0: {0: {0: cargo_yard_tanks.0.1, 1: cargo_yard_tanks.1.1}}}}
+  2:
+    0: {0: {0: {0: {0: cargo_yard_tanks.0.2, 1: cargo_yard_tanks.1.2}}}}
+  3:
+    0: {0: {0: {0: {0: cargo_yard_tanks.0.3, 1: cargo_yard_tanks.1.3}}}}

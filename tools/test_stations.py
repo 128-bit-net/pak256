@@ -37,10 +37,13 @@ def layouts_of(path):
 FOLDER_WAYTYPE = {"road_stops": "road", "rail_stops": "track", "tram_stops": "tram_track", "monorail_stops": "monorail_track", "narrow_stops": "narrowgauge_track", "wide_stops": "maglev_track"}
 
 
+CARGO_YARDS = ("", "_containers", "_goods", "_lamp", "_containers_low", "_tanks", "_bulk")
+
+
 def stops():
-    """objects/station/ の全部の表。停留所（type: stop）でない表があれば、検査で落とす。港（objects/station/ports/）は PortTest、駅舎（objects/station/station_houses/）は StationHouseTest、駅前広場（objects/station/station_plaza/）は PlazaTest が見る。"""
+    """objects/station/ の全部の表。停留所（type: stop）でない表があれば、検査で落とす。港（objects/station/ports/）は PortTest、駅舎（objects/station/station_houses/）は StationHouseTest、駅前広場（objects/station/station_plaza/）は PlazaTest、港の荷さばき場（objects/station/cargo_yard/）は CargoYardTest が見る。"""
     for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.yaml"), recursive=True)):
-        if os.path.basename(os.path.dirname(p)) in ("ports", "station_houses", "station_plaza"):
+        if os.path.basename(os.path.dirname(p)) in ("ports", "station_houses", "station_plaza", "cargo_yard"):
             continue
         with open(p, encoding="utf-8") as f:
             yield p, yaml.safe_load(f)
@@ -851,7 +854,7 @@ class SnowArtTest(unittest.TestCase):
         from PIL import Image
         for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.png"), recursive=True)):
             name = os.path.basename(p)[:-4]
-            if os.path.basename(os.path.dirname(p)) in ("station_houses", "station_plaza"):  # 駅舎と広場は行の並びが違う（StationHouseTest・PlazaTest が雪の絵を見る）
+            if os.path.basename(os.path.dirname(p)) in ("station_houses", "station_plaza", "cargo_yard"):  # 駅舎・広場・荷さばき場は行の並びが違う（それぞれの検査が雪の絵を見る）
                 continue
             if name.endswith("_cursor"):  # カーソルはシートから組んだ 1 枚（test_station_cursors.py が見る）
                 continue
@@ -895,7 +898,8 @@ class LevelTest(unittest.TestCase):
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               **{p + k: 4 if k in PLATFORM_BOTH else 2 for p in ("", "narrow_", "wide_") for k in PLATFORMS},  # #1303・#1381
               "station_house_small": 2, "station_house_large": 8,
-              **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")}}
+              **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")},
+              **{"cargo_yard" + k: 1 for k in CARGO_YARDS}}
 
     def test_levels(self):
         found = {}
@@ -967,6 +971,90 @@ class StationHouseTest(unittest.TestCase):
         for _D, _base, key, d in self.load():
             row = [ln for ln in doc.splitlines() if re.match(r"\|\s*`%s`\s*\|" % d["name"], ln)]
             self.assertEqual(len(row), 1, f"{key}: stations.md の表に無い")
+
+
+class ExtensionToolbarTest(unittest.TestCase):
+    """付属の建物（type: extension）は、その waytype の道具の並びに menuconf.tab の行が無いと建てられない（#1391）。"""
+
+    WAYTYPES = {"road": 1, "track": 2, "water": 3, "monorail_track": 5, "maglev_track": 6, "tram_track": 7, "narrowgauge_track": 8, "air": 16}
+
+    def test_every_extension_waytype_is_in_a_toolbar(self):
+        with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8", errors="replace") as f:
+            menu = f.read()
+        listed = {int(m) for m in re.findall(r"(?m)^toolbar\[\d+\]\[\d+\]=buildings\(35,(\d+)\)", menu)}
+        used = {}
+        for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.yaml"), recursive=True):
+            with open(path, encoding="utf-8") as f:
+                for d in yaml.safe_load_all(f):
+                    if isinstance(d, dict) and d.get("obj") == "building" and d.get("type") == "extension":
+                        used.setdefault(d.get("waytype"), d["name"])
+        self.assertIn("water", used)
+        missing = {w: name for w, name in used.items() if self.WAYTYPES.get(w, 0) not in listed}
+        self.assertEqual(missing, {}, "menuconf.tab に buildings(35,<waytype>) の行が無い")
+
+
+class CargoYardTest(unittest.TestCase):
+    """港の荷さばき場の部品（#1391）の表とシート。物の一覧とシートの行は cargo_yard/yard_layout.py。"""
+
+    YEARS = {"": 1900, "_containers": 1957, "_goods": 1900, "_lamp": 1900, "_containers_low": 1957, "_tanks": 1900, "_bulk": 1900}
+
+    def load(self):
+        base = os.path.join(ROOT, "objects", "station", "cargo_yard")
+        spec = importlib.util.spec_from_file_location("yard_layout", os.path.join(base, "yard_layout.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        for key in mod.YARDS:
+            with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
+                yield mod, base, key, yaml.safe_load(f)
+
+    def test_tables_and_sheets(self):
+        seen = []
+        for D, base, key, d in self.load():
+            seen.append(key)
+            back, front, _ = D.rows(key)
+            self.assertEqual((d["name"], d["obj"], d["type"], d["waytype"], str(d["dims"])), ("pak256_" + key, "building", "extension", "water", "1,1,4"))
+            self.assertTrue(d["enables_ware"] and d["needs_ground"])
+            self.assertFalse(d.get("enables_pax") or d.get("enables_post"), key)
+            self.assertEqual(d["intro_year"], self.YEARS[key[len("cargo_yard"):]], key)
+            layers = [("backimage", back)] + ([("frontimage", front)] if front is not None else [])
+            for layer, top in layers:
+                for i in range(4):
+                    self.assertEqual(d[layer][i][0][0][0][0], {s: f"{key}.{top + s}.{i}" for s in (0, 1)}, f"{key}: {layer}[{i}]")
+            self.assertEqual("frontimage" in d, front is not None, key)
+        self.assertEqual(sorted(seen), sorted("cargo_yard" + k for k in CARGO_YARDS))
+
+    def test_ground_is_opaque(self):
+        """升の地面の画素は全部不透明（並べた境に芝が出ない）。"""
+        import numpy as np
+        from PIL import Image
+        sys.path.insert(0, os.path.join(ROOT, "objects", "gui"))
+        import tile_art
+        inside = tile_art.shape()
+        for D, base, key, _ in self.load():
+            back = D.rows(key)[0]
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGBA")
+            for row in (back, back + 1):
+                for i in range(4):
+                    alpha = np.asarray(im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256)))[..., 3]
+                    self.assertTrue((alpha[inside] == 255).all(), f"{key} {i} 列 {row} 行の升の地面に透けた画素がある")
+
+    def test_lamp_glow(self):
+        """灯のある舗装は、4 つの向き × 夏・雪の front に、足元の淡い光がある。"""
+        from PIL import Image
+        import lights
+        for D, base, key, _ in self.load():
+            front = D.rows(key)[1]
+            if front is None:
+                continue
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGBA")
+            for row in (front, front + 1):
+                for i in range(4):
+                    part = im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256))
+                    faint = sum(1 for p in part.get_flattened_data()
+                                if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
+                    self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
 
 
 class PlazaTest(unittest.TestCase):

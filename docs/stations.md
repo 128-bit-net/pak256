@@ -72,7 +72,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 狭軌の駅（#635）
 
-置き場は `objects/station/narrow_stops/`。表は `draw_stops.py`（MIT。`python -X utf8 objects/station/narrow_stops/draw_stops.py`）が書き、絵は線路の駅の Blender のモデルを `rail_stops/blender/render_rail.py` が描く（[#848](https://github.com/128-bit-net/pak256/issues/848)）。旅客と貨物の 2 種で、地上だけ（高架の駅は作らない。ユーザーの決定、2026-12-17）。
+置き場は `objects/station/narrow_stops/`。表は `draw_stops.py`（MIT。`python -X utf8 objects/station/narrow_stops/draw_stops.py`）が書き、絵は線路の駅の Blender のモデルを `rail_stops/blender/render_rail.py` が描く（[#848](https://github.com/128-bit-net/pak256/issues/848)）。旅客の駅（形違いを含めて 8 種）と貨物の駅の 9 種で、地上だけ（高架の駅は作らない。ユーザーの決定、2026-12-17）。
 
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
@@ -90,7 +90,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 広軌の駅（#656）
 
-置き場は `objects/station/wide_stops/`。表は `draw_stops.py`（MIT。`python -X utf8 objects/station/wide_stops/draw_stops.py`）が書き、絵は線路の駅の Blender のモデルを `rail_stops/blender/render_rail.py` が描く（[#848](https://github.com/128-bit-net/pak256/issues/848)）。旅客と貨物の 2 種で、地上だけ。
+置き場は `objects/station/wide_stops/`。表は `draw_stops.py`（MIT。`python -X utf8 objects/station/wide_stops/draw_stops.py`）が書き、絵は線路の駅の Blender のモデルを `rail_stops/blender/render_rail.py` が描く（[#848](https://github.com/128-bit-net/pak256/issues/848)）。旅客の駅（形違いを含めて 8 種）と貨物の駅の 9 種で、地上だけ。
 
 | `name` | `obj` | `type` | `waytype` | 扱う貨物 | 画面の名前（ja / en） |
 |---|---|---|---|---|---|
@@ -226,6 +226,27 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - 車庫は `pak256_canal_depot`（`infra/canal/`）。AMI の `ami_canal_depot` で置けた升と断られた升は[船の記録](records/2026-11-26_ships.md)。
 - 川の物と、川を船が通るかは [config.md](config.md) の「川」。
 - ゲームでの確かめは [記録](records/2026-11-26_ships.md)。
+
+## 港の荷さばき場の部品
+
+岸壁や船着き場の後ろに敷く 1 升の付属の建物（[#1391](https://github.com/128-bit-net/pak256/issues/1391)）。置き場は `objects/station/cargo_yard/`。物の一覧と建てられる年は `yard_layout.py`、表は `draw_yard.py`、絵は `blender/render_yard.py`。作りは駅前広場の部品と同じで、扱うのは貨物だけ。
+
+| `name` | 大きさ | `level` | 建てられる年 | 扱う貨物 | 画面の名前（ja / en） |
+|---|---|---|---|---|---|
+| `pak256_cargo_yard` | 1×1 | 1 | 1900 | 貨物 | 荷さばき場（舗装） / Cargo Yard Paving |
+| `pak256_cargo_yard_lamp` | 1×1 | 1 | 1900 | 貨物 | 荷さばき場（灯） / Cargo Yard Lamp |
+| `pak256_cargo_yard_goods` | 1×1 | 1 | 1900 | 貨物 | 荷の野積み / Cargo Stacks |
+| `pak256_cargo_yard_bulk` | 1×1 | 1 | 1900 | 貨物 | ばら積みの山 / Bulk Cargo Piles |
+| `pak256_cargo_yard_tanks` | 1×1 | 1 | 1900 | 貨物 | タンク置き場 / Storage Tank Yard |
+| `pak256_cargo_yard_containers` | 1×1 | 1 | 1957 | 貨物 | コンテナ置き場 / Container Yard |
+| `pak256_cargo_yard_containers_low` | 1×1 | 1 | 1957 | 貨物 | コンテナ置き場（低い積み） / Container Yard (Low Stacks) |
+
+- `type: extension`・`waytype: water`（船の道具の並びに出る。付くのは隣の停留所で、駅・トラックの荷役所にも付く）。建設費・維持費・容量は `level` から本体が出す（駅前広場の部品と同じ）。
+- 道具の並びに出るのは `config/menuconf.tab` の `buildings(35,3)` の行による。付属の建物の waytype の行が無いと建てられない（`tools/test_stations.py` が確かめる）。
+- 床は地面の高さ。坂の岸の大型船の船着き場の床と同じ高さで、平らな岸の岸壁（床 1m）とは段が残る。色と目地は岸壁の舗装に合わせる。
+- 向きは 4 通りで、荷の並びは向きごとに違う。向きを選ばずに置くと本体が隣の停留所の側で選ぶので、同じ部品を続けると同じ並びになる。Ctrl を押して道具を選ぶと向きを選ぶ窓が出る（本体の `simtool.cc` の `tool_build_station_t::init`。コードの読み）。
+- 水ぎわに直に敷くと縁に壁が無く、板が水に接して見える。水ぎわには岸壁を置く（護岸は [#1392](https://github.com/128-bit-net/pak256/issues/1392)）。
+- 場面の比べは [記録](records/2026-12-28_port-yard-screens/scene.py) の台本で撮り直せる。年代ごとの道具の並びは [同じフォルダの台本](records/2026-12-28_port-yard-screens/toolbar.py) で撮る。
 
 ## 路面電車の停留所（pak256 の物）
 
