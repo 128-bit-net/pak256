@@ -378,6 +378,24 @@ class HeadquartersPictureTest(unittest.TestCase):
         self.assertEqual(fronts[0].getpixel((48, 48))[:3], glow)
         self.assertEqual(fronts[1].getpixel((24, 40))[:3], glow)     # 旗の無いコマは、旗の通り道にも光がある
 
+    def test_light_under_moving_part_is_dropped_up_to_a_limit(self):
+        """動く所に覗く置き換え型の灯りは少しなら置かず（#1418 の炭鉱）、多ければ止まる。"""
+        import motion
+        base = Image.new("RGB", (64, 64), CLEAR)
+        base.paste((150, 148, 140), (8, 8, 56, 56))
+        part = base.copy()
+        part.paste((60, 60, 60), (20, 20, 44, 44))
+        window = next(i for i in range(1, 256) if lights.pick([i] * 9) == "window")
+        for size, ok in ((1, True), (6, False)):
+            mask = Image.new("L", (192, 192), 0)
+            mask.paste(window, (90, 90, 90 + 3 * size, 90 + 3 * size))     # size×size 画素の灯り
+            if not ok:
+                with self.assertRaises(SystemExit):
+                    motion.split(base, [part, base], mask)
+                continue
+            _, back, _ = motion.split(base, [part, base], mask)
+            self.assertEqual(back.getpixel((30, 30))[:3], (150, 148, 140))
+
 
 if __name__ == "__main__":
     unittest.main()

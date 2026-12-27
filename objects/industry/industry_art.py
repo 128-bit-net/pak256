@@ -36,6 +36,52 @@ def smoke_place(chimney):
     return f"{tx},{ty}", f"{off[0]},{off[1]}"
 
 
+def turn_point(x, y, n, size):
+    """一辺 size の敷地の点 (x, y) が、配置 n（0〜3）で動く先。正面の +y は、1 で +x（東）、2 で -y、3 で -x を向く
+    （街の建物の blender/turns.py と同じ向き。本体が地図を回すと番号が (n + 3) % 4 になるのと合う）。"""
+    for _ in range(n % 4):
+        x, y = y, size - x
+    return x, y
+
+
+def turn_tile(x, y, n, size):
+    """一辺 size タイルの敷地のタイル (x, y) が、配置 n で動く先。"""
+    cx, cy = turn_point(x + 0.5, y + 0.5, n, size)
+    return int(cx), int(cy)
+
+
+def anim_tiles(o, n):
+    """配置 n で、動く部品のあるタイル。表の tiles が配置ごとの dict なら、その配置の物（背の高い部品は隣のタイルの列にも写り、
+    回したタイルと同じにならないので、描いて分かった物を書く）。並びなら配置 0 の物を回す。"""
+    if isinstance(o["anim"]["tiles"], dict):
+        return o["anim"]["tiles"][n]
+    return [turn_tile(x, y, n, o["w"]) for x, y in o["anim"]["tiles"]]
+
+
+def block_rows(o, n):
+    """配置 n の行の数（シートは配置の順に、この塊を縦に並べる。塊の中は back の季節、続けて front のコマの季節）。
+    動く物は、表が引かない末尾の行を切る（blender/lit.py の trim）。"""
+    anim = o.get("anim")
+    layers = (1 + (anim["phases"] if anim else 1)) if o.get("lit") else 1
+    rows = o["h"] * o.get("seasons", 1) * layers
+    if anim:
+        rows -= o["h"] - 1 - max(y for _, y in anim_tiles(o, n))
+    return rows
+
+
+def smoke_places(chimney, w, layouts):
+    """向きごとの smoketile・smokeoffset（添字つきの dict の組）。本体は配置 L のときに添字 (4 - L) % 4 を使う
+    （simfab.cc の smoke。docs/directions.md）。"""
+    x0, x1, y0, y1, z = chimney
+    tiles, offsets = {}, {}
+    for layout in range(layouts):
+        ax, ay = turn_point(x0, y0, layout, w * TILE_M)
+        bx, by = turn_point(x1, y1, layout, w * TILE_M)
+        i = (4 - layout) % 4
+        tiles[i], offsets[i] = smoke_place((min(ax, bx), max(ax, bx), min(ay, by), max(ay, by), z))
+    return {i: tiles[i] for i in sorted(tiles)}, {i: offsets[i] for i in sorted(offsets)}
+
+
 def fmt(v):
     if isinstance(v, dict):  # 添字つきのキー（smoketile[0] など）。値は引用符で囲んで文字のまま渡す
         return "{" + ", ".join(f'{k}: "{x}"' for k, x in v.items()) + "}"
@@ -60,22 +106,29 @@ def table(o, script):
         lines.append(f"animation_time: {o['anim']['time']}")
     seasons = o.get("seasons", 1)
     lit = o.get("lit")  # 夜の灯り（docs/blender-art.md）。back の行の下に、同じ並びの front の行がある
+    layouts = o.get("layouts", 1)
+    assert layouts == 1 or (o["w"] == o["h"] and layouts == 4), f"{o['name']}: 向きは正方形の 4 通りだけ"
+    if "height_clearance" in o:   # 上に空ける段数。本体は全部の向きの一番高い所で決めるので、向きを足して段が変わる物は前の値を書く
+        lines.append(f"height_clearance: {o['height_clearance']}  # 上に空けておく段数。向きを足す前に本体が絵から決めていた値（高架・橋の下に建つ条件を変えない）")
     lines += [
-        f"dims: {o['w']},{o['h']}",
+        f"dims: {o['w']},{o['h']}" + (f",{layouts}" if layouts > 1 else ""),
         f"backimage:        # backimage[配置][y][x][高さ][コマ]{'[季節 0 = 夏、1 = 雪]' if seasons > 1 else ''}。表は {script} が書く",
-        "  0:",
     ]
-    lines += images(o)
+    for n in range(layouts):
+        lines.append(f"  {n}:")
+        lines += images(o, layout=n)
     if lit:
         lines.append("frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ")
-        lines.append("  0:")
-        lines += images(o, front=True)
+        for n in range(layouts):
+            lines.append(f"  {n}:")
+            lines += images(o, front=True, layout=n)
     return "\n".join(lines) + "\n"
 
 
-def images(o, front=False):
-    """backimage か frontimage の [配置 0] の中身の行。front の行は、back の全部の季節の下にある"""
+def images(o, front=False, layout=0):
+    """backimage か frontimage の [配置] の中身の行。front の行は、back の全部の季節の下にある。配置の塊は block_rows の順に縦に並ぶ"""
     seasons = o.get("seasons", 1)
+    top = sum(block_rows(o, n) for n in range(layout))
     lines = []
     for y in range(o["h"]):
         cells = []
@@ -85,11 +138,11 @@ def images(o, front=False):
                 # （街の建物と同じ並び。docs/buildings.md の「季節の絵（冬）」）
                 leaves = []
                 anim = o.get("anim")
-                for p in range(anim["phases"] if front and anim and (x, y) in anim["tiles"] else 1):
-                    refs = [f"{o['key']}.{(seasons * (front + p) + s) * o['h'] + y}.{x}" for s in range(seasons)]
+                for p in range(anim["phases"] if front and anim and (x, y) in anim_tiles(o, layout) else 1):
+                    refs = [f"{o['key']}.{top + (seasons * (front + p) + s) * o['h'] + y}.{x}" for s in range(seasons)]
                     leaves.append("{" + ", ".join(f"{s}: {ref}" for s, ref in enumerate(refs)) + "}")
             else:
-                leaves = [f"{o['key']}.{front * o['h'] + y}.{x}"]
+                leaves = [f"{o['key']}.{top + front * o['h'] + y}.{x}"]
             phase = ", ".join(f"{p}: {leaf}" for p, leaf in enumerate(leaves))
             cells.append(f"{x}: {{0: {{{phase}}}}}")
         lines.append(f"    {y}: {{{', '.join(cells)}}}")

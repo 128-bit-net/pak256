@@ -55,11 +55,12 @@ CELLS = {"office_campanile": 512, "office_slant": 512}
 # 向きが 8 つの建物（dims 1,1,8）。モデルと足元は、変種の名前に配置の番号を持つ（blender/turns.py）
 TURNED = ("row_house", "house_small", "apartment_tile", "apartment_gable", "apartment", "office_campanile", "office_slant",
           "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
-          "shop_roadside", "shop_convenience", "workshop_vault", "workshop", "house_wide")
+          "shop_roadside", "shop_convenience", "workshop_vault", "workshop", "house_wide", "shop")
+FOUR = ("shop",)   # 向きが 4 つだけ（dims 1,1,4。角の形を持たない。#1418）
 
 
 def layouts_of(key):
-    return 8 if key in TURNED else 1
+    return 4 if key in FOUR else 8 if key in TURNED else 1
 
 
 # コマの間で、これより色が違う画素だけを動いた部品とする（それ以下は描画のノイズ。実測で 16 以下。2026-12-23）

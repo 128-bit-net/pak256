@@ -119,6 +119,7 @@ KNOWN_CALLS = {
     "objects/industry/blender/lit.py": {
         'Image.open(mask_path)',
         'Image.open(glow_path)',
+        'Image.open(png)',  # keep_block: 自分が書くシート（配置 0 の塊を残す）を読み直す
         "Image.open(os.path.join(work, f'{season}_light.png'))",
         "Image.open(os.path.join(work, f'{v}_tiles.png'))",
     },

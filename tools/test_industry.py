@@ -277,17 +277,56 @@ class ScriptTest(unittest.TestCase):
                     self.assertIn("png_by", o, f"{key}: 絵を描くスクリプト（png_by）が要る")  # Blender で描く（#831）
                     self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
                     self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
-                    anim = o.get("anim")  # 灯りのある物は back の下に front の行。動く物は front の行がコマの数だけある
-                    layers = 1 + (anim["phases"] if anim else 1) if o.get("lit") else 1
-                    rows = o["h"] * o.get("seasons", 1) * layers
-                    if anim:  # 表が引かない末尾の行は切ってある（render_coal_mine.py）
-                        rows -= o["h"] - 1 - max(y for _, y in anim["tiles"])
+                    # 配置ごとの塊を縦に並べる。塊は back の下に front の行（動く物はコマの数だけ）で、表が引かない末尾の行は切ってある
+                    rows = sum(module.art.block_rows(o, n) for n in range(o.get("layouts", 1)))
                     self.assertEqual(got.size, (256 * o["w"], 256 * rows), key)
                     if o.get("seasons", 1) == 2:  # 雪の行が夏と同じ絵でないこと
                         block = 256 * o["h"]
                         self.assertNotEqual(got.crop((0, 0, got.width, block)).tobytes(),
                                             got.crop((0, block, got.width, 2 * block)).tobytes(), f"{key}: 雪の行が夏と同じ")
         self.assertEqual({p for p, _ in factories()}, keys, "スクリプトが書き出さない産業の表がある")
+
+
+def drawn_levels(path, rows):
+    """本体が絵から決める、上に空ける段数（building_desc.cc の get_drawn_height）。rows は 1 つの向きが引くシートの行。
+    256px のセル、1 段 32px（config/simuconf.tab の tile_height = 8）。"""
+    with Image.open(path) as img:
+        alpha = img.convert("RGBA").getchannel("A")
+    boxes = [alpha.crop((x, 256 * r, x + 256, 256 * r + 256)).getbbox() for r in rows for x in range(0, alpha.width, 256)]
+    return max(0, 128 - min(b[1] for b in boxes if b)) // 32
+
+
+class KeepBlockTest(unittest.TestCase):
+    def test_keeps_committed_layout0_unless_it_differs(self):
+        # 描くたびの揺れは今の PNG の画素に戻し、形が変わったら止める（#1418）
+        sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
+        import lit
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "old.png")
+            old = Image.new("RGBA", (64, 64), (100, 100, 100, 255))
+            old.save(path)
+            jitter = Image.new("RGBA", (64, 64), (101, 100, 100, 255))
+            self.assertEqual(lit.keep_block(jitter, path).tobytes(), old.tobytes())
+            with self.assertRaises(SystemExit):
+                lit.keep_block(Image.new("RGBA", (64, 64), (200, 100, 100, 255)), path)
+
+
+class ClearanceTest(unittest.TestCase):
+    def test_turned_factories_keep_height_clearance(self):
+        # 向きのある産業は、回して段が増えるなら、配置 0 の段数を height_clearance に書く
+        for path in draw_scripts():
+            module = load_script(path)
+            for o in module.OBJECTS:
+                if o.get("layouts", 1) == 1:
+                    continue
+                png = os.path.join(os.path.dirname(path), o["key"] + ".png")
+                levels, top = [], 0
+                for n in range(o["layouts"]):
+                    k = module.art.block_rows(o, n)
+                    levels.append(drawn_levels(png, range(top, top + o["h"] * o.get("seasons", 1))))   # back の行
+                    top += k
+                if max(levels) != levels[0]:
+                    self.assertEqual(o.get("height_clearance"), levels[0], f"{o['name']}: 段数 {levels}")
 
 
 class IndustryTest(unittest.TestCase):

@@ -24,10 +24,11 @@ smoke_place = art.smoke_place  # tools/test_smoke.py も引く
 
 
 MINE = dict(
-    key="coal_mine", name="pak256_coal_mine", w=2, h=2, seasons=2,
+    key="coal_mine", name="pak256_coal_mine", w=2, h=2, seasons=2, layouts=4,
     lit=True,
-    # 櫓の滑車の輻が回る。コマは 4 で、1 コマ animation_time ミリ秒。滑車があるのは (0, 0) のタイルだけ
-    anim={"phases": 4, "time": 200, "tiles": [(0, 0)]},
+    # 櫓の滑車の輻が回る。コマは 4 で、1 コマ animation_time ミリ秒。
+    # 滑車の写るタイルは配置ごとに違う（櫓が高いので、回したタイルと同じにならない。描いて分かった物。違えば trim が止める）
+    anim={"phases": 4, "time": 200, "tiles": {0: [(0, 0)], 1: [(0, 1)], 2: [(0, 0), (1, 1)], 3: [(1, 0)]}},
     png_by="blender/render_coal_mine.py",  # 絵は Blender（#866）。ここは表だけ書く
     dat={
         "location": "Land", "mapcolor": 176, "distributionweight": 1,

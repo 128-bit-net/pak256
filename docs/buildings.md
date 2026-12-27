@@ -247,7 +247,7 @@
 
 ### 作り方と道具
 
-向きを持つのは戸建て（`house_small`・`house_wide` と年代の 6 種）・長屋（`row_house`）・集合住宅の 3 種（`apartment`・`apartment_gable`・`apartment_tile`）・高い事務所 2 種（`office_campanile`・`office_slant`。屋根が 256px のセルに入らないので 512px）・年代の商店・町工場の 2 種（`workshop_vault`・`workshop`）。建物を足すときは、これらを手本にする。パスは `objects/city/town_buildings/` から書く。
+8 向きを持つのは戸建て（`house_small`・`house_wide` と年代の 6 種）・長屋（`row_house`）・集合住宅の 3 種（`apartment`・`apartment_gable`・`apartment_tile`）・高い事務所 2 種（`office_campanile`・`office_slant`。屋根が 256px のセルに入らないので 512px）・年代の商店・町工場の 2 種（`workshop_vault`・`workshop`）。建物を足すときは、これらを手本にする。商店（`shop`）は 4 向き（`dims: 1,1,4`。角の形を持たない。`render_buildings.py` の `FOUR`。[#1418](https://github.com/128-bit-net/pak256/issues/1418)）。パスは `objects/city/town_buildings/` から書く。
 
 `row_house` と `apartment_tile` は、番号 4〜7（角の土地の L 字の形）の壁の色が番号 0〜3 と違う（長屋は薄い灰緑、集合住宅は生成りのタイル。同じ絵の並びを別の棟に見せる。#1120）。地図を回しても番号は 0〜3 の中と 4〜7 の中だけで動くので色は変わらないが、建物を回転の道具で手で回すと番号がまたいで色が変わる（本体 `obj/gebaeude.cc` の `rotate_layout`、`simtool.cc` の回転の処理）。
 
