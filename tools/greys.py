@@ -41,15 +41,20 @@ EXCEPTIONS = {
 def level_greys(img, spread=DEFAULT[0], rg=DEFAULT[1]):
     """灰色の画素（RGB の差が spread 以下で R と G の差が rg 以下）だけを直す。物ごとに幅を変える絵は、下の level_art と EXCEPTIONS を使う。RGB か RGBA の絵を書き換えて返す。
     G が R より 1 段下がる画素は G を R の段の下限へ、B が G より 2 段下がる画素は B を 1 段下の下限へ上げる。"""
-    px = img.load()
-    for y in range(img.height):
-        for x in range(img.width):
-            r, g, b, *a = px[x, y]
-            if max(r, g, b) - min(r, g, b) <= spread and abs(r - g) <= rg:
-                new_g = r & 0xF8 if r >> 3 > g >> 3 else g
-                new_b = (new_g & 0xF8) - 8 if (new_g >> 3) - (b >> 3) >= 2 else b
-                if (new_g, new_b) != (g, b):
-                    px[x, y] = (r, new_g, new_b, *a)
+    import numpy as np
+    from PIL import Image
+
+    a = np.array(img)                   # (高さ, 幅, 3 か 4) の写し
+    v = a[..., :3].astype(np.int32)
+    r, g, b = v[..., 0], v[..., 1], v[..., 2]
+    grey = (v.max(axis=2) - v.min(axis=2) <= spread) & (np.abs(r - g) <= rg)
+    new_g = np.where(r >> 3 > g >> 3, r & 0xF8, g)
+    new_b = np.where((new_g >> 3) - (b >> 3) >= 2, (new_g & 0xF8) - 8, b)
+    change = grey & ((new_g != g) | (new_b != b))
+    if change.any():
+        a[..., 1][change] = new_g[change]
+        a[..., 2][change] = new_b[change]
+        img.paste(Image.fromarray(a, img.mode))
     return img
 
 

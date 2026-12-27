@@ -112,6 +112,8 @@ class CommittedRailTest(unittest.TestCase):
 
     def test_floor_tracks_have_no_pink(self):
         """高架・橋・坑口の絵のうち、地上の線路の画素がある所（level_track_in をかける所）"""
+        if np is None:
+            self.skipTest("numpy が無い")
         found = ami_way.specs()
         checked = []
         for name, path in found.items():
@@ -130,10 +132,11 @@ class CommittedRailTest(unittest.TestCase):
                 deck, ground = deck.convert("RGB"), ground.convert("RGB")
                 bad = total = 0
                 for (row, col), (grow, gcol) in cells:
-                    part = deck.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)).load()
+                    part = deck.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
                     way_cell = ground.crop((gcol * CELL, grow * CELL, (gcol + 1) * CELL, (grow + 1) * CELL))
-                    inside = [part[x, y] for y in range(CELL) for x in range(CELL) if way_cell.getpixel((x, y)) != CLEAR]
-                    b, t = pinkish((1, color) for color in inside)
+                    inside = np.asarray(part)[(np.asarray(way_cell) != CLEAR).any(axis=2)]    # 地上の線路の画素がある所
+                    kinds, counts = np.unique(inside, axis=0, return_counts=True)
+                    b, t = pinkish((int(n), tuple(map(int, c))) for n, c in zip(counts, kinds))
                     bad, total = bad + b, total + t
                 self.assert_no_pink(bad, total)
             checked.append(name)

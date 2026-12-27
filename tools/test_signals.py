@@ -89,6 +89,12 @@ def diagonal_cell(im, state, i):
     return cell(im, 2 + state, i)
 
 
+def drawn(c):
+    """セル（RGB）の、透明色でない画素の真偽の面。"""
+    import numpy as np
+    return (np.asarray(c) != CLEAR).any(axis=2)
+
+
 def is_red(r, g, b):
     return r > 150 and g < 90 and b < 90
 
@@ -128,7 +134,7 @@ class SignalTest(unittest.TestCase):
             self.assertEqual(im.size, (256 * max(states * DIRS, DIAGONALS), 256 * (2 + states)), f"{p}: シートの大きさ")
 
             def has_art(c):
-                return len(set(c.get_flattened_data())) > 1
+                return len(c.getcolors(c.width * c.height)) > 1
 
             for i in range(states * DIRS):
                 self.assertEqual(str(d["image"][i]), f"{key}.0.{i}", f"{p}: image[{i}]")
@@ -174,7 +180,7 @@ class SignalTest(unittest.TestCase):
             if shape == "board":
                 # 表（n・w）は白い板、裏（s・e）は白くない。4 向きは違う絵
                 for i in range(DIRS):
-                    colors = set(cells[(0, "straight", i)].get_flattened_data())
+                    colors = {rgb for _, rgb in cells[(0, "straight", i)].getcolors(256 * 256)}
                     white = any(min(rgb) > 190 and rgb != CLEAR for rgb in colors)
                     self.assertEqual(white, i in FRONT_DIRS, f"{d['name']}: straight[{i}] の表と裏")
                 self.assertEqual(len({cells[(0, "straight", i)].tobytes() for i in range(DIRS)}), DIRS, p)
@@ -183,7 +189,7 @@ class SignalTest(unittest.TestCase):
                 front = i in (FRONT_DIRS if line == "straight" else FRONT_DIAGONALS)
                 msg = f"{d['name']}: 状態 {state} の {line}[{i}]"
                 if shape == "light":
-                    colors = set(c.get_flattened_data())
+                    colors = {rgb for _, rgb in c.getcolors(256 * 256)}
                     found = [n for n, pred in enumerate(lit) if any(pred(*rgb) for rgb in colors)]
                     self.assertEqual(found, [state] if front else [], msg + " の点いている色")
                     if not front:
@@ -329,10 +335,10 @@ class SignalTest(unittest.TestCase):
 
         タイルの座標 (u, v) は画面で x = 128 + (u - v) × 128、y = 128 + (u + v) × 64。土台の角は中心から u・v とも +FOOT_HALF。
         """
-        px = c.load()
-        ys = [y for y in range(256) if any(px[x, y] != CLEAR for x in range(256))]
-        xs = [x for x in range(256) if px[x, ys[-1]] != CLEAR]
-        dx, dy = (sum(xs) / len(xs) + 0.5 - 128) / 128, (ys[-1] + 1 - 128) / 64
+        on = drawn(c)
+        bottom = int(on.any(axis=1).nonzero()[0][-1])
+        xs = on[bottom].nonzero()[0]
+        dx, dy = (int(xs.sum()) / len(xs) + 0.5 - 128) / 128, (bottom + 1 - 128) / 64
         return (dy + dx) / 2 - FOOT_HALF, (dy - dx) / 2 - FOOT_HALF
 
     def test_stands_on_the_right(self):
@@ -363,8 +369,7 @@ class SignalTest(unittest.TestCase):
             im = load_sheet(os.path.join(L.HERE, spec["folder"], spec["key"] + ".yaml"))
             states = L.states(spec)
             for row, col, (u, v), direction, state in L.cells(spec):
-                px = cell(im, row, col).load()
-                got = min(y for y in range(256) if any(px[x, y] != CLEAR for x in range(256)))
+                got = int(drawn(cell(im, row, col)).any(axis=1).nonzero()[0][0])
                 msg = f"{spec['key']}: {row} 行 {col} 列の上端"
                 if spec["shape"] != "arm":   # 面は柱の中心から前後に少しずれる（1〜2px）
                     want = 128 + (u + v) * 64 - tops[spec["shape"]][states] * 5.94
