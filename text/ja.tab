@@ -841,6 +841,10 @@ pak256_express_emu_tail
 高速の電車の後ろの先頭車
 pak256_bus
 バス
+pak256_horse_omnibus
+乗合馬車
+pak256_horse_wagon
+荷馬車
 pak256_bus_1930
 ボンネットバス
 pak256_coal_truck_1930
