@@ -103,6 +103,7 @@ def flat_box(cv, u0, u1, v0, v1, z0, z1, wall, roof, player=False):
 BUILDINGS = {
     "townhall": dict(
         name="pak256_townhall",
+        layouts=4,   # 道に正面を向ける 4 つ（#1432）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "tow", "build_time": 0, "passengers": 12, "chance": 100},
         note="役場。街が最初に建てる（住民 0 のとき）。3 階建て、屋上 13.2m、時計塔まで約 20m",
@@ -231,6 +232,7 @@ BUILDINGS = {
     ),
     "store": dict(
         name="pak256_store",
+        layouts=4,   # 道に正面を向ける 4 つ（#1432）
         years=(1900, 1960),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 2, "chance": 100},
@@ -238,6 +240,7 @@ BUILDINGS = {
     ),
     "store_terrace": dict(
         name="pak256_store_terrace",
+        layouts=4,   # 道に正面を向ける 4 つ（#1432）
         years=(1950, None),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 2, "chance": 100},
@@ -245,6 +248,7 @@ BUILDINGS = {
     ),
     "store_round": dict(
         name="pak256_store_round",
+        layouts=4,   # 道に正面を向ける 4 つ（#1432）
         years=(1960, None),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 3, "chance": 100},
@@ -252,6 +256,7 @@ BUILDINGS = {
     ),
     "office": dict(
         name="pak256_office",
+        layouts=4,   # 道に正面を向ける 4 つ（#1432）
         years=(1950, None),
         dat={"type": "com", "level": 4, "chance": 100},
         note="オフィスビル。7 階建て 23m、ガラスの壁",
@@ -259,6 +264,7 @@ BUILDINGS = {
     ),
     "office_stone": dict(
         name="pak256_office_stone",
+        layouts=4,   # 道に正面を向ける 4 つ（#1432）
         years=(1900, 1960),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 3, "chance": 100},
@@ -266,6 +272,7 @@ BUILDINGS = {
     ),
     "office_brick": dict(
         name="pak256_office_brick",
+        layouts=4,   # 道に正面を向ける 4 つ（#1432）
         years=(1900, 1980),
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 4, "chance": 100},
@@ -307,12 +314,14 @@ BUILDINGS = {
     ),
     "warehouse": dict(
         name="pak256_warehouse",
+        layouts=4,   # 道に正面を向ける 4 つ（#1432）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 2, "chance": 100},
         note="倉庫。高さ 8m、棟高 9.8m、巻き上げ戸",
     ),
     "factory": dict(
         name="pak256_factory",
+        layouts=4,   # 道に正面を向ける 4 つ（#1432）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "ind", "level": 4, "chance": 100},
         note="工場。高さ 9m、のこぎり屋根、煙突 19m",
@@ -368,8 +377,8 @@ def table(key):
     if "anim" in b or b.get("lit"):   # front はシートの 2 行目から。back は 1 コマだけ（本体は無いコマを 1 コマ目で代える）
         lines += [
             "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）と、動く部品のコマ",
-            *(["  0: {0: {0: {0: {" + ", ".join(f"{p}: {_seasons(key, p + 1)}" for p in range(phases)) + "}}}}"] if layouts == 1
-              else _layouts(_seasons(key, layouts + n) for n in range(layouts))),
+            *([f"  {n}: {{0: {{0: {{0: {{" + ", ".join(f"{p}: {_seasons(key, layouts * (p + 1) + n)}" for p in range(phases)) + "}}}}" for n in range(layouts)]
+              if "anim" in b or layouts == 1 else _layouts(_seasons(key, layouts + n) for n in range(layouts))),
         ]
     return "\n".join(lines) + "\n"
 

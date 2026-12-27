@@ -9,6 +9,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import bpy
 
+import turns
 from common import box, mat
 from parts import bmat, flat_shade_caps, light_inside, snow_cap, snow_mat, wbox
 from parts_ground import F
@@ -18,7 +19,7 @@ from parts_town_b import parapet_ring, roof_snow, roof_unit, storefront, wall_pi
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 X0, X1, Y0, Y1 = -7.5, 7.5, -7.5, 5.5
 G1, FL = 3.7, 3.2                       # 1 階・上の階の高さ
@@ -34,6 +35,7 @@ LIT = {("+y", 1): {5: "warm", 6: "warm"}, ("+y", 2): {1: "warm", 2: "warm", 3: "
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = bpy.data.objects.new("store_terrace", None)
     bpy.context.scene.collection.objects.link(P)
     winter = variant == "winter"
@@ -88,7 +90,7 @@ def build(variant):
         before = set(P.children)
         storefront(P, side, p, a0, a1, 0.31, 2.62, alu, pal[:2], kick, n, doors=doors, goods=goods, seed=seed)
         ds = {o for o in set(P.children) - before if o.name.startswith("dglass")}
-        lit = {pal[0][0]: "warm" if side == "+y" else "warm_dim", pal[1][0]: "warm_dim", **{m: "floor" for m in goods}}
+        lit = {pal[0][0]: "warm" if side == turns.seen(n)[0] else "warm_dim", pal[1][0]: "warm_dim", **{m: "floor" for m in goods}}
         light_inside(P, before | ds, side, a0 + 0.25, a1 - 0.25, 0.78, 1.8, lit)
         light_inside(P, set(P.children) - ds, side, a0 + 0.25, a1 - 0.25, 0.78, 2.2, lit)
     wbox(P, "+y", Y1, -1.3, 1.3, 0.0, 0.9, 0.0, 0.3, stone, name="step")
@@ -141,4 +143,4 @@ def build(variant):
         cone("snowTank", P, TANK[0], TANK[1], ztank - 0.36, ztank + 0.13, 1.5, 0.15, snow)
         snow_cap("snowSign", P, -7.22, -6.78, Y1 + 0.3, Y1 + 2.0, 13.2, 0.12, snow, inset=0.02)
         snow_cap("snowSign", P, X1 + 0.3, X1 + 1.8, -6.82, -6.38, 11.6, 0.12, snow, inset=0.02)
-    return P
+    return turns.turn(P, n)

@@ -8,6 +8,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import random
 
+import turns
 from common import cyl, light_mat, mat
 from parts import bmat, flat_shade_caps, prism, snow_cap, snow_mat
 from parts_office_2 import Flat, box, new_parent, revolve, strut, window
@@ -15,7 +16,7 @@ from parts_town_b import roof_unit
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 X0, X1, Y0, Y1 = -8.0, 8.0, -7.5, 7.5
 TX1, TY1 = 2.6, 1.1                 # 塔の +x・+y の面
@@ -40,6 +41,7 @@ def bays_of(a0, a1, n):
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = new_parent("office_brick")
     winter = variant == "winter"
     brick = bmat("b_brick", (0.225, 0.072, 0.052), P, rough=0.85, spec=0.2, noise=(1.3, 0.10), streak=(1.1, 0.12, True))
@@ -219,4 +221,4 @@ def build(variant):
             snow_cap("snowUnit", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, ZA + 0.81, 0.1, snow)
             fans.append(cyl("snowFan", x, y, ZA + 0.925, 0.27, 0.03, "z", dark, verts=16, parent=P))
         flat_shade_caps(fans)
-    return P
+    return turns.turn(P, n)

@@ -15,6 +15,7 @@ import math
 
 import bpy
 
+import turns
 from common import box, cyl, mat
 from parts import bmat, decal_mat, light_inside, light_window, snow_mat, wbox
 from parts_industrial import downpipe, plate, roller_shutter, roof_sheet, steel_door, steel_window
@@ -22,7 +23,7 @@ from parts_town_a import cone, sheet_span, tri_wall, ventilator
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 W, D, H = 22.0, 16.0, 9.0              # 幅（x）・奥行き（y）・壁の高さ
 NT, RISE = 4, 2.0                       # のこぎりの数・1 つの斜面の上がり（m）
@@ -41,6 +42,7 @@ LIT = {(0, 0): "warm_dim", (0, 1): "warm_dim", (1, 0): "warm"}
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = bpy.data.objects.new("factory", None)
     bpy.context.scene.collection.objects.link(P)
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
@@ -164,7 +166,7 @@ def build(variant):
 
     if variant == "winter":
         add_snow(P, x0, y0, y1, step, vents)
-    return P
+    return turns.turn(P, n)
 
 
 def add_snow(P, x0, y0, y1, step, vents):

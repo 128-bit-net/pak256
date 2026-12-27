@@ -9,6 +9,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 import math
 import random
 
+import turns
 from common import cyl, light_mat, mat
 from parts import bmat, flat_shade_caps, prism, snow_cap, snow_mat
 from parts_office_2 import Arc, Flat, box, new_parent, rect_stack, revolve, ribbon, strut, window
@@ -16,7 +17,7 @@ from parts_town_c import column, gable_y
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 X0, X1, Y0, Y1 = -8.5, 8.5, -7.0, 7.0
 T = 0.34                            # 窓の引っ込み（壁の石の厚さ）
@@ -47,6 +48,7 @@ def inset(k, z):
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = new_parent("office_stone")
     stone = bmat("a_stone", (0.63, 0.575, 0.465), P, rough=0.9, spec=0.15, noise=(1.2, 0.05), streak=(1.1, 0.12, True))
     span = bmat("a_span", (0.53, 0.48, 0.385), P, rough=0.9, spec=0.15, noise=(1.2, 0.05), streak=(1.1, 0.12, True))
@@ -248,7 +250,7 @@ def build(variant):
 
     if variant == "winter":
         add_snow(P, snow_mat(P), snow_mat(P, "snow_roof", drift=True), curbs, stacks, dormers, prof, zt, zd, dz1, hw, ea, py)
-    return P
+    return turns.turn(P, n)
 
 
 def add_snow(P, snow, drift, curbs, stacks, dormers, prof, zt, zd, dz1, hw, ea, py):

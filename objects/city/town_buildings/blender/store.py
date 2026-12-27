@@ -17,13 +17,14 @@ import random
 
 import bpy
 
+import turns
 from common import box, cyl, mat
 from parts import bmat, decal_mat, flat_shade_caps, light_inside, light_window, snow_cap, snow_mat, wbox
 from parts_town_b import parapet_ring, roof_snow, roof_unit, sign_board, storefront, wall_pipe, window_alu
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 W, D, H, TOP = 20.0, 12.0, 13.6, 14.3  # 幅（x）・奥行き（y）・壁の高さ・屋上の縁の上端
 FLOOR = 3.4                            # 階高
@@ -52,6 +53,7 @@ LIT = {("+x", 0, 0): "warm_dim", ("+x", 0, 1): "warm", ("+x", 0, 2): "warm",
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = bpy.data.objects.new("store", None)
     bpy.context.scene.collection.objects.link(P)
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
@@ -162,7 +164,7 @@ def build(variant):
         roof_snow(P, x0, x1, y0, y1, PAR_OUT, PAR_T, ZR, caps, TOP, snow_mat(P, "snow_roof", drift=True), snow,
                   UNITS, ZR + 0.75, dark)
         snow_cap("snowTower", P, tx0 - 0.04, tx1 + 0.04, ty0 - 0.04, ty1 + 0.04, 16.8, 0.14, snow, inset=0.04)
-    return P
+    return turns.turn(P, n)
 
 
 # ---------- 看板の印・屋上・入口・壁の細部（#1244） ----------

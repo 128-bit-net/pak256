@@ -23,6 +23,7 @@ import random
 
 import bpy
 
+import turns
 from common import box, cyl, light_mat, mat
 from parts import bmat, decal_mat, flat_shade_caps, light_window, shrub, snow_mat, wbox, window_cur
 from parts_industrial import downpipe
@@ -31,7 +32,7 @@ from parts_town_c import clock, column, gable_y, hip_courses, hip_snow, slab_y, 
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 W, D = 22.0, 16.0                       # 幅（x）・奥行き（y）
 FL = 4.0                                # 階高
@@ -74,6 +75,7 @@ LIT = {("+y", 2, 4): "warm", ("+y", 2, 5): "warm", ("+x", 2, 4): "warm",
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = bpy.data.objects.new("townhall", None)
     bpy.context.scene.collection.objects.link(P)
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
@@ -220,7 +222,7 @@ def build(variant):
                0.16, snow)
         slab_y("porchSnowR", P, px1 + ov - 0.02, zp - ov * k + 0.02 + th, ea, zp + 1.0 + 0.02 + th, y1 + 0.02, py1 + ov - 0.02,
                0.16, snow)
-    return P
+    return turns.turn(P, n)
 
 
 # ---------- 屋上と壁の細部（#1244） ----------

@@ -13,6 +13,7 @@ import math
 
 import bpy
 
+import turns
 from common import box, mat
 from parts import LIT_IN_A, LIT_IN_TOP, LIT_IN_Z, bmat, decal_mat, light_inside, snow_mat, snow_cap, wbox
 from parts_industrial import (downpipe, gable, gutter, plate, roller_shutter, roof_sheet, steel_door, steel_window,
@@ -20,7 +21,7 @@ from parts_industrial import (downpipe, gable, gutter, plate, roller_shutter, ro
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 W, D, H, RH = 22.0, 14.0, 8.0, 1.8     # 幅（x）・奥行き（y）・壁の高さ・棟の高さ（壁の上から）
 OV, EAVE = 0.25, 0.35                  # 妻の側の屋根の出・軒の出
@@ -32,6 +33,7 @@ CANOPY = (-9.0, 9.0, 1.8, 5.0)         # 荷捌きの庇: x の範囲・出・�
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = bpy.data.objects.new("warehouse", None)
     bpy.context.scene.collection.objects.link(P)
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
@@ -113,7 +115,7 @@ def build(variant):
 
     if variant == "winter":
         add_snow(P, x0, x1, y0, y1, xm, ze, zr)
-    return P
+    return turns.turn(P, n)
 
 
 def add_roof_detail(P, x0, x1, y0, y1, xm, ze, zr):
