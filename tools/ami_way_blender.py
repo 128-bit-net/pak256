@@ -474,7 +474,18 @@ def tunnel(name, profile, mask=lambda draw: draw()):
     slivers = drop_mouth_slivers()
     draw = lambda: (mask(lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN, broad=wide,
                                                 **tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower(), slivers())
-    return lambda: (draw(), portal())
+    return lambda: (draw(), portal(), mound_parts(name))
+
+
+def mound_parts(name):
+    """上の面を坂から盛り上がる土にする坑口（way.json の mound。#1353）の素材を描く。シートと部品のマスクを描き終えた後に呼ぶ。
+    塗り替えは ami_way.mound_mouths。"""
+    if not SPEC.get("mound"):
+        return
+    import ami_way_mound_parts
+    scope = R.tunnel_sheet.__globals__
+    ends = {end: scope["TUNNEL_BROAD"][end] for end in broad_ends()} if len(broad_ends()) > 1 else {"": ()}
+    ami_way_mound_parts.draw(R, name, SPEC["kind"], scope["TUNNEL_BORE"][0], tunnel_split(SPEC["kind"])["clearance"], ends)
 
 
 def close_for_slope():

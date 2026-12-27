@@ -547,20 +547,23 @@ def read_mark(path):
 def infra_affected(root, changed):
     """changed（変わったファイル）で絵か dat が変わりうる infra/ の物の名前（名前の順）。迷うときは多めに選ぶ。
     ami_way.py の TOOL_FILES（描き直しの判定に読む道具）・ami.env・ami_env.py は全部。infra/<種類>/<名前>/ はその物、
-    infra/<種類>/dims.json はその寸法を読む物、ほかの infra/ のファイルは全部。読む先の物（踏切の道・アイコンの道・
+    infra/<種類>/dims.json はその寸法を読む物、地面の絵（texture-climate.png）は土の盛り上がる坑口、ほかの infra/ のファイルは全部。読む先の物（踏切の道・アイコンの道・
     灰色をそろえる地上の線路・モノレールの橋の端に写す軌道）が選ばれれば、読む側も選ぶ。"""
     import ami_way
 
     infra = os.path.join(root, "infra")
     found = ami_way.specs(infra)
     tools = {f"tools/{n}" for n in (*ami_way.TOOL_FILES, "ami_env.py")} | {"infra/ami.env"}
-    if not found or not any(p in tools or p.startswith("infra/") for p in changed):
+    ground = ami_way.ami_way_mound.GROUND.replace(os.sep, "/")
+    if not found or not any(p in tools or p == ground or p.startswith("infra/") for p in changed):
         return []
     if tools & set(changed):
         return sorted(found)
     specs = {n: ami_way.load_spec(p) for n, p in found.items()}
     folders = {n: os.path.relpath(os.path.dirname(p), root).replace(os.sep, "/") for n, p in found.items()}
     picked = set()
+    if ground in changed:  # 坑口の土の裾の草と雪の模様（ami_way.mound_mouths）
+        picked |= {n for n, s in specs.items() if s.get("mound")}
     for path in changed:
         parts = path.split("/")
         if parts[0] != "infra":

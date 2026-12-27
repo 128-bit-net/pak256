@@ -637,6 +637,12 @@ class RealInfraAffectedTest(unittest.TestCase):
     def test_monorail_track_selects_the_bridge_that_copies_it(self):
         self.assertIn("pak256_monorail_track_bridge", self.affected("infra/monorail/pak256_monorail_track/way.json"))
 
+    def test_ground_texture_selects_the_mound_tunnels(self):
+        """坑口の土の裾の草と雪の模様は、地面の絵から取る（#1353）。"""
+        got = self.affected("objects/ground/temperate/texture-climate.png")
+        self.assertIn("pak256_rail_tunnel", got)
+        self.assertNotIn("pak256_road_tunnel", got)
+
     def test_environment_and_other_infra_files_select_all(self):
         for path in ("tools/ami_env.py", "infra/ami.env", "infra/road/new.json", "tools/way_icon_shape.py"):
             self.assertEqual(self.affected(path), sorted(ami_way.specs()), path)
