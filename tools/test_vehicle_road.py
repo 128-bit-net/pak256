@@ -264,13 +264,15 @@ class TestHorseCarriages(unittest.TestCase):
                     self.assertEqual(colors.count(HEAD_LIGHT), 0, f"{n} {row} {d}: 馬車に前照灯は無い")
                     tail = colors.count(TAIL_LIGHT)
                     if d in ("w", "n", "nw"):
-                        self.assertGreaterEqual(tail, 3, f"{n} {row} {d}: 尾灯")
+                        self.assertGreaterEqual(tail, 4, f"{n} {row} {d}: 尾灯")
                     if d in ("s", "se", "e"):
                         self.assertEqual(tail, 0, f"{n} {row} {d}: 前の向きに尾灯")
                     lit = sum(1 for k in keys if k in (0x4D4D4D, 0x57656F))
                     if n == "pak256_horse_omnibus" and d not in ("se", "nw"):
                         self.assertGreaterEqual(lit, 40, f"{n} {row} {d}: 客室の窓")   # 側窓（夜に光る）
-                    elif not (n == "pak256_horse_omnibus" and d == "nw"):
+                    elif n == "pak256_horse_omnibus" and d == "nw":
+                        self.assertEqual(lit, 0, f"{n} {row} {d}: 後ろの戸は光らせない")
+                    else:
                         self.assertGreaterEqual(lit, 4, f"{n} {row} {d}: ランタン")
 
     def test_loaded_rows_differ_and_keep_the_lamps(self):
