@@ -497,6 +497,14 @@ class StationTest(unittest.TestCase):
                     n2 = sum(1 for p in found if p in pc2)
                     self.assertEqual((n1 > 100, n2 > 0), (want, want), f"{key}: {row} 行 {col} 列（色1 {n1}・色2 {n2}）")
 
+    def test_truck_stop_icon_has_truck(self):
+        """荷役所の道具の絵には、横付けしたトラックの赤い運転台がある（バス停と見分ける。#1218）。標識の黄色や木箱は数えない。"""
+        from PIL import Image
+        with Image.open(stop_sheet_path("road_stops", "truck_stop")) as im:
+            icon = im.convert("RGB").crop((0, 512, 192, 704)).get_flattened_data()
+        red = sum(1 for r, g, b in icon if r > 100 and g < r * 0.55 and b < r * 0.55)
+        self.assertGreater(red, 500, f"道具の絵に赤い運転台が無い（赤い画素 {red}）")
+
     def test_tram_stop_clear_of_catenary_pole(self):
         """路面電車の停留所の絵は、画面で架線の柱の列に、歩道より高い画素を置かない（#195）。
 
@@ -665,6 +673,7 @@ NIGHT_CELLS = {
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
     "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/quay_busy": [["Cw"] * 4, ["."] * 4, ["."] * 4],
+    "ports/quay_moor": [["C"] * 4, ["."] * 4, ["."] * 4],
     "ports/canal_wharf": [["Cwy"] * 8, _NONE8, _NONE8],
     "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
     # 両側にホームのある駅（#1086）。行き止まりは 4 向き、両側と跨線橋は 8 向き
@@ -801,7 +810,7 @@ class LevelTest(unittest.TestCase):
     LEVELS = {"bus_stop": 2, "bus_stop_both": 4, "tram_stop_both": 4, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
               "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2,
-              "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "large_berth_busy": 5,
+              "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "quay_plain": 6, "quay_moor": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               "station_house_small": 2, "station_house_large": 8,
               **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")}}
@@ -1010,7 +1019,7 @@ class PortTest(unittest.TestCase):
     # キー: (type, 向きの数, 長さ)
     PORTS = {"pier": ("habour", 4, 1), "quay": ("dock", 4, 1), "canal_wharf": ("stop", 8, 1),
              "large_berth": ("habour", 16, 1), "large_jetty": ("habour", 4, 5),
-             "quay_busy": ("dock", 4, 1), "large_berth_busy": ("habour", 16, 1)}
+             "quay_busy": ("dock", 4, 1), "quay_plain": ("dock", 4, 1), "quay_moor": ("dock", 4, 1), "large_berth_busy": ("habour", 16, 1)}
     DIR = os.path.join(ROOT, "objects", "station", "ports")
 
     def script(self):
@@ -1032,6 +1041,37 @@ class PortTest(unittest.TestCase):
             a, b = (yaml.safe_load(open(os.path.join(self.DIR, k + ".yaml"), encoding="utf-8")) for k in (base, base + "_busy"))
             self.assertEqual((a.get("intro_year"), b["intro_year"], b["name"]), (1900, 1950, a["name"] + "_busy"), base)
             self.assertEqual({k: v for k, v in b.items() if k not in skip}, {k: v for k, v in a.items() if k not in skip}, base)
+
+    def test_plain_quays_have_the_same_values(self):
+        """上屋の無い岸壁は、名前・コメント・絵の参照のほか、岸壁と同じ（#1289）。高さの指定は灯の光のある種類だけ（#1288）。"""
+        skip = {"name", "icon", "cursor", "backimage", "height_clearance"}
+        base = yaml.safe_load(open(os.path.join(self.DIR, "quay.yaml"), encoding="utf-8"))
+        for key in ("quay_plain", "quay_moor"):
+            d = yaml.safe_load(open(os.path.join(self.DIR, key + ".yaml"), encoding="utf-8"))
+            self.assertEqual(d["name"], "pak256_" + key)
+            self.assertEqual({k: v for k, v in d.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip}, key)
+
+    def test_moor_quay_has_floor_glow(self):
+        """灯のある係船具の岸壁は 4 向き・夏と雪に床の光があり、灯の無い舗装の岸壁には無い（#1289・#1288）。"""
+        from PIL import Image
+        self.assertFalse(os.path.exists(os.path.join(self.DIR, "quay_plain_glow.png")))
+        with Image.open(os.path.join(self.DIR, "quay_moor_glow.png")) as src:
+            glow = src.convert("RGBA")
+        for row in range(2):
+            for c in range(4):
+                self.assertIsNotNone(glow.crop((c * 256, row * 256, c * 256 + 256, row * 256 + 256)).getchannel("A").getbbox(), (row, c))
+
+    def test_moor_quay_snow_is_wider_in_the_middle(self):
+        """係船具の岸壁の雪は、升の中ほどの波が舗装の岸壁より浅い（雪の面が広い）。同じ波が升ごとに続かないように（#1289）。"""
+        from PIL import Image
+        white = {}
+        for key in ("quay_plain", "quay_moor"):
+            with Image.open(os.path.join(self.DIR, key + ".png")) as src:
+                im = src.convert("RGB")
+            white[key] = [sum(1 for px in im.crop((c * 256, SNOW_ROW * 256, c * 256 + 256, SNOW_ROW * 256 + 256)).get_flattened_data()
+                              if min(px) > 200) for c in range(4)]
+        for c in range(4):
+            self.assertGreater(white["quay_moor"][c] - white["quay_plain"][c], 500, (c, white))
 
     def test_tables_and_sheets(self):
         from PIL import Image
@@ -1092,6 +1132,8 @@ class PortTest(unittest.TestCase):
         from PIL import Image
         import specialcolors
         for key, (kind, layouts, tiles) in self.PORTS.items():
+            if key in ("quay_plain", "quay_moor"):   # 建物が無く、縁と係船柱は岸壁とそろえて会社の色にしない（#1289。player-color.md）
+                continue
             with Image.open(os.path.join(self.DIR, key + ".png")) as im:
                 im = im.convert("RGB")
                 rows = tiles if tiles > 1 else 2
