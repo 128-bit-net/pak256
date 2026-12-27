@@ -108,6 +108,8 @@ def table(o, script):
     lit = o.get("lit")  # 夜の灯り（docs/blender-art.md）。back の行の下に、同じ並びの front の行がある
     layouts = o.get("layouts", 1)
     assert layouts == 1 or (o["w"] == o["h"] and layouts == 4), f"{o['name']}: 向きは正方形の 4 通りだけ"
+    if "height_clearance" in o:   # 上に空ける段数。本体は全部の向きの一番高い所で決めるので、向きを足して段が変わる物は前の値を書く
+        lines.append(f"height_clearance: {o['height_clearance']}  # 上に空けておく段数。向きを足す前に本体が絵から決めていた値（高架・橋の下に建つ条件を変えない）")
     lines += [
         f"dims: {o['w']},{o['h']}" + (f",{layouts}" if layouts > 1 else ""),
         f"backimage:        # backimage[配置][y][x][高さ][コマ]{'[季節 0 = 夏、1 = 雪]' if seasons > 1 else ''}。表は {script} が書く",

@@ -28,6 +28,7 @@ smoketile: {0: "1,0", 1: "1,1", 2: "0,1", 3: "0,0"}
 smokeoffset: {0: "15,-10", 1: "-1,-3", 2: "-15,-11", 3: "1,-18"}
 smokeuplift: 14
 smokelifetime: 6000
+height_clearance: 1  # 上に空けておく段数。向きを足す前に本体が絵から決めていた値（高架・橋の下に建つ条件を変えない）
 dims: 2,2,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_wood_chain.py が書く
   0:

@@ -287,6 +287,33 @@ class ScriptTest(unittest.TestCase):
         self.assertEqual({p for p, _ in factories()}, keys, "スクリプトが書き出さない産業の表がある")
 
 
+def drawn_levels(path, rows):
+    """本体が絵から決める、上に空ける段数（building_desc.cc の get_drawn_height）。rows は 1 つの向きが引くシートの行。
+    256px のセル、1 段 32px（config/simuconf.tab の tile_height = 8）。"""
+    with Image.open(path) as img:
+        alpha = img.convert("RGBA").getchannel("A")
+    boxes = [alpha.crop((x, 256 * r, x + 256, 256 * r + 256)).getbbox() for r in rows for x in range(0, alpha.width, 256)]
+    return max(0, 128 - min(b[1] for b in boxes if b)) // 32
+
+
+class ClearanceTest(unittest.TestCase):
+    def test_turned_factories_keep_height_clearance(self):
+        # 向きのある産業は、回して段が増えるなら、配置 0 の段数を height_clearance に書く
+        for path in draw_scripts():
+            module = load_script(path)
+            for o in module.OBJECTS:
+                if o.get("layouts", 1) == 1:
+                    continue
+                png = os.path.join(os.path.dirname(path), o["key"] + ".png")
+                levels, top = [], 0
+                for n in range(o["layouts"]):
+                    k = module.art.block_rows(o, n)
+                    levels.append(drawn_levels(png, range(top, top + o["h"] * o.get("seasons", 1))))   # back の行
+                    top += k
+                if max(levels) != levels[0]:
+                    self.assertEqual(o.get("height_clearance"), levels[0], f"{o['name']}: 段数 {levels}")
+
+
 class IndustryTest(unittest.TestCase):
     def test_found(self):
         self.assertTrue(list(factories()), "産業の表が見つからない")

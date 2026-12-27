@@ -44,7 +44,7 @@ SAW_CHIMNEY = (45, 47.4, 6, 8.4, 16.0)  # 煙突の x0, x1, y0, y1（m）と上�
 
 
 SAWMILL = dict(
-    key="sawmill", name="pak256_sawmill", w=2, h=2, seasons=2, layouts=4,
+    key="sawmill", name="pak256_sawmill", w=2, h=2, seasons=2, layouts=4, height_clearance=1,   # 回すと煙突が高く写り、2 段になる
     lit=True,
     png_by="blender/render_sawmill.py",  # 絵は Blender（#832）。ここは表だけ書く（煙突の寸法 SAW_CHIMNEY は表の煙の位置に使う）
     chimney=SAW_CHIMNEY,  # 煙突を持つ物は寸法を持つ。tools/test_smoke.py が、表の煙の位置と合うかを見る
