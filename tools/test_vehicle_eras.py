@@ -218,7 +218,11 @@ class VehicleErasTest(unittest.TestCase):
         self.assertEqual(errors(self.vehicles), [])
 
     def test_1900_has_trains_cars_and_ships(self):
-        """1900 年の地図で、客車・郵便車・貨車と船が買える（#1406。機関車は別の issue で足す）。"""
+        """1900 年の地図で、客車・郵便車・貨車と船、機関車と路面電車が買える（#1406・#1407）。"""
+        on_1900 = on_sale(self.vehicles, 1900)
+        self.assertIn(("track", "loco"), {(v["waytype"], v["role"]) for v in on_1900})
+        self.assertIn(("tram_track", "Passagiere"), {(v["waytype"], v["freight"]) for v in on_1900})
+        self.assertIn("pak256_oil_wagon", {v["name"] for v in on_sale(self.vehicles, 1921)})
         for way, freights in (("track", ("Passagiere", "Post", "Kohle", "Holz", "Moebel", "Stahl")), ("water", ("Passagiere", "Kohle"))):
             have = {v["freight"] for v in on_sale([v for v in self.vehicles if v["waytype"] == way], 1900)}
             self.assertEqual([f for f in freights if f not in have], [], way)

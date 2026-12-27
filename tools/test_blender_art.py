@@ -1298,7 +1298,7 @@ class TramMonorailModelTest(unittest.TestCase):
     CARS = [("tram", s) for s in TRAMS] + [("monorail", s) for s in MONORAIL]
 
     def test_model_rules(self):
-        self.assertEqual((TRAMS, MONORAIL), (("city_tram", "lowfloor_tram_front", "lowfloor_tram_middle", "lowfloor_tram_rear", "tramcar"),
+        self.assertEqual((TRAMS, MONORAIL), (("city_tram", "lowfloor_tram_front", "lowfloor_tram_middle", "lowfloor_tram_rear", "tramcar", "tramcar_1900"),
                                              ("cargo_motor", "container_wagon", "hopper_wagon", "monorail", "tank_wagon")))
         for line, stem in self.CARS:
             folder = os.path.join(ROOT, "objects", "vehicle", line, stem, "blender")

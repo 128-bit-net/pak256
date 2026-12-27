@@ -7,7 +7,7 @@
   実物の値に `tools/vehicles.py` の `RAIL_WIDTH_SCALE`・`RAIL_HEIGHT_SCALE` を掛ける。手本の絵の高さは集電装置（屋根の上の
   ポール）を含むので高さの目標にせず、屋根の高さだけにする。集電装置は、pak256 の架線の線の高さに届くように描く。
 - 7 単位の車体は 256 のセルに収まる（`cell_size` は書かない）。
-- 車両は `SPECS`（`SPEC` = 路面電車、`SPEC2` = 市電。路面電車の世代 2・#679）。車両ごとに 8 方向のセルを横に並べたシート
+- 車両は `SPECS`（`SPEC1900` = 初期の路面電車・#1407、`SPEC` = 路面電車、`SPEC2` = 市電。路面電車の世代 2・#679）。車両ごとに 8 方向のセルを横に並べたシート
   （2048x256）が `<dir>/<stem>.png`、表が `<dir>/<stem>.yaml`（`tramcar/`・`city_tram/`）。
 
 使い方（書き出した表は git に入れる）:
@@ -39,6 +39,16 @@ SPEC = {
     "cost": 1308000, "runningcost": 55, "intro_year": 1930, "retire_year": 1963,
 }
 
+# 1900 年の初期の路面電車（#1407。案 A の二重屋根）。値は pak128 の T_101（1909 年）。幅は長さに合わせて少し細い 2.0m。引退年 = 後継（tram）の登場年 1930 + 5
+SPEC1900 = {
+    "name": "pak256_tram_1900", "dir": "tramcar_1900", "stem": "tramcar_1900", "title": "初期の路面電車",
+    "real_length_m": 8.25, "width_m": 2.0, "height_m": 3.22,  # 外接の検査の高さは下の段の屋根の肩
+    "collector_m": 6.9,  # 集電装置の棒の先が架線に触れる位置（前の端から後ろへ m。tramcar_1900.py の pole の end_x）
+    "engine_type": "electric", "sound": "pak256_tram.wav",
+    "payload": 44, "power": 82, "speed": 30, "gear": 90, "weight": 13,
+    "cost": 1110000, "runningcost": 45, "intro_year": 1900, "retire_year": 1935,
+}
+
 # 値は pak128 の T_105 の機能上の数値に合わせた（docs/vehicles.md の表）
 SPEC2 = {
     "name": "pak256_city_tram", "dir": "city_tram", "stem": "city_tram", "title": "市電",
@@ -67,7 +77,7 @@ LOWFLOOR = [
               payload=60, power=220, weight=8, cost=757000, runningcost=48, nose_rear_m=0.25),
 ]
 
-SPECS = [SPEC, SPEC2, *LOWFLOOR]
+SPECS = [SPEC1900, SPEC, SPEC2, *LOWFLOOR]
 
 
 def length_of(spec=SPEC):
@@ -89,7 +99,7 @@ def boxes(direction, spec=SPEC):
     # 丸く後ろへ傾いた運転台の端は、nose_m だけ内に描く（低床の路面電車の前と後ろの車体。#1089）
     front = spec.get("nose_front_m", 0.0) / V.M_PER_UNIT
     back = spec.get("nose_rear_m", 0.0) / V.M_PER_UNIT
-    whole = V.footprint(direction, length - front - back, WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - front, centered=True)
+    whole = V.footprint(direction, length - front - back, spec.get("width_m", WIDTH_M) * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - front, centered=True)
     bogie = V.footprint(direction, length - 2, BOGIE_WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - 1, centered=True)
     return whole, bogie
 

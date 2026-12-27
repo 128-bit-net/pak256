@@ -809,6 +809,8 @@ pak256_mixed_wagon
 混載用の貨車
 pak256_steam_loco
 蒸気機関車
+pak256_steam_loco_1900
+タンク式蒸気機関車
 pak256_passenger_coach
 客車
 pak256_passenger_coach_2
@@ -869,6 +871,8 @@ pak256_oil_truck
 タンクローリー
 pak256_tram
 路面電車
+pak256_tram_1900
+初期の路面電車
 pak256_city_tram
 市電
 pak256_lowfloor_tram_front

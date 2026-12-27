@@ -54,8 +54,15 @@ class TestTram(unittest.TestCase):
 
     def wire_y(self, direction, spec):
         whole, _ = self.mod.boxes(direction, spec)
-        cx, cy = (whole[0][0] + whole[2][0]) / 2, (whole[0][1] + whole[2][1]) / 2
+        cx, cy = self.collector_at(whole, spec)
         return V.to_screen(cx, cy)[1] - self.mod.WIRE_PX
+
+    def collector_at(self, whole, spec):
+        """集電装置が架線に触れる位置（地面の座標）。collector_m の無い車両は車体の真ん中、棒の形の集電装置は前の端から後ろへ collector_m"""
+        t = spec["collector_m"] / (self.mod.length_of(spec) * V.M_PER_UNIT) if "collector_m" in spec else 0.5
+        front = [(whole[0][k] + whole[1][k]) / 2 for k in (0, 1)]
+        back = [(whole[2][k] + whole[3][k]) / 2 for k in (0, 1)]
+        return tuple(f + (b - f) * t for f, b in zip(front, back))
 
     def test_cells_at_rule_position(self):
         # 左右と下は車体と台車の箱、上は屋根か、屋根より高い集電装置の舟（架線の高さ）
@@ -116,9 +123,10 @@ class TestTram(unittest.TestCase):
             img = self.sheet(spec)
             for d in V.DIRECTIONS:
                 whole, _ = self.mod.boxes(d, spec)
-                x = round(V.to_screen((whole[0][0] + whole[2][0]) / 2, (whole[0][1] + whole[2][1]) / 2)[0])
+                x = round(V.to_screen(*self.collector_at(whole, spec))[0])
+                dark = 115 if "collector_m" in spec else 90  # 棒の形の集電装置（collector_m）は、黒い道路の上で消えないよう明るい灰
                 px = self.cell(img, d).load()
-                top = next(j for j in range(V.CELL) for i in range(x - 16, x + 17) if px[i, j][3] and max(px[i, j][:3]) < 90)
+                top = next(j for j in range(V.CELL) for i in range(x - 16, x + 17) if px[i, j][3] and max(px[i, j][:3]) < dark)
                 wire_y = self.wire_y(d, spec)
                 self.assertTrue(wire_y - 8 <= top <= wire_y + TOL, f"{spec['name']} {d}: 上端 {top} 架線 {wire_y:.1f}")
 
@@ -172,6 +180,23 @@ class TestTram(unittest.TestCase):
                 cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
                 got = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
                 self.assertGreater(got, 30, f"{spec['name']} {d}: 会社の色の画素が少ない（{got}）")
+
+    def test_tram_1900(self):
+        # 初期の路面電車（#1407）。表・連結（自分どうしだけ）・docs/standards.md の大きさ
+        spec = self.mod.SPEC1900
+        d = os.path.join(TRAM_DIR, spec["dir"])
+        with open(os.path.join(d, spec["stem"] + ".yaml"), encoding="utf-8", newline="") as f:
+            raw = f.read()
+        self.assertEqual(raw, self.mod.yaml_lines(spec))
+        table = yaml.safe_load(raw)
+        self.assertEqual((table["waytype"], table["engine_type"], table["freight"]), ("tram_track", "electric", "Passagiere"))
+        for key in ("prev", "next"):
+            self.assertEqual(table["constraint"][key], {0: "none", 1: "pak256_tram_1900"})
+        target, length = standards_rows()["初期の路面電車（棒の形の集電装置込み）"]
+        self.assertEqual(length, self.mod.length_of(spec))
+        got = screen_size(self.sheet(spec), V.CELL)
+        for g, want, tol, key in zip(got, target, (5, TOL, TOL), ("長さ", "幅", "高さ")):
+            self.assertLessEqual(abs(g - want), tol, f"{key}: {g} 目標 {want}")
 
     def test_city_tram(self):
         # 世代 2（#679）。表・特別な色・連結
