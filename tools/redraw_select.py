@@ -208,6 +208,14 @@ KNOWN_CALLS = {
         "open(os.path.join(os.path.dirname(spec_path), dims), encoding='utf-8')",
         "open(way_path, encoding='utf-8')",
     },
+    "tools/ami_way_mound.py": {  # 作業フォルダの途中の素材（ami_way_mound_parts.py が書く）
+        'json.load(f)',
+        "np.load(os.path.join(folder, f'{face}{end}.npz'))",
+        "open(os.path.join(folder, 'shape.json'), encoding='utf-8')",
+    },
+    "tools/ami_way_mound_parts.py": {  # 描いたばかりの作業用の絵
+        'bpy.data.images.load(path)',
+    },
     "tools/ami_way_trim.py": {
         'Image.open(path)',
     },

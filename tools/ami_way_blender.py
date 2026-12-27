@@ -474,7 +474,20 @@ def tunnel(name, profile, mask=lambda draw: draw()):
     slivers = drop_mouth_slivers()
     draw = lambda: (mask(lambda: R.tunnel_sheet("track", profile=name, sheet=name, label=profile["label"], mat_skin=render.TRACK_WALL_SKIN, broad=wide,
                                                 **tunnel_split(SPEC["kind"]))), check(), walls(), inside(), lower(), slivers())
-    return lambda: (draw(), portal())
+    return lambda: (draw(), portal(), mound_parts(name))
+
+
+def mound_parts(name):
+    """上の面を坂から盛り上がる土にする坑口（way.json の mound。#1353）の素材を描く。シートと部品のマスクを描き終えた後に呼ぶ。
+    塗り替えは ami_way.mound_mouths。"""
+    if not SPEC.get("mound"):
+        return
+    import ami_way_mound_parts
+    scope = R.tunnel_sheet.__globals__
+    ends = {end: scope["TUNNEL_BROAD"][end] for end in broad_ends()} if len(broad_ends()) > 1 else {"": ()}
+    road = SPEC["kind"] in ("road_tunnel", "canal_tunnel")  # 穴の幅と名板は、道路の坑口の描き方（tunnel_sheet の "expressway"）の物
+    ami_way_mound_parts.draw(R, name, SPEC["kind"], scope["TUNNEL_EXPWY_BORE"] if road else scope["TUNNEL_BORE"][0],
+                             tunnel_split(SPEC["kind"])["clearance"], ends, portal_dress(), scope["_TUNNEL_PLATES"] if road else ())
 
 
 def close_for_slope():
@@ -548,14 +561,19 @@ def keep_inner_wall(cell, back_path, own, face, sides, split):
     return front, int(wall.sum())
 
 
+def portal_dress():
+    """坑口の躯体に部品を足す関数。線路（標準軌・狭軌・広軌）と運河は石積み、道路とモノレールはコンクリート（#1027）"""
+    import ami_way_portal
+    if SPEC["kind"] in ami_way_hooks.MONO_KINDS:
+        return ami_way_portal.monorail
+    return functools.partial(ami_way_deck.portal, stone=SPEC["kind"] in ("tunnel", "canal_tunnel"))
+
+
 def tunnel_portal(name):
     """差し替え: 坑口の躯体に、笠石・口の縁・水抜きの穴などを足し、材質を替える（tools/ami_way_portal.py。#942。線路と道路は、
     隅の柱型なども足す ami_way_deck.portal。#953。上の面の土と石積みは ami_way_portal_look。#1027）。AMI が躯体を作った後、奥と手前の絵に分ける _split_portal の前に足す（足した物も同じ決まりで奥と手前に分かれる）。返す関数は、描いた後に呼んで、差し替えが 4 つの
     向き × 夏・雪に当たったことを確かめる。"""
-    import ami_way_portal
-    # 線路（標準軌・狭軌・広軌）は石積み、道路とモノレールはコンクリート（#1027）
-    dress = (ami_way_portal.monorail if SPEC["kind"] in ami_way_hooks.MONO_KINDS
-             else functools.partial(ami_way_deck.portal, stone=SPEC["kind"] in ("tunnel", "canal_tunnel")))
+    dress = portal_dress()
     scope = R.tunnel_sheet.__globals__
     split, wall = scope["_split_portal"], scope["_M_WALL"]
     rgb = tuple(wall[1][1] * t for t in (1.0, 1.0, 0.90))  # 赤と緑をそろえた灰（8 段きざみで割れない。桁と同じ）
@@ -1200,7 +1218,7 @@ def canal_tunnel(name, mask):
               tunnel_portal(f"pak256_portal_{SPEC['kind']}")]
     profile = catalog.profile("ami_road_trunk")  # 描き方の決まりだけを借りる（アイコンの札と、部品のまとまりの名前）
     return lambda: (mask(lambda: R.tunnel_sheet("expressway", sheet=name, road_profile=profile, **tunnel_split(SPEC["kind"]))),
-                    [check() for check in checks])
+                    [check() for check in checks], mound_parts(name))
 
 
 def deck_target(name, kind, mask):
@@ -1241,7 +1259,7 @@ def deck_target(name, kind, mask):
         portal = tunnel_portal(f"pak256_portal_{kind}")
         wide = broad_mouth(road=True)
         return lambda: (mask(lambda: R.tunnel_sheet("expressway", sheet=name, broad=wide, road_profile=profile, **tunnel_split(kind))), check(), walls(),
-                        inside(), portal(), surface())
+                        inside(), portal(), surface(), mound_parts(name))
     profile = track_profile(name, base_name=SPEC["base"].removesuffix("_tunnel"))  # 坑口の中の線路は地上の描き分け
     return tunnel(name, profile, mask)
 

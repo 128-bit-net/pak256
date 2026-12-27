@@ -36,6 +36,7 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ami_env  # noqa: E402
 import ami_way_hooks  # noqa: E402
+import ami_way_mound  # noqa: E402
 import ami_way_trim  # noqa: E402
 import greys  # noqa: E402
 import way_icons  # noqa: E402
@@ -80,7 +81,7 @@ MONO_PILLARS = {"column": 2, "gate": 1}  # モノレールの橋の柱の形（w
 RENDER_TIMEOUT = 3600
 JOBS = 4  # 並べて描く数の既定。Blender の枠（マシン全体で SHEET_SLOTS 個）は 1 本ごとに取る
 ICONS_CONFIG = os.path.join(HERE, "icons_config.json")  # AMI の icons.py の設定
-TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_mono_bridge.py", "ami_way_rail.py", "ami_way_crossing.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_portal_look.py", "ami_way_deck.py", "ami_way_surface.py", "ami_way_canal_tunnel.py", "ami_way_canal_deck.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "way_icon_shape.py", "icon_color.py", "playercolor.py", "specialcolors.py", "icons_config.json")  # 変わったら描き直す
+TOOL_FILES = ("ami_way.py", "ami_way_blender.py", "ami_way_mono.py", "ami_way_mono_bridge.py", "ami_way_rail.py", "ami_way_crossing.py", "ami_way_concrete.py", "ami_way_portal.py", "ami_way_portal_look.py", "ami_way_mound.py", "ami_way_mound_parts.py", "ami_way_deck.py", "ami_way_surface.py", "ami_way_canal_tunnel.py", "ami_way_canal_deck.py", "ami_way_hooks.py", "ami_way_trim.py", "greys.py", "way_icons.py", "way_icon_shape.py", "icon_color.py", "playercolor.py", "specialcolors.py", "icons_config.json")  # 変わったら描き直す
 AMI_URL = f"https://github.com/{ami_env.AMI_GH_REPO}.git"  # 手元の clone にコミットが無いときの取り元
 
 
@@ -115,6 +116,8 @@ def load_spec(path):
     if kind in RAIL_KINDS + ("crossing", "canal_crossing", "catenary", "tram_catenary", "road", "road_elevated", "road_bridge", "road_tunnel", "canal", "canal_tunnel", "tram"):
         # 道路・軌道・運河の質感（ami_way_surface.ROADS・TRAMS・CANALS。省くと AMI の材質。#988）、砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
         optional.add("look")
+    if kind in TUNNEL_KINDS:
+        optional.add("mound")  # 上の面を、坂から盛り上がる土にする（ami_way_mound.py。#1353）
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
@@ -136,8 +139,9 @@ def load_spec(path):
             die(f"{path}: pole_shift の軸ごとの形は x と y の m の数")
     elif isinstance(shift, bool) or not isinstance(shift, (int, float)):
         die(f"{path}: pole_shift は m の数" + ("（線路の架線は {\"x\": m, \"y\": m} も可）" if kind == "catenary" else ""))
-    if not isinstance(spec.get("trim_ends", False), bool):
-        die(f"{path}: trim_ends は true か false")
+    for key in ("trim_ends", "mound"):
+        if not isinstance(spec.get(key, False), bool):
+            die(f"{path}: {key} は true か false")
     dims = spec.get("dims", {})
     if isinstance(dims, str):  # way.json からの相対のファイル
         with open(os.path.join(os.path.dirname(path), dims), encoding="utf-8") as f:
@@ -430,6 +434,8 @@ def done_state(name, found, commit):
         "icons_from": [[file_hash(s + ext) for ext in (".png", ".dat")] for s in sources],  # アイコンの絵を読む物
         # 床の上の線路の灰色をそろえる範囲（rail_leveler。#954）と、橋の端の境の帯（extend_bridge_ends。#1253）に読む、地上の道のシート
         "ground": file_hash(os.path.join(os.path.dirname(found[ground]), ground + ".png")) if ground else None,
+        # 坑口の土の裾の草と雪の模様（mound_mouths。#1353）に読む、地面の絵
+        "climate": file_hash(os.path.join(ROOT, ami_way_mound.GROUND)) if spec.get("mound") else None,
         "sheet": file_hash(os.path.join(folder, name + ".png")),
     }
 
@@ -628,6 +634,20 @@ def trim_corner_tips(out, deck_text, opaque, set_of, clear):
             out.putpixel((x0 + x, y0 + y), clear)
 
 
+def mound_mouths(sheet, name, found, parts):
+    """坑口の上の面を、坂から盛り上がる土に塗り替える（sheet を書き換える。ami_way_mound.py。#1353）。parts は、Blender が描いた素材の置き場。
+    灰色をそろえた後、アイコンの前に呼ぶ（カーソルもこの形になる）。口の中と線路は変えない。"""
+    import numpy as np
+    from PIL import Image
+    dat = os.path.join(os.path.dirname(found[name]), name + ".dat")
+    at = lambda face, end, season, front: dat_cell(dat, f"{'front' if front else 'back'}image[{face}{end}][{season}]")
+    images = []
+    for path in (sheet, os.path.join(ROOT, ami_way_mound.GROUND)):
+        with Image.open(path) as im:
+            images.append(np.asarray(im.convert("RGB")))
+    Image.fromarray(ami_way_mound.apply(*images, parts, at, mouth_ends(dat))).save(sheet)
+
+
 def extend_mouths(sheet, name, found):
     """坑口の奥の絵の隣との境の帯に、中の way の直線の絵を写す（sheet を書き換える。pak256 #431）。
     本体は拡大表示で、境の道の絵を切り抜くと 1px おきに抜けるので、下になる口の奥の絵に同じ画素を持たせる。
@@ -737,6 +757,8 @@ def render(ami, env, blender, name, found):
             if "pier" in spec:  # 橋脚は後で床の下に重ねるので、重ねる前にそろえる。シートの全部が自分の部品
                 for kind in ("pier", "legs"):
                     level_sheet(os.path.join(out, "src256", f"{name}_{kind}.png"))
+        if spec.get("mound"):
+            mound_mouths(stage, name, found, os.path.join(out, "mound"))
         if icons:
             icons(stage)
         if spec["kind"] == "track":  # 角の切り取りより前（切り取りはコマの画素を写すので、後だと写した画素の色がずれる）

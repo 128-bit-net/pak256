@@ -43,6 +43,7 @@ def rgba(r, g, b, a=255):
 # ---------------------------------------------------------------- 雑音（斜め格子の周期つき）
 
 def _hash(i, j, seed):
+    """格子の点 (i, j) の 0〜1 の乱数。i, j は numpy の int64 の配列でもよい（この定数なら、掛け算は int64 をあふれない）。"""
     h = (i * 374761393 + j * 668265263 + seed * 1442695041) & 0xFFFFFFFF
     h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
     h ^= h >> 16
@@ -53,20 +54,16 @@ def _smooth(t):
     return t * t * t * (t * (t * 6 - 15) + 10)
 
 
-@functools.lru_cache(maxsize=None)
-def _cell_corners(i, j, nu, nv, seed):
-    """雑音の格子の升 (i, j) の 4 隅の乱数。同じ升を何百画素も引くので覚えておく。"""
+def vnoise(u, v, nu, nv, seed):
+    """周期 (nu, nv) 個の格子の値の雑音。u, v は 0..1 を 1 周期とする座標の配列（numpy）。0..1 の配列を返す。"""
+    import numpy as np                  # 上で読むと、形の関数だけを使う物にも numpy が要る
+    fu, fv = u * nu, v * nv
+    i, j = np.floor(fu), np.floor(fv)
+    tu, tv = _smooth(fu - i), _smooth(fv - j)
+    i, j = i.astype(np.int64), j.astype(np.int64)
     i0, i1 = i % nu, (i + 1) % nu
     j0, j1 = j % nv, (j + 1) % nv
-    return _hash(i0, j0, seed), _hash(i1, j0, seed), _hash(i0, j1, seed), _hash(i1, j1, seed)
-
-
-def vnoise(u, v, nu, nv, seed):
-    """周期 (nu, nv) 個の格子の値の雑音。u, v は 0..1 を 1 周期とする座標。0..1 を返す。"""
-    fu, fv = u * nu, v * nv
-    i, j = math.floor(fu), math.floor(fv)
-    tu, tv = _smooth(fu - i), _smooth(fv - j)
-    a, b, c, d = _cell_corners(i, j, nu, nv, seed)
+    a, b, c, d = _hash(i0, j0, seed), _hash(i1, j0, seed), _hash(i0, j1, seed), _hash(i1, j1, seed)
     return (a + (b - a) * tu) * (1 - tv) + (c + (d - c) * tu) * tv
 
 
@@ -115,15 +112,13 @@ LIT = {1: 152, 2: 160}  # 光の当たる面の明るさ（傾き 1・2）。平
 
 
 def solve_uv(x, y, hfunc):
-    """画素 (x, y) の地面の点 (u, v)（u は北西→北東、v は北西→南西、0..1）を求める。"""
+    """画素 (x, y) の地面の点 (u, v)（u は北西→北東、v は北西→南西、0..1）を求める。x, y は配列（numpy）でまとめて渡す。"""
+    import numpy as np
     d = (x + 0.5 - 128) / 128.0
     s = (y - 128) / 64.0
-    u = v = 0.5
-    for _ in range(14):                 # min・max は呼ばない（1 画素で 56 回になり、この関数の時間の多くを占める）
-        u = (s + d) / 2
-        u = 0.0 if u < 0.0 else 1.0 if u > 1.0 else u
-        v = (s - d) / 2
-        v = 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
+    for _ in range(14):
+        u = np.clip((s + d) / 2, 0.0, 1.0)
+        v = np.clip((s - d) / 2, 0.0, 1.0)
         s = ((y - 128) + STEP * hfunc(u, v)) / 64.0
     return u, v
 
@@ -143,6 +138,11 @@ def lightmap(sw, se, ne, nw):
 
     pix = [(0, 0, 0, 0)] * (CELL * CELL)
     colors = {}                         # 明るさ → 色（1 枚の中の明るさは数通り）
+    if not (corner or sw == se == ne == nw):   # 南西-北東の線のどちら側か（画素ごと）
+        import numpy as np
+        y, x = np.mgrid[0:CELL, 0:CELL]
+        u, v = solve_uv(x, y, h)
+        upper = (u + v < 1).tolist()
     for y in range(40, CELL):
         for x in range(CELL):
             if not covered(spans, x, y):
@@ -157,8 +157,7 @@ def lightmap(sw, se, ne, nw):
                     else:         # 北西・北東・南東の側（右の斜面と同じ明るさ）
                         gu, gv = ne - nw, se - ne
                 else:             # 南西-北東の線で分ける
-                    u, v = solve_uv(x, y, h)
-                    if u + v < 1:
+                    if upper[y][x]:
                         gu, gv = ne - nw, sw - nw
                     else:
                         gu, gv = se - sw, se - ne
@@ -234,31 +233,31 @@ SHORE_OCTAVES = ((12, 0.045), (32, 0.028), (72, 0.012))   # 岸の乱れ。大�
 EDGE_BAND = 0.12    # 縁からこの幅（絵の 1 辺を 1）で、辺の乱れから内側の乱れへ移る
 
 
-def _edge_value(t, d, n, seed):
-    """絵の辺の乱れ（-1..1）。t は辺に沿う位置、d は辺からの距離。本体は絵を回し、裏返して使うので、
-    どの辺も同じ形で、t と 1-t でも同じにする（隣のタイルと境がつながる）。隅では 0。"""
+def _edge_value(t, d, n, seed, swell):
+    """絵の辺の乱れ（-1..1）。t は辺に沿う位置、d は辺からの距離、swell は sin(πt) の平方根（どれも配列）。本体は絵を回し、
+    裏返して使うので、どの辺も同じ形で、t と 1-t でも同じにする（隣のタイルと境がつながる）。隅では 0。"""
     v = vnoise(t, d, n, n, seed) + vnoise(1 - t, d, n, n, seed) - 1
-    return v * math.sin(math.pi * t) ** 0.5
+    return v * swell
 
 
 @functools.lru_cache(maxsize=2)     # SlopeTrans は全部の絵が同じ seed なので使い回す
 def _noise(size, octaves, seed, edge_seed):
     """画素ごとの乱れの表。内側は seed の 2 次元の雑音、縁は edge_seed の辺の乱れ。"""
-    out = []
-    for y in range(size):
-        fy = (y + 0.5) / size
-        for x in range(size):
-            fx = (x + 0.5) / size
-            dx, dy = min(fx, 1 - fx), min(fy, 1 - fy)
-            d, t = (dx, fy) if dx < dy else (dy, fx)
-            k = min(1.0, d / EDGE_BAND)
-            win = k * k * (3 - 2 * k)
-            total = 0.0
-            for n, amp in octaves:
-                inner = vnoise(fx, fy, n, n, seed + n) * 2 - 1
-                total += amp * (inner * win + _edge_value(t, d, n, edge_seed + n + 500) * (1 - win))
-            out.append(total)
-    return out
+    import numpy as np
+    at = (np.arange(size) + 0.5) / size
+    fy, fx = np.meshgrid(at, at, indexing="ij")
+    dx, dy = np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy)
+    side = dx < dy                      # 左右の辺に近い
+    d, t = np.where(side, dx, dy), np.where(side, fy, fx)
+    iy, ix = np.indices((size, size))
+    swell = np.array([math.sin(math.pi * a) ** 0.5 for a in at])[np.where(side, iy, ix)]    # math の sin で、値を CPU によらず同じにする
+    k = np.minimum(1.0, d / EDGE_BAND)
+    win = k * k * (3 - 2 * k)
+    total = np.zeros((size, size))
+    for n, amp in octaves:
+        inner = vnoise(fx, fy, n, n, seed + n) * 2 - 1
+        total += amp * (inner * win + _edge_value(t, d, n, edge_seed + n + 500, swell) * (1 - win))
+    return total.ravel().tolist()
 
 
 def _field(corners, size=256, radial=None):
