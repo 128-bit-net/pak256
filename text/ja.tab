@@ -219,6 +219,8 @@ Bridge blocked by way below or above.
 橋桁と、上下の川・道・線路との間が 2 段以上空いていないため、橋梁を建設できません
 The gradient does not fit a tunnel
 トンネルの口は、まっすぐな 2 段の坂にだけ作れます
+Transformer only on flat bare land!
+変圧所は、何も無い平らな土地に建設してください。
 Tunnel muss an\neinfachem\nHang beginnen!\n
 トンネルの口は、まっすぐな\n2 段の坂に作ってください。\n
 way builder
@@ -679,6 +681,14 @@ pak256_train_station_terminus
 行き止まりの駅
 pak256_train_station_both
 両側にホームのある駅
+pak256_train_station_open
+屋根の無いホームの駅
+pak256_train_station_open_both
+両側に屋根の無いホームのある駅
+pak256_train_station_wait
+待合室のあるホームの駅
+pak256_train_station_wait_both
+両側に待合室のあるホームの駅
 pak256_train_station_bridge
 跨線橋のある駅
 pak256_narrow_train_station_terminus

@@ -8,6 +8,7 @@
     "topspeed": 60,
     "cost": 900000,
     "maintenance": 1000,
+    "max_length": 64,
     "pillar_distance": 1
   },
   "dims": {

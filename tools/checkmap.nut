@@ -5,7 +5,6 @@
 local pl = player_x(0), pub = player_x(1);
 local out = "";
 local flat = {};  // 鍵 → "形|理由"（坂・斜めに置けず形が欠けた物）
-local mark = command_x(tool_set_marker);
 local DEPOT_MO = {road = mo_depot_road, track = mo_depot_rail, tram_track = mo_depot_tram, monorail_track = mo_depot_monorail,
                   maglev_track = mo_depot_maglev, narrowgauge_track = mo_depot_narrowgauge, water = mo_depot_water, air = mo_depot_air};
 // 路面軌道の way は、タイルの上では track の way として読む（本体の tram_track は track_wt の system_type 7）
@@ -29,10 +28,6 @@ function way_of(n) { local d = way_desc_x(n); return d.is_valid() ? d : null; }
 function building_of(n) { local d = building_desc_x(n); return d.is_valid() ? d : null; }
 
 function r(key, why) { if (why != null) out += "NG " + key + "|" + why + "\n"; }
-function label(x, y, text) {
-  local e = err(mark.work(pl, c(x, y), text));
-  if (e != null) r("label " + x + "," + y, e);
-}
 
 // 道を (x1,y1) から (x2,y2) へ直線で敷く
 function line(wd, x1, y1, x2, y2) { return err(command_x.build_way(pl, c(x1, y1), c(x2, y2), wd, true)); }

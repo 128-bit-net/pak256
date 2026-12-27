@@ -1,7 +1,7 @@
 """すべての物を 1 枚の地図に並べた保存データ（検証マップ）と、置いた物・置けなかった物の一覧を作る。MIT License。
 
 置く物は dat（build.py が組む objects/ と infra/）から拾う。手書きの一覧は持たない。AMI の addons/ami/ingame/checkmap.py
-（128na/simutrans-addon-dev の c0529047。MIT）と、区画の並び・看板・index.tsv・index.md・missing.tsv・終了コードをそろえる。
+（128na/simutrans-addon-dev の c0529047。MIT）と、区画の並び・index.tsv・index.md・missing.tsv・終了コードをそろえる。
 使い方と読み方は docs/game-check.md の「検証マップ」。
 
     python -X utf8 tools/checkmap.py --env <検証環境> --port <ポート> --version v0.20.0 --prev v0.19.0
@@ -66,8 +66,8 @@ CHANGE_NEW, CHANGE_DAT, CHANGE_PIC = "新規", "dat 変更", "絵の変更"
 
 # ---- 地図の上の割り付け（温暖の側。降雪の側は x + SNOW_DX に同じ並び）
 X0, Y0 = 16, 16  # 本体は滑走路を地図の端から 15 タイル以内に敷けない（bauer/wegbauer.cc の intern_calc_route_runways）
-CELL_W, CELL_H = 16, 9  # 看板は (x, y)、物は y+2 から。幅は下の WIDTHS（無い種類は CELL_W）
-# 升の幅（タイル）。看板が重ならない範囲で詰める。道・架線は PATH（11 タイル）、橋は 8、停留所は 7 タイルの線
+CELL_W, CELL_H = 16, 9  # 物は y+2 から（y と y+1 は空ける）。幅は下の WIDTHS（無い種類は CELL_W）
+# 升の幅（タイル）。道・架線は PATH（11 タイル）、橋は 8、停留所は 7 タイルの線
 WIDTHS = {"terrain": 10, "way": 13, "way-object": 13, "bridge": 10, "tunnel": 10, "roadsign": 8, "crossing": 8, "tree": 6, "citycar": 9}
 BUILDING_WIDTHS = {"depot": 9, "stop": 9, "extension": 8, "habour": CELL_W, "dock": CELL_W, "factory": 8}
 HOUSE_WIDTH = 7
@@ -533,15 +533,10 @@ def parse_output(text):
     return ng, shape, ids
 
 
-def batch_code(lib, rows, dx, ja):
+def batch_code(lib, rows, dx):
     calls = []
     for k, r in rows:
         x, y = r["x"] + dx, r["y"]
-        no = r["no"] + (f"（{r['main_no']}）" if r["main_no"] else "")
-        text = f"{no} {ja.get(r['item']['name'], r['item']['name'])}" + (f"（{r['variant']}）" if r["variant"] else "")
-        calls.append(f"label({x}, {y}, {q(text)});")
-        if r["header"]:
-            calls.append(f"label({x}, {y + 1}, {q('== ' + r['section'] + ' ' + r['title'] + ' ==')});")
         if r["call"]:
             call = r["call"].replace("{k}", q(k)).replace("{x}", str(x)).replace("{y2}", str(y + 2)).replace("{y}", str(y))
             calls.append(f"try {{ r({q(k)}, {call}); }} catch (ex) {{ r({q(k)}, \"例外: \" + ex); }}")
@@ -600,12 +595,11 @@ def combo_houses(items):
             and i["keys"].get("dims", "1,1").startswith("1,1,")][:COMBO_HOUSE_COUNT]
 
 
-def combo_code(lib, houses, n, title, x, y):
+def combo_code(lib, houses, n, x, y):
     with open(COMBO_NUT, encoding="utf-8") as f:
         combo = f.read()
     k = f"combo{n}"
     return "\n".join(["::COMBO_HOUSES <- [" + ", ".join(q(h) for h in houses) + "];", lib, combo,
-                      f"label({x}, {y}, {q(f'== 組み合わせ {n} {title} ==')});",
                       f"try {{ r({q(k)}, combo_{n}({x}, {y})); }} catch (ex) {{ r({q(k)}, \"例外: \" + ex); }}",
                       'return out + "done";'])
 
@@ -615,7 +609,7 @@ def combo_player(n):
     return 1 if n == 7 else 0
 
 
-def lay(g, rows, ja, houses=()):
+def lay(g, rows, houses=()):
     """全部の升を敷いて、({(k, 側): 理由}, {k: 欠けた形}, {k: 編成の番号}) を返す。"""
     with open(NUT, encoding="utf-8") as f:
         lib = f.read()
@@ -627,15 +621,15 @@ def lay(g, rows, ja, houses=()):
     for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
         todo = sorted((x for x in numbered if side in dict(sides(x[1]))), key=lambda x: player_of(x[1]))
         for at, batch in batches(todo):
-            found, short, got = parse_output(g.sq(batch_code(lib, batch, dx, ja), player_nr=player_of(batch[0][1]), timeout=300))
+            found, short, got = parse_output(g.sq(batch_code(lib, batch, dx), player_nr=player_of(batch[0][1]), timeout=300))
             for k, why in found.items():
                 ng[(k, side)] = why
             shapes.update(short)
             ids.update(got)
             print(f"[checkmap] {side}側 {at}/{len(todo)}", flush=True)
     for side, dx in (("温暖", 0), ("降雪", SNOW_DX)):
-        for n, title, x, y in combos():
-            found, _, _ = parse_output(g.sq(combo_code(lib, houses, n, title, x + dx, y),
+        for n, _, x, y in combos():
+            found, _, _ = parse_output(g.sq(combo_code(lib, houses, n, x + dx, y),
                                               player_nr=combo_player(n), timeout=300))
             for k, why in found.items():
                 ng[(k, side)] = why
@@ -1220,9 +1214,8 @@ def main():
     ng, shapes, problems = {}, {}, []
     if not a.plan:
         with game.Game(a.env, SAVE, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak, drive="right") as g:
-            ng, shapes, ids = lay(g, rows, ja, combo_houses(items))
+            ng, shapes, ids = lay(g, rows, combo_houses(items))
             check_convoys(g, [(f"i{n}", r) for n, r in enumerate(rows)], ids, ng)
-            labels = [f"看板が置けない（{k[6:]}・{side}側）: {why}" for (k, side), why in ng.items() if k.startswith("label ")]
             g.sq("gui.close_all_windows(); return 1")
             saved_state = snapshot(g, [(f"i{n}", r) for n, r in enumerate(rows)])
             saved = g.sq(f'return world.save_game("{name}")', timeout=600)
@@ -1238,7 +1231,7 @@ def main():
                       for side, dx in (("温暖", 0), ("降雪", SNOW_DX)) if (f"combo{n}", side) not in ng]
         if a.shots is not None and (not a.shots or any(n.startswith("c") for n in a.shots)):
             shoot_combos(a, sve, name, out, a.shots)
-        problems = labels + reopen(a, sve, name, rows, numbered, crossings, saved_state)
+        problems = reopen(a, sve, name, rows, numbered, crossings, saved_state)
     conditions = ["pakset: pak256（このリポジトリの pak だけ。アドオンは入れない）", "通行: 右側",
                   f"保存データ: {name}.sve（地図は 1024 四方。降雪側は x=512〜の台地）"]
     bad = write_lists(out, rows, ja, changed, ng, shapes, items, conditions, problems)
