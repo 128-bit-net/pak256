@@ -3,7 +3,7 @@
 このフォルダの <名前>.py（Blender の中で動くモデル）を tools/blender で描かせ、夏・冬の 2 枚並び（512x256。灯りのある物 LIT は、下に front の行を足す）を
 `objects/city/town_buildings/<名前>.png` に書く。高い事務所（CELLS）は 512 のセル（夏・冬で 1024 幅）で、足元は 256 の升を真ん中に置く。
 表（.yaml）は draw_buildings.py が書く（このスクリプトは書かない）。
-向きのある建物（TURNED）は、行を配置 0〜7 の順に並べる: 上の 8 行が back、下の 8 行が front（#1051）。
+向きのある建物（TURNED）は、行を配置の順に並べる: 上が back、下が front（コマがあればコマごとに配置の行が並ぶ。#1051・#1432）。
 足元の影と敷地（ground.py。#1010）は別に描き、back の行の建物の後ろに重ねる。影は半透明の黒で、升の中だけ（tools/blender/shadow.py）。
 足元の無い建物だけのシートは <作業フォルダ>/<名前>/building.png に残る。
 
@@ -55,8 +55,9 @@ CELLS = {"office_campanile": 512, "office_slant": 512}
 # 向きが 8 つの建物（dims 1,1,8）。モデルと足元は、変種の名前に配置の番号を持つ（blender/turns.py）
 TURNED = ("row_house", "house_small", "apartment_tile", "apartment_gable", "apartment", "office_campanile", "office_slant",
           "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
-          "shop_roadside", "shop_convenience", "workshop_vault", "workshop", "house_wide", "shop")
-FOUR = ("shop",)   # 向きが 4 つだけ（dims 1,1,4。角の形を持たない。#1418）
+          "shop_roadside", "shop_convenience", "workshop_vault", "workshop", "house_wide", "shop", "office",
+          "office_brick", "office_stone", "store", "store_round", "store_terrace", "factory", "warehouse", "townhall")
+FOUR = ("shop", "office", "office_brick", "office_stone", "store", "store_round", "store_terrace", "factory", "warehouse", "townhall")   # 向きが 4 つだけ（dims 1,1,4。角の形を持たない。#1418・#1432）
 
 
 def layouts_of(key):
@@ -73,11 +74,12 @@ def _moved(base, frame):
     return ImageChops.lighter(ImageChops.lighter(diff[0], diff[1]), diff[2]).point(lambda v: 255 if v > MOVED else 0)
 
 
-def save_lit(model, work, out, phases, blender, level=None):
-    """灯りと動きのある物のシートを書く。一番上が back（コマ 0 だけ。本体は無いコマを 1 コマ目で代える）、下の行が front のコマ。
+def lit_rows(model, work, phases, blender, level=None, layout=None):
+    """灯りと動きのある物の 1 配置ぶんの行（back の行、コマごとの front の行）。layout が None は向きの無い物。
     front は灯りと、動く所（どのコマかで画素が変わる所）の絵。動く所を back の上に重ねて描き直すので、pak が太らない。"""
     def name(s, p):   # 動く部品の無い物（phases = 1）は、モデルの変種が季節の名前だけ
-        return f"{s}_p{p}" if phases > 1 else s
+        v = f"{s}_p{p}" if phases > 1 else s
+        return v if layout is None else f"{v}_{layout}"
 
     names = [name(s, p) for p in range(phases) for s in SEASONS]
     got = render.lit_cells(model, work, names, blender, level=level)
@@ -89,24 +91,37 @@ def save_lit(model, work, out, phases, blender, level=None):
         for p in range(1, phases):
             moved = ImageChops.lighter(moved, _moved(plain[0], plain[p]))
         if ImageChops.multiply(moved, over.getchannel("A").point(lambda a: 255 if a else 0)).getbbox():
-            sys.exit(f"[buildings] 灯りが動く部品に重なっている: {s}")
+            sys.exit(f"[buildings] 灯りが動く部品に重なっている: {name(s, 0)}")
         back.append(back0)
         for p in range(phases):
             front = over.copy()
             if p:   # コマ 0 は back の絵のまま
                 front.paste(got[name(s, p)][0], (0, 0), moved)
             fronts[p].append(front)
-    rows = [post.sheet(back)] + [post.sheet(f) for f in fronts]
+    return post.sheet(back), [post.sheet(f) for f in fronts]
+
+
+def _stack(rows):
     sheet = Image.new("RGBA", (rows[0].width, sum(r.height for r in rows)), (0, 0, 0, 0))
     y = 0
     for r in rows:
         sheet.paste(r, (0, y))
         y += r.height
-    sheet.save(out)
+    return sheet
 
 
-def save_turned(model, work, out, layouts, blender, level=None, cell=256):
-    """向きのある建物のシートを書く（動く部品は無い）。行は配置の順に、back（layouts 行）の下に front（灯り。layouts 行）。"""
+def save_lit(model, work, out, phases, blender, level=None):
+    """灯りと動きのある物のシートを書く。一番上が back（コマ 0 だけ。本体は無いコマを 1 コマ目で代える）、下の行が front のコマ。"""
+    back, fronts = lit_rows(model, work, phases, blender, level)
+    _stack([back, *fronts]).save(out)
+
+
+def save_turned(model, work, out, layouts, blender, level=None, cell=256, phases=1):
+    """向きのある建物のシートを書く。行は配置の順に、back（layouts 行）の下に front（灯り。コマごとに layouts 行）。"""
+    if phases > 1:   # 動く部品のある物（256 のセルだけ）
+        got = [lit_rows(model, work, phases, blender, level, n) for n in range(layouts)]   # 配置ごとに Blender を分ける
+        _stack([back for back, _ in got] + [got[n][1][p] for p in range(phases) for n in range(layouts)]).save(out)
+        return
     got = {}
     for n in range(layouts):  # 配置ごとに Blender を分ける（GPU の枠を途中で譲れる）
         got.update(render.lit_cells(model, work, [f"{s}_{n}" for s in SEASONS], blender, cell, level=level))
@@ -170,7 +185,7 @@ def main(argv=None):
         if not a.ground_only:
             os.makedirs(work, exist_ok=True)
             if key in TURNED:
-                save_turned(model, work, building, layouts_of(key), a.blender, level, cell)
+                save_turned(model, work, building, layouts_of(key), a.blender, level, cell, LIT[key])
             else:
                 save_lit(model, work, building, LIT[key], a.blender, level)
         elif not os.path.isfile(building):

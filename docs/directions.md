@@ -31,18 +31,20 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 見本の 3 種（[#1418](https://github.com/128-bit-net/pak256/issues/1418)）: 製材所（`pak256_sawmill`。煙の位置を 4 つ持つ）、炭鉱（`pak256_coal_mine`。滑車が動く。滑車の写るタイルは向きごとに違い、`draw_industry.py` に書く）、商店（`pak256_shop`。道を向く 4 通りで、角の形は持たない）。配置 0 の絵は前のまま。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。
 
+街の建物 9 件（[#1432](https://github.com/128-bit-net/pak256/issues/1432)）: 事務所（`pak256_office`・`pak256_office_brick`・`pak256_office_stone`）、店（`pak256_store`・`pak256_store_round`・`pak256_store_terrace`）、工場（`pak256_factory`）、倉庫（`pak256_warehouse`）、市役所（`pak256_townhall`）。-x と -y の面に、通用口・搬入口・外階段・配管と夜の灯りを足し、敷地の裏に荷捌き場や庭を置く。配置 0 の行は前の PNG の画素のまま。石の事務所は `height_clearance` が 3。冷却塔の羽根が回る `pak256_office` は、front の行がコマごとに配置の 4 行ずつ並ぶ。
+
 ## 4 向きを足す手順
 
 順に進める。見本の 3 種の差分（#1418 の PR）が手本。
 
 1. **表**: 産業は `draw_*.py` の物に `layouts=4`、街の建物は `draw_buildings.py` の `layouts=4` と `render_buildings.py` の `TURNED`・`FOUR`、敷地は `ground.py` の `TURNED`。流し直して `.yaml` を書く。
-2. **モデル**: `VARIANTS` を `parts_industry.turned_variants(...)`（街は `turns.variants(...)`）にし、`build` の最初で `split_layout`、最後で `turn_site`（街は `turns.turn`）。産業の描くスクリプトは `lit.render_layouts(..., layouts=4, keep=<今の PNG>)`。配置 0 は今の PNG の画素のまま残る（差が大きいと止まる。配置 0 を意図して直すときは、先に `keep=` を外して流し、差を画面で見てから戻す。差が 200 画素以内の直しは `keep=` があると捨てられる）。街の建物には `keep=` が無いので、描いた後に前の PNG の配置 0 の行（4 向きは 1 行目が昼、5 行目が夜の灯り）を写して、描くたびの 1 段の揺れを戻す。
+2. **モデル**: `VARIANTS` を `parts_industry.turned_variants(...)`（街は `turns.variants(...)`）にし、`build` の最初で `split_layout`、最後で `turn_site`（街は `turns.turn`）。産業の描くスクリプトは `lit.render_layouts(..., layouts=4, keep=<今の PNG>)`。配置 0 は今の PNG の画素のまま残る（差が大きいと止まる。配置 0 を意図して直すときは、先に `keep=` を外して流し、差を画面で見てから戻す。差が 200 画素以内の直しは `keep=` があると捨てられる）。街の建物には `keep=` が無いので、描いた後に前の PNG の配置 0 の行（4 向きは 1 行目が昼、5 行目が夜の灯り。コマのある `pak256_office` は 1・5・9・13・17 行目）を写して、描くたびの 1 段の揺れを戻す。
 3. **描いて 4 向きを並べて見る**: 産業の途中の絵は `build/blender/<系列>/`（配置 0 は `full_<季節>.png`、ほかは番号が付く）。画面に見える面は、回す前の呼び方で 配置 0 = +y と +x、1 = -x と +y、2 = -y と -x、3 = +x と -y。
 4. **足りない面を作る**: -x と -y の面に、その建物らしい見分けの付く物（戸・窓・搬入口・配管・外階段・裏の置き物）と、配置 1〜3 で見える夜の灯りを足す。配置 0 で見える所（輪郭の外へのはみ出し、手前の地面への影）には足さない。文字は描かない。
 5. **動く部品の写る升**: 回した升と同じとは限らない（背の高い部品は隣の升の列にも写る。炭鉱の滑車は配置 2 で 2 升）。`anim["tiles"]` を `{配置: [(x, y), ...]}` で書く。違えば描画の `trim` が「コマの表に無いのに…違う」で止まるので、出た升を足す。
 6. **灯りが動く部品に掛かるとき**: 部品の隙間から覗く灯り（本体の特別色。8 画素まで）は `tools/blender/motion.py` が置かない。「灯りが動く部品に掛かっている」（それより多い）か「灯りが動く部品に重なっている」（front に重ねる半透明の灯り）で止まったら、灯りか部品を離す。
 7. **煙**: `draw_*.py` の `smoketile`・`smokeoffset` を `art.smoke_places(煙突の寸法, w, 4)` にする（添字 i は配置 `(4 - i) % 4`。上の決まり）。
-8. **上に空ける段数**: 回すと高い物が奥の升へ行き、1 段増えることがある。増える物は `height_clearance` に配置 0 の段数を書く（産業は `tools/test_industry.py`、1×1 の街の建物は `tools/test_town_buildings.py` が見る。2×2 の市役所は自分で 4 向きの段を比べる。前の版で 1 段の高さに通せた道や線路の条件を変えないため）。
+8. **上に空ける段数**: 回すと高い物が奥の升へ行き、1 段増えることがある。増える物は `height_clearance` に配置 0 の段数を書く（産業は `tools/test_industry.py`、1×1 の街の建物は `tools/test_town_buildings.py` が見る。市役所は 1×1 なので `test_town_buildings.py` が 4 向きの段を比べる。前の版で 1 段の高さに通せた道や線路の条件を変えないため）。
 9. **テストと表**: `tools/test_industry.py`・`test_smoke.py`・`test_town_buildings.py`（灯りの画素数、道が画面の奥の向きの `ROADSIDE_LAYOUTS`）、この文書の表（`test_layouts.py`）。
 10. **ゲームで撮る**: [撮る台本](records/2026-12-28_four-directions-screens/shoot.py)（4 向きと地図の回転・雪・煙・滑車・商店の道の 9 通り）。見る順は、向きと地図の回転、商店の道、雪、夜、煙、滑車、前の版の保存データ（前の版の pak で建てて保存し、今の pak で読んで名前・在庫・向きを比べる）。
 
@@ -65,15 +67,6 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 | `pak256_furniture_factory` | 1 | 足す | 非対称 |
 | `pak256_furniture_store` | 1 | 足す | 非対称 |
 | `pak256_furniture_store_1900` | 1 | 足す | 非対称 |
-| `pak256_factory` | 1 | 足す | 道で向きが決まる。今は道を向かない |
-| `pak256_office` | 1 | 足す | 同上 |
-| `pak256_office_brick` | 1 | 足す | 同上 |
-| `pak256_office_stone` | 1 | 足す | 同上 |
-| `pak256_store` | 1 | 足す | 同上 |
-| `pak256_store_round` | 1 | 足す | 丸い塔はあるが、角と壁は非対称 |
-| `pak256_store_terrace` | 1 | 足す | 道で向きが決まる |
-| `pak256_townhall` | 1 | 足す | 道で向きが決まる。新しい街の道の敷き方が変わる |
-| `pak256_warehouse` | 1 | 足す | 道で向きが決まる |
 | `pak256_row_shops` | 2 | 後で | 3×1 の形。2 配置で道の両向きには合う。裏側の 2 向きは後の issue |
 | `pak256_slab_flats` | 2 | 後で | 同上 |
 | `pak256_corner_l_e` | 2 | 後で | 向き違いの 2 つの dat で街に 2 つの形が出る |
