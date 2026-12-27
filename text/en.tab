@@ -535,12 +535,28 @@ pak256_narrow_train_station_both
 Narrow Gauge Two-Platform Station
 pak256_narrow_train_station_bridge
 Narrow Gauge Footbridge Station
+pak256_narrow_train_station_open
+Narrow Gauge Open Platform Station
+pak256_narrow_train_station_open_both
+Narrow Gauge Open Two-Platform Station
+pak256_narrow_train_station_wait
+Narrow Gauge Waiting Room Station
+pak256_narrow_train_station_wait_both
+Narrow Gauge Two-Platform Waiting Room Station
 pak256_wide_train_station_terminus
 Broad Gauge Terminal Station
 pak256_wide_train_station_both
 Broad Gauge Two-Platform Station
 pak256_wide_train_station_bridge
 Broad Gauge Footbridge Station
+pak256_wide_train_station_open
+Broad Gauge Open Platform Station
+pak256_wide_train_station_open_both
+Broad Gauge Open Two-Platform Station
+pak256_wide_train_station_wait
+Broad Gauge Waiting Room Station
+pak256_wide_train_station_wait_both
+Broad Gauge Two-Platform Waiting Room Station
 pak256_station_house_small
 Small Station Building
 pak256_station_house_large

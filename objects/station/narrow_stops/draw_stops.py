@@ -30,6 +30,7 @@ STOPS = {
         glow=True,
     ),
     **rs.variants("narrowgauge_track", "narrow_", "狭軌の"),   # 行き止まり・両側ホーム・跨線橋（#1086）
+    **rs.platforms("narrowgauge_track", "narrow_", "狭軌の"),   # 屋根の無いホーム・待合室のあるホーム（#1303・#1381）
 }
 
 

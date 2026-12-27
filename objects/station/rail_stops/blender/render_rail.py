@@ -27,7 +27,7 @@ ICON_RAIL = (84, 104, 134)
 ICON_NARROW = (96, 124, 84)   # 狭軌の信号の道具の絵と同じ地の色
 ICON_WIDE = (140, 74, 84)     # 広軌の信号の道具の絵と同じ地の色
 BOTH_SIDES = {"train_station_terminus": 4, "train_station_both": 8, "train_station_bridge": 8}   # 1 枚の升に両側のホームがある駅の向きの数（#1086。draw_stops.py の VARIANTS と同じ）
-PLATFORMS = ("train_station_open", "train_station_open_both", "train_station_wait", "train_station_wait_both")   # 屋根の無い・待合室のあるホーム（#1303）。標準軌だけ
+PLATFORMS = ("train_station_open", "train_station_open_both", "train_station_wait", "train_station_wait_both")   # 屋根の無い・待合室のあるホーム（#1303。狭軌・広軌は #1381）
 _MONO = os.path.join(STATION, "monorail_stops", "blender")
 # 名前 → (モデル, 書く置き場, 道具の絵の地の色)
 STOPS = {
@@ -35,7 +35,7 @@ STOPS = {
        for k in ("train_station", "freight_station", "train_station_elev", "freight_station_elev", *BOTH_SIDES, *PLATFORMS)},
     **{f"{g}_{k}": (os.path.join(HERE, f"{k}.py"), f"{g}_stops", bg)
        for g, bg in (("narrow", ICON_NARROW), ("wide", ICON_WIDE))
-       for k in ("train_station", "freight_station", *BOTH_SIDES)},
+       for k in ("train_station", "freight_station", *BOTH_SIDES, *PLATFORMS)},
     **{k: (os.path.join(_MONO, f"{k}.py"), "monorail_stops", ICON_RAIL)
        for k in ("monorail_station", "monorail_station_elev")},
 }
@@ -46,7 +46,7 @@ GLOWS = tuple(k for k in STOPS if k not in ("train_station_elev", "freight_stati
 def layouts(key):
     """(シートの列の数, 前の絵のある向きの数)。"""
     n = next((n for k, n in BOTH_SIDES.items() if key.endswith(k)), None)
-    if key in PLATFORMS and key.endswith("_both"):
+    if key.endswith(PLATFORMS) and key.endswith("_both"):
         n = 8
     return (n, n) if n else (LAYOUTS, 8)
 
@@ -97,7 +97,7 @@ def main(argv=None):
         if key in GLOWS:
             out, glow = rc.glow_sheet(out, work, {n: p for n, p in places(key).items() if n.startswith("b")})
             glow.save(os.path.join(STATION, folder, f"{key}_glow.png"))
-            if key in PLATFORMS:   # 光の打ち消しで灰色の段がずれた画素をそろえ直す（ほかの駅の絵は変えない）
+            if key.endswith(PLATFORMS):   # 光の打ち消しで灰色の段がずれた画素をそろえ直す（ほかの駅の絵は変えない）
                 out = level_art(out, f"station/{folder}/{key}")
         out.save(os.path.join(STATION, folder, f"{key}.png"))
         print(f"[rail_stops] {key}.png を書いた", flush=True)
