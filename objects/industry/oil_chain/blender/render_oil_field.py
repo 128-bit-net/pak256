@@ -31,9 +31,10 @@ def main(argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "oil_field"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
-    sheet = lit.render_seasons(os.path.join(HERE, "oil_field.py"), a.work, 2, SITE_ORIGIN, a.blender,
-                               level=lambda img: level_art(level(img), "industry/oil_chain/oil_field"), anim=OIL_FIELD["anim"])
-    sheet.save(os.path.join(OUT, "oil_field.png"), optimize=True)
+    png = os.path.join(OUT, "oil_field.png")
+    sheet = lit.render_layouts(os.path.join(HERE, "oil_field.py"), a.work, 2, SITE_ORIGIN, a.blender,
+                               level=lambda img: level_art(level(img), "industry/oil_chain/oil_field"), anim=OIL_FIELD["anim"], layouts=OIL_FIELD["layouts"], keep=png)
+    sheet.save(png, optimize=True)
     print("[oil_field] oil_field.png を書いた", flush=True)
 
 

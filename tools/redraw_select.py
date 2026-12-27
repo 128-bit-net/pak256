@@ -123,9 +123,6 @@ KNOWN_CALLS = {
         "Image.open(os.path.join(work, f'{season}_light.png'))",
         "Image.open(os.path.join(work, f'{v}_tiles.png'))",
     },
-    "objects/industry/coal_chain/blender/render_coal_power_plant.py": {
-        'Image.open(png)',
-    },
     "objects/industry/coal_chain/draw_industry.py": {
         "importlib.util.spec_from_file_location('industry_art', _A)",
     },

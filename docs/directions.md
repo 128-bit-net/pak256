@@ -29,7 +29,9 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 ## 4 向きにした物
 
-見本の 3 種（[#1418](https://github.com/128-bit-net/pak256/issues/1418)）: 製材所（`pak256_sawmill`。煙の位置を 4 つ持つ）、炭鉱（`pak256_coal_mine`。滑車が動く。滑車の写るタイルは向きごとに違い、`draw_industry.py` に書く）、商店（`pak256_shop`。道を向く 4 通りで、角の形は持たない）。配置 0 の絵は前のまま。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。
+見本の 3 種（[#1418](https://github.com/128-bit-net/pak256/issues/1418)）: 製材所（`pak256_sawmill`。煙の位置を 4 つ持つ）、炭鉱（`pak256_coal_mine`。滑車が動く。滑車の写るタイルは向きごとに違い、`draw_industry.py` に書く）、商店（`pak256_shop`。道を向く 4 通りで、角の形は持たない）。配置 0 の絵は前のまま。
+
+石炭と石油の 5 種（[#1430](https://github.com/128-bit-net/pak256/issues/1430)）: 発電所（`pak256_coal_kraftwerk`。煙）、油田（`pak256_oil_field`。ポンプが動く。作業灯は配置 1・3 だけ電動機の後ろへ離す）、製油所（`pak256_refinery`。煙）、給油所 2 種（`pak256_gas_station_1930`・`pak256_gas_station`）。裏の面の部品（`back_sides`）は**配置 0 では置かない**。置くと、今の絵に影や端が写り込み、動くコマの多い油田では `keep=` の上限（200 画素）を超える。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。
 
 ## 4 向きを足す手順
 
@@ -52,11 +54,6 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 | 名前 | 違う絵 | 足すか | 理由 |
 |---|---|---|---|
-| `pak256_coal_kraftwerk` | 1 | 足す | 非対称。煙 |
-| `pak256_gas_station_1930` | 1 | 足す | 非対称（ひさしと事務所） |
-| `pak256_gas_station` | 1 | 足す | 非対称 |
-| `pak256_oil_field` | 1 | 足す | 非対称。ポンプが動く |
-| `pak256_refinery` | 1 | 足す | 非対称。球のタンクもあるが、敷地全体は非対称 |
 | `pak256_builders_yard` | 1 | 足す | 非対称 |
 | `pak256_builders_yard_1880` | 1 | 足す | 非対称 |
 | `pak256_iron_mine` | 1 | 足す | 非対称 |

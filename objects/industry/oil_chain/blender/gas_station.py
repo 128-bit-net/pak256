@@ -4,6 +4,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 変種: old_summer・old_winter（案 A。1930 年代。瓦の寄棟の店から、道の側へ屋根が張り出し、丸い球の載った給油機 2 台）、
 new_summer・new_winter（案 B。1970 年代以降。大きな平屋根の下に給油機 4 台、奥にガラスの店、道に向けた看板の塔）。
 看板はしずくの印だけ（会社の名前・商標は入れない）。
+4 向き（#1430）: 配置 1〜3 で見える -x と -y の面の作り込みは back_sides。配置 0 では置かない。
 """
 import os
 import sys
@@ -20,7 +21,7 @@ VARIANTS = ("old_summer", "old_winter", "new_summer", "new_winter")
 TILES = (S / 2, S / 2, 1, 1)
 
 
-def build(variant):
+def build(variant, back=False):
     era, _, season = variant.partition("_")
     P = site("gas_station", S / 2, S / 2)
     m = O.oil_mats(P)
@@ -30,6 +31,8 @@ def build(variant):
         F.snowy(m["tile"], P, 0.0)
     k = O.Kit(P, m, "gs")
     (old if era == "old" else new)(k, P, m)
+    if back:                                   # 配置 0 では見えないので置かない（今の絵と画素まで同じにする）
+        back_sides(k, era)
     k.flush()
     return P
 
@@ -259,3 +262,148 @@ def new(k, P, m):
     # 空気入れと水の台
     k.box("enamel_w", 22.0, 22.6, 9.6, 10.1, Z0, Z0 + 1.3)
     k.box("band_y", 21.98, 22.62, 9.58, 10.12, Z0 + 1.0, Z0 + 1.32)
+
+
+# ---------- 裏の面（配置 1〜3 で見える -x と -y。#1430） ----------
+def back_sides(k, era):
+    """裏の面の物をまとめて置く。どの配置でも同じ形にする（配置 0 では陰に入る）"""
+    (old_back if era == "old" else new_back)(k)
+
+
+def back_window(k, side, p, a, z, w, h, nx, ny, name, frame):
+    """夜に点く裏の窓"""
+    F.window(k, side, p, a, z, w, h, nx, ny, frame=frame)
+    F.light_window(k, side, p, a, z, w, h, ny, name, frame=frame, nx=nx)
+
+
+def back_door(k, side, p, a, w, h, leaf, frame, lamp=True):
+    """片開きの裏口: 枠・戸・夜に点く小窓・踏み段・上の作業灯"""
+    k.wall(frame, side, p, a - w / 2 - 0.16, a + w / 2 + 0.16, -0.05, 0.12, Z0, Z0 + h + 0.16)
+    k.wall(leaf, side, p, a - w / 2, a + w / 2, 0.0, 0.16, Z0 + 0.12, Z0 + h)
+    k.wall(F.lit(k, "glass_hi", "entrance"), side, p, a - w / 2 + 0.2, a + w / 2 - 0.2, 0.0, 0.18, Z0 + h * 0.56, Z0 + h * 0.90)
+    k.wall("concrete", side, p, a - w / 2 - 0.3, a + w / 2 + 0.3, 0.0, 0.75, Z0, Z0 + 0.13)
+    if lamp:
+        s = 0.22 if side[0] == "+" else -0.22
+        x, y = (a, p + s) if side[1] == "y" else (p + s, a)
+        O.lamp(k, x, y, Z0 + h + 0.34, 0.12)
+
+
+def back_crate(k, x0, x1, y0, y1, z, h):
+    """木箱。縁の明るい枠を、裏から見える -x と -y の面に付ける"""
+    k.box("crate", x0, x1, y0, y1, z, z + h)
+    for side, p, a0, a1 in (("-y", y0, x0, x1), ("-x", x0, y0, y1)):
+        for z0 in (z, z + h - 0.18):
+            k.wall("crate_hi", side, p, a0, a1, 0.0, 0.05, z0, z0 + 0.18)
+        for a in (a0, a1 - 0.18):
+            k.wall("crate_hi", side, p, a, a + 0.18, 0.0, 0.04, z + 0.18, z + h - 0.18)
+    k.cap(x0, x1, y0, y1, z + h, 0.14)
+
+
+def back_drum(k, x, y, mt):
+    """ドラム缶（胴の帯 2 本）"""
+    k.lathe(mt, (x, y, Z0), ((0.34, 0.0), (0.34, 1.0), (0.29, 1.0), (0.29, 0.95), (0.0, 0.95)), n=16)
+    for z in (0.32, 0.66):
+        k.lathe("trim", (x, y, Z0 + z), ((0.35, 0.0), (0.37, 0.03), (0.35, 0.06)), n=16)
+    k.disc(x, y, Z0 + 0.97, 0.36, 0.1)
+
+
+def old_back(k):
+    x0, x1, y0 = 5.0, 15.4, 4.6            # 店（old と同じ）
+    # 店の -x の面: 裏口・窓・ドラム缶
+    back_door(k, "-x", x0, 9.4, 1.15, 2.45, "green", "trim")
+    back_window(k, "-x", x0, 6.6, Z0 + 1.35, 1.9, 1.35, 2, 2, "warm", "green")
+    for y, mt in ((7.55, "pipe_g"), (8.2, "enamel_r")):
+        back_drum(k, x0 - 0.55, y, mt)
+    # 店の -y の面: 窓 2 つの間に、架台に載った暖房の油のタンク。右に木箱
+    back_window(k, "-y", y0, 6.7, Z0 + 1.35, 1.7, 1.35, 2, 2, "warm", "green")
+    back_window(k, "-y", y0, 13.4, Z0 + 1.35, 1.9, 1.35, 2, 2, "warm_dim", "green")
+    tx0, tx1, ty, tz, r = 8.7, 11.5, y0 - 0.95, Z0 + 1.35, 0.62
+    k.lathe("pipe_r", (tx0, ty, tz), ((0.0, 0.0), (r * 0.7, 0.06), (r, 0.22), (r, tx1 - tx0 - 0.22), (r * 0.7, tx1 - tx0 - 0.06), (0.0, tx1 - tx0)), axis="x", n=24)
+    for x in (tx0 + 0.6, tx1 - 0.6):
+        k.box("coping", x - 0.16, x + 0.16, ty - 0.5, ty + 0.5, Z0, tz - 0.35)
+        k.lathe("trim", (x - 0.07, ty, tz), ((r + 0.01, 0.0), (r + 0.04, 0.02), (r + 0.04, 0.12), (r + 0.01, 0.14)), axis="x", n=24)
+    k.tube("pipe", ((tx0 + 1.4, ty, tz + r - 0.05), (tx0 + 1.4, ty, tz + r + 0.28), (tx0 + 1.4, y0 + 0.05, tz + r + 0.28)), 0.08, 8)
+    back_crate(k, 12.5, 13.5, y0 - 1.0, y0 - 0.15, Z0, 0.85)
+    back_crate(k, 13.6, 14.3, y0 - 0.85, y0 - 0.15, Z0, 0.65)
+    for side, p, a in (("-y", y0, x0 + 0.3), ("-y", y0, 12.0), ("-x", x0, 10.65)):      # 雨どい
+        k.wall("green", side, p, a - 0.08, a + 0.08, 0.06, 0.22, Z0 + 0.05, Z0 + 3.35)
+    # 整備の小屋の -y の面: 鋼の窓・裏口・立てかけたタイヤ・雨どい
+    gy0 = 4.8
+    back_window(k, "-y", gy0, 18.2, Z0 + 1.4, 2.2, 1.45, 3, 2, "warm_dim", "green")
+    back_door(k, "-y", gy0, 21.4, 1.15, 2.45, "green", "trim")
+    for i in range(3):
+        k.lathe("tyre", (19.95, gy0 - 0.65, Z0 + 0.24 * i), ((0.24, 0.02), (0.44, 0.0), (0.50, 0.11), (0.44, 0.22), (0.24, 0.20)), n=18)
+    k.disc(19.95, gy0 - 0.65, Z0 + 0.70, 0.46, 0.1)
+    k.wall("green", "-y", gy0, 22.86, 23.02, 0.04, 0.20, Z0 + 0.05, Z0 + 3.5)
+    sign_back(k, 21.4, 22.7, 4.2, 0.95, "enamel_r")
+
+
+def sign_back(k, x, y, h, r, mark):
+    """道の看板（drop_sign）の裏の -y の面にも、同じしずくの印"""
+    k.wall(F.lit(k, "enamel_w", "white"), "-y", y - 0.30, x - r + 0.06, x + r - 0.06, 0, 0.03, Z0 + h + 0.06, Z0 + h + 2 * r - 0.06)
+    O.drop(k, mark, "-y", y - 0.33, x, Z0 + h + 0.22, 2 * r - 0.44, 0, 0.04)
+
+
+def cooler(k, y0, y1, mt):
+    """店の -x の壁の前の、明るい扉の自動販売機"""
+    x0, x1 = 6.55, 7.36
+    k.box(mt, x0, x1, y0, y1, Z0 + 0.06, Z0 + 2.05)
+    k.wall(F.lit(k, "enamel_w", "white"), "-x", x0, y0 + 0.13, y1 - 0.13, 0.0, 0.03, Z0 + 0.95, Z0 + 1.88)
+    for lv in range(2):                      # 見本の列
+        for i in range(3):
+            a = y0 + 0.2 + (y1 - y0 - 0.4) * (i + 0.5) / 3
+            k.wall(f"goods{(i + lv) % 3}", "-x", x0, a - 0.09, a + 0.09, 0.0, 0.05, Z0 + 1.03 + 0.43 * lv, Z0 + 1.32 + 0.43 * lv)
+    k.wall("dark", "-x", x0, y0 + 0.2, y1 - 0.2, 0.0, 0.03, Z0 + 0.32, Z0 + 0.58)
+    k.cap(x0, x1, y0, y1, Z0 + 2.05, 0.12)
+
+
+def new_back(k):
+    x0, x1, y0, y1, h = 7.4, 22.8, 1.6, 7.2, 4.0      # 店（new と同じ）
+    # 店の -y の面: ごみの箱・搬入のシャッター・裏口・高窓・室外機・ダクト
+    for x, mt in ((8.25, "pipe_g"), (9.2, "band_y")):
+        k.frustum(mt, (x - 0.32, x + 0.32, y0 - 0.85, y0 - 0.2), Z0 + 0.1, (x - 0.40, x + 0.40, y0 - 0.95, y0 - 0.12), Z0 + 1.15)
+        k.box("dark", x - 0.36, x + 0.36, y0 - 0.88, y0 - 0.16, Z0, Z0 + 0.1)
+        k.box("deck", x - 0.43, x + 0.43, y0 - 0.99, y0 - 0.1, Z0 + 1.15, Z0 + 1.27)
+    F.shutter(k, "-y", y0, 11.6, Z0, 2.7, 2.6)
+    for x in (10.0, 13.2):
+        k.rod("guard", x, y0 - 0.75, Z0, Z0 + 0.95, 0.11, n=10)
+    O.lamp(k, 11.6, y0 - 0.45, Z0 + 3.35, 0.12)
+    back_door(k, "-y", y0, 14.5, 1.15, 2.4, "band_r", "enamel_w")
+    back_window(k, "-y", y0, 17.0, Z0 + 1.9, 1.9, 1.0, 2, 1, "warm", "enamel_w")
+    for x in (18.75, 20.15):
+        k.box("coping", x - 0.62, x + 0.62, y0 - 1.05, y0 - 0.15, Z0, Z0 + 0.15)
+        k.box("enamel_w", x - 0.58, x + 0.58, y0 - 1.0, y0 - 0.2, Z0 + 0.15, Z0 + 1.45)
+        k.lathe("dark", (x, y0 - 1.01, Z0 + 0.82), ((0.46, 0.0), (0.0, -0.01)), axis="y", n=18)
+        k.lathe("trim", (x, y0 - 1.03, Z0 + 0.82), ((0.14, 0.0), (0.0, -0.01)), axis="y", n=10)
+        k.cap(x - 0.58, x + 0.58, y0 - 1.0, y0 - 0.2, Z0 + 1.45, 0.12)
+        k.tube("pipe", ((x + 0.3, y0 - 0.3, Z0 + 1.4), (x + 0.3, y0 - 0.12, Z0 + 1.9), (x + 0.3, y0 - 0.12, Z0 + h - 0.05)), 0.08, 8)
+    k.wall("clad", "-y", y0, 21.35, 22.05, 0.0, 0.5, Z0 + 0.9, Z0 + h - 0.02)            # 壁を上るダクトと吸い込み口
+    k.wall("dark", "-y", y0, 21.45, 21.95, 0.45, 0.52, Z0 + 1.05, Z0 + 1.6)
+    for z in (2.0, 3.0):
+        k.wall("clad_seam", "-y", y0, 21.31, 22.09, 0.0, 0.54, Z0 + z, Z0 + z + 0.1)
+    # 店の -x の面: 窓と自動販売機 2 台
+    back_window(k, "-x", x0, 3.0, Z0 + 1.35, 1.7, 1.3, 2, 1, "warm", "enamel_w")
+    cooler(k, 4.45, 5.4, "enamel_r")
+    cooler(k, 5.5, 6.35, "band_r")
+    # 店の屋根の縁の帯（表と同じ高さ。端は、表から見える角の手前で止める）
+    k.wall("band_r", "-y", y0 - 0.3, x0 - 0.33, x1 + 0.28, 0, 0.03, Z0 + h + 0.16, Z0 + h + 0.46)
+    k.wall("band_r", "-x", x0 - 0.35, y0 - 0.33, y1 + 0.68, 0, 0.03, Z0 + h + 0.16, Z0 + h + 0.46)
+    # 大きな屋根の縁の帯・しずくの看板・縁の灯り
+    cx0, cx1, cy0, cy1, zc = 2.6, 19.4, 13.0, 22.8, Z0 + 4.7
+    for side, p, a0, a1 in (("-y", cy0, cx0 - 0.04, cx1 - 0.07), ("-x", cx0, cy0 - 0.04, cy1 - 0.07)):
+        k.wall("band_r", side, p, a0, a1, 0, 0.04, zc + 0.52, zc + 0.86)
+        k.wall("deck", side, p, a0, a1, 0, 0.035, zc + 0.20, zc + 0.36)
+    k.wall("canopy", "-y", cy0, 9.8, 12.2, 0.0, 0.07, zc + 0.02, zc + 0.92)
+    k.wall(F.lit(k, "enamel_w", "white"), "-y", cy0, 9.92, 12.08, 0.0, 0.09, zc + 0.08, zc + 0.86)
+    O.drop(k, "band_r", "-y", cy0 - 0.09, 11.0, zc + 0.12, 0.70, 0, 0.03)
+    for x in (5.6, 11.0, 16.4):
+        O.lamp(k, x, cy0 - 0.02, zc - 0.05)
+    for y in (15.2, 20.6):
+        O.lamp(k, cx0 - 0.02, y, zc - 0.05)
+    # 給油機の裏の計器の窓と色の帯
+    for y in (15.2, 20.6):
+        for x, mt in ((8.0, "band_r"), (14.0, "band_y")):
+            k.wall("dark", "-y", y - 0.36, x - 0.38, x + 0.38, 0, 0.03, Z0 + 1.42, Z0 + 1.84)
+            k.wall(F.lit(k, "glass_lo", "entrance"), "-y", y - 0.36, x - 0.36, x + 0.36, 0, 0.04, Z0 + 1.44, Z0 + 1.82)
+            k.wall(mt, "-y", y - 0.36, x - 0.53, x + 0.50, 0, 0.02, Z0 + 0.62, Z0 + 0.82)
+    sign_back(k, 23.6, 15.4, 5.4, 1.15, "band_r")
