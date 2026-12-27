@@ -9,21 +9,23 @@ import dataclasses
 import json
 import math
 import os
+import sys
 
 import bpy
 import numpy as np
 from mathutils import Vector
 
-import ami_way_deck
 import ami_way_mound as mound
 import ami_way_portal_look as look
 from ami_way_concrete import snowed
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "blender"))
+import common  # noqa: E402  描く呼び出しは common.render だけ（test_slots.py）
 
 TILE = mound.TILE
 DIRS = {k: Vector(v) for k, v in mound.DIRS.items()}
 # 低い壁に使わない部品（笠石は下がる縁に沿って作り直す。土・石・草は箱の上の面の物）
 DROPPED = ("portal_coping", "portal_fade", "portal_earth", "portal_stone", "portal_tuft", "deck_shade")
-STONE_KINDS = ("tunnel", "canal_tunnel")  # 切石積みの坑口（ami_way_blender.tunnel_portal と同じ）
 
 
 def _bodies():
@@ -35,8 +37,9 @@ def _remove(obs):
         bpy.data.objects.remove(ob, do_unlink=True)
 
 
-def _dressed(G, name, d, seen, sides, snow, bore, rgb, stone):
-    """今の坑口（AMI の _tunnel_sheet と同じ躯体と、部品）を場面に作る。返すのは隣に坑口のある側（部品の横の座標の符号）"""
+def _dressed(G, name, d, seen, sides, snow, bore, rgb, dress, plate):
+    """今の坑口（AMI の _tunnel_sheet と同じ躯体と、部品）を場面に作る。返すのは隣に坑口のある側（部品の横の座標の符号）。
+    dress は部品を足す関数（ami_way_blender.portal_dress）、plate は口の上に道路の名板を付けるか"""
     half, height = G["TUNNEL_HOOD"]
     bore_w, bore_h = bore
     plain = G["material"](*G["_M_WALL"])
@@ -50,8 +53,12 @@ def _dressed(G, name, d, seen, sides, snow, bore, rgb, stone):
     _remove([hole])
     G["clip_to_tile"](hood, 0.0)
     opened, copies = tuple(-s for s in sides), []
-    ami_way_deck.portal(name, d, seen, snow, bore_w, bore_h, height, rgb, half=half, opened=opened, copies=copies, stone=stone)
+    dress(name, d, seen, snow, bore_w, bore_h, height, rgb, half=half, **({"opened": opened, "copies": copies} if sides else {}))
     _remove(copies)
+    if plate:  # 寸法と材質は AMI の tunnel_sheet の plate と同じ
+        q = d * (-TILE / 2 - 0.06)
+        board = G["mesh_object"]("plate", *G["box"](q.x, q.y, bore_h + 0.3, 0.12, 2.2, 0.4, rot=rot), G["material"]("tunnel_plate", (0.85, 0.55, 0.12)))
+        G["clip_to_tile"](board, 0.3)
     return opened
 
 
@@ -129,8 +136,7 @@ def _shoot(folder, position=False):
         st.file_format, st.color_mode, st.color_depth = ("OPEN_EXR", "RGBA", "32") if position else ("PNG", "RGBA", "8")
         if position:
             sc.eevee.taa_render_samples, sc.render.filter_size = 1, 0.01
-        sc.render.filepath = path
-        bpy.ops.render.render(write_still=True)
+        common.render(path)
     finally:
         for s, m in slots:
             s.material = m
@@ -148,8 +154,9 @@ def _shoot(folder, position=False):
     return v
 
 
-def draw(R, name, kind, bore_w, clearance, ends):
-    """坑口のシートを描いた後に呼ぶ。ends は端の添字 → 隣に坑口のある側（AMI の TUNNEL_BROAD）"""
+def draw(R, name, kind, bore_w, clearance, ends, dress, plates):
+    """坑口のシートを描いた後に呼ぶ。bore_w は穴の半幅、ends は端の添字 → 隣に坑口のある側（AMI の TUNNEL_BROAD）、
+    dress は躯体に部品を足す関数、plates は口の上に名板のある端の添字"""
     G = R.tunnel_sheet.__globals__
     folder = os.path.join(os.getcwd(), "mound")
     os.makedirs(folder, exist_ok=True)
@@ -165,11 +172,11 @@ def draw(R, name, kind, bore_w, clearance, ends):
     for face, d in DIRS.items():
         seen = face in G["_TUNNEL_MOUTH_SEEN"]
         for end, sides in ends.items():
-            opened = _dressed(G, tag, d, seen, sides, False, bore, rgb, kind in STONE_KINDS)
+            opened = _dressed(G, tag, d, seen, sides, False, bore, rgb, dress, end in plates)
             data = {"opened": np.array(opened, int), "box": _shoot(folder, True)}
             _low_wall(G, tag, d, shape, opened, False, rgb)
             data.update(wall=_shoot(folder), wall_pos=_shoot(folder, True))
-            _dressed(G, tag, d, seen, sides, True, bore, rgb, kind in STONE_KINDS)
+            _dressed(G, tag, d, seen, sides, True, bore, rgb, dress, end in plates)
             _low_wall(G, tag, d, shape, opened, True, rgb)
             data["wall_snow"] = _shoot(folder)
             np.savez_compressed(os.path.join(folder, f"{face}{end}.npz"), **data)

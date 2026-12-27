@@ -640,8 +640,7 @@ class RealInfraAffectedTest(unittest.TestCase):
     def test_ground_texture_selects_the_mound_tunnels(self):
         """坑口の土の裾の草と雪の模様は、地面の絵から取る（#1353）。"""
         got = self.affected("objects/ground/temperate/texture-climate.png")
-        self.assertIn("pak256_rail_tunnel", got)
-        self.assertNotIn("pak256_road_tunnel", got)
+        self.assertEqual(got, sorted(n for n, p in ami_way.specs().items() if ami_way.load_spec(p)["kind"] in ami_way.TUNNEL_KINDS))
 
     def test_environment_and_other_infra_files_select_all(self):
         for path in ("tools/ami_env.py", "infra/ami.env", "infra/road/new.json", "tools/way_icon_shape.py"):

@@ -14,14 +14,16 @@ SHEETS = [f"infra/monorail/{name}/{name}.png" for name in
 CLEAR = (231, 255, 255)
 GREY_RANGE = 32  # 3 色の差がこれ以下なら灰色とみなす
 LIMIT = 0.01
+# 坑口の土（茶色。差 25〜32 の画素がある。#1353）を灰色に数えない。greys.level_steps が灰色とみなす幅と同じ
+MOUND_RANGE = 24
 
 
-def reddish(image):
+def reddish(image, grey_range=GREY_RANGE):
     """(赤が緑より上の段にある灰色の画素の数, 灰色の画素の数)"""
     rgb = image.convert("RGB")
     bad = total = 0
     for count, (r, g, b) in rgb.getcolors(rgb.width * rgb.height):
-        if (r, g, b) == CLEAR or max(r, g, b) - min(r, g, b) > GREY_RANGE:
+        if (r, g, b) == CLEAR or max(r, g, b) - min(r, g, b) > grey_range:
             continue
         total += count
         if r >> 3 > g >> 3:
@@ -33,7 +35,7 @@ class MonorailArtTest(unittest.TestCase):
     def test_grey_is_not_mottled(self):
         for sheet in SHEETS:
             with self.subTest(sheet), Image.open(os.path.join(ROOT, sheet)) as image:
-                bad, total = reddish(image)
+                bad, total = reddish(image, MOUND_RANGE if "_tunnel" in sheet else GREY_RANGE)
                 self.assertGreater(total, 10000, "灰色の画素が少なすぎる（読む絵が違う）")
                 self.assertLess(bad / total, LIMIT, f"赤が緑より 1 段上の灰色が {bad}/{total}")
 

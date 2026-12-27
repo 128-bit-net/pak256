@@ -92,14 +92,15 @@ class Shape:
         for u in (1, -1):
             if u not in opened:
                 k = k * (1 - ease(t * u + bend, self.wing - 0.8, 5.15))
-                back = back * (1 - ease(t * u + 0.5 * bend, self.wing + 0.55, 4.95))
+                back = back * (1 - ease(t * u + 0.5 * bend, min(self.wing + 0.55, 3.9), 4.95))
         crown = TOP - 0.02 - (0.12 + 0.09 * field(x, y, 7, 83)) * ease(s, 0.6, 2.4) * (1 - ease(s, 7.0, 9.6))
         base = slope(s)
         above = (crown - base) * k
         wall = self.wall_top(t, opened) - base
         # 壁のすぐ後ろは、壁の上の縁に沿って盛る（笠石を半分埋め、袖の裏も埋める）。奥へなだらかに山の形へ移す
         low = 0.5 * (above + wall - np.hypot(above - wall, 0.25)) + 0.13  # 角を丸めた小さい方
-        near = np.maximum(low, (wall - 0.30) * back)
+        sleeve = (wall - 0.30) * back
+        near = 0.5 * (low + sleeve + np.hypot(low - sleeve, 0.20)) - 0.02  # 大きい方も角を丸める（折れ目が光の筋に見えないように）
         mix = ease(s, 0.4, 3.2)
         return base + near * (1 - mix) + above * mix
 
@@ -169,9 +170,11 @@ def lattice(cells, masks):
             out[rm], have = rc[rm], have | rm
     if not have.any():
         raise SystemExit("[ami_way] 坑口の上の面から、土の模様を取れない")
-    while not have.all():  # 升の境の細い所は、隣の画素で埋める
-        near = np.roll(have, 1, 0) & ~have
-        out[near], have = np.roll(out, 1, 0)[near], have | near
+    # 升の境の細い所は上下の画素で、角の広い所は離れた所の模様で埋める
+    for move in [(1, 0), (-1, 0)] * 2 + [(29 * k, 53 * k) for k in range(1, 256)]:
+        gap = ~have & np.roll(have, move, (0, 1))
+        out[gap] = np.roll(out, move, (0, 1))[gap]
+        have = have | gap
     return out
 
 
@@ -195,11 +198,19 @@ def grow(m, n=1):
     return m
 
 
-def tidy(m, keep):
-    """1〜2 画素の飛び地と穴、細い舌を消す（5×5 の多数決を 2 回）。keep は残す画素"""
+def calm(v, m):
+    """m の中だけで v をならす（3×3 の平均を 2 回）。急な面で 1 画素おきに変わる値をそろえる"""
     for _ in range(2):
-        n = sum(np.roll(m, (i, j), (0, 1)).astype(int) for i in range(-2, 3) for j in range(-2, 3))
-        m = np.where(m, n >= 11, n >= 15) | keep
+        around = lambda a: sum(np.roll(a, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1))
+        v = np.where(m, around(np.where(m, v, 0.0)) / np.maximum(around(m.astype(float)), 1), v)
+    return v
+
+
+def tidy(m, keep):
+    """1〜2 画素の飛び地と穴、細い舌を消す（7×7 の多数決を 2 回）。keep は残す画素"""
+    for _ in range(2):
+        n = sum(np.roll(m, (i, j), (0, 1)).astype(int) for i in range(-3, 4) for j in range(-3, 4))
+        m = np.where(m, n >= 22, n >= 29) | keep
     # 小さい穴をふさぐ: 絵から 3 画素より離れた所と、そこから 14 画素のうちにつながる所だけを外とみなす
     free, out = ~m, ~grow(m, 3)
     for _ in range(14):
@@ -223,19 +234,19 @@ class Paint:
     def __init__(self, sheet, ground, at, end):
         self.tiles = {k: (ground[:256, c * 256:c * 256 + 256] >> 3) * 8.0 + 4 for k, c in CLIMATE.items()}  # 本体と同じ 8 段きざみ
         cells, masks = [], []
-        for face in ("n", "s"):  # 並べた真ん中の口（無ければ 1 本の口）の上の面から、笠石のきわを除いて集める
+        for face in ("n", "s") if end == "m" else DIRS:  # 並べた真ん中の口の上の面から、笠石のきわを除いて集める。真ん中の口が無ければ、1 本の口の 4 つの向きで補い合う
             s, t = along(face, *point(TOP + 0.08))
             cell = take(sheet, at(face, end, 0, 1))
-            area = (s > DEEP + 0.55) & (s < 9.9) & (abs(t) < (5.02 if end == "m" else 4.3)) & solid(cell)
+            area = (s > DEEP + 0.55) & (s < 9.9) & (abs(t) < (5.02 if end == "m" else 4.4)) & solid(cell)
             whole, inside = np.zeros((CELL, CELL, 3)), np.zeros((CELL, CELL), bool)
             whole[WINDOW], inside[WINDOW] = cell, area
             cells.append(whole[64:320, 128:384])
             masks.append(inside[64:320, 128:384])
         self.tiles["soil"] = lattice(cells, masks)
-        # 枯れ草: 温帯の草の模様を、どの気候でも浮きにくい黄土色へ寄せる
+        # 枯れ草: 温帯の草の模様を、どの気候でも浮きにくい黄土色へ寄せる（緑を残すと、砂漠で裾が緑に浮く）
         grass = self.tiles["temperate"]
         light = grass @ (0.30, 0.59, 0.11)
-        self.tiles["dry"] = 0.12 * grass + 0.88 * np.array((146, 132, 95)) * (light / light.mean())[..., None] ** 0.9
+        self.tiles["dry"] = 0.04 * grass + 0.96 * np.array((153, 132, 93)) * (light / light.mean())[..., None] ** 0.9
 
     def __call__(self, kind):
         """升に置いた模様（256 の地面の升は (128, 64) から）"""
@@ -321,7 +332,7 @@ class Mouth:
         for i in range(3):  # 車両を隠すために塗る所は、不ぞろいに広げて裾になじませる
             spread = grow(spread)
             lost = lost | (spread & (self.rag > -0.55 + 0.5 * i))
-        self.earth = joined((earth | lost) & self.outer & ~self.wall, self.need | grow(self.wall))
+        self.earth = joined(tidy(earth | lost, self.wall | self.need) & self.outer & ~self.wall, self.need | grow(self.wall))
         blades, tall = self.earth, field(self.x, self.y, 83, 96)
         for i in range(2):  # 裾から 1〜2 画素、草の葉先を縦に出して、輪郭をほぐす（夏だけ）
             blades = blades | ((np.roll(blades, -1, 0) | np.roll(blades, 1, 0)) & (tall > 0.52 + 0.12 * i))
@@ -333,13 +344,20 @@ class Mouth:
         n = np.hypot(TILE, TOP)
         self.ground = float(daylight(-dx * TOP / n, -dy * TOP / n, TILE / n))  # 下の坂の光
         self.thick = ease(soft, 0.16, 1.5)
+        self.shade, self.thick = (calm(v, hill | self.earth) for v in (self.shade, self.thick))
+        # 雪は、下の縁から 8 画素のうちも下の坂の光に寄せる（急な脇で、裾が線や櫛の歯に見えないように）
+        body, depth = self.earth | self.wall, np.zeros_like(COL)
+        for _ in range(8):
+            body = body & np.all([np.roll(body, (-1, i), (0, 1)) for i in (-1, 0, 1)], axis=0)
+            depth += body
+        self.blend = self.thick * ease(depth, 0, 8)
 
     def color(self, paint, snow, now):
         """(色, 元の画素のままにする所)。now は描いた奥の絵"""
         face, shape, opened, s, t, x, y = self.face, self.shape, self.opened, self.s, self.t, self.x, self.y
         # 薄い裾の光は、下の坂の光に寄せる（雪は地面と同じ模様なので、裾の境が消える）
         base = self.ground if snow else 0.5 * (self.ground + 1)
-        shade = base + (self.shade - base) * (self.thick if snow else 0.4 + 0.6 * self.thick)
+        shade = base + (self.shade - base) * (self.blend if snow else 0.4 + 0.6 * self.thick)
         # 壁の後ろのきわは、わずかに暗い
         shade = shade * (1 - 0.12 * (1 - ease(s, DEEP, 1.3)) * (self.z < shape.wall_top(t, opened) + 0.1))
         near = 1 - ease(s + 0.5 * self.rag, 0.5, 1.5)
