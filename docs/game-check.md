@@ -902,6 +902,44 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 **踏切のログ**: 保存データを開き直すと、本体は踏切 1 か所につき 1 回 `crossing_t::finish_rd: way/ground missing at x,y => ignore` を出す。遊びに害は無いので、件数と座標が置いた踏切と合えば合格にする。同じ座標が 2 回出る・踏切の無い升で出る・`disjoint diagonal legs`・`requested for waytypes` は失敗にする。
 
+## 描き直しの検査を手で絞る（共通のファイルを直したとき、#1396）
+
+`tools/blender/common.py`・`tools/lights.py` のような共通のファイルを直すと、`redraw_check.py --blender --changed` は使っている物を全部選ぶ。足した処理を呼ばない物も選ぶので、本数が多いときは、次の手順で人が変更を読んで省く。選び方そのものは [layout.md](layout.md) の「使う絵だけを自動で選ぶ」。コメント・説明文だけの変更は、道具が数えないので、この手順は要らない。
+
+1. 基点との差（`git diff <基点> -- tools`）を読み、変わった関数と、それを呼ぶ条件を書き出す。
+2. 場面の比べで理由を見る: `python -X utf8 tools/redraw_check.py --blender --changed --scene-only --base <基点>`。「場面が基点と同じなので描かない」の物は、そのまま省ける。
+3. 「描く」の理由が、描き方の関数（`common.py の描く設定・描き出しの関数が変わった`）や「Blender の外で読むファイル」の物は、道具が場面の値を比べる前に打ち切っている。値だけは、下のスクリプトを `work/scene_values.py`（git 管理外）に置いて比べる。CPU だけで動き、GPU は使わない。
+4. 次の両方がそろった物だけを省く。
+   - 「描く」になった理由が、**その物から呼ばれない処理の変更だけ**。呼ぶかは、描くスクリプトとモデルを読んで確かめる（`git grep` で関数名を引き、呼ぶ条件も見る。例: `render_glow_mask` は、場面に灯りの目印がある物だけが通る）。
+   - **場面の値の違いが 0**。
+5. 確かめられない物は描く。省いた単位と、その根拠を記録に残す。
+
+**この手順で省けない変更**: 場面を作った後で画素を加工する処理（`greys.py`・`post.py` などの後の処理）。場面の値に出ないので、値の違いが 0 でも絵は変わりうる。`common.py` の描き出しの関数の中の変更も値に出ないので、4 の「呼ばれない」を読んで確かめる。
+
+`work/scene_values.py`（`python -X utf8 work/scene_values.py <基点> <描くスクリプト>…`。2026-12-27 に `v0.22.0` を基点に `render_emu.py` で流した。1 本で約 1 分、うち Blender の枠の待ちを含む。街の建物の種と、モデルが見つからない物は「描く」にする）:
+
+```python
+import sys
+sys.path.insert(0, "tools")
+import redraw_check as R
+import redraw_scene as S
+
+base, units = sys.argv[1], sys.argv[2:]
+scene = S.Scene(".", R.BLENDER_SCRIPTS, lambda s: R.split_keys(".", s), base)
+for unit in units:
+    script, _, kind = unit.partition(":")
+    models = sorted(p for p in scene.graph.closure(script) if S.is_model(".", p))
+    if kind or not models:
+        print(f"{unit}: 比べられない（描く）")
+        continue
+    try:
+        differ = [m for m in models if (v := scene.both(m))[0] != v[1] or not v[1]]
+    except Exception as e:
+        print(f"{unit}: 値を作れない（描く）: {e}")
+        continue
+    print(f"{unit}: " + (f"値が違う（描く）: {' '.join(differ)}" if differ else f"値の違いは 0（{len(models)} モデル）"))
+```
+
 ## 版を出すときの確かめ
 
 版を出す前には、仕様の図も描き直す（`python -X utf8 site/figures/draw_spec_figures.py`。出力 `site/public/spec/` はコミットする）。図の文字の画素は環境の書体で変わるので（[layout.md](layout.md)）、クラウドでなく手元で流し、変わった図は開いて確かめる。撮り直すサイトの画像を数えるときは、先にこれを流す。`site/public/spec/` の図が書き換わるので、流した後の `git status` で、撮り直さなくてよい図と区別できる（2026-12-27）。
