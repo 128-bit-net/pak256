@@ -37,8 +37,8 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 |---|---|---|
 | `city_road[0]` | `pak256_road_city,0,2999` | 街の中は街の道路（40km/h、1900 年〜）。登場年を 0 にすると、本体はその道路自身の登場年（1900 年）に置き換える。1900 年より前に始めたときは、本体が速さ 50km/h 以下の別の道路で代わりにする（街どうしは 80km/h 以下）。開始年は 1930 年なので影響しない。 |
 | `intercity_road[0]` | `pak256_road_city,0,1930` | 1930 年までは街どうしも街の道路。 |
-| `city_road` の並び | — | 年代設定を切った地図は、一覧の**最初の行**を街の道路にする（`dataobj/settings.cc` の `get_timeline_road_type`。2026-12-27 にゲームでも確かめた。#1406）。古い街の道路を足すときは、今の舗装を `city_road[0]` に置く。街は、歩道の無い道を含め、建物の隣の道を 1 升ずつ今の `city_road` に張り替える（`simcity.cc` の `update_city_street`。「街の道路にしない」の道は除く）。 |
 | `intercity_road[1]` | `pak256_road_inter,1930,2999` | 1930 年から街どうしの道路（120km/h）。 |
+| `city_road` の並び | — | 年代設定を切った地図は、一覧の**最初の行**を街の道路にする（`dataobj/settings.cc` の `get_timeline_road_type`。2026-12-27 にゲームでも確かめた。#1406）。古い街の道路を足すときは、今の舗装を `city_road[0]` に置く。街は、歩道の無い道を含め、建物の隣の道を 1 升ずつ今の `city_road` に張り替える（`simcity.cc` の `update_city_street`。「街の道路にしない」の道は除く）。 |
 
 無い名前のときの本体の動きは、`dataobj/settings.cc` の `get_timeline_road_type` を読んで確かめた: 名前に当たる道路が無ければ飛ばし、見つからなければ（名前の道路が無いときと、期間外のとき。`NULL`）、街の道路は `karte_t::recalc_average_speed` が `weg_search`（上限 50km/h）、街どうしの道路は `karte_t::distribute_cities` が `weg_search`（上限 80km/h）で代わりにする。`weg_search` は上限以下で一番速い道路を選び、無ければ一番遅い道路を選ぶ。保存データは街の道路の名前を自分で持つため、pak128 などで作った保存データを読むと、この代わりの選び方になる（AMI を同梱していた頃の確かめは [#147](records/2026-11-26_town-road.md)）。名前が変わったらここを直す。
 
@@ -132,7 +132,7 @@ pak256 の道路 2 種の名前（`pak256_road_city`・`pak256_road_inter`。`in
 
 ## `speedbonus.tab`
 
-乗り物の種類ごとの、その年の標準の速さ（`vehikelbauer.cc` の `speedbonus_init`）。運賃の基準になる。値は pak128 と同じ（実在の車両の速さの経過に合わせてあるので、縮尺を変えても動かさない）。例外は `road`（`1900,12,1914,15`）と `tram_track`（`1900,20,1915,28,1930,50`）で、pak128 の表の前に 1930 年より前の行を足した（#1406。1930 年から後の値は同じ）。本体は起動のときに pak の表を読み、保存データが表を持つのはネット対戦だけ（`simworld.cc` の `rdwr_speedbonus` の前の分岐。2026-12-27、OTRP v64 の `good_desc_x.passenger.calc_revenue` で前後を比べた）。広軌（`maglev_track`）は pak128 に行が無く、標準軌（`track`）と同じ並びを書いた（広軌の車両の速さが標準軌と同じなので、運賃の基準も同じにする。#658。[記録](records/2026-12-18_widegauge-stage5.md)）。飛行機は、本家が `air`、OTRP が `air_wt` の行を読み、OTRP は `air` を読まない（[revenue.md](revenue.md) の 2 章）ので、**同じ値の 2 行（`air=` と `air_wt=`）を書く**（#709。`air_wt` が無いと、OTRP では飛行機の基準が買える飛行機の最高速さの平均になり、運賃が下がる）。書かない種類は、年代設定が無効なら本体の既定値、有効なら使える動力車の最高速度の平均が使われる（`vehikelbauer.cc` の `get_speedbonus`）ので、他のアドオンの車両で動く。
+乗り物の種類ごとの、その年の標準の速さ（`vehikelbauer.cc` の `speedbonus_init`）。運賃の基準になる。値は pak128 と同じ（実在の車両の速さの経過に合わせてあるので、縮尺を変えても動かさない）。例外は `road`（`1900,12,1914,15`）と `tram_track`（`1900,30,1930,50`）で、pak128 の表の前に 1930 年より前の行を足した（#1406。1930 年から後の値は同じ）。本体は起動のときに pak の表を読み、保存データが表を持つのはネット対戦だけ（`simworld.cc` の `rdwr_speedbonus` の前の分岐。2026-12-27、OTRP v64 の `good_desc_x.passenger.calc_revenue` で前後を比べた）。広軌（`maglev_track`）は pak128 に行が無く、標準軌（`track`）と同じ並びを書いた（広軌の車両の速さが標準軌と同じなので、運賃の基準も同じにする。#658。[記録](records/2026-12-18_widegauge-stage5.md)）。飛行機は、本家が `air`、OTRP が `air_wt` の行を読み、OTRP は `air` を読まない（[revenue.md](revenue.md) の 2 章）ので、**同じ値の 2 行（`air=` と `air_wt=`）を書く**（#709。`air_wt` が無いと、OTRP では飛行機の基準が買える飛行機の最高速さの平均になり、運賃が下がる）。書かない種類は、年代設定が無効なら本体の既定値、有効なら使える動力車の最高速度の平均が使われる（`vehikelbauer.cc` の `get_speedbonus`）ので、他のアドオンの車両で動く。
 
 ## `menuconf.tab`
 
