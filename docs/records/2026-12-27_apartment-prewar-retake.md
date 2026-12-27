@@ -12,3 +12,13 @@
 | `title.png` | `tools/title_shot.py` |
 
 `gui-screen-biglogo.png` は、古い集合住宅が固定のロゴの素材の中にあるので撮り直していない（[gui.md](../gui.md) の「起動のロゴ」）。
+
+## ゲームの画面
+
+長屋・戸建て・商店・れんがの事務所と並べた。
+
+![昼](2026-12-27_apartment-prewar-retake-screens/game-day.jpg)
+
+![夜](2026-12-27_apartment-prewar-retake-screens/game-night.jpg)
+
+![雪](2026-12-27_apartment-prewar-retake-screens/game-snow.jpg)
