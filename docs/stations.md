@@ -241,6 +241,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_cargo_yard_containers` | 1×1 | 1 | 1957 | 貨物 | コンテナ置き場 / Container Yard |
 | `pak256_cargo_yard_containers_low` | 1×1 | 1 | 1957 | 貨物 | コンテナ置き場（低い積み） / Container Yard (Low Stacks) |
 
+- `level` 1 は駅前広場の部品と同じ考え方（pak128 の貨物の台の `plain_tile_high` に合わせた）。舗装と荷を置くだけの升で、荷の種類が違っても値は変えない。
 - `type: extension`・`waytype: water`（船の道具の並びに出る。付くのは隣の停留所で、駅・トラックの荷役所にも付く）。建設費・維持費・容量は `level` から本体が出す（駅前広場の部品と同じ）。
 - 道具の並びに出るのは `config/menuconf.tab` の `buildings(35,3)` の行による。付属の建物の waytype の行が無いと建てられない（`tools/test_stations.py` が確かめる）。
 - 床は地面の高さ。坂の岸の大型船の船着き場の床と同じ高さで、平らな岸の岸壁（床 1m）とは段が残る。色と目地は岸壁の舗装に合わせる。

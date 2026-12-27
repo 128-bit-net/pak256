@@ -989,7 +989,7 @@ class ExtensionToolbarTest(unittest.TestCase):
                     if isinstance(d, dict) and d.get("obj") == "building" and d.get("type") == "extension":
                         used.setdefault(d.get("waytype"), d["name"])
         self.assertIn("water", used)
-        missing = {w: name for w, name in used.items() if self.WAYTYPES.get(w, 0) not in listed}
+        missing = {w: name for w, name in used.items() if (0 if w is None else self.WAYTYPES.get(w)) not in listed}
         self.assertEqual(missing, {}, "menuconf.tab に buildings(35,<waytype>) の行が無い")
 
 
@@ -1038,15 +1038,20 @@ class CargoYardTest(unittest.TestCase):
                 for i in range(4):
                     alpha = np.asarray(im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256)))[..., 3]
                     self.assertTrue((alpha[inside] == 255).all(), f"{key} {i} 列 {row} 行の升の地面に透けた画素がある")
+            for i in range(4):
+                cells = [im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256)).tobytes() for row in (back, back + 1)]
+                self.assertNotEqual(cells[0], cells[1], f"{key} {i} 列の雪の絵が夏と同じ")
 
     def test_lamp_glow(self):
         """灯のある舗装は、4 つの向き × 夏・雪の front に、足元の淡い光がある。"""
         from PIL import Image
         import lights
+        lit = []
         for D, base, key, _ in self.load():
             front = D.rows(key)[1]
             if front is None:
                 continue
+            lit.append(key)
             with Image.open(os.path.join(base, key + ".png")) as im:
                 im = im.convert("RGBA")
             for row in (front, front + 1):
@@ -1055,6 +1060,7 @@ class CargoYardTest(unittest.TestCase):
                     faint = sum(1 for p in part.get_flattened_data()
                                 if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
                     self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
+        self.assertEqual(lit, ["cargo_yard_lamp"])
 
 
 class PlazaTest(unittest.TestCase):
