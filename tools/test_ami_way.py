@@ -2108,10 +2108,34 @@ class MoundTest(unittest.TestCase):
                         self.assertTrue(cell[self.pixel(face, 0.0, 0.0, M.TOP - 0.15)], where)
         self.assertEqual(checked, 6)
 
+    def test_committed_seen_mouths_hide_the_bank(self):
+        """コミットした 6 種の手前を向く口（n・w）の手前の絵は、口の升の車両が坂の面の上に出る所を塞ぐ（#1420）。
+        車両の屋根の高さの点を、奥行きを変えて見る。"""
+        import numpy as np
+        from PIL import Image
+        M = ami_way.ami_way_mound
+        checked = 0
+        for name, path in ami_way.specs().items():
+            if ami_way.load_spec(path)["kind"] not in ami_way.TUNNEL_KINDS:
+                continue
+            checked += 1
+            base = os.path.join(os.path.dirname(path), name)
+            with Image.open(base + ".png") as im:
+                solid = (np.asarray(im.convert("RGB")) != M.CLEAR).any(-1)
+            for face in M.SEEN:
+                for end in ami_way.mouth_ends(base + ".dat"):
+                    for season in (0, 1):
+                        row, col = ami_way.dat_cell(base + ".dat", f"frontimage[{face}{end}][{season}]")
+                        cell = solid[row * 512:(row + 1) * 512, col * 512:(col + 1) * 512]
+                        # 口の面から奥へ (s)、横 (t)、高さ (z)。盛りだけだった前の絵では、10 より奥が抜ける
+                        for point in ((5.0, 0.0, 2.8), (10.0, 0.0, 2.8), (11.0, -1.2, 2.0), (11.0, 1.2, 2.8), (12.0, 0.0, 2.0), (13.0, 0.0, 1.0)):
+                            self.assertTrue(cell[self.pixel(face, *point)], (name, face, end, season, point))
+        self.assertEqual(checked, 6)
+
     def test_apply_repaints_only_the_outside(self):
         """計算で作った箱の坑口を塗り替える。壁の低い所・穴の中は同じ画素のまま、外形の外へ出ず、車両の届く所は隠したまま、
         本体が地面を描かないことのある所も塗る。上の角は消え、壁は渡した素材の色、土は夏と雪で違う色になる。隣に口のある側は、
-        壁の角も、その奥の土も、升の端まで続く。奥の絵も同じに塗り替わり、車両の空間に重なる土は手前の絵にも必ずある
+        壁の角も、その奥の土も、升の端まで続く。奥の絵も同じに塗り替わり、手前の絵との違いは、奥を向く口の車両より後ろの土だけ
         （車両の空間は、実装の vehicle を使わずに数える）。寸法は、その画素がいちばん多い道路の口。"""
         import numpy as np
         from PIL import Image
@@ -2196,7 +2220,11 @@ class MoundTest(unittest.TestCase):
                     (back, on), (new, seen) = cells[season, 0], cells[season, 1]
                     self.assertTrue((back == new)[seen].all(), (face, end, season))  # 奥の絵も同じに塗り替わる
                     behind = on & ~seen & (car[..., 3] > 0)
-                    self.assertEqual(int(behind.sum()), 0, (face, end, season))  # 土は必ず手前の絵に入る（#1420）
+                    # 手前を向く口の土は、必ず手前の絵に入る（#1420）。奥を向く 1 本の口（s・e）の裾は車両の後ろになる所がある（27〜59 画素）
+                    if face in "se" and not end:
+                        self.assertGreater(int(behind.sum()), 20, (face, end, season))
+                    else:
+                        self.assertEqual(int(behind.sum()), 0, (face, end, season))
                 summer, snow = (v.mean(0) for v in shown)
                 self.assertGreater(summer[0] - summer[2], 20, (face, end))   # 土は茶色
                 self.assertGreater(snow[2] - snow[0], 5, (face, end))        # 雪は青白い

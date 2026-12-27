@@ -26,7 +26,8 @@ SHIFT = 20.0   # 座標の絵に足して描く数（負の色は 0 に切られ
 BEYOND = 9.0   # 隣に坑口のある側で、境の向こうの続きを置く所（中心から）
 DEEP = 0.42    # 正面の壁の奥行き（ami_way_deck.portal の笠石と同じ）
 COPING = 0.24  # 低い壁の笠石の厚み
-FAR = 16.0     # 車両を隠す奥行き（口の面から。坂の上の端より先は、奥の升の地面が隠す）
+RUN = 8.8      # 奥を向く口の升で、車両が届く奥行き
+FAR = 16.0     # 手前を向く口で車両を隠す奥行き（口の面から。坂の上の端より先は、奥の升の地面が隠す）
 SPREAD = 2.05  # 手前を向く口の土の半幅: 壁のきわで、壁の上の縁が下がり始める所（wing）から外へ
 COVER = 2.1    # 同じく坂の上の端で、車両の空間の半幅（car_half）から外へ
 WIDEST = (4.75, 4.5)  # 上の 2 つの半幅の上限（広い口でも、不ぞろいな裾が升の内側に見えるように）
@@ -345,7 +346,10 @@ class Mouth:
         side = body & side & (z < TOP - 0.02) & ~self.front
         top = ((body & ((z > TOP - 0.02) | (s > 9.97) | joint)) | (drawn & ~body)) & ~self.front & ~side
         self.outer = top | side | self.front  # 塗り替えてよい画素（穴の中と線路は入らない）
-        self.need = hidden(face, shape) & drawn & self.outer  # 手前の絵で必ず隠す画素
+        if face in SEEN:  # 手前の絵で必ず隠す画素
+            self.need = hidden(face, shape) & drawn & self.outer
+        else:  # 描いた手前の絵が隠している、車両の届く画素
+            self.need = (vehicle(face, shape, 0.0, RUN) > 0) & drawn
         self.bare = unground(face) & self.outer  # 地面が無いことがあるので、必ず塗る
         self.lane = vehicle(face, shape, -TILE / 2, TILE)  # 奥と手前に分けるときの車両の空間（AMI の _split_portal と同じ）
         self._lay()
@@ -367,7 +371,10 @@ class Mouth:
         self.x, self.y = point(self.z)
         s, t = self.s, self.t = along(face, self.x, self.y)
         self.rag = ragged(self.x, self.y)
-        (self._bank if face in SEEN else self._mound)(hill)
+        if face in SEEN:
+            self._bank()
+        else:
+            self._mound(hill)
         # 手前を向く口は、広い範囲の傾きで光を決める（壁のすぐ後ろの盛りが、急な明暗の帯に見えないように）
         self.shade = relief(lambda a, b: shape.height(*along(face, a, b), a, b, opened, face in SEEN), self.x, self.y, 0.9 if face in SEEN else 0.06)
         self.shade = calm(self.shade, hill | self.earth)
@@ -384,7 +391,7 @@ class Mouth:
             blades = blades | ((np.roll(blades, -1, 0) | np.roll(blades, 1, 0)) & (tall > least + step * i))
         return blades
 
-    def _bank(self, hill):
+    def _bank(self):
         """手前を向く口の土の範囲: 車両を隠す帯を含む、坂の上の端まで続く斜面。両脇だけを不ぞろいにする"""
         s, t = self.s, self.t
         half = self.shape.half(s) + 0.9 * self.rag + 0.9 * (field(self.x, self.y, 5, 61) - 0.5)
@@ -468,12 +475,14 @@ class Mouth:
         return out, same
 
     def put(self, cell, color, same, snow, front):
-        """描いた升 cell（書き換える）の、外の面を塗り替える。front は手前の絵
-        （土は必ず入れて車両を隠す。壁は、車両より奥になる画素を塗らない）"""
+        """描いた升 cell（書き換える）の、外の面を塗り替える。front は手前の絵（車両より奥になる画素は塗らない。
+        ただし手前を向く口の土は、坂の面の上に出る車両を隠すので必ず入れる）"""
         swap = solid(cell) & self.outer & ~same
         shown = swap & (self.wall | (self.earth if snow else self.grass))
-        if front:
+        if front and self.face in SEEN:
             shown &= ~self.wall | self.need | self.bare | (self.lane <= self.wz + 0.02)
+        elif front:
+            shown &= (self.lane <= np.where(self.wall, self.wz, self.z) + 0.02) | self.bare
         cell[swap] = CLEAR
         rgb = greys.level_steps(np.clip(color, 0, 255).astype(np.uint8))[shown].astype(int)
         for _ in range(2):  # 本体が読み替える色は、青を 1 だけ外す（見える色は同じ）

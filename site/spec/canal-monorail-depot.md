@@ -162,7 +162,7 @@
 - 海の下は通せません。
 - **大型フェリーのように長く背の高い船は、運河のトンネルの口で、船尾や上の甲板が山の上に見えます**（通行は止まりません）。大型客船も口の面より高く、屋根や丘の上に重なります。旅客船と貨物船は収まります。押し船・はしけ・油槽船・雑貨船・郵便船も、口の高さに収まる寸法で描いています（油槽船と雑貨船は画面で確かめていません）。口の幅には、どの船も入ります。
 - 口の先が海・川・運河なら、そのままつながります。
-<!-- 確かめた場所: infra/canal/pak256_canal_tunnel/way.json・infra/canal/dims.json、本体の bauer/tunnelbauer.cc の find_end_pos と build、ゲームで撮った図（#1222、2026-12-26）。運河のトンネルを抜ける大型フェリーの画面（canal-tunnel-ferry）を磨き直した絵で撮り直したのは 2026-12-26（#1269。docs/records/2026-12-26_screens-1269.md） -->
+<!-- 確かめた場所: infra/canal/pak256_canal_tunnel/way.json・infra/canal/dims.json、本体の bauer/tunnelbauer.cc の find_end_pos と build、ゲームで撮った図（#1222、2026-12-26）。運河のトンネルを抜ける大型フェリーの画面（canal-tunnel-ferry）を磨き直した絵で撮り直したのは 2026-12-26（#1269。docs/records/2026-12-26_screens-1269.md）。口の上の斜面と、フェリーの見え方の文は 2026-12-28（#1420。docs/records/2026-12-28_portal-slope.md） -->
 
 ## モノレール
 
