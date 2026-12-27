@@ -28,6 +28,8 @@ FLAGS = ("single_way", "free_route", "end_of_choose", "min_speed", "is_private",
 # 信号機の番号ごとに面が見える腕と、組 0〜3 のときの色（実装の表を使わず、ここに書く）
 SEEN_ARMS = {0: "s", 1: "", 2: "e", 3: "", 4: "se", 5: "", 6: "e", 7: "s"}
 ARM_COLOURS = {"s": "RGRY", "e": "GRYR"}
+# 一方通行の diagonal[0..7] で、手前から見える面の色（画面の縦の斜め道の 0・7 は逆の向きの車の面）
+ONEWAY_DIAGONAL = "赤青青青青青青赤"
 
 
 def tables():
@@ -105,6 +107,31 @@ class RoadSignTest(unittest.TestCase):
             im = sheet(spec)
             cells = [(r, c) for r, c, w in L.cells(spec) if spec["kind"] == "private" or w[0] == "straight"]
             self.assertEqual(len({cell(im, r, c).tobytes() for r, c in cells}), len(cells), d["name"])
+
+    def test_plate_facing(self):
+        """板の正面は走ってくる車の方（道と直角。画面を横に走る斜めの道は手前へ 45 度）で、矢印は進む向きを指す。"""
+        h, q = 0.5 ** 0.5, 2 ** 0.5
+        cases = {(0, -1): ((0, 1), "up"), (0, 1): ((0, -1), "up"), (1, 0): ((-1, 0), "up"), (-1, 0): ((1, 0), "up"),
+                 (1, 1): ((-h, -h), "up"), (-1, -1): ((h, h), "up"),
+                 (1, -1): ((0, q), "right"), (-1, 1): ((q, 0), "left")}
+        for go, (normal, way) in cases.items():
+            got, arrow = L.facing(go)
+            self.assertEqual(arrow, way, go)
+            for a, b in zip(got, normal):
+                self.assertAlmostEqual(a, b, msg=str(go))
+
+    def test_oneway_front_and_back(self):
+        """一方通行の絵は、手前から見えるのが通れる向きの車の面なら青、逆の向きの車の面なら赤。"""
+        spec, _ = next((s, d) for s, d in tables() if s["kind"] == "oneway")
+        im = sheet(spec)
+        found = []
+        for row, col, _ in L.cells(spec):
+            rgb = [p[:3] for p in cell(im, row, col).get_flattened_data() if tuple(p[:3]) != CLEAR]
+            blue = sum(b > r + 60 for r, g, b in rgb)
+            red = sum(r > b + 60 and r > g + 60 for r, g, b in rgb)
+            found.append("青" if blue > red else "赤")
+        # 直線は n・s・w・e、斜めは diagonal[0..7] の順
+        self.assertEqual(found, ["赤", "青", "赤", "青"] + list(ONEWAY_DIAGONAL))
 
     def test_toolbar_and_document(self):
         """道路のツールバーに信号と標識が並び、docs/signals.md の表の値が yaml と合う。"""

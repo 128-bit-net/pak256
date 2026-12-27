@@ -1,0 +1,33 @@
+{
+  "kind": "road",
+  "base": "ami_road_trunk",
+  "profile": {
+    "open_tee": true,
+    "center": null,
+    "paved_edge": true,
+    "road_curb": true,
+    "edge_line": false,
+    "switch_diag": false,
+    "ex_switches": false,
+    "label": "30"
+  },
+  "look": "dirt",
+  "dat": {
+    "intro_year": 1900,
+    "topspeed": 30,
+    "cost": 1500,
+    "maintenance": 130
+  },
+  "dims": {
+    "road.line_w": 0.15,
+    "road.edge_line": 8.9,
+    "road.corner_r": 0,
+    "road.paved_half": 9.0,
+    "road.edge_curb_w": 0.2,
+    "road.edge_curb_h": 0.15,
+    "road.edge_curb_corner_r": 4.2,
+    "road.wear_in": 4.0,
+    "road.wear_out": 5.9,
+    "road.oil": 4.95
+  }
+}
