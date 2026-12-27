@@ -314,7 +314,7 @@ class StationTest(unittest.TestCase):
                     self.assertEqual(pixels(sheet, top, col, drawn), pixels(station, top, col, drawn), f"{kind}: 床の外形（{top} 行 {col} 列）")
         sheet = load("train_station_wait")
         band = lambda p: p in PLAYER1_RGB
-        for row, col in [(1, c) for c in range(8)] + [(0, c) for c in range(8, 16)]:
+        for row, col in [(top + r, c) for top in (0, SNOW_ROW) for r, c in [(1, c) for c in range(8)] + [(0, c) for c in range(8, 16)]]:
             diff = pixels(sheet, row, col, band) ^ pixels(station, row, col, band)
             self.assertLessEqual(len(diff), 20, f"待合室の駅の屋根の帯（{row} 行 {col} 列）")
 
@@ -401,7 +401,7 @@ class StationTest(unittest.TestCase):
     def test_rail_far_platform(self):
         """線路の奥のホーム（向き 8〜15。#481）は、手前を c = 1 - c に写した位置（c = 0〜0.42）にある。"""
         from PIL import Image
-        for folder, name in TRACK_STOPS:
+        for folder, name in TRACK_STOPS + [("rail_stops", "train_station_open"), ("rail_stops", "train_station_wait")]:
             with Image.open(stop_sheet_path(folder, name)) as im:
                 px = im.convert("RGB").load()
             for col, axis in ((8, "NS"), (9, "EW")):
@@ -411,6 +411,20 @@ class StationTest(unittest.TestCase):
                     x = col * 256 + int(128 + (u - v) * 128)
                     y = int(128 + (u + v) * 64 - 0.9 * 5.94)
                     self.assertEqual(px[x, y] != (231, 255, 255), want, f"{name}: {axis} c={c}")
+
+    def test_rail_platform_variants_both_have_both_platforms(self):
+        """両側の屋根の無いホーム・待合室の駅（#1303）の後ろの絵には、奥と手前の両方のホームの床がある。"""
+        from PIL import Image
+        for name in PLATFORM_BOTH:
+            with Image.open(stop_sheet_path("rail_stops", name)) as im:
+                px = im.convert("RGB").load()
+            for col, axis in ((0, "NS"), (1, "EW")):
+                for c in (0.02, 0.98):
+                    a = 0.09
+                    u, v = (c, a) if axis == "NS" else (a, c)
+                    x = col * 256 + int(128 + (u - v) * 128)
+                    y = int(128 + (u + v) * 64 - 0.9 * 5.94)
+                    self.assertNotEqual(px[x, y], (231, 255, 255), f"{name}: {axis} c={c}")
 
     def test_monorail_far_platform(self):
         """モノレールの奥の台（向き 8〜15。#481）は、高さ 2.4m で、手前を c = 1 - c に写した位置（c = 0.04〜0.38）にある。"""
@@ -516,6 +530,13 @@ class StationTest(unittest.TestCase):
                 n1 = sum(1 for p in found if p in PLAYER1_RGB)
                 n2 = sum(1 for p in found if p in pc2)
                 self.assertEqual((n1 > 100, n2 > 0), (want, want), f"{key}: {row} 行 {col} 列（色1 {n1}・色2 {n2}）")
+        for key in ("train_station_open", "train_station_open_both"):   # 屋根の無い駅（#1303）は、駅名の板が全部の升にある
+            with Image.open(stop_sheet_path("rail_stops", key)) as im:
+                sheet = im.convert("RGB")
+            columns = 8 if key.endswith("_both") else 16
+            for row, col in [(top + r, c) for top in (0, SNOW_ROW) for r in (0, 1) for c in range(columns) if key.endswith("_both") or (r == 1) == (c < 8)]:
+                found = sheet.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).get_flattened_data()
+                self.assertTrue(any(p in pc2 for p in found), f"{key}: {row} 行 {col} 列に駅名の板が無い")
         # 両側にホームのある駅（#1086）は、後ろも前も全部の向きに屋根の帯と駅名の板がある
         for folder, prefix in (("rail_stops", ""), ("narrow_stops", "narrow_"), ("wide_stops", "wide_")):
             extra = {"train_station_wait_both": 8} if prefix == "" else {}   # 屋根の無い駅は、単独の升に屋根が無い（#1303）
@@ -700,6 +721,8 @@ NIGHT_CELLS = {
     **{f"monorail_stops/{n}": _RAIL for n in ("monorail_station", "monorail_station_elev")},
     "narrow_stops/narrow_train_station": _RAIL, "wide_stops/wide_train_station": _RAIL,
     # 貨物の駅は 8 列（layout.py の FREIGHT_COLUMNS）。クレーンのある奥の 2 列（4・5）は、後ろの絵に灯りが無く前の絵にある
+    "rail_stops/train_station_open": _RAIL, "rail_stops/train_station_wait": _FREIGHT,   # #1303
+    "rail_stops/train_station_open_both": [["C"] * 8, ["C"] * 8, _NONE8], "rail_stops/train_station_wait_both": [["Cw"] * 8, ["Cw"] * 8, _NONE8],
     "monorail_stops/monorail_freight_station": [["."] * 6 + ["Cw"] * 2, ["w", "w", "Cw", "Cw", "w", "w", ".", "."], ["."] * 8],
     "rail_stops/freight_station": _FREIGHT, "narrow_stops/narrow_freight_station": _FREIGHT, "wide_stops/wide_freight_station": _FREIGHT,
     "road_stops/bus_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "road_stops/bus_stop_both": [["C"] * 8, ["C"] * 8, _NONE8], "tram_stops/tram_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "tram_stops/tram_stop_both": [["C"] * 8, ["C"] * 8, _NONE8],
