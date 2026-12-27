@@ -40,9 +40,10 @@
 | 線路（`track`） | `emu`・`emu_trailer` | 1950 | 1979 | `emu_2`・`emu_trailer_2` |
 | 線路（`track`） | `emu_2`・`emu_trailer_2` | 1971 | なし | — |
 | 線路（`track`） | `express_emu_lead`・`express_emu_middle`・`express_emu_tail`（#1089） | 1990 | なし | — |
-| 線路（`track`） | `passenger_coach` | 1930 | 1961 | `passenger_coach_2` |
+| 線路（`track`） | `passenger_coach` | 1900 | 1961 | `passenger_coach_2` |
 | 線路（`track`） | `passenger_coach_2` | 1951 | なし | — |
-| 線路（`track`） | `mail_van`・`coal_wagon`・`oil_wagon`・`log_wagon`・`steel_wagon`（#1185）・`mixed_wagon` | 1930 | なし | — |
+| 線路（`track`） | `mail_van`・`coal_wagon`・`log_wagon`・`steel_wagon`（#1185）・`mixed_wagon`（#1406 で 1900 年） | 1900 | なし | — |
+| 線路（`track`） | `oil_wagon` | 1930 | なし | — |
 | 道路（`road`） | `bus_1930`（#1290。ボンネット型） | 1930 | 1955 | `bus` |
 | 道路（`road`） | `bus` | 1947 | 1963 | `city_bus` |
 | 道路（`road`） | `city_bus` | 1958 | なし | — |
@@ -56,9 +57,10 @@
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
 | 路面電車（`tram_track`） | `lowfloor_tram_front`・`lowfloor_tram_middle`・`lowfloor_tram_rear`（#1089。市電と並べる） | 1995 | なし | — |
-| 船（`water`） | `ferry`・`large_ferry` | 1930 | 1958 | `liner` |
+| 船（`water`） | `ferry`（#1406 で 1900 年） | 1900 | 1958 | `liner` |
+| 船（`water`） | `large_ferry` | 1930 | 1958 | `liner` |
 | 船（`water`） | `liner` | 1950 | なし | — |
-| 船（`water`） | `cargo_ship` | 1930 | なし | — |
+| 船（`water`） | `cargo_ship` | 1900 | なし | — |
 | 船（`water`） | `push_tug`・`barge_bulk`・`barge_oil`・`barge_log`・`barge_furniture`・`barge_steel`（#1277。押し船がはしけを押す） | 1930 | なし | — |
 | 船（`water`） | `tanker`・`freighter`・`mail_ship`（#1277） | 1930 | なし | — |
 | 飛行機（`air`） | `airliner` | 1930 | 1936 | `airliner_dc3` |
@@ -88,7 +90,7 @@
 
 ### 1.1 世代 1 の登場年が手本とずれていた物
 
-[balance.md](balance.md) 1.1 で値を写した pak128 の手本は、登場年が 1930 年でない物が多い（[vehicles.md](vehicles.md) の「値の手本」）。pak256 は登場年を開始年の 1930 に置いた（`bus`・`coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` は #1290 で、前の形の `〜_1930` を足して 1947 年にした）ので、手本の引退年をそのまま写すと、買えなくなる年が 1930 年のすぐ後になる物がある。
+[balance.md](balance.md) 1.1 で値を写した pak128 の手本は、登場年が 1930 年でない物が多い（[vehicles.md](vehicles.md) の「値の手本」）。pak256 は登場年を開始年の 1930 に置いた（客車・郵便車・線路の貨車 4 両・旅客船・貨物船は #1406 で 1900 年にした。`bus`・`coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` は #1290 で、前の形の `〜_1930` を足して 1947 年にした）ので、手本の引退年をそのまま写すと、買えなくなる年が 1930 年のすぐ後になる物がある。
 
 | 手本（pak128）の引退年 | 該当する pak256 の車両（手本） |
 |---|---|
@@ -111,7 +113,7 @@
 
 ### 2.2 世代の区切り
 
-- 同じ役の車両を**世代**で数える。1930 年に入れた車両が、どれも「世代 1」（`bus_1930` と、その後の `bus` はどちらも世代 1。トラック 4 台も同じ。#1290）。
+- 同じ役の車両を**世代**で数える。開始年の 1930 年に合わせて入れた車両が、どれも「世代 1」（`bus_1930` と、その後の `bus` はどちらも世代 1。トラック 4 台も同じ。#1290）。
 - 世代の長さは、pak128 の引退年のある車両の「登場年から引退年まで」の中央値で見る（`refs/pak128` の dat を機械で数えた。引退年が 2999 の物は除く）。
 
 | 種類（pak128 のフォルダ） | 登場年から引退年までの中央値 | 登場年の山 |

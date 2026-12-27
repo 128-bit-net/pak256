@@ -25,7 +25,7 @@ OIL_FIELD = dict(
         "productivity": 300, "range": 100,
         "electricity_amount": 40, "electricity_boost": 800,
         "mail_demand": 0, "mail_boost": 0, "passenger_demand": 20, "passenger_boost": 500,
-        "needs_ground": 1, "intro_year": 1828,
+        "needs_ground": 1, "intro_year": 1921,
     },
     note="油田。2x2 タイル。値は pak128 の Oelfeld に合わせた",
 )
@@ -43,7 +43,7 @@ REFINERY = dict(
         "productivity": 500, "range": 100,
         "electricity_amount": 100, "electricity_boost": 1000,
         "mail_demand": 10, "mail_boost": 200, "passenger_demand": 100, "passenger_boost": 500,
-        "needs_ground": 1, "intro_year": 1856,
+        "needs_ground": 1, "intro_year": 1921,
         "smoke": "pak256_smoke_chimney",
         "smoketile": {0: art.smoke_place(STACK)[0]}, "smokeoffset": {0: art.smoke_place(STACK)[1]},
         "smokeuplift": 14, "smokelifetime": 6000,
