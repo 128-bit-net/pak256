@@ -12,7 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import parts_near  # noqa: E402
 import parts_station  # noqa: E402
-from parts_station import RC1, WZ, Scene, far_walk, near_walk, shelter, sign_post  # noqa: E402,F401
+from common import light_mat, mat  # noqa: E402
+from parts_station import RC1, RZ0, WZ, Scene, far_walk, near_walk, shelter, sign_post  # noqa: E402,F401
 
 LAYOUTS = 16
 VARIANTS = parts_station.SN.with_snow(tuple(f"{k}{i}" for k in "bf" for i in range(LAYOUTS)) + ("icon",))
@@ -35,5 +36,9 @@ def build(variant):
     far_walk(s)
     for a0, a1 in ROOFS:
         shelter(s, a0, a1, post_inset=0.53)
+        # 上屋の灯り（#1359。バス停と同じ灯を、待合室ごとに 1 つ）。屋根の道路の側の軒の下に下げ、下の歩道に光を落とす
+        mid = (a0 + a1) / 2
+        s.B(mid - 0.45, mid + 0.45, RC1 - 0.12, RC1 + 0.02, RZ0 - 0.32, RZ0 - 0.14, light_mat(mat("lamp", (0.72, 0.69, 0.58), rough=0.5), "lamp"), name="lamphead")
+        s.glow(mid, -9.5, WZ)
     sign_post(s, 0.1, RC1, WZ, M["green"], M["white"])
     return s.P
