@@ -566,6 +566,14 @@ class SignalTest(unittest.TestCase):
             self.assertRegex(text, r"(?m)^toolbar\[%d\]\[\d+\]=signs\(%d\)\s*$" % (bar, signs))
             self.assertRegex(text, r"(?m)^toolbar\[%d\]\[\d+\]=general_tool\[46\],\d+,,%d\s*$" % (bar, param))
 
+    def test_menuconf_tram_signal_button(self):
+        """路面電車の段に、路面電車の信号だけを置くボタンがある（#1415。道路の上の軌道に使う）。名前が違うとボタンが黙って消える。"""
+        with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertRegex(text, r"(?m)^general_tool\[20\]\s*=")
+        self.assertRegex(text, r"(?m)^toolbar\[5\]\[\d+\]=general_tool\[20\],,,pak256_tram_signal\s*$")
+        self.assertIn("pak256_tram_signal", [d["name"] for _, d in signals()])
+
     def test_listed_in_docs_and_text(self):
         with open(os.path.join(ROOT, "docs", "signals.md"), encoding="utf-8") as f:
             doc = f.read()

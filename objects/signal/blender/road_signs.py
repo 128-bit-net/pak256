@@ -204,21 +204,8 @@ def sign(spec, p, way="up", low=0.0):
         {"choose": choose, "end_of_choose": end_of_choose}[spec["kind"]](b)
 
 
-def facing(go):
-    """進む向き go の車の方へ向ける板の面の向き。画面を横に走る斜めの道は、道と直角にすると板が真横になって見えないので、
-    画面の手前へ 45 度振る。戻りは (面の向き, 矢印の向き)。"""
-    k = math.hypot(*go)
-    g = (go[0] / k, go[1] / k)
-    front = (1 / 2 ** 0.5, 1 / 2 ** 0.5)
-    if abs(g[0] * front[0] + g[1] * front[1]) > 0.5:
-        return (-g[0], -g[1]), "up"
-    n = (front[0] - g[0], front[1] - g[1])
-    right = (n[1], -n[0])   # その面を正面から見た右（Post と同じ）
-    return n, "right" if g[0] * right[0] + g[1] * right[1] > 0 else "left"
-
-
 def sign_cell(spec, what):
-    """板の正面を、走ってくる車の方へ向ける（道と直角。facing）。
+    """板の正面を、走ってくる車の方へ向ける（道と直角。road_sign_layout.facing）。
     進む向きは、一方通行は通れる向き（向き i の逆）、停留所の選択などは向き i。"""
     kind, i = what
     if kind == "straight":
@@ -231,7 +218,7 @@ def sign_cell(spec, what):
         go = (b[0] - a[0], b[1] - a[1])
     if spec["kind"] == "oneway":
         go = (-go[0], -go[1])
-    normal, way = facing(go)
+    normal, way = L.facing(go)
     p = Post((u - 0.5) * L.TILE_M, (v - 0.5) * L.TILE_M, normal)
     if kind == "diagonal":   # 日の当たり方が弱い向きがあるので、白を少し多めに起こして直線の板とそろえる
         p.M["board"] = mat("board_diagonal", linear((232, 232, 227), 1 / SUNLIT), rough=0.5, spec=0.2, emit=((1.0, 1.0, 0.97), 0.28))
