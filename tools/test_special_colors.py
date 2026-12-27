@@ -212,6 +212,8 @@ ALLOWED = {
     "objects/vehicle/road/oil_truck/oil_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 運転台の会社の色（戸は 2 段下）、夜の前照灯・尾灯（#1087）
     "objects/vehicle/road/steel_truck/steel_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 運転台の会社の色（戸は 2 段下）、夜の前照灯・尾灯（#1185）
     "objects/vehicle/road/steel_truck_1930/steel_truck_1930.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # ボンネット型。運転台と鼻の会社の色（戸は 2 段下）、夜の前照灯・尾灯（#1290）
+    "objects/vehicle/road/horse_omnibus/horse_omnibus.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 窓の下の会社の色、夜の客室の窓と後ろの灯り（#1410）
+    "objects/vehicle/road/horse_wagon/horse_wagon.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 荷台の側板の会社の色、夜のランタン（#1410）
     "objects/vehicle/road/log_truck/log_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）、夜の前照灯・尾灯（#963）
     "objects/vehicle/road/log_truck_1930/log_truck_1930.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # ボンネット型。運転台と鼻の会社の色（戸は 2 段下）、夜の前照灯・尾灯（#1290）
     "objects/vehicle/road/furniture_truck/furniture_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）、夜の前照灯・尾灯（#963）

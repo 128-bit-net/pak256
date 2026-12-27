@@ -1,0 +1,27 @@
+# horse_omnibus。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（horse_omnibus/blender/render_horse_omnibus.py。docs/blender-art.md）。
+# 実物 8m。画面の大きさは pak128 の手本の 2 倍で、length 6（docs/standards.md の 4 章）。
+obj: vehicle
+name: pak256_horse_omnibus
+copyright: pak256.LongScale チーム
+waytype: road
+freight: Passagiere
+payload: 20
+engine_type: bio
+power: 6
+speed: 12
+gear: 100
+intro_year: 1900
+retire_year: 1916
+cost: 80000
+runningcost: 21
+weight: 1
+length: 6
+emptyimage:       # 向きごとの絵
+  s: horse_omnibus.0.0
+  w: horse_omnibus.0.1
+  sw: horse_omnibus.0.2
+  se: horse_omnibus.0.3
+  n: horse_omnibus.0.4
+  e: horse_omnibus.0.5
+  ne: horse_omnibus.0.6
+  nw: horse_omnibus.0.7

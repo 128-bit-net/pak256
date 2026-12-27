@@ -154,6 +154,24 @@ def rows2(deck_kind, deck_top, *loads, stakes=None):
     return (empty,) + tuple(base + ((-CAB2_M - 0.25, -_L + 0.5, BED2_W - 0.5, deck_top, top, color, kind),) for top, color, kind in loads)
 
 
+# --- 馬車（#1410。1900 年。絵は Blender。形は tools/blender/horse_parts.py・carriage_parts.py） ---
+# 箱は描いた絵の外接に合わせた（鼻先の首・2 頭の脚と胴・車の胴。±2px は tools/test_vehicle_road.py の TestHorseCarriages）。倍率はバスと同じ
+HORSE_SCALE = (1.22, 1.30)
+_HO, _HW = 6 * V.M_PER_UNIT, 5 * V.M_PER_UNIT  # 乗合馬車・荷馬車の長さ
+
+
+def horse_boxes(length, neck_bottom, leg_top, hw, body_front, body_width, body_bottom, body_top, rear_trim, team_back):
+    """馬車の箱: 馬の首（"cab"。前の端から 1m）・脚と胴（"roof"）・車（"bed"）。端は m（前が 0、後ろへ負）"""
+    return ((0.0, -1.0, hw * 0.6, neck_bottom, 1.95, (120, 66, 36), "cab"),
+            (team_back, body_front, hw, 0.0, leg_top, (120, 66, 36), "roof"),
+            (body_front, -length + rear_trim, body_width, body_bottom, body_top, (170, 160, 140), "bed"))
+
+
+OMNIBUS_PARTS = (horse_boxes(_HO, 1.2, 2.0, 1.85, -3.8, 2.5, 0.3, 2.55, 0.1, -1.4),)
+WAGON_EMPTY = horse_boxes(_HW, 1.2, 2.35, 2.1, -3.5, 2.6, 0.4, 1.6, 0.0, -1.5)
+_HEAP = (-4.5, -_HW + 0.2, 1.9, 1.6, 2.05)
+WAGON_ROWS = (WAGON_EMPTY, WAGON_EMPTY + (_HEAP + ((30, 30, 34), "coal"),), WAGON_EMPTY + (_HEAP + ((120, 53, 39), "coal"),))
+
 LOAD_KINDS = ("coal", "load")
 BED_KINDS = ("bed", "deck")
 
@@ -372,6 +390,30 @@ VEHICLES = [
         "player_body": True,  # 運転台と鼻を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（furniture_truck_1930/blender/render_furniture_truck_1930.py。#1290）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
+    },
+    {
+        # 1900 年の乗合馬車（#1410）。手本の無い車両として docs/balance.md の 1.2 の逆算で出した（docs/vehicles.md）
+        "name": "pak256_horse_omnibus", "dir": "horse_omnibus", "stem": "horse_omnibus", "title": "horse_omnibus", "style": "horse",
+        "real_length_m": 8.0, "width_m": 2.0, "standards": "乗合馬車",
+        "target_px": (68, 18, 19), "length": 6, "scale": HORSE_SCALE,
+        "engine_type": "bio", "freight": "Passagiere", "payload": 20, "power": 6, "speed": 12, "gear": 100,
+        "weight": 1, "cost": 80000, "runningcost": 21, "intro_year": 1900, "retire_year": 1916,
+        "boxes_rows": OMNIBUS_PARTS,
+        "player_body": True,  # 窓の下の胴を会社の色1 にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（horse_omnibus/blender/render_horse_omnibus.py）
+        "night_lights": True,  # 夜の窓・ランタン・後ろの赤い灯（tools/lights.py）
+    },
+    {
+        "name": "pak256_horse_wagon", "dir": "horse_wagon", "stem": "horse_wagon", "title": "horse_wagon", "style": "horse",
+        "real_length_m": 6.67, "width_m": 2.0, "standards": "荷馬車",
+        "target_px": (56, 18, 17), "length": 5, "scale": HORSE_SCALE,
+        "engine_type": "bio", "freight": "Kohle", "payload": 2, "power": 6, "speed": 10, "gear": 100,
+        "weight": 1, "cost": 12000, "runningcost": 6, "intro_year": 1900, "retire_year": 1920,
+        "boxes_rows": WAGON_ROWS,
+        "freight_types": vehicle_art.BULK_TYPES,
+        "player_body": True,  # 荷台の左右と後ろの板を会社の色1 にする
+        "blender": True,  # 絵は Blender で描く（horse_wagon/blender/render_horse_wagon.py）
+        "night_lights": True,  # 夜のランタンと後ろの赤い灯
     },
     {
         "name": "pak256_coal_truck_2", "dir": "coal_truck_2", "stem": "coal_truck_2", "title": "石炭のトラック 2 形", "style": "boxes",

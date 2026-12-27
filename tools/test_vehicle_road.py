@@ -197,6 +197,89 @@ class TestBoxTrucks(unittest.TestCase):
                     self.assertFalse(keys & PLAYER2, f"{spec['name']} 行{r} {d}")
 
 
+class TestHorseCarriages(unittest.TestCase):
+    """1900 年の乗合馬車と荷馬車（#1410）。箱の寸法（horse_boxes）は、Blender のモデルが描く形の外接。"""
+
+    # name: (フォルダ, 積み荷ごとの絵の貨物。無ければ None)
+    CARRIAGES = {
+        "pak256_horse_omnibus": ("horse_omnibus", None),
+        "pak256_horse_wagon": ("horse_wagon", ("Kohle", "Eisenerz")),
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load_draw_vehicles()
+
+    def each(self):
+        for name, (stem, types) in self.CARRIAGES.items():
+            spec = next(v for v in self.mod.VEHICLES if v["name"] == name)
+            d = os.path.join(ROAD_DIR, stem)
+            with open(os.path.join(d, stem + ".yaml"), encoding="utf-8", newline="") as f:
+                text = f.read()
+            yield spec, yaml.safe_load(text), text, Image.open(os.path.join(d, stem + ".png")).convert("RGBA"), stem, types
+
+    def cell(self, img, row, i):
+        return img.crop((i * V.CELL, row * V.CELL, (i + 1) * V.CELL, (row + 1) * V.CELL))
+
+    def test_tables_and_sheets(self):
+        for spec, t, text, img, stem, types in self.each():
+            n = spec["name"]
+            self.assertEqual(text, self.mod.yaml_lines(spec), n)
+            self.assertEqual(spec["length"], V.length_from_px(spec["target_px"][0]), n)
+            for key in VALUE_KEYS:
+                self.assertEqual(t[key], spec[key], f"{n} {key}")
+            rows = 1 + len(types or ())
+            self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows), n)
+            if types:
+                self.assertEqual(list(t["freightimagetype"].values()), list(types), n)
+                for k in range(len(types)):
+                    for i, d in enumerate(V.DIRECTIONS):
+                        self.assertEqual(t["freightimage"][k][d], f"{stem}.{k + 1}.{i}")
+
+    def test_cells_at_rule_position(self):
+        for spec, _, _, img, _, _ in self.each():
+            kh = spec["scale"][1]
+            for row, parts in enumerate(spec["boxes_rows"]):
+                for i, d in enumerate(V.DIRECTIONS):
+                    pts = []
+                    for part in parts:
+                        pts += [V.to_screen(x, y, z * kh) for (x, y) in self.mod.corners(d, part) for z in (part[3], part[4])]
+                    ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+                    box = self.cell(img, row, i).getchannel("A").getbbox()
+                    self.assertIsNotNone(box, (spec["name"], row, d))
+                    for g, e, name in zip(box, ex, ("left", "top", "right", "bottom")):
+                        self.assertLessEqual(abs(g - e), TOL, f"{spec['name']} 行{row} {d} {name}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}")
+
+    def test_colors_and_lamps(self):
+        for spec, _, _, img, _, types in self.each():
+            n = spec["name"]
+            assert_clean(self, img, n, player_allow(spec) | NIGHT_LIGHTS)
+            for row in range(1 + len(types or ())):
+                for i, d in enumerate(V.DIRECTIONS):
+                    colors = [p[:3] for p in self.cell(img, row, i).getdata() if p[3]]
+                    keys = [c[0] << 16 | c[1] << 8 | c[2] for c in colors]
+                    # 馬が車体を隠す手前向き（se）の荷馬車は、会社の色がほとんど見えない
+                    self.assertGreater(sum(k in PLAYER1 for k in keys), 0, f"{n} {row} {d}: 会社の色1")
+                    self.assertFalse(set(keys) & PLAYER2, f"{n} {row} {d}")
+                    self.assertEqual(colors.count(HEAD_LIGHT), 0, f"{n} {row} {d}: 馬車に前照灯は無い")
+                    tail = colors.count(TAIL_LIGHT)
+                    if d in ("w", "n", "nw"):
+                        self.assertGreaterEqual(tail, 3, f"{n} {row} {d}: 尾灯")
+
+    def test_loaded_rows_differ_and_keep_the_lamps(self):
+        for spec, _, _, img, _, types in self.each():
+            rows = 1 + len(types or ())
+            for i, d in enumerate(V.DIRECTIONS):
+                lamps = [{(x, y) for y in range(V.CELL) for x in range(V.CELL) if (p := self.cell(img, r, i).getpixel((x, y)))[3] and p[:3] == TAIL_LIGHT}
+                         for r in range(rows)]
+                for r in range(1, rows):
+                    self.assertEqual(lamps[r], lamps[0], f"{spec['name']} {r} {d}")
+            for a in range(rows):
+                for b in range(a + 1, rows):
+                    diff = sum(self.cell(img, a, i).tobytes() != self.cell(img, b, i).tobytes() for i in range(len(V.DIRECTIONS)))
+                    self.assertGreaterEqual(diff, 6, f"{spec['name']} 行{a}と行{b}")
+
+
 def painted_over(cell):
     """車輪の暗い帯より下にある車体の赤の画素の数。"""
     px = cell.load()
@@ -245,7 +328,7 @@ class TestRoadVehicles(unittest.TestCase):
                 self.assertEqual(table[key], spec[key], f"{spec['name']} {key}")
         # panel でない形は、この検査の絵の位置・色を通らないので、専用の検査（TestBoxTrucks）が要る
         others = {s["name"] for s in self.mod.VEHICLES if s["style"] != "panel"}
-        self.assertEqual(others, set(TestBoxTrucks.TRUCKS))
+        self.assertEqual(others, set(TestBoxTrucks.TRUCKS) | set(TestHorseCarriages.CARRIAGES))
         self.assertEqual(names | others, docs_names("道路の車両"))
 
     def test_all_vehicles_are_in_one_table(self):
@@ -296,8 +379,11 @@ class TestRoadVehicles(unittest.TestCase):
             assert_clean(self, img, spec["name"], allow)
 
     def test_night_lights_by_direction(self):
-        # どの道路の車両も、前照灯は前・尾灯は後ろに見える。側窓を光らせるのは客席のあるバスだけ（#963）
+        # どの道路の車両も、前照灯は前・尾灯は後ろに見える。側窓を光らせるのは客席のあるバスだけ（#963）。
+        # 馬車は前照灯の無い油のランタンなので、TestHorseCarriages で見る
         for spec in self.mod.VEHICLES:
+            if spec["style"] == "horse":
+                continue
             img = Image.open(os.path.join(ROAD_DIR, spec["dir"], spec["stem"] + ".png")).convert("RGBA")
             for r in range(img.height // V.CELL):
                 for i, d in enumerate(V.DIRECTIONS):
