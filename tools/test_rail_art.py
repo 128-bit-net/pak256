@@ -130,10 +130,11 @@ class CommittedRailTest(unittest.TestCase):
                 deck, ground = deck.convert("RGB"), ground.convert("RGB")
                 bad = total = 0
                 for (row, col), (grow, gcol) in cells:
-                    part = deck.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)).load()
+                    part = deck.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
                     way_cell = ground.crop((gcol * CELL, grow * CELL, (gcol + 1) * CELL, (grow + 1) * CELL))
-                    inside = [part[x, y] for y in range(CELL) for x in range(CELL) if way_cell.getpixel((x, y)) != CLEAR]
-                    b, t = pinkish((1, color) for color in inside)
+                    inside = np.asarray(part)[(np.asarray(way_cell) != CLEAR).any(axis=2)]    # 地上の線路の画素がある所
+                    kinds, counts = np.unique(inside, axis=0, return_counts=True)
+                    b, t = pinkish((int(n), tuple(map(int, c))) for n, c in zip(counts, kinds))
                     bad, total = bad + b, total + t
                 # 土の盛り上がる坑口（#1353）は、灰色の側面と縁が土に替わった分だけ少ない（標準軌で 9,058 画素）
                 self.assert_no_pink(bad, total, 8000 if ami_way.load_spec(path).get("mound") else 10000)

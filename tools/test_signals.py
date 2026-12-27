@@ -7,10 +7,27 @@ import re
 import sys
 import unittest
 
+import numpy as np
 import yaml
 from PIL import Image, ImageChops
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _dir in (("tools",), ("tools", "blender"), ("objects", "signal"), ("objects", "signal", "blender")):
+    sys.path.insert(0, os.path.join(ROOT, *_dir))
+import render_signals  # noqa: E402
+import signal_icons  # noqa: E402
+import signal_layout  # noqa: E402
+
+L_SPECS = {s["key"]: s for s in signal_layout.SIGNALS}
+ICON_TRACKS = ("rail", "monorail", "narrow", "wide")
+ICON_KINDS = ("signal", "presignal", "prioritysignal", "longblocksignal", "choosesignal", "end_of_choose", "oneway")
+ICON_DIFFERENCE = 0.10   # 閉塞と先行（違いは灯の数と点く色）が一番似ている（線路で 0.148）
+SEMAPHORE_PAIR_DIFFERENCE = 0.05   # 腕木の閉塞と先行（本番の絵で 0.066）
+
+
+def yaml_path(key):
+    return os.path.join(ROOT, "objects", "signal", L_SPECS[key]["folder"], key + ".yaml")
+
 CLEAR = (231, 255, 255)
 DIRS = 4  # n・s・w・e
 DIAGONALS = 8  # 曲がり NE・SE・NW・SW × 中の 2 向き（roadsign_t::calc_diagonal_index の順）
@@ -89,6 +106,12 @@ def diagonal_cell(im, state, i):
     return cell(im, 2 + state, i)
 
 
+def drawn(c):
+    """セル（RGB）の、透明色でない画素の真偽の面。"""
+    import numpy as np
+    return (np.asarray(c) != CLEAR).any(axis=2)
+
+
 def is_red(r, g, b):
     return r > 150 and g < 90 and b < 90
 
@@ -128,7 +151,7 @@ class SignalTest(unittest.TestCase):
             self.assertEqual(im.size, (256 * max(states * DIRS, DIAGONALS), 256 * (2 + states)), f"{p}: シートの大きさ")
 
             def has_art(c):
-                return len(set(c.get_flattened_data())) > 1
+                return len(c.getcolors(c.width * c.height)) > 1
 
             for i in range(states * DIRS):
                 self.assertEqual(str(d["image"][i]), f"{key}.0.{i}", f"{p}: image[{i}]")
@@ -155,6 +178,68 @@ class SignalTest(unittest.TestCase):
                     corner = (x < 24 or x > 167) and (y < 24 or y > 167)
                     self.assertTrue(corner or px[x, y] != CLEAR, f"{p}: 道具の絵の四角に透明色 ({x}, {y})")
 
+    def test_icons_are_the_same_on_every_track(self):
+        """同じ働きの道具の絵は、地の色のほかは 4 つの道（閉塞は路面電車も）で同じ（#1363）。地の色は道ごとに違うので、
+        2 つの道で同じ色の画素が物の絵。その場所がどの組でも同じことを見る（どの 1 つの道だけ印が違っても、組の場所がずれる）。"""
+        for suffix in ICON_KINDS:
+            tracks = [t for t in (*ICON_TRACKS, "tram") if f"{t}_{suffix}" in L_SPECS]
+            icons = {t: np.asarray(cell(load_sheet(yaml_path(f"{t}_{suffix}")), 1, 0), np.int16)[:192, :192] for t in tracks}
+            same = {(a, b): np.abs(icons[a] - icons[b]).max(-1) <= 8 for i, a in enumerate(tracks) for b in tracks[i + 1:]}
+            first = next(iter(same.values()))
+            for (a, b), got in same.items():
+                self.assertLess((got != first).mean(), 0.02, f"{suffix}: {a} と {b} で印が違う")
+            self.assertGreater(np.logical_and.reduce(list(same.values())).mean(), 0.08, f"{suffix}: 道どうしで同じ物の絵が少ない")
+
+    def test_icons_differ_by_kind(self):
+        """並んだボタンで種類が見分けられる: 48px の道具の絵の 7 種（色灯と標識）は、どの 2 つも決めた割合より多く違う（#1363）。"""
+        for track in ICON_TRACKS:
+            icons = {}
+            for suffix in ICON_KINDS:
+                a = np.asarray(cell(load_sheet(yaml_path(f"{track}_{suffix}")), 1, 0), np.int16)[:192, :192]
+                icons[suffix] = a.reshape(48, 4, 48, 4, 3).mean((1, 3))
+            for i, a in enumerate(ICON_KINDS):
+                for b in ICON_KINDS[i + 1:]:
+                    share = (np.abs(icons[a] - icons[b]).max(-1) > 64).mean()
+                    self.assertGreater(share, ICON_DIFFERENCE, f"{track}: {a} と {b} の道具の絵が似ている")
+
+    def test_semaphore_icons_differ_by_kind(self):
+        """腕木式の 5 種も見分けられる。閉塞と先行は腕の数だけが違うので、下限を低くする（#1363）。"""
+        keys = ["rail_semaphore" + k for k in ("", "_presignal", "_prioritysignal", "_longblocksignal", "_choosesignal")]
+        icons = {}
+        for key in keys:
+            a = np.asarray(cell(load_sheet(yaml_path(key)), 1, 0), np.int16)[:192, :192]
+            icons[key] = a.reshape(48, 4, 48, 4, 3).mean((1, 3))
+        for i, a in enumerate(keys):
+            for b in keys[i + 1:]:
+                floor = SEMAPHORE_PAIR_DIFFERENCE if (a, b) == tuple(keys[:2]) else ICON_DIFFERENCE
+                self.assertGreater((np.abs(icons[a] - icons[b]).max(-1) > 64).mean(), floor, f"{a} と {b} の道具の絵が似ている")
+
+    def test_presignal_icon_is_yellow(self):
+        """色灯の先行の道具の絵は、点いた灯が黄（閉塞と先行の違いの目印。#1363）。"""
+        for track in ICON_TRACKS:
+            lit = {}
+            for suffix in ("signal", "presignal"):
+                c = cell(load_sheet(yaml_path(f"{track}_{suffix}")), 1, 0).crop((0, 0, 192, 192))
+                lit[suffix] = sum(is_yellow(*rgb) for rgb in c.get_flattened_data())
+            self.assertGreater(lit["presignal"], lit["signal"] + 200, f"{track}: 先行の灯が黄でない")
+
+    def test_board_icons_are_drawn(self):
+        """標識の道具の絵は Blender を使わないので、コミットした絵が signal_icons.py の結果と一致する。"""
+        for spec in L_SPECS.values():
+            if spec["shape"] in ("board", "oneway"):
+                got = cell(load_sheet(yaml_path(spec["key"])), 1, 0)
+                self.assertEqual(got.tobytes(), signal_icons.tool_icon(spec, None).tobytes(), spec["key"])
+
+    def test_icons_only_keeps_other_cells(self):
+        """道具の絵のセルだけを書き換える口（render_signals.py --icons-only）は、ほかの画素を変えない。"""
+        for spec in L_SPECS.values():
+            sheet = load_sheet(yaml_path(spec["key"]))
+            out = render_signals.with_icon(sheet, Image.new("RGB", (256, 256), (1, 2, 3)))
+            back = out.copy()
+            back.paste(cell(sheet, 1, 0), (0, 256))
+            self.assertEqual(back.tobytes(), sheet.tobytes(), spec["key"])
+            self.assertEqual(cell(out, 1, 0).getpixel((0, 0)), (1, 2, 3), spec["key"])
+
     def test_states_differ(self):
         """状態の絵が見分けられる（状態の取り違えを防ぐ）。
 
@@ -174,7 +259,7 @@ class SignalTest(unittest.TestCase):
             if shape == "board":
                 # 表（n・w）は白い板、裏（s・e）は白くない。4 向きは違う絵
                 for i in range(DIRS):
-                    colors = set(cells[(0, "straight", i)].get_flattened_data())
+                    colors = {rgb for _, rgb in cells[(0, "straight", i)].getcolors(256 * 256)}
                     white = any(min(rgb) > 190 and rgb != CLEAR for rgb in colors)
                     self.assertEqual(white, i in FRONT_DIRS, f"{d['name']}: straight[{i}] の表と裏")
                 self.assertEqual(len({cells[(0, "straight", i)].tobytes() for i in range(DIRS)}), DIRS, p)
@@ -183,7 +268,7 @@ class SignalTest(unittest.TestCase):
                 front = i in (FRONT_DIRS if line == "straight" else FRONT_DIAGONALS)
                 msg = f"{d['name']}: 状態 {state} の {line}[{i}]"
                 if shape == "light":
-                    colors = set(c.get_flattened_data())
+                    colors = {rgb for _, rgb in c.getcolors(256 * 256)}
                     found = [n for n, pred in enumerate(lit) if any(pred(*rgb) for rgb in colors)]
                     self.assertEqual(found, [state] if front else [], msg + " の点いている色")
                     if not front:
@@ -329,10 +414,10 @@ class SignalTest(unittest.TestCase):
 
         タイルの座標 (u, v) は画面で x = 128 + (u - v) × 128、y = 128 + (u + v) × 64。土台の角は中心から u・v とも +FOOT_HALF。
         """
-        px = c.load()
-        ys = [y for y in range(256) if any(px[x, y] != CLEAR for x in range(256))]
-        xs = [x for x in range(256) if px[x, ys[-1]] != CLEAR]
-        dx, dy = (sum(xs) / len(xs) + 0.5 - 128) / 128, (ys[-1] + 1 - 128) / 64
+        on = drawn(c)
+        bottom = int(on.any(axis=1).nonzero()[0][-1])
+        xs = on[bottom].nonzero()[0]
+        dx, dy = (int(xs.sum()) / len(xs) + 0.5 - 128) / 128, (bottom + 1 - 128) / 64
         return (dy + dx) / 2 - FOOT_HALF, (dy - dx) / 2 - FOOT_HALF
 
     def test_stands_on_the_right(self):
@@ -363,8 +448,7 @@ class SignalTest(unittest.TestCase):
             im = load_sheet(os.path.join(L.HERE, spec["folder"], spec["key"] + ".yaml"))
             states = L.states(spec)
             for row, col, (u, v), direction, state in L.cells(spec):
-                px = cell(im, row, col).load()
-                got = min(y for y in range(256) if any(px[x, y] != CLEAR for x in range(256)))
+                got = int(drawn(cell(im, row, col)).any(axis=1).nonzero()[0][0])
                 msg = f"{spec['key']}: {row} 行 {col} 列の上端"
                 if spec["shape"] != "arm":   # 面は柱の中心から前後に少しずれる（1〜2px）
                     want = 128 + (u + v) * 64 - tops[spec["shape"]][states] * 5.94

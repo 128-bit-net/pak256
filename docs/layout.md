@@ -266,6 +266,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 python -X utf8 tools/redraw_check.py
 python -X utf8 tools/redraw_check.py --content
 python -X utf8 tools/redraw_check.py --content --jobs 1
+python -X utf8 tools/redraw_check.py --content --changed
 ```
 
 描く道具を整理するときなど、「絵・表・音が 1 バイトも変わらない」ことを確かめる道具（[#255](https://github.com/128-bit-net/pak256/issues/255)）。時間は CPU の数による（24 の手元の Windows で、並べて約 25 秒、`--jobs 1` で約 65 秒。2026-12-03）。
@@ -275,8 +276,13 @@ python -X utf8 tools/redraw_check.py --content --jobs 1
 - 流す前から `objects/`・`sound/` の `.py` 以外に変更があれば、何も流さずに止まる。スクリプトの直しは、コミット前でも流せる。
 - **描くスクリプトを足したら、`redraw_check.py` の `SCRIPTS` に足す**（読み込まれるだけの物は `LIBRARIES`）。物のフォルダの `blender/` の `.py` は置き場から出すので足さない（`render_*.py` が `--blender` で流す物、ほかは読み込まれるだけ）。それ以外の `objects/` の `.py` がどちらにも無いと、道具も `unittest`（CI）も失敗する。
 - 見るのは「流した後に差があるか」だけで、スクリプトが書かなくなったファイル（出力の名前や書き先を変えて残った古い物）は、差にならない。書き先を変えたときは、古いファイルが残っていないかを見る。`objects/` の外に描くスクリプトを足すときは、`SCRIPTS` に手で足す（一覧に無いことを見つけるのは `objects/` だけ）。
-- **`--content`: PNG のバイトだけの違いを差に数えない。** 画素・モード・大きさが同じで圧縮だけが違う PNG を通し、画素・大きさ・表・dat・音の違いは通さない。コミットした絵を描いた環境（Windows）と CI の Linux では PNG の圧縮が違い、全部が「中身は同じで、バイトだけが違う」になるため（2026-12-01、[#255](https://github.com/128-bit-net/pak256/issues/255)）。`--content` なしの流し方は、描いた環境で「1 バイトも変わらない」ことを確かめるときに使う。`--content` で通った PNG も、ファイルは書き直されて残る（Windows 以外で流すと約 100 枚が変更に出る）。コミットする前に `git restore` で戻す。
+- **`--content`: PNG のバイトだけの違いを差に数えない。** 画素・モード・大きさが同じで圧縮だけが違う PNG を通し、画素・大きさ・表・dat・音の違いは通さない。コミットした絵を描いた環境（Windows）と CI の Linux では PNG の圧縮が違い、全部が「中身は同じで、バイトだけが違う」になるため（2026-12-01、[#255](https://github.com/128-bit-net/pak256/issues/255)）。`--content` なしの流し方は、描いた環境で「1 バイトも変わらない」ことを確かめるときに使う。`--content` で通した PNG は、流した後にコミットの中身に戻し、作業ツリーに残さない（[#1376](https://github.com/128-bit-net/pak256/issues/1376)。`--content` なしの流し方と、差のあるファイルは、書き直されたまま残る）。
 - **CI の `redraw` ジョブで `--content` 付きで流す**（[#262](https://github.com/128-bit-net/pak256/issues/262)）。`build` とは別のジョブで、zip を作る流れには関わらない（`release` は `build` と `test` だけを待つので、`redraw` が落ちても Release の下書きは作られる）。落ちたら、ログの「変わった・増えた・消えた」の行が違うファイル。描くスクリプトを直したなら、手元で `python -X utf8 tools/redraw_check.py` を流して絵・表・dat・音を描き直し、コミットする。
+- **`--changed`: 変わった物につながるスクリプトだけを流す**（[#1376](https://github.com/128-bit-net/pak256/issues/1376)。2026-12-27 のユーザーの決定）。既定は全部で、飛ばすのは付けたときだけ。
+  - 使う時: 手元で、描くスクリプト・部品・素材・表を直した後の確かめ。`--content --changed` の形で流し、流した数・飛ばした数と、選んだ理由を見る。`--list` は流さずに同じ物を出す。基点は `--base <コミット>`（既定は `origin/main` との分岐点）。
+  - 全部を流す時（`--changed` を付けない）: **CI**（`redraw` ジョブは PR でも main でも全部）と **版を出す前**。`redraw_check.py`・`redraw_select.py` を直したとき、選び方が間違っている疑いがあるときも全部を流す。
+  - 選び方は `tools/redraw_select.py`（`--blender --changed` と同じ考え）。変わったファイルを直に・間接に読むスクリプトと、書くスクリプト（コミット済みの出力の PNG・表・dat・音だけが変わったときも）を流す。追いきれない読み方のあるスクリプトはいつも流し、読み手も書き手も分からないファイル（`tools/requirements.txt`・`config/simuconf.tab` など）が変われば全部を流す。文書・サイト・訳の表（`text/`）の変更では流さない。
+  - 版の確かめ: 全部を流して差が無かったときの Python・Pillow・numpy・PyYAML の版を、git の共通のフォルダの `redraw_versions.json` に残す（worktree をまたいで使う）。記録が無いか版が違えば、`--changed` でも全部を流す。最初の 1 回と版を上げた後は全部になる。
 - サイトの図（`site/figures/draw_spec_figures.py`）は流さない（pak に入らず、文字の画素が環境の書体で変わる）。
 
 ## Blender で描く物を描き直して差を確かめる

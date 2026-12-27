@@ -162,7 +162,19 @@ def distance(where, limit):
     """where（真偽の面）の一番近い点までの距離（m）。limit（m）より遠い所は limit。升の外は見ない。"""
     if not where.any():
         return np.full(where.shape, limit, float)
-    n = int(limit / M * Q) + 1
+    # 同じ面を何度も調べる（形が同じで向きや種類の違う升）ので、距離の 2 乗を覚えて使い回す
+    key = hashlib.sha256(where.tobytes()).digest(), where.shape, limit
+    best = _NEAR.get(key)
+    if best is None:
+        best = _NEAR[key] = _squared(where, int(limit / M * Q) + 1)
+    return np.minimum(np.sqrt(best, dtype=float) * M / Q, limit)     # 型を指定しないと、uint16 の根は float32 になる
+
+
+_NEAR = {}
+
+
+def _squared(where, n):
+    """where の一番近い点までの距離（升の目の数）の 2 乗。n * n より遠い所は n * n（distance の limit を超えるので、どれも同じ）。"""
     far = 10 ** 6
     gap = np.full(where.shape, far)
     for flip in (1, -1):                     # 縦に近い点までの距離
@@ -172,9 +184,11 @@ def distance(where, limit):
     gap = (np.minimum(gap, 2 * Q) ** 2).astype(np.int32)
     best = gap.copy()
     for k in range(1, n + 1):                # 横へ広げる
+        if k % 8 == 0 and k * k >= best.max():   # これより先の k は、どの値も下げない
+            break
         np.minimum(best[:, k:], gap[:, :-k] + k * k, out=best[:, k:])
         np.minimum(best[:, :-k], gap[:, k:] + k * k, out=best[:, :-k])
-    return np.minimum(np.sqrt(best) * M / Q, limit)
+    return np.minimum(best, n * n).astype(np.uint16 if n * n < 1 << 16 else np.int32)   # 覚える分を小さくする
 
 
 # ---------- 1 升で一周する面 ----------
