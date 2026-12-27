@@ -282,6 +282,11 @@ def write_dat(ami, env, name, path):
             text = ami_way_hooks.corner_cells(text)
         except ValueError as e:
             die(f"{name}: {e}")
+    if spec.get("kind") in ("catenary", "tram_catenary"):
+        try:
+            text = ami_way_hooks.close_diagonal_dat(text, name)
+        except ValueError as e:
+            die(f"{name}: {e}")
     out = os.path.join(os.path.dirname(path), name + ".dat")
     os.makedirs(WORK, exist_ok=True)
     stage = os.path.join(WORK, name + ".dat.tmp")  # 置き場（git の管理下）に書きかけを残さない
@@ -541,6 +546,16 @@ def dat_cell(dat, key):
     return int(m[1]), int(m[2])
 
 
+def compose_close_diagonals(sheet, dat):
+    """架線のシートに、近い斜めのコマ（ami_way_hooks.close_diagonal_sheet）を足す（#1417）。元の斜めのコマは dat の指定から読む。"""
+    import numpy as np
+    from PIL import Image
+    cells = {(side, key): dat_cell(dat, f"{side}diagonal[{key}]") for side in ("back", "front") for key in ("sw", "nw", "ne", "se")}
+    with Image.open(sheet) as im:
+        rgb = np.asarray(im.convert("RGB"))
+    Image.fromarray(ami_way_hooks.close_diagonal_sheet(rgb, cells, CELL_SIZE)).save(sheet)
+
+
 def paste_corner_cells(sheet, corners):
     """高架のモノレールの曲がりのコマ（辺ごとの門）を、corners の斜めの列 0〜3 から sheet の列 5〜8 へ写す（pak256 #333）。
     corners は ami_way_blender.py が、斜めの門の直しを外して斜めのコマだけを描いたシート。夏（2 行）と雪（6 行）。"""
@@ -789,6 +804,8 @@ def render(ami, env, blender, name, found):
         # 加工を全部済ませたシートから描くので、道具を単独で流したときと同じ絵になる
         if icons:
             way_icons.write(stage, name, found)
+        if spec["kind"] in ("catenary", "tram_catenary"):  # 色をそろえた後の斜めのコマを重ねる（#1417）
+            compose_close_diagonals(stage, os.path.join(os.path.dirname(path), name + ".dat"))
 
     place_sheet(sheet, dst, finish)
     if spec.get("kind") in CROSSING_KINDS and spec["kind"] != "rail_crossing":
