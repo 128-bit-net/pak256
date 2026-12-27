@@ -12,6 +12,10 @@
 
 ![雪の丘の頂上。前・ぼかし入り（不採用）・陰だけ弱めた版（採用）](2026-12-26_slope-light-ideas/game_snow_hill.png)
 
+## サイトの画面
+
+`site/public/spec/` の `ground-screen-slopes`・`coast`・`snowline` は、値を変えた pak で撮り直した。撮り方は [2026-12-24 の記録](2026-12-24_site-screens.md)の `ground_shoot.py`（`slopes`・`hills`・`ground`）で、切り出しの箱も同じ（海岸は画面の (405, 170)〜(1195, 770)）。壁の画面は平らな面だけなので撮り直していない。
+
 ## 見本で勧めた案: 「A 弱 ＋ B」
 
 陰の面を 116・102 に上げ、丘と凹みの角の線をぼかす。
