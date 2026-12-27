@@ -347,7 +347,7 @@ VEHICLES = [
         "width_m": 2.4, "height_m": OIL_TOP, "floor_m": OIL_Z, "bogie_width_m": 2.0,
         "freight": "Oel", "boxes_rows": OIL_ROWS,
         "payload": 15, "power": 0, "speed": 70, "gear": 100, "weight": 7,
-        "cost": 359000, "runningcost": 7, "intro_year": 1930,
+        "cost": 359000, "runningcost": 7, "intro_year": 1921,  # 油田・製油所・給油所の登場年（#1407）
         "blender": True,  # 絵は Blender（oil_wagon/blender/render_oil_wagon.py。#1087）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 胴の真ん中の帯が会社の色1（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）
@@ -422,7 +422,7 @@ VEHICLES = [
         "width_m": 2.4, "height_m": 4.0, "floor_m": 0.72, "bogie_width_m": 1.9, "boxes_rows": STEAM_1900_ROWS,
         "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
         "payload": 0, "power": 390, "speed": 55, "gear": 85, "weight": 48,
-        "cost": 5147000, "runningcost": 70, "intro_year": 1900, "retire_year": 1938,
+        "cost": 5147000, "runningcost": 110, "intro_year": 1900, "retire_year": 1938,
     },
     {
         "name": "pak256_passenger_coach", "role": "coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "客車", "style": "coach",
