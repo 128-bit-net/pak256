@@ -22,12 +22,30 @@ intro_year: 1700
 sound: pak256_coal_mine.wav
 sound_interval: 8000
 animation_time: 200
-dims: 2,2
+dims: 2,2,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_industry.py が書く
   0:
     0: {0: {0: {0: {0: coal_mine.0.0, 1: coal_mine.2.0}}}, 1: {0: {0: {0: coal_mine.0.1, 1: coal_mine.2.1}}}}
     1: {0: {0: {0: {0: coal_mine.1.0, 1: coal_mine.3.0}}}, 1: {0: {0: {0: coal_mine.1.1, 1: coal_mine.3.1}}}}
+  1:
+    0: {0: {0: {0: {0: coal_mine.19.0, 1: coal_mine.21.0}}}, 1: {0: {0: {0: coal_mine.19.1, 1: coal_mine.21.1}}}}
+    1: {0: {0: {0: {0: coal_mine.20.0, 1: coal_mine.22.0}}}, 1: {0: {0: {0: coal_mine.20.1, 1: coal_mine.22.1}}}}
+  2:
+    0: {0: {0: {0: {0: coal_mine.39.0, 1: coal_mine.41.0}}}, 1: {0: {0: {0: coal_mine.39.1, 1: coal_mine.41.1}}}}
+    1: {0: {0: {0: {0: coal_mine.40.0, 1: coal_mine.42.0}}}, 1: {0: {0: {0: coal_mine.40.1, 1: coal_mine.42.1}}}}
+  3:
+    0: {0: {0: {0: {0: coal_mine.59.0, 1: coal_mine.61.0}}}, 1: {0: {0: {0: coal_mine.59.1, 1: coal_mine.61.1}}}}
+    1: {0: {0: {0: {0: coal_mine.60.0, 1: coal_mine.62.0}}}, 1: {0: {0: {0: coal_mine.60.1, 1: coal_mine.62.1}}}}
 frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
   0:
     0: {0: {0: {0: {0: coal_mine.4.0, 1: coal_mine.6.0}, 1: {0: coal_mine.8.0, 1: coal_mine.10.0}, 2: {0: coal_mine.12.0, 1: coal_mine.14.0}, 3: {0: coal_mine.16.0, 1: coal_mine.18.0}}}, 1: {0: {0: {0: coal_mine.4.1, 1: coal_mine.6.1}}}}
     1: {0: {0: {0: {0: coal_mine.5.0, 1: coal_mine.7.0}}}, 1: {0: {0: {0: coal_mine.5.1, 1: coal_mine.7.1}}}}
+  1:
+    0: {0: {0: {0: {0: coal_mine.23.0, 1: coal_mine.25.0}}}, 1: {0: {0: {0: coal_mine.23.1, 1: coal_mine.25.1}}}}
+    1: {0: {0: {0: {0: coal_mine.24.0, 1: coal_mine.26.0}, 1: {0: coal_mine.28.0, 1: coal_mine.30.0}, 2: {0: coal_mine.32.0, 1: coal_mine.34.0}, 3: {0: coal_mine.36.0, 1: coal_mine.38.0}}}, 1: {0: {0: {0: coal_mine.24.1, 1: coal_mine.26.1}}}}
+  2:
+    0: {0: {0: {0: {0: coal_mine.43.0, 1: coal_mine.45.0}, 1: {0: coal_mine.47.0, 1: coal_mine.49.0}, 2: {0: coal_mine.51.0, 1: coal_mine.53.0}, 3: {0: coal_mine.55.0, 1: coal_mine.57.0}}}, 1: {0: {0: {0: coal_mine.43.1, 1: coal_mine.45.1}}}}
+    1: {0: {0: {0: {0: coal_mine.44.0, 1: coal_mine.46.0}}}, 1: {0: {0: {0: coal_mine.44.1, 1: coal_mine.46.1}, 1: {0: coal_mine.48.1, 1: coal_mine.50.1}, 2: {0: coal_mine.52.1, 1: coal_mine.54.1}, 3: {0: coal_mine.56.1, 1: coal_mine.58.1}}}}
+  3:
+    0: {0: {0: {0: {0: coal_mine.63.0, 1: coal_mine.65.0}}}, 1: {0: {0: {0: coal_mine.63.1, 1: coal_mine.65.1}, 1: {0: coal_mine.67.1, 1: coal_mine.69.1}, 2: {0: coal_mine.71.1, 1: coal_mine.73.1}, 3: {0: coal_mine.75.1, 1: coal_mine.77.1}}}}
+    1: {0: {0: {0: {0: coal_mine.64.0, 1: coal_mine.66.0}}}, 1: {0: {0: {0: coal_mine.64.1, 1: coal_mine.66.1}}}}

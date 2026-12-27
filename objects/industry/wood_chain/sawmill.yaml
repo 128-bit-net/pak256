@@ -24,16 +24,34 @@ outputcapacity: [500]
 needs_ground: 1
 intro_year: 1780
 smoke: pak256_smoke_chimney
-smoketile: {0: "1,0"}
-smokeoffset: {0: "15,-10"}
+smoketile: {0: "1,0", 1: "1,1", 2: "0,1", 3: "0,0"}
+smokeoffset: {0: "15,-10", 1: "-1,-3", 2: "-15,-11", 3: "1,-18"}
 smokeuplift: 14
 smokelifetime: 6000
-dims: 2,2
+dims: 2,2,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_wood_chain.py が書く
   0:
     0: {0: {0: {0: {0: sawmill.0.0, 1: sawmill.2.0}}}, 1: {0: {0: {0: sawmill.0.1, 1: sawmill.2.1}}}}
     1: {0: {0: {0: {0: sawmill.1.0, 1: sawmill.3.0}}}, 1: {0: {0: {0: sawmill.1.1, 1: sawmill.3.1}}}}
+  1:
+    0: {0: {0: {0: {0: sawmill.8.0, 1: sawmill.10.0}}}, 1: {0: {0: {0: sawmill.8.1, 1: sawmill.10.1}}}}
+    1: {0: {0: {0: {0: sawmill.9.0, 1: sawmill.11.0}}}, 1: {0: {0: {0: sawmill.9.1, 1: sawmill.11.1}}}}
+  2:
+    0: {0: {0: {0: {0: sawmill.16.0, 1: sawmill.18.0}}}, 1: {0: {0: {0: sawmill.16.1, 1: sawmill.18.1}}}}
+    1: {0: {0: {0: {0: sawmill.17.0, 1: sawmill.19.0}}}, 1: {0: {0: {0: sawmill.17.1, 1: sawmill.19.1}}}}
+  3:
+    0: {0: {0: {0: {0: sawmill.24.0, 1: sawmill.26.0}}}, 1: {0: {0: {0: sawmill.24.1, 1: sawmill.26.1}}}}
+    1: {0: {0: {0: {0: sawmill.25.0, 1: sawmill.27.0}}}, 1: {0: {0: {0: sawmill.25.1, 1: sawmill.27.1}}}}
 frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
   0:
     0: {0: {0: {0: {0: sawmill.4.0, 1: sawmill.6.0}}}, 1: {0: {0: {0: sawmill.4.1, 1: sawmill.6.1}}}}
     1: {0: {0: {0: {0: sawmill.5.0, 1: sawmill.7.0}}}, 1: {0: {0: {0: sawmill.5.1, 1: sawmill.7.1}}}}
+  1:
+    0: {0: {0: {0: {0: sawmill.12.0, 1: sawmill.14.0}}}, 1: {0: {0: {0: sawmill.12.1, 1: sawmill.14.1}}}}
+    1: {0: {0: {0: {0: sawmill.13.0, 1: sawmill.15.0}}}, 1: {0: {0: {0: sawmill.13.1, 1: sawmill.15.1}}}}
+  2:
+    0: {0: {0: {0: {0: sawmill.20.0, 1: sawmill.22.0}}}, 1: {0: {0: {0: sawmill.20.1, 1: sawmill.22.1}}}}
+    1: {0: {0: {0: {0: sawmill.21.0, 1: sawmill.23.0}}}, 1: {0: {0: {0: sawmill.21.1, 1: sawmill.23.1}}}}
+  3:
+    0: {0: {0: {0: {0: sawmill.28.0, 1: sawmill.30.0}}}, 1: {0: {0: {0: sawmill.28.1, 1: sawmill.30.1}}}}
+    1: {0: {0: {0: {0: sawmill.29.0, 1: sawmill.31.0}}}, 1: {0: {0: {0: sawmill.29.1, 1: sawmill.31.1}}}}

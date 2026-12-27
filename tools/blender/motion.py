@@ -65,6 +65,12 @@ def split(base, frames, light_mask, glow_path=None):
     back, over = lights.apply(still, light_mask, light_mask.width // still.width)
     if ImageChops.multiply(mask, over.getchannel("A").point(lambda a: 255 if a else 0)).getbbox():
         raise SystemExit("灯りが動く部品に重なっている")
+    # 灯りの光は無くても、昼の色を置き換える灯りの画素（本体の特別色）が、動く部品の縁の画素にかかることがある
+    # （灯りのマスクは 3 倍の標本で、部品の隙間から灯りが覗く。#1418 の炭鉱の配置 1 の 1px）。動く所では灯りを置かない。
+    ss = light_mask.width // still.width
+    light_mask = light_mask.copy()
+    light_mask.paste(0, (0, 0), mask.resize(light_mask.size, Image.NEAREST))
+    back, _ = lights.apply(still, light_mask, ss)
     if glow_path:
         lights.ground_glow_file(back, over, glow_path)
     lit = over.getchannel("A").point(lambda a: 255 if a else 0)

@@ -208,6 +208,7 @@ BUILDINGS = {
     ),
     "shop": dict(
         name="pak256_shop",
+        layouts=4,   # 道に正面を向ける 4 つ（#1418）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
         dat={"type": "com", "level": 1, "chance": 100},
         note="商店。2 階建て 7.5m、縞の庇",

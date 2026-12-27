@@ -27,11 +27,14 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 「足跡が正方形なので向きは 1 通り」という前の決まりは変える。足跡は変わらないが、絵は変わり、遊ぶ人には同じ面しか見えないため（v0.23.0 の指摘、#1418）。
 
+## 4 向きにした物
+
+見本の 3 種（[#1418](https://github.com/128-bit-net/pak256/issues/1418)）: 製材所（`pak256_sawmill`。煙の位置を 4 つ持つ）、炭鉱（`pak256_coal_mine`。滑車が動く。滑車の写るタイルは向きごとに違い、`draw_industry.py` に書く）、商店（`pak256_shop`。道を向く 4 通りで、角の形は持たない）。配置 0 の絵は前のまま。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。
+
 ## 4 通りに満たない物
 
 | 名前 | 違う絵 | 足すか | 理由 |
 |---|---|---|---|
-| `pak256_coal_mine` | 1 | 足す | 非対称。滑車が動く |
 | `pak256_coal_kraftwerk` | 1 | 足す | 非対称。煙 |
 | `pak256_gas_station_1930` | 1 | 足す | 非対称（ひさしと事務所） |
 | `pak256_gas_station` | 1 | 足す | 非対称 |
@@ -45,12 +48,10 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 | `pak256_furniture_factory` | 1 | 足す | 非対称 |
 | `pak256_furniture_store` | 1 | 足す | 非対称 |
 | `pak256_furniture_store_1900` | 1 | 足す | 非対称 |
-| `pak256_sawmill` | 1 | 足す | 非対称。煙 |
 | `pak256_factory` | 1 | 足す | 道で向きが決まる。今は道を向かない |
 | `pak256_office` | 1 | 足す | 同上 |
 | `pak256_office_brick` | 1 | 足す | 同上 |
 | `pak256_office_stone` | 1 | 足す | 同上 |
-| `pak256_shop` | 1 | 足す | 同上 |
 | `pak256_store` | 1 | 足す | 同上 |
 | `pak256_store_round` | 1 | 足す | 丸い塔はあるが、角と壁は非対称 |
 | `pak256_store_terrace` | 1 | 足す | 道で向きが決まる |

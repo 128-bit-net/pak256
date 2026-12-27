@@ -163,6 +163,7 @@ ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "to
 ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_slant",
                                                  "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof",
                                                  "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")}
+ROADSIDE_LAYOUTS["shop"] = (0, 1)   # 2・3 は道が画面の奥
 ROADSIDE_LAYOUTS["house_wide"] = (0, 1, 4, 5, 7)   # 2・3・6 は道が画面の奥
 ROADSIDE_LAYOUTS["workshop"] = (0, 1, 4, 5, 7)     # 角の 5・7 は道が片側だけ下の辺に来る
 
@@ -216,7 +217,7 @@ LIGHT_PIXELS = {
     "house_small": ((45, 45), (31, 31), (39, 39), (58, 58), (52, 52), (63, 63), (83, 83), (64, 62)),
     "house_wide": ((58, 58), (77, 77), (84, 84), (63, 63), (138, 138), (109, 109), (117, 117), (112, 112)),
     "office": ((2906, 2906), (2973, 2968), (2973, 2968), (2973, 2968)),   # 看板の線で 50 画素増えた（#1010）。入口の段を光らせなくして 225 画素減った（#1210）
-    "shop": ((162, 162),),
+    "shop": ((162, 162), (179, 179), (158, 158), (150, 150)),
     "store": ((819, 819),),
     "townhall": ((347, 347),),   # 時計の文字盤 2 面で 130 画素増えた（#1028）
     "warehouse": ((57, 57),),

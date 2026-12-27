@@ -277,11 +277,8 @@ class ScriptTest(unittest.TestCase):
                     self.assertIn("png_by", o, f"{key}: 絵を描くスクリプト（png_by）が要る")  # Blender で描く（#831）
                     self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
                     self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
-                    anim = o.get("anim")  # 灯りのある物は back の下に front の行。動く物は front の行がコマの数だけある
-                    layers = 1 + (anim["phases"] if anim else 1) if o.get("lit") else 1
-                    rows = o["h"] * o.get("seasons", 1) * layers
-                    if anim:  # 表が引かない末尾の行は切ってある（render_coal_mine.py）
-                        rows -= o["h"] - 1 - max(y for _, y in anim["tiles"])
+                    # 配置ごとの塊を縦に並べる。塊は back の下に front の行（動く物はコマの数だけ）で、表が引かない末尾の行は切ってある
+                    rows = sum(module.art.block_rows(o, n) for n in range(o.get("layouts", 1)))
                     self.assertEqual(got.size, (256 * o["w"], 256 * rows), key)
                     if o.get("seasons", 1) == 2:  # 雪の行が夏と同じ絵でないこと
                         block = 256 * o["h"]
