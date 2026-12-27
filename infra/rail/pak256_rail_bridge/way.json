@@ -15,6 +15,7 @@
     "topspeed": 160,
     "cost": 70000,
     "maintenance": 1500,
+    "max_length": 64,
     "pillar_distance": 2
   },
   "dims": "../dims.json"
