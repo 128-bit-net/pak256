@@ -193,6 +193,60 @@ FILES = {
 }
 
 
+class RealPillowGraphTest(unittest.TestCase):
+    """--changed（Blender を使わない側。#1376）の選び方を、本物のつながりで確かめる。"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.files = S.repo_files(R.ROOT)
+        cls.graph = S.Graph(R.ROOT, cls.files, siblings=False)
+
+    def pick(self, *changed):
+        files = sorted(set(self.files) | set(changed))
+        picked, everything = S.select(self.graph, R.SCRIPTS, changed, S.pillow_outputs(files, R.SCRIPTS), (), S.PILLOW_IGNORED)
+        return set(picked), everything
+
+    def test_every_read_of_the_scripts_is_traced(self):
+        # 追いきれない読み方があるスクリプトは、何を変えてもいつも流れて --changed が効かなくなる。増えたら場所を名指して落ちる
+        found = {f"{p}: {c}" for s in R.SCRIPTS for p, c in self.graph.untraced(self.graph.closure(s))}
+        if found:
+            self.fail("追いきれない読み方:\n" + "\n".join(sorted(found)))
+
+    def test_changed_things_select_the_scripts_that_use_them(self):
+        ground, gui, river = ("objects/ground/temperate/draw_ground.py", "objects/gui/draw_gui.py", "objects/river/draw_river.py")
+        for changed, wanted in (
+                ("objects/ground/temperate/ground_art.py", {ground, gui, river}),                      # 共通の部品
+                ("config/menuconf.tab", {gui}),                                                        # 読み込む表
+                ("objects/signal/rail_signal/rail_signal.png", {"objects/signal/rail_signal/draw_signal.py"}),  # 読み込む素材
+                ("objects/power/blender/masts.png", {"objects/power/draw_power.py"}),
+                ("objects/ground/Outside/outside.dat", {ground, gui, river}),                          # 出力だけが変わった
+                ("sound/pak256_bus.wav", {"tools/make_sounds.py"}),
+                ("tools/make_sounds.py", {"tools/make_sounds.py"})):
+            with self.subTest(changed):
+                picked, everything = self.pick(changed)
+                self.assertEqual(everything, [])
+                self.assertEqual(picked & wanted, wanted)
+                self.assertLess(len(picked), len(R.SCRIPTS))
+        picked, _ = self.pick("objects/station/road_stops/bus_stop.yaml")   # コミット済みの表だけ
+        self.assertIn("objects/station/road_stops/draw_stops.py", picked)
+
+    def test_untraceable_change_runs_everything(self):
+        for changed in ("tools/requirements.txt", "config/simuconf.tab", "new_thing.bin"):
+            with self.subTest(changed):
+                picked, everything = self.pick(changed)
+                self.assertEqual(picked, set(R.SCRIPTS))
+                self.assertIn(changed, everything[0])
+
+    def test_documents_and_translations_run_nothing(self):
+        self.assertEqual(self.pick("docs/layout.md", "README.md", "text/ja.tab", "site/index.md"), (set(), []))
+
+    def test_scripts_do_not_read_the_translations(self):
+        for s in R.SCRIPTS:
+            closure = self.graph.closure(s)
+            with self.subTest(s):
+                self.assertEqual([p for p in closure if p.startswith("text/")], [])
+
+
 class SelectTest(TempRepo):
     def setUp(self):
         super().setUp()

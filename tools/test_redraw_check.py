@@ -171,10 +171,95 @@ class JobsTest(TempRepo):
         self.assertEqual(code, 0, out)
 
     def test_arguments(self):
-        self.assertEqual(R.parse_args([]), {"content_only": False, "jobs": None})
-        self.assertEqual(R.parse_args(["--content", "--jobs", "1"]), {"content_only": True, "jobs": 1})
+        self.assertEqual(R.parse_args([]), {"content_only": False, "jobs": None, "changed": False, "base": None, "list_only": False})
+        self.assertEqual(R.parse_args(["--content", "--jobs", "1"]),
+                         {"content_only": True, "jobs": 1, "changed": False, "base": None, "list_only": False})
+        self.assertEqual(R.parse_args(["--changed", "--base", "abc", "--list"]),
+                         {"content_only": False, "jobs": None, "changed": True, "base": "abc", "list_only": True})
         for bad in (["--jobs"], ["--jobs", "0"], ["--jobs", "x"], ["--other"], ["--help"]):
             self.assertIsNone(R.parse_args(bad), bad)
+
+
+class ChangedTest(TempRepo):
+    """--changed（#1376）の流し方。"""
+    NOW = {"Python": "3.14.6", "Pillow": "13.0.0", "numpy": "2.5.5", "PyYAML": "6.0.3"}
+
+    def setUp(self):
+        super().setUp()
+        self.put("tools/requirements.txt", "numpy==1\n")
+        self.commit()
+        self.versions = dict(self.NOW)
+        patch = mock.patch.object(R, "installed_versions", lambda: dict(self.versions))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def check(self, **kw):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = R.check(self.root, (SCRIPT, SECOND), (), jobs=1, **kw)
+        return code, out.getvalue()
+
+    def changed(self, **kw):
+        return self.check(changed=True, base="HEAD", **kw)
+
+    def record(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def ran(self, out):
+        return [s for s in (SCRIPT, SECOND) if f"{s}: 成功" in out]
+
+    def test_without_a_record_everything_runs_and_the_record_is_saved(self):
+        code, out = self.changed()
+        self.assertEqual((code, self.ran(out)), (0, [SCRIPT, SECOND]), out)
+        self.assertIn("記録が無い", out)
+        self.assertTrue(os.path.isfile(R.versions_path(self.root)))
+        code, out = self.changed()
+        self.assertEqual((code, self.ran(out)), (0, []), out)
+        self.assertIn("0 本を流す・2 本は飛ばす", out)
+
+    def test_only_the_changed_script_runs(self):
+        self.record()
+        self.put(SCRIPT, WRITER.format(text="one\n", name="a.yaml") + "# x\n")
+        code, out = self.changed()
+        self.assertEqual((code, self.ran(out)), (0, [SCRIPT]), out)
+        self.assertIn("1 本を流す・1 本は飛ばす", out)
+        self.assertIn(f"選んだ: {SCRIPT}", out)
+
+    def test_a_committed_output_alone_runs_its_script(self):
+        self.record()
+        self.put("objects/b/b.yaml", "hand edit\n")
+        self.commit()
+        code, out = self.check(changed=True, base="HEAD~1")
+        self.assertEqual((code, self.ran(out)), (1, [SECOND]), out)
+        self.assertIn("変わった: objects/b/b.yaml", out)
+
+    def test_a_new_version_runs_everything(self):
+        self.record()
+        for name in ("Python", "Pillow", "numpy"):
+            with self.subTest(name):
+                self.versions = dict(self.NOW, **{name: "9.9"})
+                code, out = self.changed(list_only=True)
+                self.assertIn(f"{name} {self.NOW[name]} → 9.9", out)
+                self.assertIn("2 本を流す・0 本は飛ばす", out)
+
+    def test_an_untraced_change_runs_everything(self):
+        self.record()
+        self.put("tools/requirements.txt", "numpy==2\n")
+        code, out = self.changed(list_only=True)
+        self.assertIn("2 本を流す・0 本は飛ばす", out)
+        self.assertIn("tools/requirements.txt: 読むスクリプトを追えない", out)
+
+    def test_list_runs_nothing(self):
+        self.record()
+        self.put(SCRIPT, WRITER.format(text="changed\n", name="a.yaml"))
+        code, out = self.changed(list_only=True)
+        self.assertEqual((code, self.ran(out)), (0, []), out)
+
+    def test_a_failed_or_partial_run_keeps_no_new_record(self):
+        self.put(SCRIPT, WRITER.format(text="changed\n", name="a.yaml"))
+        self.assertEqual(self.check()[0], 1)
+        self.assertFalse(os.path.isfile(R.versions_path(self.root)))
 
 
 class PictureTest(TempRepo):
@@ -240,6 +325,8 @@ class ContentModeTest(TempRepo):
         code, out = self.run_check(content_only=True)
         self.assertEqual(code, 0, out)
         self.assertIn("差は無い", out)
+        self.assertIn("コミットの中身に戻した", out)
+        self.assertEqual(R.changes(self.root), [])   # バイトだけ違う PNG は作業ツリーに残さない
 
     def test_pixel_size_and_mode_differences_fail_with_content(self):
         for kw in ({"color": (9, 2, 3)}, {"size": (9, 8)}, {"mode": "RGBA", "color": (1, 2, 3, 255)}):

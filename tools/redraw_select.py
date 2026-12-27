@@ -1,5 +1,8 @@
 """`redraw_check.py --blender --changed` が流す物を選ぶ: 基点から変わったファイルを、直に・間接に読む描くスクリプトを出す。MIT License。
 
+Blender を使わない SCRIPTS の `--changed`（#1376）も同じ追い方を使う。違いは、同じフォルダの .py をまとめてつながないこと（Graph の siblings）、
+書く物を pillow_outputs で決めること、読まれなくても全部を流さない物の一覧が PILLOW_IGNORED であること。
+
 つながりは .py を読むだけで追う（Blender は要らない）。漏れない側に倒し、多めに選ぶ。
 - import: sys.path に足すフォルダを式から計算し、描くスクリプトのつながり全体で合わせたフォルダの中の同じ名前の .py を全部数える（そこに無ければ、同じ名前の全部）。
   計算できないフォルダは、下の読み方と同じく KNOWN_CALLS に載った物だけを分かった物とする。
@@ -24,6 +27,56 @@ import sys
 # 読み込む呼び出しのうち、何を読むかを確かめた物。{ファイル: {呼び出し（ast.unparse）, ...}}。リポジトリのファイルを読む物は、
 # 名前が文字の定数で出るか、INPUTS に載っていること。作業フォルダ（build/）の途中の絵・ログ・外のファイルを読むだけの物は、ここに載せれば足りる
 KNOWN_CALLS = {
+    # ここから Blender を使わない側（redraw_check.py の SCRIPTS）の読み方（#1376。開いたファイルを記録して確かめた）
+    "objects/airport/draw_airport_sign.py": {
+        "importlib.util.spec_from_file_location(name, os.path.join(HERE, *path))",
+    },
+    "objects/gui/draw_gui.py": {
+        "Image.open(CONSTRUCTION_SITE)",
+        "open(path, encoding='utf-8')",   # config/menuconf.tab
+    },
+    "objects/gui/logo.py": {
+        "Image.open(SCENE)",
+    },
+    "objects/power/draw_power.py": {
+        "Image.open(os.path.join(HERE, 'blender', name + '.png'))",
+    },
+    "objects/river/draw_river.py": {
+        "importlib.util.spec_from_file_location(name, os.path.join(OBJECTS, *path))",
+    },
+    "objects/signal/rail_signal/draw_signal.py": {
+        "Image.open(os.path.join(SIGNAL_ROOT, spec['folder'], f'{key}.png'))",
+    },
+    "objects/signal/road_sign/draw_road_sign.py": {
+        "Image.open(os.path.join(HERE, f'{key}.png'))",
+    },
+    "objects/station/monorail_stops/draw_stops.py": {
+        "importlib.util.spec_from_file_location(name, path)",
+    },
+    "objects/station/narrow_stops/draw_stops.py": {
+        "importlib.util.spec_from_file_location('rail_draw_stops', _R)",
+    },
+    "objects/station/road_stops/draw_stops.py": {
+        "Image.open(path or os.path.join(HERE, 'bus_stop.png'))",
+        "Image.open(path)",
+        "importlib.util.spec_from_file_location('draw_buildings', _B)",
+    },
+    "objects/station/tram_stops/draw_stops.py": {
+        "importlib.util.spec_from_file_location('road_draw_stops', _R)",
+    },
+    "objects/station/wide_stops/draw_stops.py": {
+        "importlib.util.spec_from_file_location('rail_draw_stops', _R)",
+    },
+    "objects/vehicle/narrow/draw_narrow.py": {
+        "importlib.util.spec_from_file_location('draw_trains', _DT)",
+    },
+    "objects/vehicle/rail/draw_trains.py": {
+        "importlib.util.spec_from_file_location('draw_vehicles', _DV)",
+    },
+    "objects/vehicle/wide/draw_wide.py": {
+        "importlib.util.spec_from_file_location('draw_trains', _DT)",
+    },
+    # ここから Blender の側
     "objects/airport/blender/render_airport.py": {
         "Image.open(os.path.join(work, f'{name}_ground.png'))",
         "Image.open(os.path.join(work, f'{name}_light.png'))",
@@ -205,6 +258,12 @@ KNOWN_CALLS = {
 
 # 組み立てた名前・外の道具で読む、リポジトリのファイル。{読む .py: (ファイルの型（fnmatch。* は / もまたぐ）, ...)}
 INPUTS = {
+    # Blender を使わない側: Blender の描くスクリプトが書いた PNG を、組み立てた名前で読む（#1376）
+    "objects/power/draw_power.py": ("objects/power/blender/*.png",),
+    "objects/signal/rail_signal/draw_signal.py": ("objects/signal/*/*.png",),
+    "objects/signal/road_sign/draw_road_sign.py": ("objects/signal/road_sign/*.png",),
+    "objects/station/road_stops/draw_stops.py": ("objects/station/road_stops/*.png",),
+    "objects/station/tram_stops/draw_stops.py": ("objects/station/tram_stops/*.png",),
     # インフラ（way.json・dat・寸法・シート）とアイコンの設定は、車庫を描くときに読む
     "tools/ami_way.py": ("infra/*", "tools/icons_config.json"),
     "tools/ami_way_blender.py": ("infra/*",),
@@ -375,9 +434,10 @@ def load_modules(root, files):
 
 
 class Graph:
-    def __init__(self, root, files, known_calls=None, inputs=None):
-        """files はリポジトリのファイルの全部（消えた物も含む。根からの / 区切り）。"""
-        self.root, self.files = root, sorted(set(files))
+    def __init__(self, root, files, known_calls=None, inputs=None, siblings=True):
+        """files はリポジトリのファイルの全部（消えた物も含む。根からの / 区切り）。
+        siblings: 描くスクリプトと同じフォルダの .py も全部つなげる（blender/ のモデルの名前を組み立てて読むため。SCRIPTS では False）。"""
+        self.root, self.files, self.siblings = root, sorted(set(files)), siblings
         self.known_calls = KNOWN_CALLS if known_calls is None else known_calls
         self.inputs = INPUTS if inputs is None else inputs
         self.modules = load_modules(root, self.files)
@@ -422,7 +482,7 @@ class Graph:
         own = os.path.dirname(script)
         while True:
             parents = {script: None}
-            for p in self.files:
+            for p in self.files if self.siblings else ():
                 if p.endswith(".py") and os.path.dirname(p) == own:
                     parents.setdefault(p, (script, "同じ blender/ フォルダ"))
             queue = list(parents)
@@ -466,12 +526,12 @@ def chain(closure, target):
     return " ← ".join(parts)
 
 
-def ignored(path):
-    """読まれていなくても全部を流さなくてよい物か。"""
-    return any(fnmatch.fnmatchcase(path, p) for p in IGNORED)
+def ignored(path, patterns=None):
+    """読まれていなくても全部を流さなくてよい物か。patterns を省くと Blender の側の IGNORED。"""
+    return any(fnmatch.fnmatchcase(path, p) for p in (IGNORED if patterns is None else patterns))
 
 
-def select(graph, scripts, changed, outputs=(), harmless=()):
+def select(graph, scripts, changed, outputs=(), harmless=(), ignore=None):
     """(選んだスクリプトの {スクリプト: [理由, ...]}, 全部を流す理由の一覧)。
 
     changed: 変わったファイル。outputs: 描くスクリプトが書く物 {ファイル: [スクリプト, ...]}。
@@ -489,7 +549,7 @@ def select(graph, scripts, changed, outputs=(), harmless=()):
             for s in outputs[path]:
                 picked.setdefault(s, []).append(f"{path}（このスクリプトが書く絵）")
             hit = True
-        if not hit and not path.endswith(".py") and not ignored(path) and path not in harmless:
+        if not hit and not path.endswith(".py") and not ignored(path, ignore) and path not in harmless:
             everything.append(f"{path}: 読むスクリプトを追えない")
     for s in scripts:
         for path, call in graph.untraced(closures[s]):
@@ -528,6 +588,33 @@ def pick_kinds(graph, script, keys, changed, everything=()):
         elif path in closure:
             return list(keys)
     return [k for k in keys if k in picked] or list(keys)
+
+
+# ---- ここから Blender を使わない側（redraw_check.py の SCRIPTS を --changed で絞る。#1376）
+# 読まれていなくても、絵・表・dat・音に関わらないと分かる物。IGNORED と違い、sound/・config/・objects/ の表と dat と絵は入れない
+# （SCRIPTS が書くか読む。書く物は pillow_outputs、読む物はつながりで選び、どちらでもなければ全部を流す）
+PILLOW_IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".gitattributes", "demo/*", "text/*",
+                  "infra/*",   # SCRIPTS が読むのは dims.json などつながりに出る分だけで、つながりに出る物は先に選ぶ
+                  "tools/art_history*", "tools/removed_names.txt", "tools/docs-policy.json", "tools/vehicle_check/*",
+                  "objects/*/.gitkeep", "tools/checkmap*.nut", "tools/town_mix_sets.yaml")
+# SCRIPTS が、自分の物のフォルダの外に書く置き場（開いたファイルを記録して確かめた）。tools/ のスクリプトは自分のフォルダを置き場にしない
+PILLOW_OUTPUTS = {
+    "objects/ground/temperate/draw_ground.py": ("objects/ground/Outside",),
+    "objects/signal/rail_signal/draw_signal.py": ("objects/signal",),
+    "tools/make_sounds.py": ("sound",),
+}
+
+
+def pillow_outputs(files, scripts):
+    """SCRIPTS が書くとみなす物 {ファイル: [スクリプト, ...]}。自分の物のフォルダ（下の階も）の .py でない物と、PILLOW_OUTPUTS。
+    読むだけの物（blender/ の PNG など）も入る（多めに選ぶ）。"""
+    out = {}
+    for s in scripts:
+        folders = [*PILLOW_OUTPUTS.get(s, ())] + ([] if s.startswith("tools/") else [os.path.dirname(s)])
+        for path in files:
+            if not path.endswith(".py") and any(path.startswith(f + "/") for f in folders):
+                out.setdefault(path, []).append(s)
+    return out
 
 
 def output_files(files, scripts):
