@@ -197,6 +197,8 @@ class Scene:
         self.digest = digest or (lambda tree, model, kind=None: blender_digest(tree, model, kind, report))
         self.cache = {}
         self.lock = threading.RLock()   # 並べて流すとき、基点の写しと値の json を同時に作らない
+        # コメントか説明文だけの変更は、描き方の変更にも数えない（#1396）
+        self.changed = rs.effective(self.changed, rs.harmless_changes(root, self.base, self.changed))
         self._drawing = self.select_all(scripts) or self.drawing_changed() or ""
 
     # ---- 描くかどうか ----
@@ -205,7 +207,7 @@ class Scene:
         """--changed が全部を選んだ理由（幅の変更・追えないファイル）があれば、場面を比べずに全部描く。無ければ None（まだ見ていない）。"""
         if "tools/redraw_check.py" in self.changed and rs.widths_changed(self.root, self.base):
             return "NEAR_* の幅が変わった"
-        harmless = rs.harmless_changes(self.root, self.base, self.changed)
+        harmless = rs.harmless_changes(self.root, self.base, self.changed)  # ci.env だけが残る
         everything = rs.select(self.graph, scripts, self.changed, self.outputs, harmless)[1]
         return everything[0] if everything else None
 

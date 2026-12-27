@@ -223,7 +223,7 @@ class ChangedTest(TempRepo):
 
     def test_only_the_changed_script_runs(self):
         self.record()
-        self.put(SCRIPT, WRITER.format(text="one\n", name="a.yaml") + "# x\n")
+        self.put(SCRIPT, WRITER.format(text="one\n", name="a.yaml") + "x = 1\n")
         code, out = self.changed()
         self.assertEqual((code, self.ran(out)), (0, [SCRIPT]), out)
         self.assertIn("1 本を流す・1 本は飛ばす", out)

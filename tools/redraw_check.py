@@ -504,8 +504,7 @@ def pick_pillow(root, scripts, base=None):
         everyone = sorted(set(files) | set(changed))
         graph = rs.Graph(root, everyone, siblings=False)
         harmless = rs.harmless_changes(root, base, changed)
-        for path in harmless:
-            print(f"[redraw] {path}: 絵に関わる値は基点と同じ（変わったのはコメントか、絵に関わらない値だけ）")
+        rs.report_harmless(harmless)
         picked, everything = rs.select(graph, scripts, changed, rs.pillow_outputs(everyone, scripts), harmless, rs.PILLOW_IGNORED)
         for why in everything:
             print(f"[redraw] 全部を選ぶ: {why}")
@@ -704,7 +703,8 @@ def infra_note(root=ROOT, base=None):
     if base is None and subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/main"], cwd=root, capture_output=True).returncode:
         return None
     try:
-        names = infra_affected(root, rs.changed_files(root, base)[1])
+        since_sha, files = rs.changed_files(root, base)
+        names = infra_affected(root, rs.effective(files, rs.harmless_changes(root, since_sha, files)))
         if names:
             found = ami_way.specs(os.path.join(root, "infra"))
             commit = ami_env.read_env(os.path.join(root, "infra", "ami.env")).get("AMI_COMMIT", "")
@@ -744,7 +744,9 @@ def check_infra(root=ROOT, names=(), kind=None, force=False, content_only=False,
             import redraw_select as rs
 
             since, files = rs.changed_files(root, base)
-            affected = infra_affected(root, files)
+            harmless = rs.harmless_changes(root, since, files)
+            rs.report_harmless(harmless)
+            affected = infra_affected(root, rs.effective(files, harmless))
             print(f"[redraw] --changed: 基点 {since[:12]} から変わったファイル {len(files)} 個・インフラは {len(affected)} 個を選んだ・"
                   f"{len(found) - len(affected)} 個は選ばない")
             if not affected:
@@ -985,8 +987,7 @@ def pick_changed(root, scripts, base=None):
     files = rs.repo_files(root)
     graph = rs.Graph(root, sorted(set(files) | set(changed)))
     harmless = rs.harmless_changes(root, base, changed)
-    for path in harmless:
-        print(f"[redraw] {path}: 絵に関わる値は基点と同じ（変わったのはコメントか、絵に関わらない値だけ）")
+    rs.report_harmless(harmless)
     picked, everything = rs.select(graph, scripts, changed, rs.output_files(set(files) | set(changed), scripts), harmless)
     for why in everything:
         print(f"[redraw] 全部を選ぶ: {why}")
@@ -1006,7 +1007,7 @@ def pick_changed(root, scripts, base=None):
         if not keys:
             out.append(script)
             continue
-        kinds = rs.pick_kinds(graph, script, keys, changed, everything)
+        kinds = rs.pick_kinds(graph, script, keys, rs.effective(changed, harmless), everything)
         print(f"[redraw] {script}: {len(kinds)} 種を流す・{len(keys) - len(kinds)} 種は流さない（{' '.join(kinds)}）")
         out += [f"{script}:{k}" for k in kinds]
     total = len(units(root, scripts))

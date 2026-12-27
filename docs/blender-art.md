@@ -345,6 +345,8 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 
 `redraw_check.py --blender --changed` は、変わったのが Blender の中だけで読むモデル・部品なら、基点の写し（`build/redraw/scene/`）と今の木の両方で描かずに組み、描くはずの 1 枚ごとの場面の中身（物・メッシュ・材質のノードと値・光・カメラ・描く設定・タイル番号の絵やマスクのための差し替え）が全部同じ物は描かない（[#1143](https://github.com/128-bit-net/pak256/issues/1143)。`tools/redraw_scene.py`・`tools/blender/scene_digest.py`）。小数は 1e-5 の刻みで比べる（角の丸め（BEVEL）の UV が、組むたびに 1e-7 ほど揺れる）。基点の値は取っておくので、2 回目からは今の木だけを組む。街の建物の足元（`ground.py`）のように物の間で共有するモデルは、その物の名前で始まる変種（と `ref`）だけを組む。
 
+コメント・空行・説明文だけを変えた `.py` は、変わっていないと数えるので、下の理由にならない（[layout.md](layout.md) の「使う絵だけを自動で選ぶ」）。
+
 次のときは、今までどおり描く。
 
 - 変わったファイルに `.py` 以外の物（絵・表・dat・json）がある。
@@ -360,7 +362,7 @@ Blender・ドライバ・Pillow の版を替えたことは git の差に出な�
 1. モデルを `objects/<種類>/<物>/blender/<名前>.py` に書く（部品は同じフォルダの `parts.py` か、複数の種類で使うなら `tools/blender/` に）。
 2. 描くスクリプト（建物は `render_buildings.py` の形。線路の車両は `render.vehicle()` を呼ぶだけの `render_<物>.py`。8 方向のうち一部だけを描くと PNG は書かず、分けて描いた後は `--assemble`）を書く（`tools/redraw_check.py` は `blender/` の置き場から見つけるので、一覧には足さない）。Pillow の描き方がある物は、その物の描く関数を外し、表だけ書くようにする（`draw_buildings.py` は表だけを書く）。
 3. 今の絵と重ねて足元の位置と大きさが合うことを確かめる（足元の菱形と原点）。
-4. `tools/run_tests.py` を通し、`redraw_check.py --blender --changed` で差が無いことを確かめる（基点から変えたファイルを使う物だけを、道具が自動で選ぶ。共通の部品を直したときも同じ。`--list` で先に選んだ物と理由を見られる。全部を流す時は [layout.md](layout.md) の「使う絵だけを自動で選ぶ」）。自前のインフラ（`infra/`）の描き方を直したときは、`redraw_check.py --infra --changed` も流す（[layout.md](layout.md) の「自前のインフラを描き直して差を確かめる」）。
+4. 触った物のテストだけを手元で流し（全部は PR の CI に任せる。流し方と CI が飛ばすテストは [layout.md](layout.md) の「手元で流すテスト」）、`redraw_check.py --blender --changed` で差が無いことを確かめる（基点から変えたファイルを使う物だけを、道具が自動で選ぶ。共通の部品を直したときも同じ。`--list` で先に選んだ物と理由を見られる。全部を流す時は [layout.md](layout.md) の「使う絵だけを自動で選ぶ」）。自前のインフラ（`infra/`）の描き方を直したときは、`redraw_check.py --infra --changed` も流す（[layout.md](layout.md) の「自前のインフラを描き直して差を確かめる」）。
 
 ## 描く装置（GPU・CPU）
 

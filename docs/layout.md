@@ -146,7 +146,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `ci/setup_cloud.sh` | クラウドの Claude Code の環境のセットアップスクリプトから呼ぶ。`tools/requirements.txt`・makeobj・bpy（PyPI の Blender）を入れ、`blender` のふりをするスクリプトを PATH に置く（下の「クラウドの Claude Code」。#781） |
 | `ci/bpy_blender.py`・`test_bpy_blender.py` | PyPI の bpy を `blender` の実行ファイルのふりで動かす入口（`render.py` が呼ぶ引数を読んで、スクリプトを bpy の中で流す）と、その引数の読み方の検査（bpy は使わない。#781） |
 | `test_balance_run.py` | `vehicle_check/balance_run.py` の読み取り（月の集め方・列の順）と、保存データの年代設定の書き換え、`convoy_stats.py` の読む順の検査。ゲームは起動しない |
-| `test_datgen.py` | `datgen.py` の検査。全部の検査は `python -X utf8 tools/run_tests.py` |
+| `test_datgen.py` | `datgen.py` の検査。全部の検査は `python -X utf8 tools/run_tests.py`（手元で流す範囲は下の「手元で流すテスト」） |
 | `test_cityrules.py` | `cityrules.tab` の街の規則が、狙った盤面で当てはまる・当てはまらないことの検査（[buildings.md](buildings.md)） |
 | `test_citycars.py` | 街の車の表と絵の検査（表がスクリプトの出力と同じか・決めた大きさ（1930 年の 3 台は手本の 2 倍）・年代ごとの組・8 方向の位置（外へ 2px・内へ 3px まで）・8 方向の絵が互いに違うこと・特別な色・訳。[vehicles.md](vehicles.md) の「街の車」。Pillow・PyYAML が要る） |
 | `test_trees.py` | 木の絵の高さ・幅が [trees.md](trees.md) の表の ±5% に収まり、特別な色が混じらないこと、全セルで透明でない画素が根元を含む 1 つの塊になる（幹と樹冠が離れない）こと、冬の落葉樹に雪が無く、針葉樹の冬が夏の行を引くこと、描く側の値が文書・表・シート・モデルとそろうこと、表（.yaml）の気候・季節、各気候の木と `simuconf.tab` の食い違いの検査（Pillow・PyYAML が要る） |
@@ -293,7 +293,7 @@ python -X utf8 tools/redraw_check.py --content --changed
 - **場面が同じ物は描かない**: `--changed` では、場面の中身が基点と同じ物は描かずに済ませる（[blender-art.md](blender-art.md) の「場面が同じ物は描かない」）。
 - **使う絵だけを自動で選ぶ**（[#1034](https://github.com/128-bit-net/pak256/issues/1034)）: 描き方・モデル・部品を直した後の確かめは、`--blender --changed` を使う。基点（既定は `origin/main` との分岐点。`--base <コミット>` で替える）から変わったファイル（コミット前の変更・新しい物・消えた物も）を、直に・間接に読む描くスクリプトだけを流し、選んだ数・選ばなかった数と、選んだ理由（どのファイルから、どうつながったか）を出す。`--list` は流さずに同じ物を出す。共通の部品（`tools/blender/` や、ほかの物も読むモデル）を直したときも同じ指定でよい。
 - **街の建物は種ごと**（[#1096](https://github.com/128-bit-net/pak256/issues/1096)）: `render_buildings.py` は「`<スクリプト>:<種>`」を 1 本と数える。名前に種を渡すとその種だけを流し、`--changed` はその種だけのモデルか絵の変更ならその種だけを選ぶ。途中で止まったら `--resume` を付けると、差が無かった物を飛ばして続きから流す。
-  - 選び方は `tools/redraw_select.py`（`.py` を読むだけで追う）。名前を組み立てて読むなど追いきれない読み方のあるスクリプトは、いつも選ぶ。どこからも追えないファイル（`tools/requirements.txt` など）が変わったときは、全部を選んで理由を出す。読まれていない `.py`・文書・サイト・訳の表（`text/`。描くスクリプトは読まない。`test_redraw_select.py` が固定する）・`objects/` の表と dat・Pillow の道具だけが書く絵（地面の外側・歩行者・川）は数えない。ほかの絵は、書くか読むスクリプトが分からなければ全部を選ぶ。
+  - 選び方は `tools/redraw_select.py`（`.py` を読むだけで追う）。名前を組み立てて読むなど追いきれない読み方のあるスクリプトは、いつも選ぶ。どこからも追えないファイルが変わったときは、全部を選んで理由を出す。中身を比べて動きが同じと言い切れる変更は、変わっていないと数える（[#1396](https://github.com/128-bit-net/pak256/issues/1396)。`.py` はコメント・空行・説明文の書き換え〔構文の木が同じ。説明文を足す・消すのは変更〕、`tools/requirements.txt` はコメントと空行。版の指定が変われば、今までどおり全部を選ぶ）。読まれていない `.py`・文書・サイト・訳の表（`text/`。描くスクリプトは読まない。`test_redraw_select.py` が固定する）・`objects/` の表と dat・Pillow の道具だけが書く絵（地面の外側・歩行者・川）は数えない。ほかの絵は、書くか読むスクリプトが分からなければ全部を選ぶ。
   - `tools/lights.py`（灯りの部品）は、全部の描くスクリプトが読むので、1 行変えると `--changed` が全部を選ぶ。1 枚の絵のシートを組むときだけに使う色は、`lights.py` でなく、その絵の描くスクリプトに書く（2026-12-25 に選び方で確かめた）。
   - **全部を流す時**（名前も `--changed` も付けない）: Blender・GPU の版やドライバ、Pillow など描く道具の版を替えた、`NEAR_*` の幅を替えた（`--changed` も全部を選ぶ）、選び方が間違っている疑いがある。版を出すときは全部は流さず、下の「版の前の検査」を流す。
 - **版の前の検査は、前の版から変わった絵だけ**（[#1215](https://github.com/128-bit-net/pak256/issues/1215)。2026-12-25 のユーザーの決定）:
@@ -539,6 +539,21 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
 - 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 4 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
 - `v*` のタグを打つと、同じ zip を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+
+### 手元で流すテスト
+
+PR の前に手元で流すのは、触った物のテストだけ。全部は PR の CI に任せる（2026-12-27、ユーザー「ローカルでのテストは触ったところのみにして全体テストはCI任せにするとよいかな」）。
+
+```
+python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"
+```
+
+CI は Linux で Blender を持たないので、次は飛ぶ。これに関わる物を触ったときは、手元で流す。
+
+- Windows だけのテスト: `test_game.py` と `test_priority.py` の一部
+- Blender が要るテスト: `test_blender_art.py` の 1 件
+
+全部を手元で流すのは、CI の失敗を再現するときなど。`python -X utf8 tools/run_tests.py` を使う。
 
 ### クラウドの Claude Code
 

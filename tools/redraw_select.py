@@ -12,6 +12,9 @@ Blender を使わない SCRIPTS の `--changed`（#1376）も同じ追い方を�
 - 組み立てた名前で読むリポジトリのファイルは、INPUTS に「読む .py → ファイルの型」で足す。
 - どこからも読まれていない、.py 以外の変わったファイル（OUTPUT と IGNORED を除く）があれば、全部を選ぶ。redraw_check.py の NEAR_* が変わっても全部。
   ci.env だけは中身を比べる: コメントと、絵に関わらない値（ENV_NOT_DRAWING）の変更では選ばない。
+- 中身を比べて、動きが同じと言い切れる変更は、変わっていないと数える（harmless_changes。#1396）: .py はコメント・空行・説明文（docstring）の
+  書き換え（構文の木が同じ。説明文の有無が変われば違う）、tools/requirements.txt はコメントと空行。比べられない物と迷う物は、変わったと数える。
+  説明文（__doc__）を絵に使う描くスクリプトは無い前提（今の使い道は --help の文だけ）。
 
 読み方・呼び方を足すと、そこにつながる描くスクリプトはいつも選ばれる（安全な側）。描くスクリプトにそういう所が増えると、
 test_redraw_select.py が落ちる（#1108）。まず追える書き方にする（import・sys.path に文字の定数で足す）。直せない所だけ、何を読むかを
@@ -307,6 +310,9 @@ IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".
 # 載せていない値（BPY_VERSION・PYTHON_VERSION と、新しく足す値）が変われば全部を選ぶ
 ENV_NOT_DRAWING = ("MAKEOBJ_TAG", "MAKEOBJ_FALLBACK_URL", "DOCS_LINT_REF", "NODE_VERSION")
 
+# 道具が使うライブラリの版の一覧。どのスクリプトも読まないので、中身が変わると全部を選ぶ
+REQUIREMENTS = "tools/requirements.txt"
+
 # 文書とサイトは、描くスクリプトが名前だけで読む物ではない（同じ名前の run.py・common.py が多いので、名前の一致では数えない）
 RECORDS = ("docs/", "site/")
 
@@ -552,7 +558,8 @@ def select(graph, scripts, changed, outputs=(), harmless=(), ignore=None):
     """(選んだスクリプトの {スクリプト: [理由, ...]}, 全部を流す理由の一覧)。
 
     changed: 変わったファイル。outputs: 描くスクリプトが書く物 {ファイル: [スクリプト, ...]}。
-    harmless: 中身を比べて絵に関わらないと分かった変更（読むスクリプトがあれば、それは選ぶ）。"""
+    harmless: 中身を比べて絵に関わらないと分かった変更（harmless_changes）。ci.env は、読むスクリプトがあれば、それは選ぶ。"""
+    changed = effective(changed, harmless)
     outputs = dict(outputs)
     closures = {s: graph.closure(s) for s in scripts}
     picked, everything = {}, []
@@ -700,9 +707,73 @@ def env_same(root, base, path="ci.env"):
     return old is not None and old == new
 
 
+class _BlankDocstrings(ast.NodeTransformer):
+    """説明文の中身を空にする。説明文の有無は変えない（__doc__ が None になる変更は、違いとして残す）。"""
+
+    def generic_visit(self, node):
+        super().generic_visit(node)
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and ast.get_docstring(node, clean=False) is not None:
+            node.body[0].value.value = ""
+        return node
+
+
+def code_shape(source):
+    """.py の構文の木。コメント・空行・行の位置は入らず、説明文の中身は見ない。"""
+    return ast.dump(_BlankDocstrings().visit(ast.parse(source)))
+
+
+def requirement_lines(source):
+    """requirements.txt の、コメントと空行を除いた行。行の継ぎ（末尾の \\）があれば、言い切れないので None。"""
+    lines = [line.strip() for line in source.split("\n")]
+    lines = [line for line in lines if line and not line.startswith("#")]
+    return None if any(line.endswith("\\") for line in lines) else lines
+
+
+def content_same(root, base, path, shape):
+    """path を shape（中身から比べる値を作る。言い切れなければ None）に掛けた値が、基点と同じと言い切れるか。
+    新しい物・消えた物・読めない物は言い切れない。"""
+    r = subprocess.run(["git", "show", f"{base}:{path}"], cwd=root, capture_output=True)
+    if r.returncode != 0:
+        return False
+    try:
+        with open(os.path.join(root, path), encoding="utf-8") as f:
+            new = shape(f.read())
+        old = shape(r.stdout.decode("utf-8").replace("\r\n", "\n"))
+    except (OSError, SyntaxError, ValueError, RecursionError):
+        return False
+    return old is not None and old == new
+
+
 def harmless_changes(root, base, changed):
     """changed のうち、中身を比べて絵に関わらないと分かる物（select の harmless に渡す。呼ぶ所は全部これを通す）。"""
-    return [p for p in ("ci.env",) if p in changed and env_same(root, base, p)]
+    out = []
+    for path in changed:
+        if path == "ci.env":
+            same = env_same(root, base, path)
+        elif path == REQUIREMENTS:
+            same = content_same(root, base, path, requirement_lines)
+        else:
+            same = path.endswith(".py") and content_same(root, base, path, code_shape)
+        if same:
+            out.append(path)
+    return out
+
+
+def effective(changed, harmless):
+    """changed から、中身が同じ .py と requirements.txt を除く。ci.env は残す（読むスクリプトがあれば選ぶため）。"""
+    drop = set(harmless) - {"ci.env"}
+    return [p for p in changed if p not in drop]
+
+
+def report_harmless(harmless):
+    """harmless の説明を出す。"""
+    if "ci.env" in harmless:
+        print("[redraw] ci.env: 絵に関わる値は基点と同じ（変わったのはコメントか、絵に関わらない値だけ）")
+    if REQUIREMENTS in harmless:
+        print(f"[redraw] {REQUIREMENTS}: 版の指定は基点と同じ（変わったのはコメントか空行だけ）")
+    code = [p for p in harmless if p.endswith(".py")]
+    if code:
+        print(f"[redraw] コメントか説明文だけが変わった .py {len(code)} 個は数えない: {' '.join(code[:5])}{' ほか' if len(code) > 5 else ''}")
 
 
 def widths_changed(root, base, path="tools/redraw_check.py"):
