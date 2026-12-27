@@ -645,6 +645,10 @@ pak256_quay
 岸壁
 pak256_quay_busy
 岸壁（荷役中）
+pak256_quay_plain
+岸壁（舗装）
+pak256_quay_moor
+岸壁（係船具）
 pak256_canal_wharf
 運河の船着き場
 pak256_large_berth
