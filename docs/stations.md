@@ -81,6 +81,10 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_narrow_train_station_terminus` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の行き止まりの駅 / Narrow Gauge Terminal Station |
 | `pak256_narrow_train_station_both` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側にホームのある駅 / Narrow Gauge Two-Platform Station |
 | `pak256_narrow_train_station_bridge` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の跨線橋のある駅 / Narrow Gauge Footbridge Station |
+| `pak256_narrow_train_station_open` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の屋根の無いホームの駅 / Narrow Gauge Open Platform Station |
+| `pak256_narrow_train_station_open_both` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側に屋根の無いホームのある駅 / Narrow Gauge Open Two-Platform Station |
+| `pak256_narrow_train_station_wait` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の待合室のあるホームの駅 / Narrow Gauge Waiting Room Station |
+| `pak256_narrow_train_station_wait_both` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側に待合室のあるホームの駅 / Narrow Gauge Two-Platform Waiting Room Station |
 
 - 旅客と貨物の駅の絵・向き 16 通り・`level` 2・登場年 1900 は線路の駅と同じ。ホームも標準軌と同じ位置（線路の中心から 2.1m）。標準軌のレールだけの道を重ねたとき、標準軌の車両がホームに触れないため。違うのは `waytype` と名前、道具の絵の地の色（緑）だけ。
 
@@ -95,6 +99,10 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_wide_train_station_terminus` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の行き止まりの駅 / Broad Gauge Terminal Station |
 | `pak256_wide_train_station_both` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側にホームのある駅 / Broad Gauge Two-Platform Station |
 | `pak256_wide_train_station_bridge` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の跨線橋のある駅 / Broad Gauge Footbridge Station |
+| `pak256_wide_train_station_open` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の屋根の無いホームの駅 / Broad Gauge Open Platform Station |
+| `pak256_wide_train_station_open_both` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側に屋根の無いホームのある駅 / Broad Gauge Open Two-Platform Station |
+| `pak256_wide_train_station_wait` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の待合室のあるホームの駅 / Broad Gauge Waiting Room Station |
+| `pak256_wide_train_station_wait_both` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側に待合室のあるホームの駅 / Broad Gauge Two-Platform Waiting Room Station |
 
 - 絵・向き 16 通り・`level` 2・登場年 1900・ホームの位置（線路の中心から 2.1m）は線路の駅と同じ。違うのは `waytype`（本体の枠の名前 `maglev_track`）と名前、道具の絵の地の色（赤茶）だけ。
 - 広軌の外側のレール（中心から 1.25m）とホームの端（2.1m）の間は 0.85m。ホームの位置は標準軌と同じなので、車体の半幅が標準軌の 1.95m（ホームとの間は約 0.15m。ホームの端は線路の中心から 2.1m）を超える広軌の車両はホームに触れる。広軌の車両は、この上限の中の実物の幅 2.78m（描く 3.89m）にした（[vehicles.md](vehicles.md) の「広軌の車両」）。
@@ -118,7 +126,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 屋根の無いホーム・待合室のあるホーム
 
-今の駅と並べて使う、形の違う駅（[#1303](https://github.com/128-bit-net/pak256/issues/1303)）。標準軌の片側と両側の 2 種ずつで、地上だけ。モデルは `rail_stops/blender/parts_platform.py`、選んだ案と見本は[記録](records/2026-12-26_platform-tiles-ideas.md)。
+今の駅と並べて使う、形の違う駅（[#1303](https://github.com/128-bit-net/pak256/issues/1303)）。標準軌・狭軌・広軌の片側と両側の 2 種ずつで、地上だけ（狭軌・広軌は [#1381](https://github.com/128-bit-net/pak256/issues/1381)。同じモデルで、道具の絵の地の色だけが違う）。モデルは `rail_stops/blender/parts_platform.py`、選んだ案と見本は[記録](records/2026-12-26_platform-tiles-ideas.md)。
 
 - **そろえる物**: ホームの床の外形と、屋根・庇の高さと幅は今の駅と同じで、混ぜて並べても段にならない。今の駅の絵は変えない。
 - **屋根の無いホーム**: ベンチ・植え込み・街灯・案内図を置く。隣に続く側にだけ短い庇を付けるので、1 升だけ置くと庇も屋根も無い。

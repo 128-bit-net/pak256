@@ -72,7 +72,8 @@ INTENTIONAL = [
         ("taxiway_shoulder", ("nw", "outer_nw", "outer_se", "se"))) for e in es),
     *((f"pak256_{n}", "frontimage", 16, _LAYERS) for n in (
         "freight_station", "freight_station_elev", "monorail_station", "narrow_freight_station", "narrow_train_station",
-        "train_station", "train_station_elev", "train_station_open", "train_station_wait", "wide_freight_station", "wide_train_station", "monorail_station_elev")),
+        "train_station", "train_station_elev", "train_station_open", "train_station_wait", "wide_freight_station", "wide_train_station", "monorail_station_elev",
+        "narrow_train_station_open", "narrow_train_station_wait", "wide_train_station_open", "wide_train_station_wait")),
     ("pak256_monorail_station_elev", "backimage", 32, _LAYERS + "。手前のホームの向きは後ろの絵も床の光も空（#1288）"),
     ("pak256_monorail_station", "backimage", 16, _GLOW),
     ("pak256_monorail_freight_station", "backimage", 16, _GLOW),
