@@ -140,9 +140,10 @@ def tall(P, m, side, p, a, zb, w, h, n, seed, lit=None, gap=0.5, sill=True):
         for s0, s1 in ((c - w / 2 - 0.09, c - w / 2), (c + w / 2, c + w / 2 + 0.09)):
             wbox(P, side, p, s0, s1, -0.03, 0.085, zb, zb + h, m["sash"], name="frame")
         # 灯る窓の桟は暗くする（明るい桟は、昼の打ち消しで窓の中に桃色の横線が残る）
+        # 灯りはガラスと同じ強さにする。桟は 1px より細く、弱い灯り（floor）だと、桟が過半を取った画素だけが窓の中の暗い点になる（#1373）
         wbox(P, side, p, c - w / 2, c + w / 2, -0.03, 0.085, mid - 0.04, mid + 0.04, m["gut"] if lit else m["rail"], name="rail")
         if lit:
-            light_inside(P, before, side, c - w / 2 + 0.14, c + w / 2 - 0.14, zb + 0.17, zb + h - 0.2, {m["g_lo"]: lit, m["g_hi"]: lit, m["gut"]: "floor"})
+            light_inside(P, before, side, c - w / 2 + 0.14, c + w / 2 - 0.14, zb + 0.17, zb + h - 0.2, {m["g_lo"]: lit, m["g_hi"]: lit, m["gut"]: lit})
         elif kind == "drape":
             for s0, s1 in ((c - w / 2 + 0.01, c - w / 2 + 0.23), (c + w / 2 - 0.23, c + w / 2 - 0.01)):
                 wbox(P, side, p, s0, s1, -0.02, 0.075, zb + 0.15, zb + h - 0.01, cm, name="cur")
