@@ -110,7 +110,8 @@ def main(argv=None):
     if not a.icons_only:
         names |= {"-".join(map(str, (a.style, *source(s, row, col)))) for s in specs for row, col, *_ in L.cells(s)}
     names = sorted(names)
-    drawn = render.cells(os.path.join(HERE, "signals.py"), os.path.abspath(a.work), names, a.blender, timeout=7200)
+    # 標識だけの --icons-only は描く物が無い（空の一覧を渡すと、全部の変種を描いてしまう）
+    drawn = render.cells(os.path.join(HERE, "signals.py"), os.path.abspath(a.work), names, a.blender, timeout=7200) if names else {}
     for s in specs:
         folder = os.path.abspath(a.out) if a.out else os.path.join(SIGNAL_ROOT, s["folder"])
         os.makedirs(folder, exist_ok=True)
