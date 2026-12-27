@@ -306,7 +306,7 @@ class LintConfigTest(unittest.TestCase):
         self.assertFails("house_1.chance の値が")
 
     def test_chance_out_of_sint16(self):
-        self.edit("cityrules.tab", lambda t: t.replace("road_1.chance = -4", "road_1.chance = 40000"))
+        self.edit("cityrules.tab", lambda t: t.replace("road_1.chance = -7", "road_1.chance = 40000"))
         self.assertFails("road_1.chance の値が")
 
     def test_chance_hex_and_positive_ok(self):
