@@ -78,7 +78,7 @@ def build(variant):
     box("toe", -2.84, -2.785, -0.645, 0.645, 1.18, 1.48, m["rim"], bevel=0.02, parent=P)
     for s in (-1, 1):
         lantern(P, m, f"{s}", -3.30, s * 0.88, SEAT + 0.12, size=0.12)      # 腰掛けの両端の上（下に付けると、馬に隠れて夜の灯が欠けた）
-    box("tl", XR - 0.045, XR + 0.0, -0.956, -0.717, 0.682, 0.941, m["tail"], parent=P)
+    box("tl", XR - 0.045, XR + 0.0, -0.72, -0.46, 0.682, 0.941, m["tail"], parent=P)
 
     # 台車
     box("under", XR + 0.25, -3.02, -0.46, 0.46, 0.46, Z0 - 0.10, m["dark"], parent=P)

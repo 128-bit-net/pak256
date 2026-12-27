@@ -16,7 +16,7 @@ from vehicle_testlib import (NIGHT_LIGHTS,   # noqa: E402
     PLAYER1,
     PLAYER2,
     TOL, V, VALUE_KEYS, VEHICLE_DIR, assert_clean, assert_docs_values, assert_lamps_by_direction,
-    HEAD_LIGHT, TAIL_LIGHT,
+    HEAD_LIGHT, TAIL_LIGHT, WINDOW_LIGHT,
     assert_translated, doc_of, docs_names, load_module, player_allow, screen_size, standards_rows,
 )
 
@@ -265,12 +265,19 @@ class TestHorseCarriages(unittest.TestCase):
                     tail = colors.count(TAIL_LIGHT)
                     if d in ("w", "n", "nw"):
                         self.assertGreaterEqual(tail, 3, f"{n} {row} {d}: 尾灯")
+                    if d in ("s", "se", "e"):
+                        self.assertEqual(tail, 0, f"{n} {row} {d}: 前の向きに尾灯")
+                    lit = sum(1 for k in keys if k in (0x4D4D4D, 0x57656F))
+                    if n == "pak256_horse_omnibus" and d not in ("se", "nw"):
+                        self.assertGreaterEqual(lit, 40, f"{n} {row} {d}: 客室の窓")   # 側窓（夜に光る）
+                    elif not (n == "pak256_horse_omnibus" and d == "nw"):
+                        self.assertGreaterEqual(lit, 4, f"{n} {row} {d}: ランタン")
 
     def test_loaded_rows_differ_and_keep_the_lamps(self):
         for spec, _, _, img, _, types in self.each():
             rows = 1 + len(types or ())
             for i, d in enumerate(V.DIRECTIONS):
-                lamps = [{(x, y) for y in range(V.CELL) for x in range(V.CELL) if (p := self.cell(img, r, i).getpixel((x, y)))[3] and p[:3] == TAIL_LIGHT}
+                lamps = [{(x, y) for y in range(V.CELL) for x in range(V.CELL) if (p := self.cell(img, r, i).getpixel((x, y)))[3] and p[:3] in (TAIL_LIGHT, *WINDOW_LIGHT)}
                          for r in range(rows)]
                 for r in range(1, rows):
                     self.assertEqual(lamps[r], lamps[0], f"{spec['name']} {r} {d}")
