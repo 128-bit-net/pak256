@@ -80,6 +80,19 @@ class PowerTest(unittest.TestCase):
                     self.joined(img, high, season, L.LEVEL * level, f"{key} {code}")
                     self.joined(img, L.OPPOSITE[high], season, 0, f"{key} {code}")
 
+    def test_conduit_slopes_span_the_tile(self):
+        """坂の溝が、平らな直線の溝と同じく升の端から端まである（#1397）。画面の x は傾けても変わらない。"""
+        t = table("power_conduits")
+        def span(ref):
+            img = cell(ref)
+            xs = [x for x in range(L.CELL) if any(img.getpixel((x, y)) != CLEAR for y in range(L.CELL))]
+            return min(xs), max(xs)
+        flat = span(t["image"]["ns"])
+        for key in ("imageup", "imageup2"):
+            for code, ref in t[key].items():
+                for got, want in zip(span(ref), flat):
+                    self.assertLessEqual(abs(got - want), 2, f"{key} {code}: {span(ref)}（{flat} のはず）")
+
     def test_bridge_joins(self):
         t = table("power_bridge")
         for season in (0, 1):
