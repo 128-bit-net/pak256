@@ -1,4 +1,4 @@
-"""building-town・building-winter・station-tram の場面を、前の画像から読んだ升と向きで組み直して撮る。python scenes.py <env> <port> <out> town|winter|tram"""
+"""building-town・building-winter・station-tram・road-citycars の場面を、前の画像から読んだ升と向きで組み直して撮る。リポジトリの直下で: python -X utf8 docs/records/2026-12-27_apartment-prewar-retake-screens/scenes.py <env> <port> <out> town|winter|tram|cars"""
 import os,sys,time
 sys.path.insert(0,"tools"); sys.path.insert(0,"tools/vehicle_check")
 from game import Game
@@ -34,8 +34,7 @@ with Game(env,"flat_1024_left_3",port,work=os.path.join(out,"_w"),drive="right",
         for a in (6,7): g.station(X+a,Y-6,"pak256_train_station",z=z)
         g.station(X+4,Y-3,"pak256_bus_stop",z=z)
         for n,a,b,r in W+[("department_store_corner",0,-2,0),("office_tower_white",3,-2,0),("hq_1",6,-2,0)]: put(g,n,X+a,Y+b,r,z)
-        for q in range(0,3):   # 製材所。煙突の升が (2,3) に来る置き方を探す
-            pass
+        # 製材所
         r=g.sq(f'return command_x(tool_build_factory).work(player_x(1),coord3d({X+1},{Y+3},{z}),"1050,pak256_sawmill")',player_nr=1); print("sawmill",r)
         g.settle(25); g.wait_month(1,timeout=520); time.sleep(5); check(g,X,Y,W)
         view(X+5,Y-1,z)

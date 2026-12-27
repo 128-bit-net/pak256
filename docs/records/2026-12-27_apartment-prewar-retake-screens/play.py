@@ -1,4 +1,4 @@
-"""play-depot.png・play-stop.png の場面を、前の画像から読んだ升と向きで組み直して撮る。python play.py <env> <port> <out>"""
+"""play-depot.png・play-stop.png の場面を、前の画像から読んだ升と向きで組み直して撮る。リポジトリの直下で: python -X utf8 docs/records/2026-12-27_apartment-prewar-retake-screens/play.py <env> <port> <out>"""
 import os,sys,time
 sys.path.insert(0,"tools")
 from game import Game

@@ -1,4 +1,4 @@
-"""road-vehicles 用。stop_shoot.py と同じ場面で、郵便のトラックを除き、バスを西のバス停（60,60 の近く。升は予定表から読む）で満載待ちにして止めて撮る。MIT License。
+"""road-vehicles 用。../2026-12-26_1270-screens/stop_shoot.py と同じ場面で、郵便のトラックを除き、バスを西のバス停（60,60 の近く。升は予定表から読む）で満載待ちにして止めて撮る。MIT License。
 
 リポジトリの直下で: python -X utf8 docs/records/2026-12-27_apartment-prewar-retake-screens/stop_shoot2.py <検証環境> <ポート> <出力フォルダ>
 """
