@@ -103,7 +103,7 @@ SNOW_ROW = 3  # シートの雪の絵の最初の行（draw_stops.py）
 SUMMER_BACK = {"monorail_station": range(8), "monorail_station_elev": range(8), "train_station_elev": (0, 1)}
 # 街灯の下の床の光（#1288）の絵を持つ停留所。ここに無い物の表に光の絵があれば落ちる
 _GAUGE_GLOW = ("train_station", "freight_station", "train_station_terminus", "train_station_both", "train_station_bridge")
-GLOW_STOPS = {"bus_stop", "bus_stop_both", "monorail_station", "monorail_station_elev", "monorail_freight_station", *_GAUGE_GLOW,
+GLOW_STOPS = {"bus_stop", "bus_stop_both", "tram_stop", "tram_stop_both", "monorail_station", "monorail_station_elev", "monorail_freight_station", *_GAUGE_GLOW,
               *(f"{g}_{k}" for g in ("narrow", "wide") for k in _GAUGE_GLOW)}
 
 
@@ -576,7 +576,7 @@ class StationTest(unittest.TestCase):
                     self.assertLess(sum(roof) / len(roof), sum(body) / len(body), f"{name} {row} 行 {col} 列")
 
     def test_both_sides_stops_are_made_of_their_stop(self):
-        """両側に待合室のある停留所の絵は、元の停留所の向き 0〜7 の後ろと向き 8〜15 の前の升と同じ（#1319・#1320）。床の灯りのある停留所（バス停）は、後ろの絵に手前の床も入る（#1288）。"""
+        """両側に待合室のある停留所の絵は、元の停留所の向き 0〜7 の後ろと向き 8〜15 の前の升と同じ（#1319・#1320）。床の灯りのある停留所（バス停・路面電車の停留所）は、後ろの絵に手前の床も入る（#1288）。"""
         from PIL import Image
         for name, (folder, base_name) in BOTH_SIDES.items():
             base = os.path.join(ROOT, "objects", "station", folder)

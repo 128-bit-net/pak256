@@ -290,7 +290,7 @@ ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "wide_stops/wide_train_station", "wide_stops/wide_freight_station", "wide_stops/wide_train_station_terminus",
     "wide_stops/wide_train_station_both", "wide_stops/wide_train_station_bridge",
     "monorail_stops/monorail_station", "monorail_stops/monorail_station_elev", "monorail_stops/monorail_freight_station",
-    "ports/quay", "ports/quay_busy", "ports/large_jetty", "road_stops/bus_stop", "road_stops/bus_stop_both",
+    "ports/quay", "ports/quay_busy", "ports/large_jetty", "road_stops/bus_stop", "road_stops/bus_stop_both", "tram_stops/tram_stop", "tram_stops/tram_stop_both",
 )})
 
 

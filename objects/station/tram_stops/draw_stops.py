@@ -43,7 +43,7 @@ def tram_back(cv, axis, s, n):
 
 STOPS = {
     "tram_stop": dict(
-        name="pak256_tram_stop", back=tram_back, front=rs.near_walk, layouts=16,
+        name="pak256_tram_stop", back=tram_back, front=rs.near_walk, layouts=16, glow=True,
         dat={"waytype": "tram_track", "enables_pax": 1, "level": 2, "intro_year": 1900},
         note="路面電車の停留所。旅客。道の片側に会社の色の屋根の待合（高さ 2.9m）2 つのある乗り場（間は停留所の標識）、反対の側に低い歩道。向き 0〜7 は待合が奥、8〜15 は手前",
     ),
@@ -51,7 +51,7 @@ STOPS = {
 
 # 両側に待合室のある停留所（#1320）。絵は描かず、路面電車の停留所のシートの升を組む（rs.both_sheet。向き 0〜7 の後ろと向き 8〜15 の前）。
 BOTH = dict(
-    name="pak256_tram_stop_both", layouts=rs.LAYOUTS, png="tram_stops/draw_stops.py（路面電車の停留所の絵を組む）が",
+    name="pak256_tram_stop_both", layouts=rs.LAYOUTS, png="tram_stops/draw_stops.py（路面電車の停留所の絵を組む）が", glow=True,
     dat={"waytype": "tram_track", "enables_pax": 1, "level": 4, "intro_year": 1900},
     note="両側に待合室のある路面電車の停留所。旅客。1 本の軌道の奥と手前の両方に会社の色の屋根の待合室がある",
 )
@@ -73,6 +73,7 @@ def table(key, o):
 
 def main():
     both_sheet().save(os.path.join(HERE, "tram_stop_both.png"))
+    rs.both_glow(os.path.join(HERE, "tram_stop.png")).save(os.path.join(HERE, "tram_stop_both_glow.png"))
     for key, o in (*STOPS.items(), ("tram_stop_both", BOTH)):
         with open(os.path.join(HERE, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(table(key, o))

@@ -173,7 +173,7 @@ def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP):
 
 
 def stop_glow(path=None):
-    """停留所のシート path（既定はバス停）の床の灯りのシート（16 列 × 夏・雪の 2 行）。灯りの無い停留所（路面電車）は None。"""
+    """停留所のシート path（既定はバス停）の床の灯りのシート（16 列 × 夏・雪の 2 行）。灯りの絵の無い停留所は None。"""
     path = os.path.splitext(path or os.path.join(HERE, "bus_stop.png"))[0] + "_glow.png"
     return Image.open(path).convert("RGBA") if os.path.isfile(path) else None
 

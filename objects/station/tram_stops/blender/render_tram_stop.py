@@ -23,7 +23,10 @@ def main(argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル")
     ap.add_argument("--work", default=os.path.join(rc.ROOT, "build", "blender", "tram_stops"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
-    sheet = rc.stop_sheet(os.path.join(HERE, f"{KEY}.py"), os.path.join(os.path.abspath(a.work), KEY), a.blender, sign=True, layouts=16)
+    work = os.path.join(os.path.abspath(a.work), KEY)
+    sheet = rc.stop_sheet(os.path.join(HERE, f"{KEY}.py"), work, a.blender, sign=True, layouts=16)
+    sheet, glow = rc.side_glow_sheet(sheet, work)
+    glow.save(os.path.join(os.path.dirname(HERE), f"{KEY}_glow.png"))
     sheet.save(os.path.join(os.path.dirname(HERE), f"{KEY}.png"))
     print(f"[tram_stops] {KEY}.png を書いた", flush=True)
 

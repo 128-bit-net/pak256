@@ -109,6 +109,16 @@ def glow_sheet(sheet, work, places, under=None):
     return out, glow
 
 
+def side_glow_sheet(sheet, work):
+    """16 向きの停留所（バス停・路面電車の停留所）の床の灯り（#1288）。待合室が奥の向き 0〜7 は後ろの絵、手前の向き 8〜15 は前の絵の床
+    （光の掛かる画素は後ろの絵へ移す。glow_sheet）。(シート, 重ねる絵のシート) を返す。"""
+    seasons = (("", 0), (SNOW, SNOW_ROW))
+    places = {f"b{i}{suffix}": (i, top) for suffix, top in seasons for i in range(8)}
+    under = {f"f{i}{suffix}": (i, top) for suffix, top in seasons for i in range(8, 16)}
+    places.update({f"f{i}{suffix}": (i, top + 1) for suffix, top in seasons for i in range(8, 16)})
+    return glow_sheet(sheet, work, places, under)
+
+
 def stop_sheet(model_path, work, blender=None, icon_bg=(84, 104, 134), variants=None, sign=False, layouts=LAYOUTS):
     """モデルを描かせて、シート（RGB・透明色）を返す。variants を絞ると、描いた分だけの cells を返す（試し）。"""
     rows = [(f"{k}{i}{suffix}", i, r + top) for suffix, top in (("", 0), (SNOW, SNOW_ROW)) for r, k in enumerate("bf") for i in range(layouts)]
