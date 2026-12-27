@@ -26,7 +26,7 @@ pak256 で買える乗り物の一覧です。どの車庫で買い、走らせ�
 - **運ぶ物と量**: 1 両（1 台・1 隻・1 機）の値です。「・」で並ぶ貨物はどれも積めます。
 - **最高速度**: つないだ編成は、一番遅い車両の速さまでしか出ません。
 
-<!-- 表は tools/vehicle_list.py が objects/ の表と text/ja.tab から書く。手で直さない（docs/layout.md の「乗り物の一覧の頁」）。同じ分類の貨物をどれも積めることは docs/goods.md。引退した物を買えることは config/simuconf.tab の allow_buying_obsolete_vehicles = 1 と docs/records/2026-12-19_revenue-formula-cost.md。ゲームの画面では、名前・単位の出方と、車庫の窓の古い物の表示を確かめていない -->
+<!-- 表は tools/vehicle_list.py が objects/ の表と text/ja.tab から書く。手で直さない（docs/layout.md の「乗り物の一覧の頁」）。同じ分類の貨物をどれも積めることは docs/goods.md。引退した物を買えることは config/simuconf.tab の allow_buying_obsolete_vehicles = 1 と、車庫の架線は本体の gui/depot_frame.cc と docs/records/2026-12-19_revenue-formula-cost.md。ゲームの画面では、名前・単位の出方と、車庫の窓の古い物の表示を確かめていない -->
 
 ## 道路
 
@@ -58,7 +58,7 @@ pak256 で買える乗り物の一覧です。どの車庫で買い、走らせ�
 
 ## 線路
 
-旅客と郵便は「駅」、貨物は「貨物の駅」で扱います。架線の要る車両は、走る線路の全部と、車庫の升にも架線を張ります（車庫の升に無いと、車庫の買う一覧に出ません）。
+旅客と郵便は「駅」、貨物は「貨物の駅」で扱います。架線の要る車両は、走る線路の全部と、車庫の升にも架線を張ります（車庫の升に無いと、電気で走る車両は車庫の買う一覧に出ません）。
 
 <!-- 表: 線路 -->
 
