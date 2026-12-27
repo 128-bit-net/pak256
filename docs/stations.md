@@ -43,6 +43,10 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_train_station_terminus` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 行き止まりの駅 / Terminal Station |
 | `pak256_train_station_both` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側にホームのある駅 / Two-Platform Station |
 | `pak256_train_station_bridge` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 跨線橋のある駅 / Footbridge Station |
+| `pak256_train_station_open` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 屋根の無いホームの駅 / Open Platform Station |
+| `pak256_train_station_open_both` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側に屋根の無いホームのある駅 / Open Two-Platform Station |
+| `pak256_train_station_wait` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 待合室のあるホームの駅 / Waiting Room Station |
+| `pak256_train_station_wait_both` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側に待合室のあるホームの駅 / Two-Platform Waiting Room Station |
 
 - 郵便は旅客の駅が扱う（[#282](https://github.com/128-bit-net/pak256/issues/282)）。道路でバス停が旅客と郵便を、トラックの荷役所が貨物を扱うのと同じ分け方。貨物の駅は旅客の駅と同じ高さ 0.9m のホームに、れんがの壁の倉庫と荷（木箱と覆いのある荷）を置き、屋根つきの待合とベンチの旅客の駅と形で見分ける。屋根はどちらも灰で、縁の帯が会社の色1、駅名の板の面が色2（[player-color.md](player-color.md)）。
 - **ホームの向き**（[#481](https://github.com/128-bit-net/pak256/issues/481)、判断 287）: 線路の手前と奥の 16 通り。奥の線路の駅を先に、隣の手前の線路を後に建てると島式、逆の順なら対向式になる。1 マスは向きを変える道具で変えられる。線路に直交する向きの隣に荷役所や、待合室が奥のバス停・路面電車の停留所（向き 0〜7）があると、その停留所が手前にあっても奥のホームになる。手前の待合室のバス停・路面電車の停留所（向き 8〜15）の隣は手前のホームになる（[#1319](https://github.com/128-bit-net/pak256/issues/1319)・[#1320](https://github.com/128-bit-net/pak256/issues/1320)）。
@@ -111,6 +115,15 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - 跨線橋の限り: 線路 1 本だけに置いても橋は升の端まで出る（隣の有無で絵を替えられない）。高架の床の下端（9.18m）より橋が高いので、上に高架を通すと橋に当たる。
 - ゲームでの確かめは [記録](records/2026-12-24_station-variants.md)。
 - **アイコンとカーソル**: 停留所の表に `icon` も `cursor` も無いと、ゲームで建てたときに本体が落ちた（仮の表で 2 回。`icon` だけあれば落ちない）。
+
+## 屋根の無いホーム・待合室のあるホーム
+
+今の駅と並べて使う、形の違う駅（[#1303](https://github.com/128-bit-net/pak256/issues/1303)）。標準軌の片側と両側の 2 種ずつで、地上だけ。モデルは `rail_stops/blender/parts_platform.py`、選んだ案と見本は[記録](records/2026-12-26_platform-tiles-ideas.md)。
+
+- **そろえる物**: ホームの床の外形と、屋根・庇の高さと幅は今の駅と同じで、混ぜて並べても段にならない。今の駅の絵は変えない。
+- **屋根の無いホーム**: ベンチ・植え込み・街灯・案内図を置く。隣に続く側にだけ短い庇を付けるので、1 升だけ置くと庇も屋根も無い。
+- **待合室のあるホーム**: ガラスの中屋根の下に、窓のある待合室を置く。夜は窓と、窓の下の床が光る。
+- 値・向き・登場年は、片側は今の駅（`level` 2・16 通り）、両側は両側にホームのある駅（`level` 4・8 通り）と同じ。
 
 ## 駅舎（付属の建物）
 
