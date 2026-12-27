@@ -142,3 +142,13 @@ python -X utf8 docs/records/2026-12-27_cobblestone-road-ideas/check.py
 ![街に敷いた所](2026-12-27_cobblestone-road-ideas/made_town.png)
 
 ![つなぎ目](2026-12-27_cobblestone-road-ideas/made_joints.png)
+
+## 土の道（#1408）
+
+石畳の次に足した土の道の絵（2026-12-28）。
+
+![全部の向き](2026-12-27_cobblestone-road-ideas/dirt_cells.png)
+
+![砂漠](2026-12-27_cobblestone-road-ideas/dirt_desert.png)
+
+![つなぎ目](2026-12-27_cobblestone-road-ideas/dirt_joint.png)
