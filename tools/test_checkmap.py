@@ -461,9 +461,11 @@ class OutputTest(unittest.TestCase):
 
     def test_parse_figures(self):
         text = ("ok 3 cells\nC i1 rail 3/4|way 2,2: way -（build_way rail: ）\nC i2 road 0/4|way 0,0: way -\n"
-                "C i2 wire#electric 0/1|electric 3,0: not electrified\n")
-        ng, shape = checkmap.parse_figures(text, 3)
-        self.assertEqual(ng, {"i2": "way 0,0: way -"})
+                "C i3 wire#electric 1/2|electric 3,0: not electrified\n")
+        ng, shape = checkmap.parse_figures(text, 3, {"i1", "i2", "i3"})
+        self.assertEqual(ng, {"i2": "way 0,0: way -", "i3": "electric 3,0: not electrified"})
+        strict, none = checkmap.parse_figures(text, 3)
+        self.assertEqual((sorted(strict), none), (["i1", "i2", "i3"], {}))
         self.assertEqual(shape, {"i1": "一部（3/4）|way 2,2: way -（build_way rail: 道ができない）"})
         with self.assertRaises(ValueError):
             checkmap.parse_figures("ok 2 cells\n", 3)
@@ -487,6 +489,16 @@ class OutputTest(unittest.TestCase):
         [(_, fig, why)] = checkmap.plan_item(only, base_items() + [only])
         self.assertIsNone(fig)
         self.assertIn("トンネルが無い", why)
+
+    def test_tunnel_and_bridge_figures_follow_the_art(self):
+        """3 本並べた坑口と 2 段の橋は、その絵（dat のキー）を持つ物にだけ敷く。"""
+        plain, three = item("t1", "tunnel"), item("t3", "tunnel", **{"backimage[nl][0]": "x"})
+        low = item("b1", "bridge", pillar_distance="2")
+        high = item("b2", "bridge", pillar_distance="2", **{"backstart2[n][0]": "x"})
+        items = base_items() + [plain, three, low, high]
+        count = lambda it, op: sum(c[0] == op for c in figure(it, items).cmds)
+        self.assertGreater(count(three, "T"), count(plain, "T"))
+        self.assertEqual(count(high, "B"), count(low, "B") + 1)
 
     def test_figure_code_places_cells(self):
         items = base_items()

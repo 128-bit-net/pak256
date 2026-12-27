@@ -192,20 +192,6 @@ function make_sea(x, y) {
   return e;
 }
 
-function check_harbour(n, x, y, quay) {
-  local e = make_sea(x, y);
-  if (e != null) return "water: " + e;
-  local tried = "";
-  local ys = quay ? [y + 11, y + 12, y + 10] : [y + 3, y + 4, y + 2];
-  foreach (yy in ys) {
-    local p = coord3d(x + 7, yy, at(x + 7, yy).z);
-    e = err(command_x(tool_build_station).work(pl, p, n));
-    if (e == null) return expect(at(x + 7, yy).find_object(mo_building), n);
-    tried += " y+" + (yy - y) + ":" + e;
-  }
-  return "build_station:" + tried;
-}
-
 // ---- 車両: 道の西の端の車庫から出し、停車場 2 つの予定で、最初の停車場で積載 100% を待たせる
 // stops: [[x, y], [x, y]]。編成の番号を out に "ID 鍵 番号" で返す
 function vehicle_desc(wt, n) { foreach (v in vehicle_desc_x.get_available_vehicles(wt)) if (v.get_name() == n) return v; return null; }

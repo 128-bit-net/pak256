@@ -415,9 +415,9 @@ def figure_items(item, items):
         fig.check("electric", 3, 0, name, FIG_WT[wt], item["keys"].get("own_waytype") == "electrified_track")
         return done(fig)
     if obj == "bridge":
-        return done(F.bridge(name, num(item, "pillar_distance"), False, num(item, "max_length") or num(item, "max_lenght")))
+        return done(F.bridge(name, num(item, "pillar_distance"), has_key(item, "backstart2"), num(item, "max_length") or num(item, "max_lenght")))
     if obj == "tunnel":
-        return done(F.tunnel(name, "backimage[nl]" in item["keys"]))
+        return done(F.tunnel(name, has_key(item, "backimage[nl]")))
     if obj == MIX:
         return done(mixed_tunnels(item["tunnels"], item["ew"]))
     if obj == "roadsign":
@@ -772,6 +772,8 @@ def nut(v):
 
 
 def figure_code(lib, rows, dx):
+    empty = [r["item"]["name"] for _, r in rows if not r["call"].checks]
+    assert not empty, f"読む所の無い図（何も敷かなくても通ってしまう）: {empty}"
     body = "[" + ",\n".join(nut([k, left(r) + dx, top(r), r["call"].cmds, r["call"].checks]) for k, r in rows) + "]"
     code, n = re.subn(r"^local CELLS = .*$", lambda _: "local CELLS = " + body + ";", lib, count=1, flags=re.M)
     assert n == 1, "checkmap_lay.nut に local CELLS の行が無い"
@@ -781,8 +783,14 @@ def figure_code(lib, rows, dx):
 FIG_LINE = re.compile(r"^C (\S+) (\S+) (\d+)/(\d+)\|(.*)$")
 
 
-def parse_figures(text, cells):
-    """図の返り値から ({k: 理由}, {k: 欠けた形})。1 つも読めない物と、架線の電化・橋脚の欠けは置けなかった物にする。"""
+def is_runway(item):
+    """滑走路（飛行機の system_type 1。ヘリポートも同じ扱い）。"""
+    return item.get("waytype") == "air" and item.get("system_type") == 1
+
+
+def parse_figures(text, cells, partial_ok=()):
+    """図の返り値から ({k: 理由}, {k: 欠けた形})。欠けは置けなかった物にする。
+    partial_ok の升（本体が曲がりと交差を敷かせない滑走路）だけは、1 つでも読めれば「一部」にする（架線の電化・橋脚の欠けは除く）。"""
     lines = text.split("\n")
     if lines[0] != f"ok {cells} cells":
         raise ValueError(f"ゲームの返事を読めない: {text[:600]}")
@@ -795,7 +803,7 @@ def parse_figures(text, cells):
             raise ValueError(f"ゲームの返事を読めない: {line[:300]}")
         k, name, ok, total, why = m.groups()
         why = re.sub(r"（(build_\w+[^）]*?): ）$", f"（\\1: {EMPTY_ERROR}）", why)
-        if ok == "0" or name.endswith(("#electric", "#pier")):
+        if k not in partial_ok or ok == "0" or name.endswith(("#electric", "#pier")):
             ng.setdefault(k, why)
         else:
             shape[k] = f"一部（{ok}/{total}）|{why}"
@@ -818,7 +826,8 @@ def lay(g, rows, houses=()):
         figs = [x for x in here if isinstance(x[1]["call"], F.Figure)]
         for at in range(0, len(figs), FIG_BATCH):
             part = figs[at:at + FIG_BATCH]
-            found, short = parse_figures(g.sq(figure_code(lay_lib, part, dx), timeout=600), len(part))
+            found, short = parse_figures(g.sq(figure_code(lay_lib, part, dx), timeout=600), len(part),
+                                         {k for k, r in part if is_runway(r["item"])})
             for k, why in found.items():
                 ng[(k, side)] = why
             shapes.update(short)
@@ -1166,8 +1175,7 @@ SHAPES_TEXT = (
 NOT_SHOWN = (
     "車両: 向きは 1 つ（置き場の道の向き）。車両の絵の向きは game-check.md の車両の検査で見る",
     "滑走路・ヘリポートの曲がりと交わる升: 本体が敷かせない（道ができない）。誘導路の曲がり・分岐・十字は出ている",
-    "トンネルの中だけの道（system_type 64）: 地上に敷かず、それを way: で使うトンネルの中の直線（東西・南北）で見せる。地下表示で見る。曲がり・分岐・坂は出ていない",
-    "橋の高さ 2: 絵のある橋が無い")
+    "トンネルの中だけの道（system_type 64）: 地上に敷かず、それを way: で使うトンネルの中の直線（東西・南北）で見せる。地下表示で見る。曲がり・分岐・坂は出ていない")
 PROBLEMS_HEAD = "## 開き直して 1 年進めた後の食い違い: "  # index.md の見出し（pack_zip が 0 件かを読む）
 
 

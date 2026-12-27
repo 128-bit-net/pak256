@@ -90,18 +90,6 @@ def w7(fig, way, check, slopes=True, pier=None, obj=None):
             fig.check(check[0], x, y, name, *check[1:])
 
 
-def switch_parts(fig, way, check, wt, pier=None):
-    """図の下に 3×3 の格子を 2 つ（T 字 4 向き・十字）。分岐の絵を固定の値 1・2 で選ぶ"""
-    y0 = fig.h + 1
-    for k, x0 in enumerate((0, 4)):
-        grid3(fig, x0, y0, way, pier)
-        for dx, dy in ((1, 0), (0, 1), (1, 1), (2, 1), (1, 2)):
-            fig.cmd("PIN", x0 + dx, y0 + dy, wt, k + 1, pier is not None)
-        for dy in range(3):
-            for dx in range(3):
-                fig.check(check[0], x0 + dx, y0 + dy, way, *check[1:])
-
-
 def _lay(fig, a, b, way, pier):
     fig.line("W", a, b, way)
     if pier:
@@ -116,100 +104,6 @@ def grid3(fig, x0, y0, way, pier=None):
         _lay(fig, (x0 + i, y0), (x0 + i, y0 + 2), way, pier)
     _lay(fig, (x0, y0 + 1), (x0 + 2, y0 + 1), way, pier)
     _lay(fig, (x0 + 1, y0), (x0 + 1, y0 + 2), way, pier)
-
-
-def close_parts(fig, way, check, pier=None):
-    """図の下に、閉じた斜め（1 タイルに 2 本の way）を 2 つ"""
-    y0 = fig.h + 1
-    for x0, corners in ((0, [[(1, 0), (0, 0), (0, 1)], [(2, 1), (2, 2), (1, 2)]]), (4, [[(1, 0), (2, 0), (2, 1)], [(0, 1), (0, 2), (1, 2)]])):
-        at = lambda p: (x0 + p[0], y0 + p[1])
-        _lay(fig, at((1, 0)), at((1, 2)), way, pier)
-        _lay(fig, at((0, 1)), at((2, 1)), way, pier)
-        for path in corners:
-            for a, b in zip(path, path[1:]):
-                _lay(fig, at(a), at(b), way, pier)
-        laid = tiles(at((1, 0)), at((1, 2))) + tiles(at((0, 1)), at((2, 1))) + [at(p) for path in corners for p in path]
-        for x, y in laid:
-            fig.check(check[0], x, y, way, *check[1:])
-
-
-def closed_diagonal(carrier, obj):
-    """斜めの絵だけを持つ way-object（分け合うタイル用）: 2 本の階段が 2 タイルを分け合う形を 2 つ（左右）"""
-    fig = Figure()
-    lines = ([(0, 1), (1, 1), (1, 2), (2, 2), (2, 3)], [(1, 0), (1, 1), (2, 1), (2, 2), (3, 2)])
-    for x0, mirror in ((0, False), (5, True)):
-        for path in lines:
-            pts = [(x0 + (3 - x if mirror else x), y) for x, y in path]
-            for a, b in zip(pts, pts[1:]):
-                fig.line("W", a, b, carrier)
-            for a, b in zip(pts, pts[1:]):
-                fig.line("O", a, b, obj)
-            for p in pts:
-                fig.check("obj", *p, obj)
-    return fig
-
-
-def _step(p, q):
-    """p から q へ 1 タイル進んだ所"""
-    return (p[0] + (q[0] > p[0]) - (q[0] < p[0]), p[1] + (q[1] > p[1]) - (q[1] < p[1]))
-
-
-def group(names, ways, carriers, piers, wt, elev, slopes):
-    """奥・中・手前の版（names。back → center → front の順で 2 か 3 個）を同心の輪に組む。
-    ways は way の組なら True、way-object の組なら False（carriers[名前] の way に載せる）。piers は {名前: 橋脚の way}"""
-    n = len(names)
-    size = 10 if n == 3 else 8
-    xl, xr, yl, yr = (3, 6, 4, 6) if n == 3 else (2, 5, 3, 5)
-    horiz, vert = [], []
-    for k in range(n):
-        a, b = k, size - 1 - k
-        outer, inner = names[k], names[n - 1 - k]  # 北・西の辺は外が奥の版、南・東の辺は外が手前の版
-        horiz += [((a, k + 1), (a + 1, k + 1), outer), ((a + 1, k + 1), (a + 1, k), outer), ((a + 1, k), (b - 1, k), outer),
-                  ((b - 1, k), (b - 1, k + 1), outer), ((b - 1, k + 1), (b, k + 1), outer), ((a, b), (xl, b), inner), ((xr, b), (b, b), inner)]
-        vert += [((a, k + 1), (a, b), outer), ((b, k + 1), (b, yl), inner), ((b, yr), (b, b), inner)]
-    fig = Figure()
-    if slopes:
-        for i in range(n):
-            fig.slope(yl if n == 3 else 3, i, EAST1)
-            fig.slope(yl + 1 if n == 3 else 4, i, WEST1)
-            fig.slope(i, yl if n == 3 else 3, SOUTH2)
-            fig.slope(i, yl + 1 if n == 3 else 4, NORTH2)
-    # way は東西の辺（縦の区間）を先に、南北の辺で角を上書きする。way-object は逆（docs/reference/way-addon.md の複線の直角のカーブの版）
-    lay = (vert + horiz) if ways else (horiz + vert)
-    for a, b, name in lay if ways else []:
-        fig.line("W", a, b, name)
-        if piers.get(name):
-            fig.pier(a, b, piers[name])
-    if not ways:
-        for a, b, name in vert + horiz:
-            fig.line("W", a, b, carriers[name])
-        for a, b, name in lay:
-            fig.line("O", a, b, name)
-    fix = []
-    if ways:
-        # 版の違う 2 辺が接する角は手前の版（names の最後）で敷き直す。奥の版だと基盤の板が角からはみ出す所がある（#1600 の見比べ）
-        sides = {}
-        for a, b, name in lay:
-            for p, q in ((a, b), (b, a)):
-                sides.setdefault(p, {}).setdefault(name, []).append(_step(p, q))
-        for p, by in sides.items():
-            if len(by) > 1 and names[-1] in by:
-                fix.append((by[names[-1]][0], p, names[-1]))
-        for q, p, name in fix:
-            fig.line("W", q, p, name)
-            if piers.get(name):
-                fig.pier(q, p, piers[name])
-    owner = {}
-    for a, b, name in lay + fix:
-        for p in tiles(a, b):
-            if ways:
-                owner[p] = name  # way は重なる角が後に敷いた版になる
-            else:
-                owner.setdefault(p, name)  # way-object は先に敷いた版が残る（後の版は置き換わらない）
-    for (x, y), name in owner.items():
-        fig.check("way" if ways else "obj", x, y, name, *((wt, elev) if ways else ()))
-    fig.size(size, size)
-    return fig
 
 
 def bridge(name, pillar, double, max_length=0):
