@@ -29,7 +29,6 @@ BRACKET = TILE / 2  # 持ち送りの間隔。柱型 1 つおきの真下（全�
 STIFFENER = TILE / 8  # 主桁の補剛材の間隔
 POST = 0.42  # 親柱の、橋に沿う長さ
 POST_RISE = 0.10  # 親柱が壁より高い分
-RAMP_FOOT = 2.5   # 平地から上がる坂の下端で、床の下の帯（床の縁・桁）を下の壁と同じコンクリートにする長さ（#1210。親柱の分だけだと、躯体の無い所まで鋼の帯が伸びる）
 # 橋の端の升の名前 → 陸の側の辺。坂（up*）は低い側、坂から始まる端（start_*）は、名前の反対の側
 LAND_EDGE = {"up12": (0, -1), "up9": (1, 0), "up3": (0, 1), "up6": (-1, 0), "start_n": (0, -1), "start_s": (0, 1), "start_e": (-1, 0), "start_w": (1, 0)}
 # 自分の材質の名前の頭（own_mask が白く描く）。tunnel_floor_dark は広い坑口の線路の口の中の床（#1007）
@@ -379,7 +378,7 @@ def install(R, profile, road, bridge, sidewalk=None):
         if bridge and edge:
             for ob in obs + out:
                 if ob.name.startswith(("base", "elev_body", "lip")):
-                    footing(ob, edge, *((RAMP_FOOT, look.abutment()) if name.startswith("up") else (POST, look.post())))
+                    footing(ob, edge, *((TILE, look.abutment()) if name.startswith("up") else (POST, look.post())))
             for s, side in ((-1, "wallL"), (1, "wallR")):
                 made = assemble([dataclasses.replace(part, name="post", corridor=None, shape=post(s, edge, move), material=look.post())], paths, *args, **kw)
                 for ob in made:
@@ -402,6 +401,11 @@ def install(R, profile, road, bridge, sidewalk=None):
 
     def finished(name, obs, *args, **kw):
         snow = last["snow"] = "_snow_" in name
+        cell = name.removeprefix(profile["sheet"]).removeprefix("_snow").lstrip("_")
+        if bridge and cell.startswith("up"):  # 平地から上がる坂は下が全部躯体。鋼の桁を出すと、下の端で地面より下へはみ出し、躯体の色の上に帯がにじむ（#1416）
+            for ob in [ob for ob in obs if ob.name.startswith("elev_body")]:
+                obs.remove(ob)
+                bpy.data.objects.remove(ob, do_unlink=True)
         for ob in obs:
             if ob.name.startswith("elev_body"):
                 paint(ob, look.body()(), look.body()())
@@ -412,7 +416,7 @@ def install(R, profile, road, bridge, sidewalk=None):
                 hits.add("base")
             elif ob.name.startswith(("rampbody", "startbody")):  # 橋の端の、床の下を地面まで埋める躯体
                 ob.data.materials[0] = look.abutment()()
-        obs += extras(name.removeprefix(profile["sheet"]).removeprefix("_snow").lstrip("_"), obs)
+        obs += extras(cell, obs)
         return layers(name, obs, *args, **kw)
 
     scope["assemble"], scope["render_layers"] = with_walls, finished
