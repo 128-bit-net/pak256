@@ -86,9 +86,9 @@ def build(variant):
     wbox(P, "+x", sx1, -6.2, -4.4, -0.02, 0.05, zr + 0.9, zr + 1.6, pal[0][0], name="swin")
 
     # 1 階: 2 面とも店先。上に店ごとの色の板。入口は +y
-    for side, p, a0, a1, n, doors, seed in (("+y", Y1, -6.9, 6.9, 7, ((0.0, 1.72, 2.1),), 11), ("+x", X1, -6.6, 4.9, 6, (), 12)):
+    for side, p, a0, a1, bays, doors, seed in (("+y", Y1, -6.9, 6.9, 7, ((0.0, 1.72, 2.1),), 11), ("+x", X1, -6.6, 4.9, 6, (), 12)):
         before = set(P.children)
-        storefront(P, side, p, a0, a1, 0.31, 2.62, alu, pal[:2], kick, n, doors=doors, goods=goods, seed=seed)
+        storefront(P, side, p, a0, a1, 0.31, 2.62, alu, pal[:2], kick, bays, doors=doors, goods=goods, seed=seed)
         ds = {o for o in set(P.children) - before if o.name.startswith("dglass")}
         lit = {pal[0][0]: "warm" if side == turns.seen(n)[0] else "warm_dim", pal[1][0]: "warm_dim", **{m: "floor" for m in goods}}
         light_inside(P, before | ds, side, a0 + 0.25, a1 - 0.25, 0.78, 1.8, lit)
@@ -119,9 +119,9 @@ def build(variant):
     zt = H4 + 0.08
     for x0, x1, y0, y1 in ((-6.9, 2.2, 4.15, 5.1), (6.1, 7.05, -6.6, 1.2)):
         box("trough", x0, x1, y0, y1, zt - 0.02, zt + 0.5, white, parent=P)
-        n = round(max(x1 - x0, y1 - y0) / 0.8)
-        for i in range(n):
-            t = (i + 0.5) / n
+        count = round(max(x1 - x0, y1 - y0) / 0.8)
+        for i in range(count):
+            t = (i + 0.5) / count
             x, y = (x0 + (x1 - x0) * t, (y0 + y1) / 2) if x1 - x0 > y1 - y0 else ((x0 + x1) / 2, y0 + (y1 - y0) * t)
             F.foliage(P, leaf[i % 2], x, y, zt + 0.7, 0.55, 500 + i, 0.9)
     if not winter:

@@ -403,6 +403,26 @@ def office_brick(s):
     s.bench(5.6, 11.0)
 
 
+def office_stone_yard(s):
+    """石造りのオフィスの裏（番号 1〜3 だけ）: 通用門から道へ石の道、裏の勝手口と横の入口への道、横の壁に沿った植え込み"""
+    s.box("walk", 3.1, 6.3, -IN, -7.0, 0.065)
+    s.box("slab", -1.3, 0.5, -IN, -7.0, 0.06)
+    s.planter(-8.4, -4.4, -10.4, -9.0)
+    s.box("walk", -IN, -8.5, -1.4, 1.4, 0.065)
+    s.planter(-11.2, -9.7, -6.6, -2.2)
+    s.planter(-11.2, -9.7, 2.2, 6.8)
+
+
+def office_brick_yard(s):
+    """れんがのオフィスの裏（番号 1〜3 だけ）: 荷捌きの台の前のコンクリート、重ねたパレット、通用口への道"""
+    s.box("yard", -8.0, 1.4, -EDGE + 0.36, -7.5, 0.055)
+    s.pallets(2.5, -10.6, 4)
+    s.pallets(-7.3, -10.9, 2)
+    s.box("slab", 3.7, 5.5, -IN, -7.5, 0.06)
+    s.box("slab", -IN, -8.0, 2.0, 3.8, 0.06)
+    s.planter(-10.9, -9.6, 4.4, 7.4, z=0.25)
+
+
 # ---------- 高い事務所（#1052。office_campanile・office_slant） ----------
 def _tall_office(s, w, q, corner):
     """四方の舗装と縁石、入口から道への道、道沿いの植え込みとベンチ。w は正面の道の半幅、q はほかの面の入口の中心。
@@ -472,8 +492,8 @@ TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house
           "workshop": (workshop_yard, workshop_corner), "house_wide": (house_wide_yard, house_wide_corner),
           "shop": (shop_yard, shop),   # 4 向きだけ（番号 4〜7 は描かない）
           "office": (office_yard, office),   # 同上
-          "office_brick": (_no_yard, office_brick),   # 4 向きだけ
-          "office_stone": (_no_yard, office_stone),   # 4 向きだけ
+          "office_brick": (office_brick_yard, office_brick),   # 4 向きだけ
+          "office_stone": (office_stone_yard, office_stone),   # 4 向きだけ
           "store": (_no_yard, store),   # 4 向きだけ
           "store_round": (_no_yard, store_round),   # 4 向きだけ
           "store_terrace": (_no_yard, store_terrace),   # 4 向きだけ

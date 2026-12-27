@@ -93,9 +93,9 @@ def build(variant):
         f.use_smooth = False
 
     # 1 階の店先（2 面）と、その上に通した庇
-    for side, p, a0, a1, n, doors, seed in (("+y", Y1, -10.5, 4.2, 7, ((1.05, 1.86, 2.4),), 21), ("+x", X1, -8.5, -0.2, 4, (), 22)):
+    for side, p, a0, a1, bays, doors, seed in (("+y", Y1, -10.5, 4.2, 7, ((1.05, 1.86, 2.4),), 21), ("+x", X1, -8.5, -0.2, 4, (), 22)):
         before = set(P.children)
-        storefront(P, side, p, a0, a1, 0.31, 3.1, alu, pal[:2], kick, n, doors=doors, goods=goods, seed=seed)
+        storefront(P, side, p, a0, a1, 0.31, 3.1, alu, pal[:2], kick, bays, doors=doors, goods=goods, seed=seed)
         ds = {o for o in set(P.children) - before if o.name.startswith("dglass")}
         lit1 = {pal[0][0]: "warm" if side == turns.seen(n)[0] else "warm_dim", pal[1][0]: "warm_dim", **{m: "floor" for m in goods}}
         light_inside(P, before | ds, side, a0 + 0.25, a1 - 0.25, 0.78, 2.1, lit1)
