@@ -40,7 +40,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 
 ### 1.3 車両のほか
 
-- 貨物（`value`・`speed_bonus`・`weight_per_unit`）・`speedbonus.tab`（広軌 `maglev_track` の行だけ例外。下の表）・`simuconf.tab`・産業の生産量・駅と停留所の `level`・信号と空港の道は、**pak128 の同じ物の値のまま**にする。pak128 と違う所は、理由を書いてある物（植林地の畑の分の生産量。[industry.md](industry.md)。`station_coverage` の 3 は [config.md](config.md) の「1 タイルの広さに依存する値」）を残し、写し漏れ（信号の `maintenance` など）は pak128 に合わせる。#349 で次のように決めた（[記録](records/2026-12-03_industry-station-values.md)）。家具店の入力が家具だけなのは、本と肥料の貨物が pak256 に無いため残す。駅・停留所・港の `level` は、1930 年に建てられる pak128 の同じ役の物のどれかと同じなら残し、どれとも違えば合わせる（港はタイルあたりの値でそろえ、pak128 に無い物は近い物に合わせる）。
+- 貨物（`value`・`speed_bonus`・`weight_per_unit`）・`speedbonus.tab`（例外は 2 つ。広軌 `maglev_track` の行は下の表。`road` と `tram_track` は 1930 年より前の行を足した。#1406。pak128 の表は 1900 年の道路を 30km/h、路面電車を 50km/h と数え、馬車や初期の路面電車の運賃がごく低くなるため。1930 年から後の値は同じ）・`simuconf.tab`・産業の生産量・駅と停留所の `level`・信号と空港の道は、**pak128 の同じ物の値のまま**にする。pak128 と違う所は、理由を書いてある物（植林地の畑の分の生産量。[industry.md](industry.md)。`station_coverage` の 3 は [config.md](config.md) の「1 タイルの広さに依存する値」）を残し、写し漏れ（信号の `maintenance` など）は pak128 に合わせる。#349 で次のように決めた（[記録](records/2026-12-03_industry-station-values.md)）。家具店の入力が家具だけなのは、本と肥料の貨物が pak256 に無いため残す。駅・停留所・港の `level` は、1930 年に建てられる pak128 の同じ役の物のどれかと同じなら残し、どれとも違えば合わせる（港はタイルあたりの値でそろえ、pak128 に無い物は近い物に合わせる）。
 
 ### 1.4 道・架線・車庫
 

@@ -23,7 +23,7 @@ mail_boost: 200
 passenger_demand: 100
 passenger_boost: 500
 needs_ground: 1
-intro_year: 1856
+intro_year: 1921
 smoke: pak256_smoke_chimney
 smoketile: {0: "1,0"}
 smokeoffset: {0: "6,-28"}

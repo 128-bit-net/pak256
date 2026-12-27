@@ -40,9 +40,10 @@
 | 線路（`track`） | `emu`・`emu_trailer` | 1950 | 1979 | `emu_2`・`emu_trailer_2` |
 | 線路（`track`） | `emu_2`・`emu_trailer_2` | 1971 | なし | — |
 | 線路（`track`） | `express_emu_lead`・`express_emu_middle`・`express_emu_tail`（#1089） | 1990 | なし | — |
-| 線路（`track`） | `passenger_coach` | 1930 | 1961 | `passenger_coach_2` |
+| 線路（`track`） | `passenger_coach` | 1900 | 1961 | `passenger_coach_2` |
 | 線路（`track`） | `passenger_coach_2` | 1951 | なし | — |
-| 線路（`track`） | `mail_van`・`coal_wagon`・`oil_wagon`・`log_wagon`・`steel_wagon`（#1185）・`mixed_wagon` | 1930 | なし | — |
+| 線路（`track`） | `mail_van`・`coal_wagon`・`log_wagon`・`steel_wagon`（#1185）・`mixed_wagon`（#1406 で 1900 年） | 1900 | なし | — |
+| 線路（`track`） | `oil_wagon` | 1930 | なし | — |
 | 道路（`road`） | `bus_1930`（#1290。ボンネット型） | 1930 | 1955 | `bus` |
 | 道路（`road`） | `bus` | 1947 | 1963 | `city_bus` |
 | 道路（`road`） | `city_bus` | 1958 | なし | — |
@@ -56,9 +57,10 @@
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
 | 路面電車（`tram_track`） | `lowfloor_tram_front`・`lowfloor_tram_middle`・`lowfloor_tram_rear`（#1089。市電と並べる） | 1995 | なし | — |
-| 船（`water`） | `ferry`・`large_ferry` | 1930 | 1958 | `liner` |
+| 船（`water`） | `ferry`（#1406 で 1900 年） | 1900 | 1958 | `liner` |
+| 船（`water`） | `large_ferry` | 1930 | 1958 | `liner` |
 | 船（`water`） | `liner` | 1950 | なし | — |
-| 船（`water`） | `cargo_ship` | 1930 | なし | — |
+| 船（`water`） | `cargo_ship` | 1900 | なし | — |
 | 船（`water`） | `push_tug`・`barge_bulk`・`barge_oil`・`barge_log`・`barge_furniture`・`barge_steel`（#1277。押し船がはしけを押す） | 1930 | なし | — |
 | 船（`water`） | `tanker`・`freighter`・`mail_ship`（#1277） | 1930 | なし | — |
 | 飛行機（`air`） | `airliner` | 1930 | 1936 | `airliner_dc3` |

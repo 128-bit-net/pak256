@@ -136,8 +136,10 @@ def groups(v):
 
 
 def line_of(v):
-    """後継を探す範囲。"""
-    return (v["waytype"], v["role"] if v["waytype"] in RAIL_LIKE else v["freight"])
+    """後継を探す範囲。線路の貨車は役（wagon）が同じでも積む物が違えば後継でないので、積む物も見る。"""
+    if v["waytype"] not in RAIL_LIKE:
+        return (v["waytype"], v["freight"])
+    return (v["waytype"], v["role"], v["freight"] if v["role"] == "wagon" else None)
 
 
 def coverage_errors(vs):

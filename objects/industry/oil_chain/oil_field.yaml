@@ -18,7 +18,7 @@ mail_boost: 0
 passenger_demand: 20
 passenger_boost: 500
 needs_ground: 1
-intro_year: 1828
+intro_year: 1921
 animation_time: 250
 dims: 2,2
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_oil_chain.py が書く
