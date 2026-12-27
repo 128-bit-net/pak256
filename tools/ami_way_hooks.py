@@ -256,6 +256,29 @@ def grain_pavement(rgb):
     return out
 
 
+SETT_LOOKS = ("setts",)  # 石畳の look（ami_way_surface.SETTS）。色は pave でなく level_setts でそろえる
+
+
+def level_setts(rgb, clear=(231, 255, 255)):
+    """石畳の道の色を、本体の 8 段きざみの色にそろえる（#1408）。明るさは緑の段で決め、赤・青は緑との差を段に丸めて足す。
+    赤だけが 1 段上の赤紫と、青・水色に寄る点を出さない（夜は本体の切り捨てで、さらに目立つため）。
+    雪の行（下の半分）の明るい所は level_track にして、雪の青みを残す"""
+    import numpy as np
+
+    v = rgb.astype(np.int32)
+    keep = (v == clear).all(axis=2)
+    g = v[..., 1] >> 3
+    dr = np.clip(np.floor((v[..., 0] - v[..., 1]) / 8 + 0.5), 0, 1).astype(int)
+    db = np.clip(np.floor((v[..., 2] - v[..., 1]) / 8 + 0.5), -2, 0).astype(int)
+    dr = np.where((dr > 0) & (db > -2), 0, dr)
+    out = np.dstack([g + dr, g, g + db]).clip(0, 31) * 8
+    bright = (g >= 17) & (np.arange(len(v)) >= len(v) // 2)[:, None]
+    snow = level_track(rgb, clear).astype(np.int32)
+    snow[..., 0] = np.minimum(snow[..., 0], snow[..., 1])  # 雪の縁が桃色に寄らないように
+    out = np.where(bright[..., None], snow, out)
+    return np.where(keep[..., None], v, out).astype(np.uint8)
+
+
 def pave(rgb, only=False, lift=True):
     """舗装の灰色をそろえてから、粒を入れる（描いた道・軌道の絵と、橋・高架・坑口の床にかける）。"""
     return grain_pavement(level_pavement(rgb, only=only, lift=lift))

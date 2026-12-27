@@ -114,7 +114,7 @@ def load_spec(path):
     if kind in ("track", "elevated"):
         optional.add("trim_ends")  # 曲がり・T 字・十字の角の道床のはみ出しを消す（ami_way_trim.py。#506・#527）
     if kind in RAIL_KINDS + ("crossing", "canal_crossing", "catenary", "tram_catenary", "road", "road_elevated", "road_bridge", "road_tunnel", "canal", "canal_tunnel", "tram"):
-        # 道路・軌道・運河の質感（ami_way_surface.ROADS・TRAMS・CANALS。省くと AMI の材質。#988）、砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
+        # 道路・軌道・運河の質感（ami_way_surface.ROADS・SETTS・TRAMS・CANALS。省くと AMI の材質。#988）、砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
         optional.add("look")
     if kind in TUNNEL_KINDS:
         optional.add("mound")  # 上の面を、坂から盛り上がる土にする（ami_way_mound.py。#1353）
@@ -768,7 +768,7 @@ def render(ami, env, blender, name, found):
         if spec["kind"] == "canal" and "look" in spec:  # 笠石の灰色と、水面の青（#988）
             level_sheet(stage, level=ami_way_hooks.level_canal)
         if spec["kind"] in ("road", "tram") and "look" in spec:  # 路面と敷石の灰色（#988）
-            level_sheet(stage, level=ami_way_hooks.pave)
+            level_sheet(stage, level=ami_way_hooks.level_setts if spec["look"] in ami_way_hooks.SETT_LOOKS else ami_way_hooks.pave)
         if spec.get("trim_ends"):
             ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")))
         if spec.get("kind") == "monorail_elevated":

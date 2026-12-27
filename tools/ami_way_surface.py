@@ -10,7 +10,7 @@
 - 舗装の色は、描いた後に level_pavement でも整え（夜に赤く浮く明るさの段を使わない）、grain_pavement が 1 画素の粒を入れる（#1193）。
 - マンホールは丁字・十字だけに置く（直線は同じ絵が並ぶので、置くと列に見える）。
 
-見た目は way.json の look（道路は ROADS、軌道は TRAMS、運河は CANALS の名前）。省くと、この部品は使わず AMI の材質のまま。
+見た目は way.json の look（道路は ROADS と石畳の SETTS、軌道は TRAMS、運河は CANALS の名前）。省くと、この部品は使わず AMI の材質のまま。
 長さは描く単位（1 = 2.64m、升の 1 辺 = 10。画面では横 12.8px・縦 6.4px）。色は線形の値。
 """
 import functools
@@ -41,6 +41,16 @@ ROADS = {
     # 街どうしの道路と、橋・高架・坑口の床: 新しめの舗装。わだちと細かいひびだけ
     "smooth": dict(rut=0.44, mark=(0.42, 0.60), crack=(0.40, 0.18), gutter=None, curb=None, crosswalk=False),
 }
+# 石畳の道路（#1408。見本の案 A。docs/records/2026-12-27_cobblestone-road-ideas.md）。道の幅・側溝・縁石・行き止まり・角は街の道路と同じで、舗装だけを石にする。
+# 石の列は道に直角で、列の数（rows。升の 1 辺あたり）は升の辺を割り切るので、隣の升と切れない。base は石の地の明るさ（線形）、tones は石 1 個ごとの
+# (色の倍率の R・G・B, 割合)、vary は石ごとの明るさの差、joint は目地の暗さ、relief は石の左（日の当たる側）と右の明るさの差、worn は車輪の通る帯の
+# 明るさ（すり減って目地が浅くなる）、long は石 1 個の長さ（描く単位）。flat は丁字・十字の手前の、歩いて渡る所の平らな石のいちばん暗い色（描いた後の緑の値）
+SETTS = {
+    "setts": dict(rows=32, long=0.50, base=0.232, vary=0.17, joint=0.47, relief=0.11, worn=0.06, flat=116,
+                  tones=(((1.0, 1.0, 1.0), 0.66), ((1.0, 1.0, 0.86), 0.34)),
+                  gutter=(0.5, 0.215, 0.50), curb=0.60, crosswalk=True),
+}
+SETT_SEED = 1329
 # 路面電車の軌道。sett はレールの外の敷石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、edge は軌道の縁の石（同じ並びで、明るさの倍率）
 TRAMS = {
     "setts": dict(sett=(0.115, 0.625, 0.14, 0.34), edge=1.25),
@@ -413,8 +423,162 @@ def junction_ruts(ends, wide):
     return ruts
 
 
+# ---------------------------------------------------------------- 石畳の道路（#1408）
+@functools.cache
+def _sett_table():
+    return np.random.default_rng(SETT_SEED).random((8, 128, 128))
+
+
+def sett_rand(k, i, j):
+    """石の番号 (i, j) ごとの 0〜1 の乱数。k は種類"""
+    return _sett_table()[k, np.mod(i, 128), np.mod(j, 128)]
+
+
+def courses(s, u, pitch, count, long):
+    """道に沿う距離 s・横の位置 u に、間隔 pitch の列を並べ、列の中を長さ long の石に分ける（目地は列ごとにずらす）。
+    返すのは (目地までの距離, 石の番号 2 つ, 石の中の位置 -1〜1 が 2 つ)。count 列で一回り"""
+    row = np.floor(s / pitch).astype(int)
+    key = np.mod(row, count)
+    v = s - row * pitch
+    q = u / long + 0.5 * np.mod(key, 2) + 0.30 * sett_rand(0, key, 0 * key) + 40
+    j = np.floor(q).astype(int)
+    cut = lambda n: n + 0.34 * (sett_rand(1, key, n) - 0.5)  # 石の長さをそろえすぎない
+    j = np.where(q < cut(j), j - 1, np.where(q >= cut(j + 1), j + 1, j))
+    lo, hi = cut(j), cut(j + 1)
+    gap = np.minimum(np.minimum(v, pitch - v), np.minimum(q - lo, hi - q) * long)
+    return gap, key, j, 2 * v / pitch - 1, 2 * (q - lo) / (hi - lo) - 1
+
+
+def road_frame(paths):
+    """1 本の道の (沿う距離 s, 横の位置 u, 沿う向きの単位ベクトル, 1 升の長さ)。s は升の辺で 0。向きは画面の上で決まった側へそろえる"""
+    a, b = np.array(paths[0][0][:2], float), np.array(paths[0][-1][:2], float)
+    d = (b - a) / math.hypot(*(b - a))
+    if d[0] < -1e-6 or (abs(d[0]) < 1e-6 and d[1] < 0):
+        d = -d
+    diag = abs(d[0]) > 0.1 and abs(d[1]) > 0.1
+    c = np.zeros(2)
+    if diag:  # 道の中心の線の上で、升の辺の中点の間の真ん中
+        n = np.array((-d[1], d[0]))
+        c = n * float(n @ a)
+    long = TILE / math.sqrt(2) if diag else TILE
+    return (X - c[0]) * d[0] + (Y - c[1]) * d[1] + long / 2, (Y - c[1]) * d[0] - (X - c[0]) * d[1], d, long
+
+
+def laid_setts(look, s, u, long):
+    """列に並べた石。long は升の 1 辺に当たる長さ（斜めは対角の半分で、列の数もそれに合わせて減らす）"""
+    n = look["rows"] if long == TILE else round(look["rows"] * 0.75)
+    return courses(s, u, long / n, n, look["long"])
+
+
+def sett_stones(look, paths, ends):
+    """升の石: (目地までの距離, 番号 2 つ, 石の中の位置 2 つ（画面の左が負になる向き）)"""
+    if len(paths) == 1:
+        s, u, d, long = road_frame(paths)
+        gap, i, j, a, b = laid_setts(look, s, u, long)
+        return gap, i, j, a * d[0] - b * d[1], a * d[1] + b * d[0]
+    # 丁字・十字: 通り抜ける道の列を升の中へ通し、交わる道の列は、口から車道の端までで受ける
+    ns = {(0, HALF), (0, -HALF)} <= set(ends) and not {(HALF, 0), (-HALF, 0)} <= set(ends)
+    main = laid_setts(look, (Y if ns else X) + HALF, (-X if ns else Y), TILE)
+    side = laid_setts(look, (X if ns else Y) + HALF, (Y if ns else -X), TILE)
+    if len(ends) in (0, 4):  # 十字: 対角の線で分け、どの口からも列がそのまま入る
+        pick = np.abs(X) < np.abs(Y)
+    else:
+        arm = next(e for e in ends if (-e[0], -e[1]) not in ends)
+        pick = X * arm[0] / HALF + Y * arm[1] / HALF > 9.0 * M
+    out = [np.where(pick, side[q], main[q]) for q in range(3)]
+    turn = lambda v, flip: (-v[4], v[3]) if flip else (v[3], v[4])
+    (ma, mb), (sa, sb) = turn(main, ns), turn(side, not ns)
+    return (*out, np.where(pick, sa, ma), np.where(pick, sb, mb))
+
+
+def paving_setts(look, paths, ends, ruts, snow=False):
+    """石を敷いた面の色（線形の RGB）。ruts は車輪の通る帯の濃さ（0〜1）"""
+    gap, i, j, a, b = sett_stones(look, paths, ends)
+    seam = ramp(gap, 0.085, 0.030)
+    tone = 1 + look["vary"] * (2 * sett_rand(2, i, j) - 1) + 0.10 * (noise(3, 71) - 0.5) + 0.10 * (noise(7, 72) - 0.5)
+    lit = 1 - look["relief"] * np.clip(a + b, -1.2, 1.2) * (1 - 0.5 * ruts)  # 光は画面の左（x も y も負の側）から
+    k = look["base"] * tone * lit * (1 + look["worn"] * ruts)
+    pick, at = sett_rand(3, i, j), 0.0
+    rgb = np.zeros((*X.shape, 3))
+    for color, share in look["tones"]:
+        rgb = np.where(((pick >= at) & (pick < at + share))[..., None], np.asarray(color), rgb)
+        at += share
+    rgb = rgb * k[..., None] * np.asarray(WARM)
+    if snow:  # 濡れて暗い石（黄みは抜く。雪のそばだと土色に濁って見える）と、目地に残る雪
+        return blend((0.80 * k)[..., None] * np.asarray(WARM), SNOW_LO, 0.34 * seam * (1 - 0.7 * ruts))
+    return rgb * (1 - look["joint"] * (1 - 0.45 * ruts) * seam)[..., None]
+
+
+def shown(value):
+    """描いた後に緑が value（0〜255）になる、平らな面の色（線形）。0.727 は舗装の明るさから測った、光の倍率"""
+    v = value / 255
+    return np.where(v > 0.04045, ((v + 0.055) / 1.055) ** 2.4, v / 12.92) / 0.727 / WARM[1]
+
+
+def crossing_setts(ends, half):
+    """丁字・十字の口の、歩いて渡る所の平らな石（帯の濃さ, 目地, 石ごとの乱数）。舗装の道の横断歩道と同じ場所・同じ幅"""
+    cover, seam, tone = np.zeros_like(X), np.zeros_like(X), np.zeros_like(X)
+    for n, (ex, ey) in enumerate(ends):
+        along = np.abs((X * ex + Y * ey) / HALF - (half + CROSS_AT * M) * np.sign((X * ex + Y * ey) + 1e-9))
+        across = (Y * ex - X * ey) / HALF
+        wide, reach = half - 0.72 * M, CROSS_HALF * M
+        on = ramp(along, reach + 0.02, reach - 0.02) * ramp(np.abs(across), wide + 0.02, wide - 0.02) * ((X * ex + Y * ey) > 0)
+        unit = 2 * wide / 12
+        q = across / unit + 40
+        j = np.floor(q).astype(int)
+        gap = np.minimum(np.minimum(q - j, j + 1 - q) * unit, np.abs(along - reach))
+        new = on > cover
+        cover = np.maximum(cover, on)
+        seam = np.where(new, ramp(gap, 0.085, 0.03), seam)
+        tone = np.where(new, sett_rand(4, j, 0 * j + n), tone)
+    return cover, seam, tone
+
+
+def sett_road_image(look, paths, corners, half, wear, lane, snow):
+    """road_image の石畳の版（引数は同じ）"""
+    edge = road_edge(paths, corners, half)
+    into = edge.into
+    ends = exits(paths)
+    rut = np.zeros_like(X)
+    wide = 0.36
+    for path in wear:
+        fade = 1.0
+        if len(paths) == 1 and max(abs(path[0][0]), abs(path[0][1])) < HALF - 0.01:
+            (ax, ay), (bx, by) = path[0][:2], path[-1][:2]
+            fade = ramp(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / math.hypot(bx - ax, by - ay), 0.0, 1.6)
+        rut = np.maximum(rut, fade * wheel_marks(distance(path) / lane, wide))
+    if len(ends) > 2:
+        rut = junction_ruts(tuple(ends), wide)
+    rgb = paving_setts(look, paths, ends, rut, snow)
+    if look["crosswalk"] and len(ends) > 2:
+        cover, seam, tone = crossing_setts(ends, half)
+        flat = shown(look["flat"] + 8 * np.floor(tone * 3)) * (1 - 0.34 * seam)  # 明るさは 8 段きざみの段の真ん中に置く（境だと面がまだらになる）
+        rgb = blend(rgb, tint(flat), cover)
+    # 側溝: 場所・幅・石の並びは街の道路と同じ（境でつながる）
+    gutter, tone, joint = look["gutter"]
+    b = (0.2 + gutter) * M * half / (9.0 * M)
+    gap, block = edge.blocks(988)
+    dirt = ramp(into - b, 0.42, 0.0) * (0.55 + 0.45 * noise(23, 73))  # 側溝のきわにたまる土
+    rgb = rgb * (1 - 0.20 * dirt[..., None])
+    g = tone * (1 + 0.10 * block + 0.16 * (noise(17, 51) - 0.5)) * (1 - joint * ramp(gap, 0.075, 0.03))
+    rgb = blend(rgb, tint(g), ramp(into, b + 0.012, b - 0.012))
+    rgb *= (1 - 0.40 * ramp(np.abs(into - b), 0.045, 0.01))[..., None]
+    if len(paths) > 1 or len(ends) < 2:  # マンホールも街の道路と同じ場所
+        d = np.hypot(X - MANHOLE[0], Y - MANHOLE[1])
+        rgb = blend(rgb, tint(0.105 + 0 * X), ramp(d, 0.27, 0.23))
+        rgb = blend(rgb, tint(0.028 + 0.034 * (np.mod(np.floor((X - MANHOLE[0]) / 0.13) + np.floor((Y - MANHOLE[1]) / 0.13), 2))), ramp(d, 0.20, 0.17))
+    if snow:  # 路肩に残る雪は街の道路と同じ形
+        w = into / lane + 0.20 * (noise(7, 61) - 0.5) + 0.12 * (noise(19, 62) - 0.5)
+        cover = 0.20 * ramp(w, 1.02, 0.86) + 0.22 * ramp(w, 0.62, 0.46) + 0.24 * ramp(w, 0.32, 0.18)
+        flake = noise(26, 63)[..., None]
+        rgb = blend(rgb, SNOW_LO + (SNOW_HI - SNOW_LO) * flake, cover)
+    return rgb
+
+
 def road_image(look, paths, corners, half, wear, lane, snow):
     """路面の平面の絵。half は舗装の半幅、wear は車輪の通る経路、lane は車線の横の倍率"""
+    if "rows" in look:  # 石畳（SETTS）
+        return sett_road_image(look, paths, corners, half, wear, lane, snow)
     edge = road_edge(paths, corners, half)
     into = edge.into
     k = asphalt()
@@ -472,9 +636,10 @@ def curb_image(look, paths, corners, half):
 def install_road(R, name, least=30):
     """差し替え: 道路の組み立て（AMI の build_road）に渡す材質。形は変えない。返す関数は、描いた後に呼んで、当たったことを
     確かめる。least は、違う形の路面の数の下限（夏と雪 × 直線・行き止まり・斜め・丁字・十字）"""
-    if name not in ROADS:
-        raise SystemExit(f"[ami_way] 道路の look は {'・'.join(ROADS)}: {name}")
-    look, scope = ROADS[name], R.road_sheet.__globals__
+    looks = {**ROADS, **SETTS}
+    if name not in looks:
+        raise SystemExit(f"[ami_way] 道路の look は {'・'.join(looks)}: {name}")
+    look, scope = looks[name], R.road_sheet.__globals__
     build, keys = scope["build_road"], {}
     form = inspect.signature(build)
 
