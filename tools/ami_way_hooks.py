@@ -256,7 +256,7 @@ def grain_pavement(rgb):
     return out
 
 
-SETT_LOOKS = ("setts",)  # 石畳の look（ami_way_surface.SETTS）。色は pave でなく level_setts でそろえる
+SETT_LOOKS = ("setts",)  # 石畳の道の look（ami_way_surface.SETTS）。色は pave でなく level_setts でそろえる
 
 
 def level_setts(rgb, clear=(231, 255, 255)):
@@ -277,6 +277,11 @@ def level_setts(rgb, clear=(231, 255, 255)):
     snow[..., 0] = np.minimum(snow[..., 0], snow[..., 1])  # 雪の縁が桃色に寄らないように
     out = np.where(bright[..., None], snow, out)
     return np.where(keep[..., None], v, out).astype(np.uint8)
+
+
+def road_level(kind, look):
+    """路面の色ぞろえを選ぶ。路面軌道の look にも "setts"（敷石）があるので、道路の look だけを石畳と読む（#1408）"""
+    return level_setts if kind == "road" and look in SETT_LOOKS else pave
 
 
 def pave(rgb, only=False, lift=True):

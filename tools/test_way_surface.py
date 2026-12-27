@@ -309,6 +309,37 @@ class SettRoadTest(unittest.TestCase):
         np.testing.assert_array_equal((a == CLEAR).all(axis=2), (b == CLEAR).all(axis=2))
         bad, total = pinkish(cobble.getcolors(cobble.width * cobble.height))
         self.assertLess(bad / total, 0.005)
+        road = (b != CLEAR).any(axis=2)
+        self.assertGreater((np.abs(a.astype(int) - b)[road].sum(axis=1) > STEP).mean(), 0.2)  # 路面が街の道路と違う
+
+    def test_level_setts_snow(self):
+        """雪の行（下の半分）の明るい所は level_track でそろえ、上の半分の明るい石は黄みを残す"""
+        rgb = np.full((4, 1, 3), (205, 200, 185), np.uint8)
+        out = ami_way_hooks.level_setts(rgb).astype(int)
+        track = ami_way_hooks.level_track(rgb, CLEAR).astype(int)
+        track[..., 0] = np.minimum(track[..., 0], track[..., 1])
+        np.testing.assert_array_equal(out[2:], track[2:])
+        self.assertGreater(out[0, 0, 0], out[0, 0, 2])  # 上の半分は赤が青より上（灰色にならない）
+
+    def test_level_per_object(self):
+        """石畳の道だけが level_setts。路面軌道の "setts" は pave のまま"""
+        chosen = {}
+        for kind in ("road", "tram"):
+            for name in os.listdir(os.path.join(ROOT, "infra", kind)):
+                path = os.path.join(ROOT, "infra", kind, name, "way.json")
+                if os.path.exists(path):
+                    with open(path, encoding="utf-8") as f:
+                        spec = json.load(f)
+                    if "look" in spec:
+                        chosen[name] = ami_way_hooks.road_level(spec["kind"], spec["look"])
+        self.assertIn("pak256_tram_track", chosen)
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble"})
+
+    def test_city_road_order(self):
+        """年代設定を切った地図は一覧の最初を使うので、舗装が city_road[0]。年は 1920 で切れ目なくつながる"""
+        with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
+            rows = dict(line.strip().split(" = ", 1) for line in f if line.startswith("city_road["))
+        self.assertEqual(rows, {"city_road[0]": "pak256_road_city,1920,2999", "city_road[1]": "pak256_road_cobble,0,1920"})
 
 
 class CommittedPavementTest(unittest.TestCase):

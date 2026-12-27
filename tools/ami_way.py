@@ -768,7 +768,7 @@ def render(ami, env, blender, name, found):
         if spec["kind"] == "canal" and "look" in spec:  # 笠石の灰色と、水面の青（#988）
             level_sheet(stage, level=ami_way_hooks.level_canal)
         if spec["kind"] in ("road", "tram") and "look" in spec:  # 路面と敷石の灰色（#988）
-            level_sheet(stage, level=ami_way_hooks.level_setts if spec["look"] in ami_way_hooks.SETT_LOOKS else ami_way_hooks.pave)
+            level_sheet(stage, level=ami_way_hooks.road_level(spec["kind"], spec["look"]))
         if spec.get("trim_ends"):
             ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")))
         if spec.get("kind") == "monorail_elevated":
