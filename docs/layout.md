@@ -114,6 +114,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `requirements.txt` | 道具が使うライブラリの版（上の文）。`pip install -r tools/requirements.txt` |
 | `test_doc_code.py` | 文書とコードの名前・数の食い違いの検査（#797）: この表に `tools/` の全ファイルがあること（`vehicle_check/` の行と `tools/blender/` の段落は、その下のファイル）、[game-check.md](game-check.md) の `--drive` を受ける道具の並びが `test_run_pak.py` の表と同じこと、`docs/` の文書が指す `tools/`・`objects/` などのパスが実在すること、[smoke.md](smoke.md) の煙の表の「使う物」が表（.yaml）の `smoke:` と同じこと。道具を足したら、ここに行を足す。文の言い回しは見ない |
 | `test_crossing_table.py` | サイトの踏切の表（`site/spec/rail.md` の「踏切」）の名前・2 つの道の速さ・登場年が、`infra/crossing/` の dat と同じことの検査。表に無い踏切・dat に無い行も失敗にする（#870） |
+| `vehicle_list.py`・`test_vehicle_list.py` | サイトの「乗り物の一覧」（`site/vehicles.md`）の表を、車両の表と `text/ja.tab` から書き直す道具と、頁と元が同じことの検査（下の「乗り物の一覧の頁」。#1366） |
 | `build.py` | 物を dat にして pak に組む（下の「組み方」） |
 | `datgen.py` | 表（YAML）から dat を作る。`build.py` が使う。1 ファイルだけ試すときは `python -X utf8 tools/datgen.py <表>` |
 | `install_local.py` | 組んだ pak か配布の zip を、テストプレイのフォルダの `pak256/` に入れる（[game-check.md](game-check.md)） |
@@ -602,6 +603,20 @@ python -X utf8 tools/record_image.py <画像 ...>   # 決まりの形にする�
 - 過去の仕様（前はこうだった、いつ変わった）は、頁の終わりの `## 変更履歴` に、新しい順の箇条書きで書く。入った版が分かる物は版で、分からない物は日付で書き、issue か PR へのリンクを付ける。過去の仕様が無い物の決定日は書かなくてよい。
 - 確かめた場所（コードのファイル、記録、日付）は、その内容のそばに HTML コメント（`<!-- 確かめた場所: … -->`）で残し、消さない。コメントの中に `--` を書かない。
 - 「確かめていないこと」は、作者が作るときに困る物だけを短く本文に書く。それ以外は HTML コメントにする。
+
+### 乗り物の一覧の頁
+
+遊ぶ人向けの [乗り物の一覧](../site/vehicles.md) の表は、`tools/vehicle_list.py` が `objects/` の車両の表と `text/ja.tab` から書く（[#1366](https://github.com/128-bit-net/pak256/issues/1366)）。**車両を足す・消す・値や連結を変える・車両や車庫の名前を変えるときは、次を流し、頁の変化を見てから一緒にコミットする。** 忘れると CI の `test`（`tools/test_vehicle_list.py`）が落ちる。
+
+```
+python -X utf8 tools/vehicle_list.py           # 頁の表を書き直す
+python -X utf8 tools/vehicle_list.py --check   # 合っているかだけを見る
+```
+
+- 書き直すのは `<!-- 表: … -->` から `<!-- 表の終わり -->` までの中だけ。見出しと説明の文は頁で手で直す。
+- 知らない道の種類（`waytype`）と貨物の単位（`metric`）、動力も引く相手も無い車両は、道具が止まる。道の種類は `WAYS` と頁の節、単位は `UNITS` に足す。
+- 飛行機がヘリポートを使うかは表に無いので、`draw_aircraft.py` の `ROTORCRAFT` で決める。
+- 描き方・大きさ・dat の書き方は載せない（アドオン作者向けの `site/spec/` に置く）。
 
 ### サイトのページ全体を撮る
 

@@ -196,6 +196,13 @@ class CornerLightTest(unittest.TestCase):
                 self.assertEqual(self.greys(sheet, corner, 0, 128), self.greys(sheet, left, 0, CELL))
                 self.assertEqual(self.greys(sheet, corner, 128, CELL), self.greys(sheet, right, 0, CELL))
 
+    def test_shaded_faces_keep_their_values(self):
+        """陰の面は 1 段 116・2 段 102（#1354。前は 108・90）。28 は南西と北西、56 はそれが 2 段。"""
+        with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
+            sheet = f.convert("RGBA")
+        for number, value in ((28, 116), (56, 102)):
+            with self.subTest(number=number):
+                self.assertEqual(self.greys(sheet, number, 0, CELL), {value})
 
     def test_committed_sheet_matches_the_drawing_code(self):
         with Image.open(os.path.join(os.path.dirname(PNG), "texture-lightmap.png")) as f:
