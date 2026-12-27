@@ -3,7 +3,7 @@
 描いた坑口のシート（箱の形）の、上の面・側面・壁の上の端を、正面の低い壁と、坂へ続く土に塗り替える。
 - 口の中・線路・正面の壁の下の方は、描いた画素のまま。新しく塗るのは今の外形の内側だけで、本体が車両を隠すのに要る画素は必ず塗る
 - 土と雪の色は、画面の位置で決まる模様（雪は地面の絵、土は描いた坑口の上の面）に、形の向きから出した明るさを掛ける
-- 土の裾は不ぞろいに抜いて、本体が描く坂の地面を見せる
+- 土の裾は不ぞろいに抜いて、本体が描く坂の地面を見せる。ただし本体が地面を切り抜くことのある所（unground）は抜かない
 way.json に "mound": true のある坑口だけに使う。素材（壁の色と座標）は ami_way_mound_parts.py が描く。
 長さは描く単位（1 = 2.64m、升の 1 辺 = 10）。s は口の面から奥へ（0〜10）、t は横（−5〜5）。坂の面は s = 0 で高さ 0、s = 10 で TOP。
 むら（field）は升の 1 辺を周期にするので、並べた口の境で切れない。
@@ -120,6 +120,17 @@ def along(face, x, y):
 def world(face, s, t):
     dx, dy = DIRS[face]
     return (s - TILE / 2) * dx - t * dy, (s - TILE / 2) * dy + t * dx
+
+
+def unground(face):
+    """本体が、口の升の坂の地面を描かないことのある画素。奥を向く口（s・e）の、上の平地にも口の外にも届く三角（奥の角・横の角・その間）。
+    本体は、道のある升の地面を、道が北か西へつながるとき升の北・西の辺で切り抜く（boden/grund.cc の clip_way_background）。運河は隣の運河と
+    横にもつながるので、並んだ口では、奥の角より横の辺がこの線の外に出て、前の画面の色が残る（#1353）。n・w の口は、辺が坂の上の端なので欠けない。
+    地面の範囲は、升の真ん中を原点に (0, −64)・(∓128, 0)・(0, 0)・(±128, −64) の平行四辺形"""
+    if face in SEEN:
+        return np.zeros_like(COL, bool)
+    x, y = (COL - 256) * (1 if face == "e" else -1), ROW - 256
+    return (y > -64) & (y < -64 + x / 2 + 1) & (y < -x / 2 + 1)
 
 
 def vehicle(face, shape, s0, s1):
@@ -296,6 +307,7 @@ class Mouth:
         top = ((body & ((z > TOP - 0.02) | (s > 9.97) | joint)) | (drawn & ~body)) & ~self.front & ~side
         self.outer = top | side | self.front  # 塗り替えてよい画素（穴の中と線路は入らない）
         self.need = (vehicle(face, shape, 0.0, RUN) > 0) & drawn  # 描いた手前の絵が隠している、車両の届く画素
+        self.bare = unground(face) & self.outer  # 地面が無いことがあるので、必ず塗る
         self.lane = vehicle(face, shape, -TILE / 2, TILE)  # 奥と手前に分けるときの車両の空間（AMI の _split_portal と同じ）
         self._lay()
 
@@ -327,12 +339,12 @@ class Mouth:
             soft = soft - (0.35 + 0.35 * field(self.x, self.y, 6, 97)) * ease(s, 7.6, 9.0)
         self.soft = soft
         earth = tidy(hill & (soft > 0.16), self.wall)
-        lost = self.need & self.outer & ~self.wall & ~earth
+        lost = (self.need | self.bare) & self.outer & ~self.wall & ~earth
         spread = lost
         for i in range(3):  # 車両を隠すために塗る所は、不ぞろいに広げて裾になじませる
             spread = grow(spread)
             lost = lost | (spread & (self.rag > -0.55 + 0.5 * i))
-        self.earth = joined(tidy(earth | lost, self.wall | self.need) & self.outer & ~self.wall, self.need | grow(self.wall))
+        self.earth = joined(tidy(earth | lost, self.wall | self.need | self.bare) & self.outer & ~self.wall, self.need | self.bare | grow(self.wall))
         blades, tall = self.earth, field(self.x, self.y, 83, 96)
         for i in range(2):  # 裾から 1〜2 画素、草の葉先を縦に出して、輪郭をほぐす（夏だけ）
             blades = blades | ((np.roll(blades, -1, 0) | np.roll(blades, 1, 0)) & (tall > 0.52 + 0.12 * i))
@@ -392,7 +404,7 @@ class Mouth:
         swap = solid(cell) & self.outer & ~same
         shown = swap & (self.wall | (self.earth if snow else self.grass))
         if front:
-            shown &= self.lane <= np.where(self.wall, self.wz, self.z) + 0.02
+            shown &= (self.lane <= np.where(self.wall, self.wz, self.z) + 0.02) | self.bare
         cell[swap] = CLEAR
         rgb = greys.level_steps(np.clip(color, 0, 255).astype(np.uint8))[shown].astype(int)
         for _ in range(2):  # 本体が読み替える色は、青を 1 だけ外す（見える色は同じ）

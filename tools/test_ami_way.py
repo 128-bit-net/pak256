@@ -1972,6 +1972,46 @@ class MoundTest(unittest.TestCase):
         self.assertLess(text.index("level_sheet(stage"), text.index("mound_mouths(stage"))
         self.assertLess(text.index("mound_mouths(stage"), text.index("icons(stage)"))
 
+    @staticmethod
+    def unground(face, corners, ribi):
+        """本体が口の升の地面のうち描かない画素（256 の升）。道が ribi（"n"・"w" の並び）へつながるとき、grund.cc の clip_way_background は
+        升の北・西の辺（nw の角の高さだけ上げる）の外を切り抜く。口の線から数えるので、ami_way_mound.unground とは別に書く"""
+        import numpy as np
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "objects", "ground", "temperate"))
+        try:
+            import draw_ground
+        finally:
+            del sys.path[0]
+        ground = np.asarray(draw_ground.lightmap(*corners))[..., 3] > 0
+        y, x = np.mgrid[0:256, 0:256]
+        top, out = 128 - 32 * corners[3], np.zeros((256, 256), bool)
+        if "n" in ribi:
+            out |= y < top + (x - 128) / 2
+        if "w" in ribi:
+            out |= y < top + (127 - x) / 2
+        return ground & out
+
+    def test_no_gap_where_the_game_draws_no_ground(self):
+        """口の升の地面は、道が横にもつながると（並んだ運河）本体が一部を描かず、前の画面の色が残る。そこは手前の絵を透明にしない
+        （奥の絵も同じ線で切り抜かれるので、手前の絵で見る）。6 種 × 4 向き × 端 × 夏・雪のすべてで（#1353）"""
+        import numpy as np
+        from PIL import Image
+        corners = {"n": (0, 0, 2, 2), "s": (2, 2, 0, 0), "e": (0, 2, 2, 0), "w": (2, 0, 0, 2)}  # sw・se・ne・nw
+        areas = {face: self.unground(face, c, "nw") for face, c in corners.items()}
+        self.assertEqual({face: int(a.sum()) > 1500 for face, a in areas.items()}, {"n": False, "s": True, "e": True, "w": False})
+        tunnels = [p for p in ami_way.specs().values() if ami_way.load_spec(p)["kind"] in ami_way.TUNNEL_KINDS]
+        self.assertEqual(len(tunnels), 6)
+        for path in tunnels:
+            base = os.path.join(os.path.dirname(path), os.path.basename(os.path.dirname(path)))
+            with Image.open(base + ".png") as im:
+                solid = (np.asarray(im.convert("RGB")) != (231, 255, 255)).any(-1)
+            for face, area in areas.items():
+                for end in ami_way.mouth_ends(base + ".dat"):
+                    for season in (0, 1):
+                        row, col = ami_way.dat_cell(base + ".dat", f"frontimage[{face}{end}][{season}]")
+                        cell = solid[row * 512 + 64:row * 512 + 320, col * 512 + 128:col * 512 + 384]
+                        self.assertEqual(int((area & ~cell).sum()), 0, f"{base} {face}{end} {season}: 地面の無い所が透明")
+
     def test_shape_fits_the_bore(self):
         """壁の上の縁は、下がっても穴の角に掛からない。土は正面の壁より高くなく、坂の面より低くない。"""
         import numpy as np
