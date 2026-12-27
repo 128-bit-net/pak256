@@ -23,11 +23,13 @@ OVERLAP_M = 0.20625              # 升の絵は奥へ 1px 重ねる（render_pla
 PLAZAS = {
     "station_plaza": dict(pattern=False, item=None, lit=False, note="駅前広場の舗装（無地）"),
     "station_plaza_pattern": dict(pattern=True, item=None, lit=False, note="駅前広場の舗装（濃い平板の帯の格子の模様入り）"),
-    "station_plaza_flowerbed": dict(pattern=False, item="flowerbed", lit=False, note="駅前広場の舗装の上の花壇とベンチ"),
+    "station_plaza_flowerbed": dict(pattern=False, item="flowerbed", lit=True, note="駅前広場の舗装の上の花壇とベンチ。足元灯つき"),
     "station_plaza_lamp": dict(pattern=False, item="lamp", lit=True, note="駅前広場の舗装と街灯。夜は足元が明るい"),
-    "station_plaza_planter": dict(pattern=False, item="planter", lit=False, note="駅前広場の舗装と、低い木のある植え込み"),
-    "station_plaza_benches": dict(pattern=False, item="benches", lit=False, note="駅前広場の舗装と、背もたれのあるベンチの列"),
+    "station_plaza_planter": dict(pattern=False, item="planter", lit=True, note="駅前広場の舗装と、低い木のある植え込み。足元灯つき"),
+    "station_plaza_benches": dict(pattern=False, item="benches", lit=True, note="駅前広場の舗装と、背もたれのあるベンチの列。足元灯つき"),
 }
+# 足元灯（低い灯。夜に部品のそばを照らす。#1421）の (x, y)。部品ごとに位置をずらし、並べても等間隔の列に見えないようにする
+BOLLARDS = {"flowerbed": ((-0.4, 3.8), (3.6, -3.8)), "planter": ((-3.0, 1.4), (6.0, -0.4)), "benches": ((-4.4, 0.2), (4.8, -0.3))}
 LEVEL = 1
 
 
