@@ -49,7 +49,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 - 手本の候補は、pak128 の Makefile が組むフォルダの dat だけ（`catenary_old/`・`src/` などの古い置き場は見ない）。
 - 手本は、pak256 の物の登場年に pak128 で走っている物。無ければ登場年が ±10 年の物。複数あれば、`topspeed` が pak256 の物にいちばん近い物。
 - 広軌（`infra/wide/`）は、建設費と維持費が標準軌の値の 1.5 倍（#811。6 章。最高速は 120 に下げた）。写した値からの理由つきの例外。
-- **`topspeed` は写さない**（車両の値を出したときの道の速さを変えないため。1.2）。
+- **`topspeed` は写さない**（車両の値を出したときの道の速さを変えないため。1.2）。低速と高速の道・線路を足す計画（値の例外を含む）は [speed-classes.md](speed-classes.md)。
 - 車庫は、pak128 の `simuconf.tab` の車庫の値（`cost_depot_rail` 8500・`cost_depot_road` 7000・`cost_depot_ship` 9000。路面電車とモノレールは線路の値）と、維持費 `maintenance_building` 1800。`simuconf.tab` の建設費はクレジットで、dat には 100 倍の 850000・700000・900000 を書く。
 - 踏切に建設費と維持費は無い。速さは交わる 2 つの道の値を使う。
 - 送電線の 4 つ（下の表の `power*`。物は `objects/power/`）も同じ決まりで、pak128 の `infrastructure/powerlines/way-power_lines-128.dat` の値を写す。変電所の建設費 2500・維持費 100 は `config/simuconf.tab` の `cost_transformer`・`cost_maintain_transformer`（pak128 の値）。
