@@ -17,6 +17,7 @@ OBJECTS = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(OBJECTS, "station", "station_houses", "blender")]
 import parts_house_station as H  # noqa: E402
 import parts_furniture as F  # noqa: E402
+import parts_finish as O  # noqa: E402
 import terminal_layout as D  # noqa: E402
 from common import G, cyl, light_mat, mat  # noqa: E402
 from parts import bmat, mesh_obj  # noqa: E402
@@ -41,15 +42,13 @@ class Term(H.House):
             bpy.data.collections.remove(c)
         super().__init__(variant)
         self.half = half
-        self.ends, self.ghosts = [], []
+        self.ends, self.ghosts, self.units = [], [], []
         P, m = self.P, self.m
         pave = bmat("t_pave", (0.408, 0.390, 0.342), P, rough=0.95, spec=0.15, noise=(0.5, 0.03), noise2=(0.12, 0.03, 0.35, 0.65))
         pave["ground"] = 1
         m.update(
             tpave=pave,
             tjoint=mat("t_joint", (0.275, 0.265, 0.235), rough=0.95, spec=0.15),
-            lane=bmat("t_lane", (0.235, 0.232, 0.222), P, rough=0.95, spec=0.12, noise=(2.2, 0.09), noise2=(0.22, 0.05, 0.35, 0.65), bump=(20, 0.3)),
-            twalk=F.ground("t_walk", (0.47, 0.455, 0.415), P, panel=(1.65, 1.65), var=0.06, joint=0.80),
             tkerb=bmat("t_kerb", (0.56, 0.55, 0.51), P, rough=0.85, noise=(2.5, 0.05)),
             stripe=bmat("t_stripe", (0.60, 0.59, 0.55), P, rough=0.8, noise=(3, 0.10)),
             # 建物
@@ -59,10 +58,6 @@ class Term(H.House):
             clay=bmat("t_clay", (0.395, 0.215, 0.130), P, rough=0.85, spec=0.15, noise=(2.4, 0.11), noise2=(0.5, 0.06, 0.4, 0.6), streak=(1.0, 0.10, True)),
             base=bmat("t_base", (0.25, 0.245, 0.23), P, rough=0.9, noise=(2.0, 0.08)),
             coping=bmat("t_coping", (0.61, 0.60, 0.56), P, rough=0.7, spec=0.25, noise=(1.5, 0.05)),
-            deckA=F.ground("t_deckA", (0.245, 0.255, 0.265), P, panel=(3.3, 2.2), var=0.085, joint=0.76, noise_=(2.2, 0.10), big=0.06),
-            deckB=F.ground("t_deckB", (0.235, 0.222, 0.200), P, panel=(1.65, 3.3), var=0.075, joint=0.78, noise_=(2.2, 0.10), big=0.06),
-            hallA=F.ground("t_hallA", (0.385, 0.395, 0.40), P, panel=(2.0, 3.2), var=0.06, joint=0.76, noise_=(2.0, 0.08), big=0.05),
-            hallB=F.ground("t_hallB", (0.305, 0.290, 0.262), P, panel=(2.0, 2.0), var=0.06, joint=0.78, noise_=(2.0, 0.09), big=0.05),
             pad=bmat("t_pad", (0.40, 0.40, 0.385), P, rough=0.9, noise=(2.5, 0.08)),
             slabtop=bmat("t_slabtop", (0.47, 0.465, 0.44), P, rough=0.85, noise=(1.8, 0.07), noise2=(0.5, 0.025, 0.35, 0.65)),
             unit=bmat("t_unit", (0.53, 0.54, 0.54), P, rough=0.55, spec=0.3, noise=(2.0, 0.05), streak=(1.4, 0.12, True)),
@@ -72,9 +67,8 @@ class Term(H.House):
             mull=mat("t_mull", (0.30, 0.325, 0.335), rough=0.5, spec=0.4),
             stone2=bmat("t_stone2", (0.415, 0.320, 0.215), P, rough=0.9, spec=0.12, noise=(2.6, 0.10), noise2=(0.6, 0.07, 0.4, 0.6), streak=(1.0, 0.08, True), grime=(0.16, 0.2, 1.6)),
             dframe=mat("t_dframe", (0.13, 0.14, 0.145), rough=0.5, spec=0.4),
-            g0=mat("t_g0", (0.045, 0.080, 0.115), rough=0.1), g1=mat("t_g1", (0.065, 0.105, 0.145), rough=0.1),
+            g1=mat("t_g1", (0.065, 0.105, 0.145), rough=0.1),
             g2=mat("t_g2", (0.100, 0.150, 0.195), rough=0.12), g3=mat("t_g3", (0.165, 0.230, 0.285), rough=0.15),
-            blind=mat("t_blind", (0.46, 0.45, 0.40), rough=0.8),
             roller=bmat("t_roller", (0.40, 0.415, 0.42), P, rough=0.6, spec=0.3, noise=(1.5, 0.05)),
             roller2=mat("t_roller2", (0.27, 0.28, 0.29), rough=0.6),
             hole=mat("t_hole", (0.035, 0.035, 0.038), rough=0.9),
@@ -85,7 +79,7 @@ class Term(H.House):
         )
         if self.winter:
             F.snowy(m["slabtop"], P, 0.95, scale=0.6, bare=0.1)
-            F.snowy(m["twalk"], P, 0.55, scale=0.35, bare=0.95, band=(0.46, 0.60))
+        m.update(O.materials(self))
 
     # ---- 端の妻と、升の外の隣の棟の影 ----
     def end(self, fn):
@@ -101,6 +95,7 @@ class Term(H.House):
             self.ghosts.append(o)
 
     def finish(self):
+        O.melt(self)
         P = super().finish()
         sun = bpy.data.objects["sun"]
         rest, end, block = (bpy.data.collections.new(n) for n in ("lk_rest", "lk_end", "lk_block"))
@@ -121,32 +116,11 @@ class Term(H.House):
         return P
 
     # ---- 窓 ----
-    def glaze(self, side, p, a0, a1, z0, z1, n, seed, d=-0.28, frame="tframe", bar=0.17, out=0.02, split=0.60, rail=True, lit=0.7, blinds=0.12,
-              names=("warm_dim", "warm", "warm"), night=None):
-        """窓の帯: n 枚のガラス（4 色・下を濃く）・方立・横桟。灯りと日よけは、2〜4 枚の続きで決める。
-        night = 窓 1 枚ごとの灯りの並び（NIGHT の文字を n 個）。昼の見た目（ガラスの色・日よけ）は変えずに、灯りだけを差し替える。"""
-        if night is not None and len(night) != n:
-            raise ValueError(f"灯りの並び {night} が窓の数 {n} と合わない")
-        rnd = random.Random(seed)
+    def glaze(self, side, p, a0, a1, z0, z1, night, d=-0.28, frame="mull", bar=0.13, out=-0.17, split=0.60, rail=True, sheen=()):
+        """窓の帯: ガラス（parts_finish.panes）・方立・横桟。night = 窓 1 枚ごとの灯りの並び（NIGHT の文字。文字の数 = 窓の数）、sheen = 空の映り込みの組が始まる窓の番号。"""
+        n = len(night)
         w = (a1 - a0) / n
-        left, state = 0, None
-        for i in range(n):
-            if left == 0:
-                left, state = rnd.randint(2, 4), (rnd.random() < lit, rnd.choice(names), rnd.random() < blinds)
-            left -= 1
-            on, light, blind = state
-            shade = self.m["blind"]
-            if night is not None:
-                light = NIGHT[night[i]]
-                on = light is not None
-                if on:
-                    shade = light_mat(shade, light)
-            lo, hi = self.m[f"g{rnd.choice((0, 0, 1, 1, 2))}"], self.m[f"g{rnd.choice((2, 3, 3))}"]
-            if on:
-                lo, hi = light_mat(lo, light), light_mat(hi, light)
-            c0, c1, zm = a0 + i * w, a0 + (i + 1) * w, z0 + (z1 - z0) * split
-            self.on(side, p, c0, c1, d - 0.1, d, z0, zm, lo, "pane")
-            self.on(side, p, c0, c1, d - 0.1, d, zm, z1, shade if blind else hi, "pane")
+        O.panes(self, side, p, a0, a1, z0, z1, d, [NIGHT[c] for c in night], sheen)
         for i in range(n + 1):
             c = min(max(a0 + i * w, a0 + bar / 2), a1 - bar / 2)
             self.on(side, p, c - bar / 2, c + bar / 2, d - 0.05, out, z0, z1, frame, "mull")
@@ -165,36 +139,24 @@ class Term(H.House):
 
     # ---- 裏の 1 階（荷物） ----
     def bag_bay(self, a0, a1, kind, z1, p=BY, deep=1.9, lit=False):
-        """裏の 1 階の 1 区画（奥まった壁）。kind: roll = 巻き上げの戸、belt = 開いた口とベルト、cart = 開いた口と荷物の台車、staff = 戸と窓。lit = 開いた口の奥か、戸の横の窓に夜の灯りを付ける。"""
+        """裏の 1 階の 1 区画（奥まった壁）。kind: roll = 閉じた巻き上げの戸、rollcart・rolluld = 半分上げた戸と荷（台車・コンテナ）、belt = 開いた口とベルト、
+        cart = 開いた口と荷物の台車、staff = 戸と窓。lit = 開いた口の奥か、戸の横の窓に夜の灯りを付ける。"""
         q = p - deep
-        c = (a0 + a1) / 2
 
         def on(*a):
             return self.on("+y", q, *a)
 
-        if kind == "roll":
+        if kind in ("belt", "cart"):
+            O.bag_room(self, a0, a1, kind, z1, q, lit)
+        elif kind in ("rollcart", "rolluld"):
+            O.half_roll(self, a0, a1, z1, q, kind[4:])
+        elif kind == "roll":
             on(a0 + 0.35, a1 - 0.35, 0.0, 0.10, 0.0, z1 - 0.55, "roller2", "rollframe")
             z = 0.1
             while z < z1 - 0.9:
                 on(a0 + 0.5, a1 - 0.5, 0.05, 0.16, z, z + 0.36, "roller", "slat")
                 z += 0.48
             on(a0 + 0.3, a1 - 0.3, 0.0, 0.34, z1 - 0.62, z1 - 0.2, "unit2", "rollbox")
-        elif kind in ("belt", "cart"):
-            on(a0 + 0.3, a1 - 0.3, -0.02, 0.05, 0.0, z1 - 0.35, light_mat(self.m["hole"], "warm_dim") if lit else "hole", "hole")
-            on(a0 + 0.5, a1 - 0.5, 0.05, 0.09, z1 - 1.05, z1 - 0.55, light_mat(self.m["g1"], "entrance") if lit else "g1", "holelight")
-            for x in (a0 + 0.3, a1 - 0.52):
-                on(x, x + 0.22, 0.0, 0.16, 0.0, z1 - 0.35, "safety", "guard")
-            if kind == "belt":
-                self.b(c - 0.75, c + 0.75, q, p - 0.35, 0.35, 0.72, "unit2", name="beltbody")
-                self.b(c - 0.55, c + 0.55, q, p - 0.33, 0.72, 0.78, "belt", name="belt")
-                for y, m_, dx in ((q + 0.5, "case1", -0.1), (q + 1.15, "case2", 0.12)):
-                    self.b(c + dx - 0.36, c + dx + 0.36, y - 0.22, y + 0.22, 0.78, 1.26, m_, name="case")
-            else:
-                self.b(c - 1.0, c + 1.0, q + 0.45, q + 1.45, 0.38, 0.55, "safety", name="cartbed")
-                for x in (c - 0.95, c + 0.83):
-                    self.b(x, x + 0.12, q + 0.45, q + 1.45, 0.55, 1.5, "safety", name="cartend")
-                for i, x in enumerate((c - 0.52, c + 0.03, c + 0.55)):
-                    self.b(x - 0.25, x + 0.25, q + 0.6, q + 1.3, 0.55, 1.05 + 0.22 * (i % 2), ("case1", "case2", "blue")[i], name="case")
         else:
             on(a0 + 0.55, a0 + 1.65, 0.0, 0.10, 0.0, 2.45, "dframe", "staffframe")
             on(a0 + 0.68, a0 + 1.52, 0.05, 0.14, 0.05, 2.3, "teal", "staffdoor")
@@ -202,6 +164,10 @@ class Term(H.House):
             on(a0 + 2.13, a1 - 0.43, 0.05, 0.13, 1.18, 2.37, light_mat(self.m["g1"], "warm") if lit else "g1", "win")
 
     # ---- 屋根の設備 ----
+    def unit(self, x0, x1, y0, y1, z, kind):
+        """屋根の設備の足元を覚える（雪の融け跡。parts_finish.melt）。"""
+        self.units.append((x0, x1, y0, y1, z, kind))
+
     def drum(self, name, x, y, z0, z1, r, m, verts=20):
         o = cyl(name, x, y, (z0 + z1) / 2, r, z1 - z0, "z", self.m[m] if isinstance(m, str) else m, verts=verts, parent=self.P)
         for p in o.data.polygons:              # ふたの面は平らに
@@ -215,6 +181,7 @@ class Term(H.House):
                                 ("+x", x + w / 2, y - d / 2, y + d / 2), ("-x", x - w / 2, y - d / 2, y + d / 2)):
             L = a1 - a0
             self.on(side, p, a0 + L * 0.14, a0 + L * (0.60 if L > 2 else 0.86), -0.02, 0.03, z + 0.62, z + h - 0.3, "grille", "grille")
+        self.unit(x - w / 2, x + w / 2, y - d / 2, y + d / 2, z, "ahu")
         long = w >= d
         r = min(w / (fans if long else 1), d / (1 if long else fans)) * 0.36
         for i in range(fans):
@@ -227,17 +194,20 @@ class Term(H.House):
                 self.b(x - w / 2 + 0.03, x + w / 2 - 0.03, y0, y1, z + h - 0.02, z + h + 0.17, "snow", name="usnow")
 
     def vent(self, x, y, z, r=0.42, h=1.0):
+        self.unit(x - r, x + r, y - r, y + r, z, "vent")
         self.drum("vent", x, y, z - 0.02, z + h, r * 0.72, "unit2", 16)
         self.drum("ventcap", x, y, z + h, z + h + 0.26, r * 1.25, "unit", 16)
         if self.winter:
             self.drum("ventsnow", x, y, z + h + 0.25, z + h + 0.43, r * 1.1, "snow", 16)
 
     def hatch(self, x, y, z, w=1.3):
+        self.unit(x - w / 2, x + w / 2, y - w / 2, y + w / 2, z, "hatch")
         self.b(x - w / 2, x + w / 2, y - w / 2, y + w / 2, z - 0.02, z + 0.42, "unit2", name="hatchbase")
         self.b(x - w / 2 - 0.09, x + w / 2 + 0.09, y - w / 2 - 0.09, y + w / 2 + 0.09, z + 0.42, z + 0.56, "unit", name="hatchlid")
         self.snowcap(x - w / 2, x + w / 2, y - w / 2, y + w / 2, z + 0.56, 0.18, 0.0)
 
     def duct(self, x0, x1, y0, y1, z, h=0.62):
+        self.unit(x0, x1, y0, y1, z, "duct")
         self.b(x0, x1, y0, y1, z + 0.22, z + 0.22 + h, "unit", bevel=0.05, name="duct")
         n = max(1, int(max(x1 - x0, y1 - y0) // 1.4))
         for i in range(n + 1):
@@ -252,6 +222,7 @@ class Term(H.House):
 
     def monitor(self, x0, x1, y0, y1, z, n, h=0.95):
         """切妻のガラスの天窓（棟は x の向き）。"""
+        self.unit(x0, x1, y0, y1, z, "sky")
         self.b(x0 - 0.16, x1 + 0.16, y0 - 0.16, y1 + 0.16, z - 0.02, z + 0.42, "coping", name="skybase")
         ym = (y0 + y1) / 2
         for q, mm in ((y0, "skyl2"), (y1, "skyl")):
@@ -277,14 +248,15 @@ class Term(H.House):
                 self.b(x - 0.5, x + 0.5, y - 0.5, y + 0.5, z - 0.02, z + 0.07, "pad", name="pad")
 
     def deck(self, x0, x1, y0, y1, z, m, ends=()):
-        """屋根の板（厚さ 0.35）。ends = 升の端の側（-1・1）。端の 0.3m は別の物にして、妻の壁と同じ光にする。冬は雪の板を載せる。"""
+        """屋根の板（厚さ 0.35）。ends = 升の端の側（-1・1）。端の 0.3m は別の物にして、妻の壁と同じ光にする。冬は雪の板を載せる。
+        升の端は LIP だけ外へ出す: 端の辺で切ると、斜めの縁の画素に下の妻の壁の色が混ざり、並べた屋根（とくに雪）に暗い点線が出る。"""
         lo, hi = x0 + (0.3 if -1 in ends else 0), x1 - (0.3 if 1 in ends else 0)
-        for z0, z1, mm in [(z - 0.35, z, m)] + ([(z - 0.02, z + 0.24, "snow")] if self.winter else []):
+        for z0, z1, mm in [(z - 0.35, z, m)] + ([(z - 0.02, z + 0.24, "snowdeck")] if self.winter else []):
             self.b(lo, hi, y0, y1, z0, z1, mm, name="deck")
             if -1 in ends:
-                self.end(lambda: self.b(x0, lo, y0, y1, z0, z1, mm, name="deckend"))
+                self.end(lambda: self.b(x0 - O.LIP, lo, y0, y1, z0, z1, mm, name="deckend"))
             if 1 in ends:
-                self.end(lambda: self.b(hi, x1, y0, y1, z0, z1, mm, name="deckend"))
+                self.end(lambda: self.b(hi, x1 + O.LIP, y0, y1, z0, z1, mm, name="deckend"))
 
     # ---- 地面 ----
     def flat(self, x0, x1, y0, y1, z, m):
@@ -305,11 +277,7 @@ class Term(H.House):
         self.b(-W, W, LANE0, WALK0, 0.0, 0.18, "tkerb", name="kerb")
         self.flat(-W, W, LANE1, LANE0, 0.02, "lane")
         self.b(-W, W, LANE1 - 0.3, LANE1, 0.0, 0.16, "tkerb", name="kerb")
-        if not self.winter:                                   # 停める所の線（歩道の側）
-            for i in range(round(2 * W / 6.6)):
-                x = -W + 3.3 + 6.6 * i
-                if all(abs(x - c) > 2.6 for c in crossings):
-                    self.flat(x - 0.1, x + 0.1, LANE0 - 2.0, LANE0 - 0.15, 0.034, "stripe")
+        O.front_ground(self, WALK0, LANE0, LANE1, crossings)
         for c in crossings:                                   # 横断の縞
             for i in range(5):
                 y = LANE1 + 0.35 + i * 0.92
