@@ -131,7 +131,7 @@ class RealGraphTest(unittest.TestCase):
         self.assertIn("tools/requirements.txt", everything[0])
 
     def test_documents_and_tables_select_nothing(self):
-        changed = ("docs/layout.md", "README.md", "objects/goods/goods.yaml", "tools/redraw_check.py")
+        changed = ("docs/layout.md", "README.md", "objects/goods/goods.yaml", "tools/redraw_check.py", "tools/pick_tests_reads.json")
         picked, everything = S.select(self.graph, self.scripts, changed, S.output_files(self.files, self.scripts))
         self.assertEqual((picked, everything), ({}, []))
 
