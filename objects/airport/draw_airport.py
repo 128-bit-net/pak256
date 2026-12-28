@@ -13,6 +13,7 @@
 """
 import functools
 import importlib.util
+import math
 import os
 import sys
 
@@ -74,6 +75,39 @@ def _branch(sides, u, v):
         if sides & bit and near and abs(across - 0.5) <= half:
             return YELLOW if abs(across - 0.5) < 0.016 else ASPHALT_TAXI
     return None
+
+
+# 曲がる線の弧の半径（升）。0.5 = 升の辺の真ん中どうしを 1/4 の円で結ぶ
+TURN_R = 0.5
+AXIS = {N: (0, -1), E: (1, 0), S: (0, 1), W: (-1, 0)}
+TURNS = ((N, E), (E, S), (S, W), (W, N))
+
+
+def turn_line(ribi, u, v, wide):
+    """ribi の直角に隣り合う 2 辺の組ごとに、辺の真ん中どうしを弧で結ぶ線（幅の半分 wide）の上か（#1467）。
+    半径が 0.5 より小さければ、辺から弧の始まりまではまっすぐ。"""
+    r = TURN_R
+    for a, b in TURNS:
+        if ribi & a and ribi & b:
+            x, y = ((u - 0.5) * AXIS[s][0] + (v - 0.5) * AXIS[s][1] for s in (a, b))
+            if x >= r:
+                hit = abs(y) < wide
+            elif y >= r:
+                hit = abs(x) < wide
+            else:
+                hit = abs(math.hypot(x - r, y - r) - r) < wide
+            if hit:
+                return True
+    return False
+
+
+def junction_line(ribi, u, v, wide):
+    """曲がり・T 字・十字の線: まっすぐ抜ける線と、曲がる弧。"""
+    if ribi & (N | S) == N | S and abs(u - 0.5) < wide:
+        return True
+    if ribi & (E | W) == E | W and abs(v - 0.5) < wide:
+        return True
+    return turn_line(ribi, u, v, wide)
 
 
 def way_colour(key, ribi, u, v):
@@ -144,10 +178,16 @@ def way_colour(key, ribi, u, v):
             if 0.015 <= min(across - lo, hi - across) < 0.045:
                 return EDGE_LINE
     else:
-        for axis, pos, across in arms:
-            if abs(across - 0.5) < 0.016:
-                return YELLOW  # 誘導の黄色い線
-        if centre and abs(u - 0.5) < 0.03 and abs(v - 0.5) < 0.03 and ribi:
+        turning = bin(ribi).count("1") > 1 and ribi not in (N | S, E | W)
+        corner = turning and bin(ribi).count("1") == 2
+        if turning:
+            if junction_line(ribi, u, v, 0.016):
+                return YELLOW  # 誘導の黄色い線（曲がる所は弧。#1467）
+        else:
+            for axis, pos, across in arms:
+                if abs(across - 0.5) < 0.016:
+                    return YELLOW  # 誘導の黄色い線
+        if not corner and centre and abs(u - 0.5) < 0.03 and abs(v - 0.5) < 0.03 and ribi:
             return YELLOW
     return base
 
