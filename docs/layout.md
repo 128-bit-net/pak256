@@ -563,9 +563,9 @@ push の前に、次の 1 行で流す物を選んで流す（名前からは分
 python -X utf8 tools/pick_tests.py
 ```
 
-- 選ぶのは、変えたテスト・名前の合うテスト・そのファイルを読むテスト（表 `tools/pick_tests_reads.json`）と、記録の画像の大きさ・docs-lint。pak 作り・redraw は流さないので、CI の代わりにはしない。
+- 選ぶのは、変えたテスト・名前の合うテスト・そのファイルを読むテスト（表 `tools/pick_tests_reads.json`）・いつも流す `test_doc_code.py`・`test_text.py` と、記録の画像の大きさ・docs-lint・初期マップの街の車の値。pak 作り・redraw は流さないので、CI の代わりにはしない。
 - 表は、テストが実際に開いたファイルの記録。テストを足した・読むファイルを広げたときは、`python -X utf8 tools/pick_tests.py --record` で作り直してコミットする（全部のテストを流すので数分かかる）。作り直す前でも、表に無いテストは中身の文字列で選ぶ。
-- 建物や車両の絵・表を変えると、全部の絵を読むテスト（`test_stations.py`・`test_greys.py` など）も選ばれて、数分かかる。
+- 絵・表・描くスクリプトを変えると、広く読むテスト（`test_redraw_select.py`・`test_stations.py` など）も選ばれて、数分かかる。
 - 1 つだけ流すときは `python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"`。
 
 CI は Linux で Blender を持たないので、次は飛ぶ。これに関わる物を触ったときは、手元で流す。

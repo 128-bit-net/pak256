@@ -12,15 +12,18 @@
 選び方:
   1. 変えたテスト自身と、名前（foo.py → test_foo.py・test_foo_*.py）。
   2. 表（pick_tests_reads.json）: テストが開いたファイルを --record で実際に記録した物。フォルダの中を広く読むテストは、
-     「そのフォルダの下の、その拡張子の全部」（足したファイルも当たる）、ほかは開いたファイルそのもの。import も開くので、ここに入る。
+     「そのフォルダの下の、その拡張子の全部」、ほかは開いたファイルそのもの。import も開くので、ここに入る。
+     足した・消した・移したファイルは、テストが中身の一覧を取ったフォルダ（表の lists）の下で、読む拡張子と同じなら当たる。
+     子プロセスの git ls-files で作る一覧は記録できないので、そこは漏れる。
   3. 表に無いテスト（記録の後に足した物）は、中身に変えたファイルの名前か、直下のフォルダの名前が書いてあれば選ぶ。
   4. いつも流す物（ALWAYS）。
-  5. 文書の検査: 足した・直した記録の画像の大きさ（record_image.too_large と同じ判定）と、docs-lint。
+  5. ほかの検査: 足した記録の画像の大きさ（record_image と同じ上限）、docs-lint（文書・その設定）、初期マップの街の車の値。
 """
 import argparse
 import fnmatch
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -50,6 +53,42 @@ def changed_files(base):
     names = git("diff", "--name-only", "--no-renames", "-z", merge_base).split("\0")
     names += git("ls-files", "--others", "--exclude-standard", "-z").split("\0")
     return sorted({n for n in names if n})
+
+
+def base_files(base):
+    """基点にも手元にもあるファイル（これ以外の変わったファイルは、足したか消した物）。"""
+    merge_base = git("merge-base", base, "HEAD").strip()
+    old = git("ls-tree", "-r", "--name-only", "-z", merge_base).split("\0")
+    return {p for p in old if p and os.path.exists(os.path.join(ROOT, p))}
+
+
+def parents(path):
+    while path:
+        path = posixpath.dirname(path)
+        yield path or "."
+
+
+def compress_dirs(listed, tracked):
+    """一覧を取ったフォルダ。下の全部のフォルダも取っていれば "dir/**" にまとめる。"""
+    dirs = {d for p in tracked for d in parents(p)}
+    listed = listed & dirs
+    full = {d for d in listed if all(s in listed for s in dirs if s.startswith(d + "/"))}
+    out = []
+    for d in sorted(listed):
+        if any(a in full and a != "." for a in parents(d)):
+            continue
+        out.append(f"{d}/**" if d in full and d != "." else d)
+    return out
+
+
+def listed_above(path, lists, old_dirs):
+    """path の親から、基点にもあるフォルダまでのどれかを、テストが一覧に取っていたか。"""
+    for d in parents(path):
+        if any(d == p or (p.endswith("/**") and (d == p[:-3] or d.startswith(p[:-2]))) for p in lists):
+            return d
+        if d in old_dirs:
+            return None
+    return None
 
 
 def compress(opened, tracked):
@@ -93,9 +132,10 @@ def load_reads():
         return json.load(f)
 
 
-def select(files, reads=None, folder=HERE):
-    """(選んだテスト {名前: 理由}, どれにも当たらないファイル)。"""
+def select(files, reads=None, folder=HERE, known=None):
+    """(選んだテスト {名前: 理由}, どれにも当たらないファイル)。known は基点にも手元にもあるファイル（None は全部がそう）。"""
     reads = load_reads() if reads is None else reads
+    old_dirs = {d for p in known or () for d in parents(p)}
     names = test_names(folder)
     tests, hit = {}, set()
     for f in files:
@@ -111,6 +151,12 @@ def select(files, reads=None, folder=HERE):
                 pattern = next((p for p in reads[test]["reads"] if fnmatch.fnmatchcase(f, p)), None)
                 if pattern:
                     why = f"読む（{pattern}）: {f}"
+                elif known is not None and f not in known:
+                    ext = os.path.splitext(f)[1]
+                    if any(p.endswith(ext) for p in reads[test]["reads"]) and ext:
+                        d = listed_above(f, reads[test].get("lists", ()), old_dirs)
+                        if d:
+                            why = f"{d} の一覧を取る: {f}"
             elif test not in USES_TABLE:
                 with open(os.path.join(folder, test), encoding="utf-8") as fh:
                     text = fh.read()
@@ -126,17 +172,20 @@ def select(files, reads=None, folder=HERE):
     return tests, [f for f in files if f not in hit]
 
 
-def doc_checks(files):
-    """(名前, 理由, 流す手) の並び。CI の docs-lint.yml と同じ物を呼ぶ。"""
+def doc_checks(files, known=None):
+    """(名前, 理由, 流す手) の並び。テストでない検査で、CI と同じ物を呼ぶ。"""
     jobs = []
     images = [f for f in files if f.startswith("docs/records/") and f.lower().endswith(record_image.SUFFIXES)
-              and os.path.isfile(os.path.join(ROOT, f))]
+              and os.path.isfile(os.path.join(ROOT, f)) and (known is None or f not in known)]  # CI は足した画像だけを見る
     if images:
         jobs.append(("記録の画像の大きさ", f"{len(images)} 枚", lambda: image_sizes(images)))
     gone = [f for f in files if not os.path.exists(os.path.join(ROOT, f))]
-    docs = [f for f in files if f.endswith(".md")] or gone or images
+    docs = ([f for f in files if f.endswith(".md") or f in ("tools/docs-policy.json", "ci.env")] or gone or images)
     if docs:
         jobs.append(("docs-lint", docs[0], docs_lint))
+    car = [f for f in files if f in ("config/simuconf.tab", "demo/demo.sve")]
+    if car:
+        jobs.append(("demo_citycar", car[0], demo_citycar))
     return jobs
 
 
@@ -159,9 +208,17 @@ def docs_lint():
     return r.returncode == 0, r.stdout.decode("utf-8", errors="replace")
 
 
+def demo_citycar():
+    r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "demo_citycar.py")], cwd=ROOT,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return r.returncode == 0, r.stdout.decode("utf-8", errors="replace")
+
+
 def run_test(name):
-    result = run_tests.run_module(name)
-    return result[1], result[5]
+    _, ok, _, _, _, out, docs = run_tests.run_module(name)
+    if docs and not run_tests.reads_docs(name):  # run_tests.py と同じく、CI で落ちる
+        return False, out + f"文書を開いたのに run_tests.py --docs で流す物に入らない（{', '.join(docs)}）\n"
+    return ok, out
 
 
 def record(jobs):
@@ -177,7 +234,9 @@ def record(jobs):
             if not ok and name not in USES_TABLE:  # 表を見る検査は、作り直す前の表で落ちてよい
                 failed.append(name)
                 print(out)
-            table[name] = {"seconds": round(seconds), "reads": compress(set(seen) & known, tracked)}
+            listed = {s[2:] for s in seen if s.startswith("D:")}
+            table[name] = {"seconds": round(seconds), "reads": compress(set(seen) & known, tracked),
+                           "lists": compress_dirs(listed, tracked)}
     if failed:
         print(f"失敗したテストがあるので、表は書かない: {' '.join(failed)}")
         return 1
@@ -201,13 +260,17 @@ def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     if args.record:
         return record(args.jobs)
-    files = [f.replace("\\", "/") for f in args.files] if args.files else changed_files(args.base)
+    if args.files:
+        files = [posixpath.normpath(f.replace("\\", "/")) for f in args.files]
+    else:
+        files = changed_files(args.base)
     if not files:
         print(f"{args.base} からの差分が無い")
         return 0
     reads = load_reads()
-    tests, unknown = select(files, reads)
-    jobs = [(n, why, lambda n=n: run_test(n)) for n, why in tests.items()] + doc_checks(files)
+    known = base_files(args.base)
+    tests, unknown = select(files, reads, known=known)
+    jobs = [(n, why, lambda n=n: run_test(n)) for n, why in tests.items()] + doc_checks(files, known)
     seconds = {n: reads.get(n, {}).get("seconds", 0) for n, _, _ in jobs}
     jobs.sort(key=lambda j: -seconds[j[0]])  # 長い物を先に始める
     print(f"変えたファイル {len(files)} 本 -> 流す物 {len(jobs)} 本（テストは全部で {len(test_names())} 本）")

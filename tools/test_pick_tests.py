@@ -4,8 +4,10 @@
     python -X utf8 -m unittest discover -s tools -p "test_pick_tests.py"
 """
 import contextlib
+import functools
 import io
 import os
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -31,6 +33,10 @@ FAILURES = (
 )
 IMAGES = (("#1435", "docs/records/2026-12-28_city-rules/compare-plans.png"),
           ("#1482", "docs/records/2026-12-28_cobble-tram-screens/final-day.png"))
+
+
+def _git(root, *args):
+    return subprocess.run(["git", "-C", root, *args], capture_output=True, check=True).stdout.decode("utf-8")
 
 
 class FailedCaseTest(unittest.TestCase):
@@ -82,6 +88,48 @@ class SelectTest(unittest.TestCase):
             tests, unknown = P.select(["objects/c/d.yaml", "tools/foo.py", "x.bin"], reads, tmp)
             self.assertEqual(set(tests), {"test_sweep.py", "test_new.py", "test_foo.py", "test_doc_code.py"})
             self.assertEqual(unknown, ["x.bin"])
+
+    def test_new_and_deleted_files_under_listed_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("test_depot.py", "test_other.py"):
+                open(os.path.join(tmp, name), "w").close()
+            reads = {"test_depot.py": {"reads": ["infra/rail/x_depot/x.dat"], "lists": ["infra", "infra/rail"]},
+                     "test_other.py": {"reads": ["infra/rail/x_depot/x.dat"], "lists": []}}
+            known = {"infra/rail/x_depot/x.dat"}
+            tests, _ = P.select(["infra/maglev/m_depot/m.dat"], reads, tmp, known)
+            self.assertEqual(set(tests), {"test_depot.py"})
+            tests, unknown = P.select(["infra/maglev/m_depot/m.png"], reads, tmp, known)
+            self.assertEqual(unknown, ["infra/maglev/m_depot/m.png"])
+
+    def test_compress_dirs(self):
+        tracked = ["a/x/1", "a/y/2", "b/z/3"]
+        self.assertEqual(P.compress_dirs({"a", "a/x", "a/y", "b"}, tracked), ["a/**", "b"])
+
+    def test_changed_files(self):
+        """足した（未追跡も）・消した・移した物が、前と後の名前で出る。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args):
+                _git(tmp, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+                     "-c", "core.autocrlf=false", *args)
+
+            def put(name, text):
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+
+            git("init", "-q", "-b", "main")
+            put("keep", "1")
+            put("gone", "2")
+            put("old", "3")
+            git("add", "-A")
+            git("commit", "-q", "-m", "a")
+            git("checkout", "-q", "-b", "work")
+            git("mv", "old", "moved")
+            git("rm", "-q", "gone")
+            git("commit", "-q", "-m", "b")
+            put("untracked", "4")
+            with mock.patch.object(P, "ROOT", tmp), mock.patch.object(P, "git", functools.partial(_git, tmp)):
+                self.assertEqual(P.changed_files("main"), ["gone", "moved", "old", "untracked"])
+                self.assertEqual(P.base_files("main"), {"keep"})
 
     def test_exit_code(self):
         for ok, code in ((True, 0), (False, 1)):
