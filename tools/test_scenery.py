@@ -94,7 +94,7 @@ class SceneryTest(unittest.TestCase):
     def test_open_tables_point_at_their_own_sheet(self):
         """地面が透ける飾りは、表が自分の名前の PNG を指し、夏が上の段・雪が下の段で、木も生える（site/play.md の説明）。"""
         for name, d in ground_objects().items():
-            if not name.startswith(("pak256_bush_", "pak256_undergrowth_")):
+            if not name.startswith(("pak256_bush_", "pak256_undergrowth_", "pak256_rock_")):
                 continue
             with self.subTest(name=name):
                 self.assertEqual(d["trees_on_top"], 1)
@@ -103,6 +103,17 @@ class SceneryTest(unittest.TestCase):
                         png, row, _ = d["image"][slope][season].rsplit(".", 2)
                         self.assertEqual(png, name.removeprefix("pak256_"))
                         self.assertEqual(int(row) // G.SLOPE_ROWS, season)
+
+    def test_rock_tables_point_at_their_slope(self):
+        """岩の表は、坂の番号の順にシートのマスを指す（別の坂の絵を指すと、絵の上下だけでは見つからないことがある）。"""
+        rocks = {name: d for name, d in ground_objects().items() if name.startswith("pak256_rock_")}
+        self.assertTrue(rocks)
+        for name, d in rocks.items():
+            for i, slope in enumerate(G.SLOPES):
+                for season in (0, 1):
+                    with self.subTest(name=name, slope=slope, season=season):
+                        _, row, col = d["image"][slope][season].rsplit(".", 2)
+                        self.assertEqual((int(row), int(col)), (season * G.SLOPE_ROWS + i // G.COLUMNS, i % G.COLUMNS))
 
     def test_images_fit_their_slope(self):
         for path in glob.glob(os.path.join(ROOT, "objects", "scenery", "fields", "*.yaml")):
@@ -149,7 +160,7 @@ class SceneryTest(unittest.TestCase):
 
 
 class OpenDecorTest(unittest.TestCase):
-    """地面が透ける飾り（茂み・下草・岩）の部品 ground_decor.open_cell・open_sheet。"""
+    """地面が透ける飾り（茂み・下草）の部品 ground_decor.open_cell・open_sheet。"""
 
     RED, GREEN = (200.0, 40.0, 40.0), (40.0, 200.0, 40.0)
 
