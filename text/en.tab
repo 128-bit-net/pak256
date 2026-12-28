@@ -175,6 +175,8 @@ pak256_citycar_electric_2015
 Electric Car (2010s)
 MONORAILTOOLS
 Monorail Tools
+SCENERYTOOLS
+Scenery tools
 NARROWGAUGETOOLS
 Narrow Gauge Tools
 monorail vehicle
@@ -407,6 +409,10 @@ pak256_acacia
 Acacia
 pak256_spruce
 Spruce
+pak256_field_greens_rise
+Field (leafy greens, rows rising right)
+pak256_field_greens_fall
+Field (leafy greens, rows falling right)
 pak256_rail_signal
 Block Signal
 pak256_rail_presignal

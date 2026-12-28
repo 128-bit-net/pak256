@@ -343,6 +343,7 @@ toolbar[11][15]=bridges(128)
 toolbar[11][16]=tunnels(128)
 toolbar[11][17]=general_tool[8]
 toolbar[11][18]=general_tool[17],64,,128
+toolbar[11][19]=toolbar[14],65,,SCENERYTOOLS
 
 # ---- 編集（街を足す・広げる・街の道路・木・家）----
 toolbar[12][0]=general_tool[10],25,,+100
@@ -378,3 +379,7 @@ toolbar[13][11]=dialog_tool[37]
 toolbar[13][12]=dialog_tool[38]
 toolbar[13][13]=dialog_tool[39]
 toolbar[13][14]=dialog_tool[40]
+
+# ---- 景観（地面の飾り。docs/scenery.md）----
+toolbar[14][0]=general_tool[44],66,,00,pak256_field_greens_rise
+toolbar[14][1]=general_tool[44],67,,00,pak256_field_greens_fall

@@ -1,0 +1,50 @@
+# 畑（葉物・右下がりの畝）。この表と PNG は draw_fields.py が書き出す。直すときはスクリプトを直して流し直す。
+obj: ground_obj
+name: pak256_field_greens_fall
+copyright: pak256.LongScale チーム
+climates: temperate,mediterran,tropic,desert,tundra,rocky,arctic
+distributionweight: 0
+trees_on_top: 0
+cost: 500
+seasons: 2
+image:            # image[坂の番号][季節]。季節は 0 夏・1 雪
+  0: {0: field_greens_fall.0.0, 1: field_greens_fall.3.0}
+  1: {0: field_greens_fall.0.1, 1: field_greens_fall.3.1}
+  2: {0: '-', 1: '-'}
+  3: {0: field_greens_fall.0.2, 1: field_greens_fall.3.2}
+  4: {0: field_greens_fall.0.3, 1: field_greens_fall.3.3}
+  5: {0: '-', 1: '-'}
+  6: {0: '-', 1: '-'}
+  7: {0: '-', 1: '-'}
+  8: {0: '-', 1: '-'}
+  9: {0: field_greens_fall.0.4, 1: field_greens_fall.3.4}
+  10: {0: field_greens_fall.1.0, 1: field_greens_fall.4.0}
+  11: {0: '-', 1: '-'}
+  12: {0: field_greens_fall.1.1, 1: field_greens_fall.4.1}
+  13: {0: field_greens_fall.1.2, 1: field_greens_fall.4.2}
+  14: {0: '-', 1: '-'}
+  15: {0: '-', 1: '-'}
+  16: {0: '-', 1: '-'}
+  17: {0: '-', 1: '-'}
+  18: {0: '-', 1: '-'}
+  19: {0: '-', 1: '-'}
+  20: {0: '-', 1: '-'}
+  21: {0: '-', 1: '-'}
+  22: {0: '-', 1: '-'}
+  23: {0: '-', 1: '-'}
+  24: {0: '-', 1: '-'}
+  25: {0: '-', 1: '-'}
+  26: {0: '-', 1: '-'}
+  27: {0: field_greens_fall.1.3, 1: field_greens_fall.4.3}
+  28: {0: field_greens_fall.1.4, 1: field_greens_fall.4.4}
+  29: {0: '-', 1: '-'}
+  30: {0: field_greens_fall.2.0, 1: field_greens_fall.5.0}
+  31: {0: field_greens_fall.2.1, 1: field_greens_fall.5.1}
+  32: {0: '-', 1: '-'}
+  33: {0: '-', 1: '-'}
+  34: {0: '-', 1: '-'}
+  35: {0: '-', 1: '-'}
+  36: {0: field_greens_fall.2.2, 1: field_greens_fall.5.2}
+  37: {0: field_greens_fall.2.3, 1: field_greens_fall.5.3}
+  38: {0: '-', 1: '-'}
+  39: {0: field_greens_fall.2.4, 1: field_greens_fall.5.4}
