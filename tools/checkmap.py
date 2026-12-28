@@ -446,7 +446,7 @@ def figure_items(item, items):
             stop = building(items, "stop", wt)
             if not car or not stop:
                 return lack("道" if not car else "付属先の停留所")
-            return done(F.extension(name, car, stop, w, h))
+            return done(F.extension(name, car, stop, w, h, layouts(item)))
         if typ in WATER_BUILDINGS:
             return done(harbour(name, typ == "dock"))
         if typ in HOUSE_TYPES + CIVIC_TYPES:

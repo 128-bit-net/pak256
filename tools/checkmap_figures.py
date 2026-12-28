@@ -247,15 +247,17 @@ def stop(name, carrier, layouts, ends_only):
     return fig
 
 
-def extension(name, carrier, stop_name, w, h):
-    """付属の建物を 4 向き。行き止まりの停留所 2 つの間の way の、北側に向き 0・1、南側に向き 2・3"""
+def extension(name, carrier, stop_name, w, h, layouts):
+    """付属の建物を向きの数（dims の 3 つ目。4 より多くは置かない）だけ。向きの数を超える指定は本体が assert で落ちる。
+
+    行き止まりの停留所 2 つの間の way の、北側に向き 0・1、南側に向き 2・3"""
     fig = Figure()
     m = max(w, h)
     fig.line("W", (0, m), (w + h - 1, m), carrier)
     for x in (0, w + h - 1):
         fig.cmd("ST", x, m, stop_name, -1)
     # build_station の向きは ribi で渡す（南 4・東 2・北 1・西 8 が向き 0〜3）。東西の向きは幅と奥行きが入れ替わる
-    for ribi, x, y in ((4, 0, m - h), (2, w, m - w), (1, 0, m + 1), (8, w, m + 1)):
+    for ribi, x, y in ((4, 0, m - h), (2, w, m - w), (1, 0, m + 1), (8, w, m + 1))[:layouts]:
         fig.cmd("ST", x, y, name, ribi)
         fig.check("building", x, y, name)
     fig.size(w + h, 2 * m + 1)
