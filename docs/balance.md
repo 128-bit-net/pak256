@@ -68,6 +68,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 | `road_dirt` | `Road_030`（pak128 の土の道） | 1500 | 130 |
 | `road_inter` | `Highway_110` | 44000 | 1200 |
 | `road_bridge` | `Highway_110_Bridge` | 130000 | 2100 |
+| `road_bridge_stone`（石のアーチの道路橋。40km/h、1900〜1930 年。#1512） | 低速の道路橋。値は [speed-classes.md](speed-classes.md) | 56000 | 1300 |
 | `road_elev` | `Highway_110_Elevated` | 130000 | 2100 |
 | `road_tunnel` | `Highway_110_Tunnel` | 210000 | 2900 |
 | `tram_track` | `Tram_Track_070_B` | 40000 | 400 |

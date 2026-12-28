@@ -1,0 +1,55 @@
+"""石のアーチの道路橋（pak256_road_bridge_stone。#1512）の確かめ。MIT License。
+
+dat の値（引退年・速さ・値段）と、本体が街どうしの道の橋に選ぶときの並びの前提、絵の指定の並びが今の道路の橋と同じこと、アイコンがシートと合うことを見る。
+"""
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import way_icons  # noqa: E402
+
+NAME = "pak256_road_bridge_stone"
+CURRENT = "pak256_road_bridge"
+
+
+def dat_values(name):
+    with open(os.path.join(ROOT, "infra", "road", name, f"{name}.dat"), encoding="utf-8") as f:
+        return dict(ln.split("=", 1) for ln in f.read().split("\n") if "=" in ln and not ln.startswith("#"))
+
+
+def sheet(name):
+    return os.path.join(ROOT, "infra", "road", name, f"{name}.png")
+
+
+class StoneArchTest(unittest.TestCase):
+    def test_retires_when_current_bridge_starts(self):
+        """使える橋が無い月を作らず、1930 年からは維持費の安いこの橋が街どうしの道に選ばれないこと。"""
+        new, cur = dat_values(NAME), dat_values(CURRENT)
+        self.assertEqual((new["retire_year"], new["retire_month"]), (cur["intro_year"], cur.get("intro_month", "1")))
+        self.assertEqual((new["intro_year"], new["topspeed"], new["cost"], new["maintenance"]), ("1900", "40", "56000", "1300"))
+        self.assertLess(int(new["maintenance"]), int(cur["maintenance"]))
+
+    def test_keys_cover_current_bridge(self):
+        new, cur = dat_values(NAME), dat_values(CURRENT)
+        keys = {k for k in cur if "[" in k}
+        self.assertEqual(sorted(keys - set(new)), [])
+
+    def test_icon_is_drawn_from_the_sheet(self):
+        """way.json が無く test_way_icons.py の対象外なので、アイコンがシートと合うことはここで見る。"""
+        with tempfile.TemporaryDirectory() as work:
+            copy = shutil.copy(sheet(NAME), work)
+            way_icons.write(copy, NAME, {NAME: os.path.join(ROOT, "infra", "road", NAME, "way.json")})
+            with Image.open(copy) as a, Image.open(sheet(NAME)) as b:
+                box = (0, 0, 512, 512)
+                self.assertEqual(a.convert("RGB").crop(box).tobytes(), b.convert("RGB").crop(box).tobytes(),
+                                 "アイコンが古い。render_stone_arch.py --assemble を流す")
+
+
+if __name__ == "__main__":
+    unittest.main()
