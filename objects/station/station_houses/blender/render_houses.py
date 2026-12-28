@@ -1,4 +1,4 @@
-"""駅舎 2 種の絵（4 つの向き × 夏・雪と、夜の灯り・道具の絵）を Blender で描いて書き出す（docs/stations.md・#1086）。MIT License。
+"""駅舎 2 種と無人駅の待合の絵（4 つの向き × 夏・雪と、夜の灯り・道具の絵）を Blender で描いて書き出す（docs/stations.md・#1086）。MIT License。
 
 敷地の全体を 1 枚に描き、升の番号の絵で升ごとのセルに切る（tools/blender/cells.py。会社の色のマスクも重ねる。戻した絵が全体の絵と同じことも、描くたびに確かめる）。
 灯りは、灰色の段をそろえた全体の絵に置いてから、建物と同じ画素の分け方で切る（objects/industry/blender/lit.py の layers）。
@@ -26,6 +26,7 @@ import iconsize  # noqa: E402
 import lit  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
+import shadow  # noqa: E402
 import tool_art  # noqa: E402
 from draw_houses import BACK, FRONT, ICON, LAYOUTS  # noqa: E402
 from greys import level_art  # noqa: E402
@@ -35,6 +36,12 @@ FULL = {1: 256, 2: 512}                          # 全体の絵の大きさ（�
 SITE_ORIGIN = {1: (128, 192), 2: (256, 320)}     # 全体の絵の中の、敷地の中心の地面（モデルの CELL / 2・ORIGIN_Y）
 ICON_BG = (84, 104, 134)                         # 線路の駅の道具の絵と同じ地の色
 VARIANTS = tuple(f"r{i}{w}" for w in ("", "_snow") for i in range(LAYOUTS)) + ("icon",)
+SHADOWS = ("ref",) + tuple(f"r{i}_shadow" for i in range(LAYOUTS))   # 地面の影の元（HOUSES の shadow がある物だけ。tools/blender/shadow.py）
+
+
+def variants(key):
+    """物 key の描く変種。"""
+    return VARIANTS + (SHADOWS if D.HOUSES[key].get("shadow") else ())
 
 
 def sheet(key, work):
@@ -44,7 +51,7 @@ def sheet(key, work):
     for v in VARIANTS[:-1]:
         i, season = int(v[1]), int(v.endswith("_snow"))
         nx, ny = D.size(key, i)
-        full, parts, _ = cells.assemble(work, v, nx, ny, SITE_ORIGIN[n], player=True)
+        full, parts, _ = cells.assemble(work, v, nx, ny, SITE_ORIGIN[n], player=D.HOUSES[key].get("company", True))
         full.save(os.path.join(work, f"full_{v}.png"))
         layers = lit.layers(level_art(full, f"station/station_houses/{key}"), parts, os.path.join(work, f"{v}_light.png"), nx, ny, SITE_ORIGIN[n],
                             os.path.join(work, f"{v}_glow.png"))
@@ -52,9 +59,17 @@ def sheet(key, work):
             for y in range(ny):
                 for x in range(nx):
                     out.paste(img.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL)), (D.cell(key, i, x, y) * CELL, (row + season) * CELL))
+    if D.HOUSES[key].get("shadow"):                    # 建物の絵の後ろに、地面の影（半透明の黒）を重ねる
+        for i in range(LAYOUTS):
+            dark = shadow.picture(shadow.from_renders(os.path.join(work, "ref_raw.png"), os.path.join(work, f"r{i}_shadow_raw.png")))
+            for season in range(2):
+                at = (i * CELL, (BACK + season) * CELL)
+                out.paste(shadow.under(dark, out.crop((*at, at[0] + CELL, at[1] + CELL))), at)
     size = FULL[n] * iconsize.scale("icon", FULL[n])
     art = post.cell(os.path.join(work, "icon_raw.png"), size, os.path.join(work, "icon_mask.png"))
     icon = tool_art.tool_icon(art, ICON_BG, key).convert("RGBA")
+    if D.HOUSES[key].get("shadow"):                    # 道具の絵の石と土も灰色をそろえる（縮小で混ざるので、仕上げの後にかける）
+        icon = level_art(icon, f"station/station_houses/{key}")
     out.paste(icon, (0, ICON * CELL), tool_art.mask(icon.convert("RGB")))
     return out
 
@@ -64,7 +79,7 @@ def main(argv=None):
     ap.add_argument("keys", nargs="*", help=f"描く物（既定は全部: {' '.join(D.HOUSES)}）")
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "station_houses"), help="途中の絵とログの置き場")
-    ap.add_argument("--only", nargs="+", choices=VARIANTS, help="描く変種。途中の絵だけを描く")
+    ap.add_argument("--only", nargs="+", choices=VARIANTS + SHADOWS, help="描く変種。途中の絵だけを描く")
     ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（全部の変種）からシートを組む")
     a = ap.parse_args(argv)
     unknown = [k for k in a.keys if k not in D.HOUSES]
@@ -73,10 +88,13 @@ def main(argv=None):
     if a.only and a.assemble:
         ap.error("--only と --assemble は一緒に使わない")
     for key in a.keys or D.HOUSES:
+        wrong = [v for v in a.only or () if v not in variants(key)]
+        if wrong:
+            ap.error(f"{key} に無い変種: {wrong}")
         work = os.path.join(os.path.abspath(a.work), key)
         os.makedirs(work, exist_ok=True)
         if not a.assemble:
-            render.run_blender(render.command(render.find_blender(a.blender), os.path.join(HERE, f"{key}.py"), work, a.only or VARIANTS),
+            render.run_blender(render.command(render.find_blender(a.blender), os.path.join(HERE, f"{key}.py"), work, a.only or variants(key)),
                                os.path.join(work, "blender.log"))
         if a.only:
             print(f"[station_houses] {key} の {' '.join(a.only)} を {work} に描いた（PNG は --assemble で組む）", flush=True)
