@@ -8,8 +8,9 @@
     python -X utf8 objects/airport/blender/render_airport.py hangar_3x3 --assemble # 描かずに、途中の絵からシートを組む
 
 シート（1 升 = 256px。列は向き 0〜3 = 誘導路が南・東・北・西）:
-- air_stop・air_stop_large・heliport_stop: 行 0 = 夏、1 = 雪、2 = 道具の絵（0 列）。飛行機の上に描く物は無いので、後ろの絵だけ。
-  夜の灯りのある物（LIT）は、行 3 = 灯り（夏。後ろの絵のすぐ上に重ねる）、4 = 灯り（雪）が足り、シートは RGBA（#964）。
+- air_stop・air_stop_large・heliport_stop・air_floodlight・air_paving: 行 0 = 夏、1 = 雪、2 = 道具の絵（0 列）。飛行機の上に描く物は無いので、後ろの絵だけ。
+  夜の灯りのある物（LIT）は、行 3 = 灯り（夏。後ろの絵のすぐ上に重ねる）、4 = 灯り（雪）が足り、シートは RGBA（#964）。駐機場と照明塔の床の淡い光も同じ行（#1449）。
+  air_paving は灯りが無いので、行 3・4 は空（表は指さない）。
   前の絵のある物（格納庫）の灯りは、窓の画素の置き換えなので、行は増えない。
 - heliport_through: 列は向き 0・1（0 = 南北、1 = 東西）の 2 つ。行は heliport_stop と同じ並び。
 - air_depot・hangar_3x3_bay: 行 0 = 後ろの絵（夏と雪で共通）、1 = 前の絵（夏）、2 = 道具の絵（0 列）、3 = 前の絵（雪）。
@@ -55,8 +56,7 @@ THINGS = {
     "air_stop_large": (STOP, CELL),
     "air_stop_large_busy": (STOP, CELL),
     "heliport_stop": (STOP, CELL),
-    "air_floodlight_a": (STOP, CELL),
-    "air_floodlight_b": (STOP, CELL),
+    "air_floodlight": (STOP, CELL),
     "air_paving": (STOP, CELL),
     "heliport_through": (THROUGH, CELL),
     "hangar_3x3": (DEPOT + ("icon_dark",), CELL * 3),
@@ -65,7 +65,7 @@ THINGS = {
 # 半透明の灯りを重ねる物（tools/lights.py）→ 細い灯り（inner の thin）。表の側は draw_airport.py の BUILDINGS・draw_airport_large.py の STOPS の lit
 LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "air_stop_large_busy": ("warm_dim", "lamp"), "heliport_stop": ("warm", "lamp", "tail"),
        "heliport_through": ("warm", "lamp", "tail"),
-       "air_floodlight_a": ("lamp",), "air_floodlight_b": ("lamp",), "air_paving": ()}
+       "air_floodlight": ("lamp",), "air_paving": ()}
 
 
 def draw(key, names, work, blender=None):
@@ -135,7 +135,7 @@ def lit(work, name, px=CELL, front=True, thin=(), source=full, floor=False):
     if floor and os.path.isfile(glow):   # 駐機場の床の淡い光（#1449）。灯りと同じ、後ろの絵のすぐ上の層に置く
         with Image.open(glow) as im:
             g = im.convert("RGBA").getchannel("R")
-        lights.ground_glow(back, light, g, g.width // px, peak=float(os.environ.get("AIR_GLOW_PEAK", lights.GLOW_PEAK)))
+        lights.ground_glow(back, light, g, g.width // px)
     return back, light
 
 

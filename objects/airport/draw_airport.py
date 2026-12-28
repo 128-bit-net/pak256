@@ -382,6 +382,17 @@ BUILDINGS = {
              "height_clearance: 0"],
         note="ヘリポートの通り抜けの乗り場（#1168）。まっすぐな誘導路の途中に置く。向き 2 通り（南北・東西）",
     ),
+    "air_floodlight": dict(
+        name="pak256_airport_floodlight", front=False, lit=True,
+        dat=["type: extension", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 1", "intro_year: 1950", "noinfo: 1",
+             "height_clearance: 2  # 上に空けておく段数。灯りの絵を足す前に本体が塔の絵から決める値"],
+        note="駐機場の照明塔（#1449）。大型の駐機場の角の升などに置く付属の建物。床は駐機場と同じ舗装。向き 4 通り",
+    ),
+    "air_paving": dict(
+        name="pak256_airport_paving", front=False,
+        dat=["type: extension", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 1", "intro_year: 1950", "noinfo: 1"],
+        note="空港の舗装（#1449）。大型の駐機場と同じ舗装だけの付属の建物。照明塔とターミナルの間を続ける。向き 4 通り（絵は同じ）",
+    ),
     "air_depot": dict(
         name="pak256_hangar", front=True,  # 屋根・手前の壁・扉は 4 つの向きとも飛行機の上（#529・#901）
         dat=["type: depot", "waytype: air", "intro_year: 1900", "noinfo: 1"],

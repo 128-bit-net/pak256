@@ -1,4 +1,4 @@
-"""駐機場の照明塔・案 A（pak256_airport_floodlight の見本）のモデル: 先細りの 1 本柱の上に、横長の灯具の枠を載せた物（#1449）。MIT License。
+"""駐機場の照明塔（pak256_airport_floodlight）のモデル: 先細りの 1 本柱の上に、横長の灯具の枠を載せた物（#1449）。MIT License。
 灯具の下の端（18.9m）は大型機の尾翼の上端（18.5m）より高い。灯具は枠の両面にあり、どの向きでも手前の面が見える。会社の色は柱の帯（色1）だけ。
 """
 import math
@@ -72,5 +72,7 @@ def build(variant):
             for z in ROWS:
                 sc.cap(x - 0.52, x + 0.52, min(s * 0.16, s * 0.72), max(s * 0.16, s * 0.72), z + 0.82, 0.16, inset=0.0)
     sc.cap(1.74, 2.66, -0.76, 0.76, 1.9, 0.2, inset=0.02)
-    glow_point(0, 0, 0.05, parent=sc.P, radius=8.0)
+    # 足元の光は駐機場の床と同じ作り（中央 13m と四隅寄り 9m。升の縁の手前で消える）
+    for x, y, r in ((0.0, 0.0, 13.0), (-4.0, -4.0, 9.0), (-4.0, 4.0, 9.0), (4.0, -4.0, 9.0), (4.0, 4.0, 9.0)):
+        glow_point(x, y, 0.05, parent=sc.P, radius=r)
     return sc.finish()

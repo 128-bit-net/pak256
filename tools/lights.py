@@ -153,7 +153,7 @@ def _fit_under(rgb, src, lv):
     return None
 
 
-def ground_glow(back, front, mask, ss, pavement_only=False, peak=GLOW_PEAK):
+def ground_glow(back, front, mask, ss, pavement_only=False):
     """back と front（apply の返り値の RGBA。書き換える）に、ss 倍のマスク mask（値 = 明るさ 0〜255。中心が 255）の地面の光を重ねる。
     絵の無い画素、front に灯りがある画素、特別な色（会社の色・灯り）の画素には置かない。段の境は 4×4 のディザで混ぜる。
     pavement_only=True（マスクを舗装の面に絞った物。common.glow_point の paved）は、舗装がマスクの標本の全部に掛かる画素にだけ置き、
@@ -174,7 +174,7 @@ def ground_glow(back, front, mask, ss, pavement_only=False, peak=GLOW_PEAK):
             samples = [src[x * ss + i, y * ss + j] for j in range(ss) for i in range(ss)]
             if pavement_only and (not all(samples) or g > max(r, b) + GREEN):
                 continue
-            t = peak * sum(samples) / (255 * ss * ss)
+            t = GLOW_PEAK * sum(samples) / (255 * ss * ss)
             fit = _fit_under((r, g, b), light, int(t + (_BAYER[y % 4][x % 4] + 0.5) / 16) - 1)
             if fit is None:
                 continue
