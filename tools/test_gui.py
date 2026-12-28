@@ -327,6 +327,12 @@ class GuiTest(unittest.TestCase):
             rows = [ln for ln in text if ln.startswith("toolbar[13][") and ln.endswith("=dialog_tool[%d]" % n)]
             self.assertEqual(len(rows), 1, f"toolbar[13] に dialog_tool[{n}] が 1 つ無い")
 
+    def test_way_toolbar_order(self):
+        """上の欄は、道路と軌道の種類を先にまとめ、その後に船と飛行機（#1504）。"""
+        with open(os.path.join(draw_gui.ROOT, "config", "menuconf.tab"), encoding="utf-8") as f:
+            names = re.findall(r"(?m)^toolbar\[0\]\[(?:[4-9]|1[01])\]=toolbar\[\d+\],\d+,,(\w+),", f.read())
+        self.assertEqual(names, [n + "TOOLS" for n in ("ROAD", "RAIL", "TRAM", "NARROWGAUGE", "MAGLEV", "MONORAIL", "SHIP", "AIR")])
+
     def test_daynight_buttons_and_keys(self):
         """暗く（`[`・引数 -）と明るく（`]`・引数 +）の 2 行が主ツールバーにある（#1162）。"""
         path = os.path.join(draw_gui.ROOT, "config", "menuconf.tab")
