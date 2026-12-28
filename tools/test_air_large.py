@@ -93,6 +93,20 @@ class LargeWayTest(unittest.TestCase):
         self.assertGreater(s["apron_line"], s["apron"])
         self.assertGreater(s["apron"], s["txsh"])
 
+    def test_runway_shoulder_across_its_axis_is_the_shoulder_turned_clockwise(self):
+        """物の向きと違う向きの升（一直線・端・口の隅）は、時計回りに 90 度回した位置の路肩と同じ絵（#1493）。"""
+        cycle = ("runway_shoulder_ew_n", "runway_shoulder_ns_e", "runway_shoulder_ew_s", "runway_shoulder_ns_w")
+        for i, key in enumerate(cycle):
+            turned = cycle[(i + 1) % 4]
+            across = (N, S, N | S) if large.WAYS[key]["axis"] == "ew" else (E, W, E | W)
+            out = large.OPP[large.inner_side(large.WAYS[key]["side"], large.WAYS[key]["axis"] == "ns")]
+            nxt = large.CLOCKWISE[out]
+            across += (nxt | large.CLOCKWISE[nxt],)  # 90 度回すと初めて出る隅
+            for r in across:
+                for season, (mine, theirs) in enumerate(zip(large.way_tiles(key, r), large.way_tiles(turned, r))):
+                    with self.subTest(key=key, r=r, season=season):
+                        self.assertIsNone(ImageChops.difference(mine, theirs).getbbox())
+
     def test_ai_picks_the_large_taxiway(self):
         """旅客の AI は空港の誘導路を「25 以下で 25 に一番近い system_type 0 の飛行機の道」で選ぶ（weg_search）。大型の物では大型の誘導路になる（判断 368）。"""
         ways = [(o["dat"]["topspeed"], o["name"]) for o in large.WAYS.values() if o["dat"]["system_type"] == 0]
