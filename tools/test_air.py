@@ -303,6 +303,19 @@ class AirportTest(unittest.TestCase):
             out.paste(im.convert("RGB"), mask=im.getchannel("A").point(lambda a: 255 if a else 0))
             return out
 
+    def test_turning_lines_are_arcs(self):
+        """曲がる所の黄色い線は、辺の真ん中どうしを結ぶ半径 0.5 升の弧で、まっすぐ抜ける線は残す（#1467）。"""
+        n, e, s, w = airport.N, airport.E, airport.S, airport.W
+        yellow = lambda ribi, u, v: airport.way_colour("taxiway", ribi, u, v) == airport.YELLOW
+        d = 0.5 / 2 ** 0.5
+        ne = (1.0 - d, d)                                   # 北と東を結ぶ弧の真ん中（中心は右上の角）
+        self.assertTrue(yellow(n | e, *ne))
+        self.assertFalse(yellow(n | e, 0.5, 0.5))           # 角の曲がりは升の真ん中を通らない
+        for ribi in (n | e | s, n | e | s | w):
+            self.assertTrue(yellow(ribi, *ne), ribi)
+            self.assertTrue(yellow(ribi, 0.5, 0.3), ribi)   # まっすぐ抜ける線
+        self.assertFalse(yellow(n | e | s, 0.2, 0.5))       # 枝の無い辺には線が無い
+
     def test_stop_line_is_at_the_centre(self):
         """駅の絵の向き 0〜3（南・東・北・西につながる）のどれでも、停止線は升の中央にあり、黄色い線はそこで終わる（夏と雪。#1221）。"""
         self.assertEqual(airport.STOP_AT, 0.50)
