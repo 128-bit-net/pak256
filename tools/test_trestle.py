@@ -1,0 +1,122 @@
+"""谷を渡る鉄橋（pak256_*_rail_bridge_trestle。#1445）の確かめ。MIT License。
+
+シートは今の橋のシートに部材を重ねた物（objects/bridge/trestle/blender/render_trestle.py）。床・レール・枕木の画素と dat の値が今の橋と同じで、
+今の橋の青い鋼が残らないことを見る。雪の脚だけは新しいセル（行 10）に持つ。
+"""
+import os
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import way_icons  # noqa: E402
+
+CLEAR = (231, 255, 255)
+CELL = 512
+PAIRS = (("rail", "pak256_rail_bridge"), ("narrow", "pak256_narrow_rail_bridge"))
+PILLARS = ((2, 0), (2, 1), (10, 0), (10, 1))  # 橋脚のセル（行, 列。行 10 は雪）。描き直す
+DECKS = ((0, 2), (0, 3), (8, 2), (8, 3))  # 桁を足す平らな区間のセル（夏と雪の南北・東西）
+CURSOR_SIGN = 188  # カーソルのセル（0.1）のこの行より上は道具の印。塗り替えない
+
+
+def path(group, name, ext):
+    return os.path.join(ROOT, "infra", group, name, f"{name}.{ext}")
+
+
+def steel(p):
+    """今の橋の青い鋼（render_trestle.py の repaint が塗り替える画素）。塗り替えた灰緑は B が G より暗い。"""
+    return p[2] - p[0] >= 12 and max(p) < 172
+
+
+def blue(p):
+    return steel(p) and p[2] > p[1]
+
+
+def bright(p):
+    """雪の明るさ（塗装の鉄はここまで明るくならない）。"""
+    return p != CLEAR and min(p) >= 150
+
+
+def dat_lines(group, name):
+    with open(path(group, name, "dat"), encoding="utf-8") as f:
+        return [ln for ln in f.read().split("\n") if ln and not ln.startswith("#")]
+
+
+class TrestleTest(unittest.TestCase):
+    def test_dat_is_same_as_current_bridge(self):
+        for group, name in PAIRS:
+            new = name + "_trestle"
+            want = [re.sub(re.escape(name) + r"(?=\.\d)", new, ln).replace(f"name={name}", f"name={new}") for ln in dat_lines(group, name)]
+            want = [re.sub(r"^(backpillar\[[sw]\]\[1\]=.*\.)2(?=\.[01],)", r"\g<1>10", ln) for ln in want]  # 雪の脚
+            self.assertEqual(sum(".10." in ln for ln in want), 2, f"{new}: 雪の脚の行が 2 つでない")
+            self.assertEqual(dat_lines(group, new), want, new)
+
+    def test_deck_pixels_unchanged_and_no_blue(self):
+        for group, name in PAIRS:
+            new = name + "_trestle"
+            with Image.open(path(group, name, "png")) as a, Image.open(path(group, new, "png")) as b:
+                self.assertEqual(a.size, b.size, new)
+                old, got = a.convert("RGB").load(), b.convert("RGB").load()
+                changed, left = [], []
+                for y in range(a.height):
+                    for x in range(a.width):
+                        if (y // CELL, x // CELL) in PILLARS:
+                            continue
+                        if (y < CELL and x < CELL) or (y < CURSOR_SIGN and CELL <= x < 2 * CELL):  # アイコンとカーソルの印
+                            continue
+                        p, q = old[x, y], got[x, y]
+                        if p != CLEAR and (q == CLEAR or (not steel(p) and p != q)):
+                            changed.append((x, y))
+                        if (p != CLEAR or y // CELL != 8) and q != CLEAR and blue(q):  # 雪の桁（行 8）の足した雪の影は青みがあってよい
+                            left.append((x, y))
+            self.assertEqual((len(changed), changed[:5]), (0, []), f"{new}: 今の橋の床・レールの画素が変わった")
+            self.assertEqual((len(left), left[:5]), (0, []), f"{new}: 青い鋼が残る")
+
+    def test_truss_and_tower_are_drawn(self):
+        for group, name in PAIRS:
+            new = name + "_trestle"
+            with Image.open(path(group, name, "png")) as a, Image.open(path(group, new, "png")) as b:
+                old, got = a.convert("RGB"), b.convert("RGB")
+            for row, col in DECKS + PILLARS:
+                box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+                pairs = list(zip(old.crop(box).get_flattened_data(), got.crop(box).get_flattened_data()))
+                if (row, col) in DECKS:
+                    drawn = sum(p == CLEAR and q != CLEAR for p, q in pairs)
+                else:
+                    drawn = sum(q != CLEAR and p != q for p, q in pairs)
+                self.assertGreater(drawn, 1000, f"{new}: セル {row}.{col} に桁・塔が無い")
+
+    def test_snow_is_only_in_snow_cells(self):
+        for group, name in PAIRS:
+            new = name + "_trestle"
+            with Image.open(path(group, name, "png")) as a, Image.open(path(group, new, "png")) as b:
+                old, got = a.convert("RGB"), b.convert("RGB")
+            # (夏のセル, 雪のセル): 脚 2 向き、桁 2 向き。桁は足した画素だけを数える
+            for summer, snow in (((2, 0), (10, 0)), ((2, 1), (10, 1)), ((0, 2), (8, 2)), ((0, 3), (8, 3))):
+                count = []
+                for row, col in (summer, snow):
+                    box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+                    pairs = zip(old.crop(box).get_flattened_data(), got.crop(box).get_flattened_data())
+                    count.append(sum(bright(q) and (summer[0] == 2 or p == CLEAR) for p, q in pairs))
+                self.assertEqual(count[0], 0, f"{new}: 夏のセル {summer} に雪がある")
+                self.assertGreater(count[1], 100, f"{new}: 雪のセル {snow} に雪が無い")
+
+    def test_icon_is_drawn_from_the_sheet(self):
+        """way.json が無く test_way_icons.py の対象外なので、アイコンがシートと合うことはここで見る。"""
+        for group, name in PAIRS:
+            new = name + "_trestle"
+            with tempfile.TemporaryDirectory() as work:
+                sheet = shutil.copy(path(group, new, "png"), work)
+                way_icons.write(sheet, new, {new: os.path.join(ROOT, "infra", group, new, "way.json")})
+                with Image.open(sheet) as a, Image.open(path(group, new, "png")) as b:
+                    box = (0, 0, CELL, CELL)
+                    self.assertEqual(a.convert("RGB").crop(box).tobytes(), b.convert("RGB").crop(box).tobytes(), f"{new}: アイコンが古い。render_trestle.py --assemble を流す")
+
+
+if __name__ == "__main__":
+    unittest.main()
