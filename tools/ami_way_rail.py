@@ -24,6 +24,8 @@ import bmesh
 import bpy
 from mathutils import Vector
 
+from ami_way_concrete import Nodes, concrete
+
 TILE = 10.0
 REACH = TILE / 2 + 1.1  # 石を並べる範囲（升の辺の外。隣の升の石の影が自分の升に落ちるように、切り抜きより広く取る）
 SHADE = 0.09  # まくらぎの脇に落ちる影の幅（約 1px。日の当たらない側だけ）
@@ -41,6 +43,8 @@ def grey(v, tint=WARM):
 
 SIDE_RGB = (0.155, 0.075, 0.042)  # レールの腹（さび）
 HEAD = ("pak256_rail_head", (0.92, 0.91, 0.88), 0.4)  # 車輪で磨かれた頭。踏切・路面軌道のレールの頭（AMI）と同じ色
+
+SLAB_HEAD = ("pak256_rail_head_slab", (0.94, 0.93, 0.90), 0.4, 0.0, 0.20)  # コンクリートの床の上のレールの頭。日陰の向きでも床より明るく写るように、少し光らせる
 
 # 列車の少ない線路の、くすんだレール（頭, 腹）。狭軌の上に標準軌のレールを重ねても、4 本を見分けられる
 DULL = ("pak256_rail_head_dull", (0.50, 0.46, 0.40), 0.5), (0.075, 0.042, 0.028)
@@ -66,11 +70,14 @@ LOOKS = {
     "rural": dict(sleeper="timber", rail=DULL, edge=0.05, crib=0.080,
                   tones={**{n: tuple(v * t for v, t in zip(c, EARTH)) for n, c in STONES.items()}, "rust": (0.235, 0.180, 0.115)},
                   share=(0.25, 0.45), rust=0.60, oil=0.20, soil=0.40, bed=grey(0.25, EARTH), toe=grey(0.12, EARTH), weeds=90),
-    # 高速の線路（スラブ軌道。#1522）: 砕石は無い。暗いコンクリートの路盤の上に、明るい床の板（slab）を並べる。板の目地と、レールの締結の列で読ませる。
-    # slab は板の色と半幅、joint は目地、stain はレールの脇のさび、base は路盤。winter は雪の日の色（板の上だけ雪が解けて、ぬれている）
-    "slab": dict(sleeper="concrete", rail=(HEAD, SIDE_RGB), edge=0.0, crib=0.070, weeds=0,
-                 slab=(grey(0.53, PLAIN), 0.60), joint=grey(0.08), stain=(0.330, 0.270, 0.215), base=grey(0.27, PLAIN), rim=grey(0.42, PLAIN), post=grey(0.22), snow_head=HEAD,
-                 winter={"slab": grey(0.47, (1.0, 0.985, 0.985)), "joint": grey(0.08), "stain": (0.320, 0.280, 0.245), "post": grey(0.20)}),
+    # 高速の線路（スラブ軌道。#1522）: 砕石は無い。暗いコンクリートの路盤の上に、明るい床の板（slab）を並べる。
+    # レールは、太めの明るい頭（head_k 倍の幅）の両脇を暗い汚れの帯（stain。茶色に寄せると、床と混ざる画素が灰緑になる）ではさみ、昼の等倍でも床に溶けないようにする。板の目地と締結の列も線路の印。
+    # slab は板の色と半幅、joint は目地、base は路盤、rim は路盤の縁。winter は雪の日の色（板の上だけ雪が解けて、ぬれている）。
+    # worn はコンクリートのむら（ami_way_concrete.concrete の引数。升の 1 辺が周期なので隣とつながる）
+    "slab": dict(sleeper="concrete", rail=(SLAB_HEAD, SIDE_RGB), head_k=1.7, edge=0.0, crib=0.070, weeds=0,
+                 slab=(grey(0.42, PLAIN), 0.60), joint=grey(0.045), stain=grey(0.092, PLAIN), base=grey(0.23, PLAIN), rim=grey(0.33, PLAIN), post=grey(0.20), snow_head=SLAB_HEAD,
+                 worn=dict(cloud=0.10, cloud_scale=0.8, mottle=0.13, mottle_scale=2.4),
+                 winter={"slab": grey(0.36, (1.0, 0.985, 0.985)), "joint": grey(0.035), "stain": grey(0.088, PLAIN), "post": grey(0.18)}),
 }
 
 
@@ -79,6 +86,7 @@ def rail_colors(spec):
     return LOOKS[spec.get("look", "standard")]["rail"]
 
 
+SLAB_RIM = 0.10  # スラブ軌道の路盤の縁の幅
 STONE = 0.155  # 石の間隔（画面で 2〜3px）
 
 SNOW = ("pak256_rail_snow", (0.76, 0.76, 0.81), 0.9, 0.0, 0.22)  # 少し光らせて、石の陰の灰色の点を消す
@@ -101,6 +109,30 @@ def invisible():
         nt = m.node_tree
         clear = nt.nodes.new("ShaderNodeBsdfTransparent")
         nt.links.new(clear.outputs[0], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
+    return m
+
+
+def snow_block():
+    """スラブ軌道の路盤の雪。上は SNOW と同じで、立った側面は陰にならない雪の色（雪の地面の上に、路盤の縁の細い灰色の線だけが浮くのを防ぐ）"""
+    m = bpy.data.materials.get("pak256_rail_snow_block")
+    if m is None:
+        from sheetlib.core import make_material
+        m = make_material(SNOW).copy()
+        m.name = "pak256_rail_snow_block"
+        nt = m.node_tree
+        N = Nodes(nt)
+        nor = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], nor.inputs[0])
+        side = N.math("LESS_THAN", nor.outputs[2], 0.5)
+        lit = nt.nodes.new("ShaderNodeEmission")
+        lit.inputs["Color"].default_value = (0.66, 0.66, 0.72, 1)
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"]
+        top = out.links[0].from_socket
+        nt.links.new(side, mix.inputs[0])
+        nt.links.new(top, mix.inputs[1])
+        nt.links.new(lit.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out)
     return m
 
 
@@ -445,13 +477,17 @@ class Track:
     # ---------------------------------------------------------------- 砕石の無い床（スラブ軌道。#1522）
     def slab_base(self, path, k):
         """路盤（平らなコンクリート）。両脇は低い縁"""
-        w = self.bottom * k
-        return self.R.sweep(self.whole(path), [(-w, 0.0), (w, 0.0), (w, 0.050), (-w, 0.050)])
+        w = self.slab_edge() * k
+        return self.R.sweep(self.whole(path), [(-w, 0.0), (w, 0.0), (w, 0.035), (-w, 0.035)])
+
+    def slab_edge(self):
+        """路盤の半幅。砕石の裾（高さ 0）と違って縁が立つので、その高さの分だけ狭くして、奥の輪郭を今の線路とそろえる"""
+        return self.bottom - 0.05
 
     def slab_rim(self, path, k):
         """路盤の両脇の縁（1px の明るい線）"""
-        a, b = (self.bottom - 0.11) * k, self.bottom * k
-        return self.R.merge([self.R.sweep(self.whole(path), [(side * u, z) for u, z in ((a, 0.02), (b, 0.02), (b, 0.085), (a, 0.085))][::side]) for side in (1, -1)])
+        a, b = (self.slab_edge() - SLAB_RIM) * k, self.slab_edge() * k
+        return self.R.merge([self.R.sweep(self.whole(path), [(side * u, z) for u, z in ((a, 0.01), (b, 0.01), (b, 0.055), (a, 0.055))][::side]) for side in (1, -1)])
 
     def slab_deck(self, path, k):
         """レールの載る床の板。上の角は面取りする"""
@@ -481,9 +517,9 @@ class Track:
         return self.R.merge(geo) if geo else None
 
     def slab_stain(self, path, k):
-        """レールの脇の、さびの薄い帯"""
-        m, z = sum(self.rail) / 2 * k, self.sleeper_top
-        return self.R.merge([self.R.sweep(path, [(side * u, h) for u, h in ((m - 0.09, z - 0.01), (m + 0.09, z - 0.01), (m + 0.09, z + 0.002), (m - 0.09, z + 0.002))][::side])
+        """レールの下の、鉄粉と油の暗い帯。明るい頭の両脇に 1px ずつ見える"""
+        m, z, w = sum(self.rail) / 2 * k, self.sleeper_top, 0.115 * k
+        return self.R.merge([self.R.sweep(path, [(side * u, h) for u, h in ((m - w, z - 0.01), (m + w, z - 0.01), (m + w, z + 0.002), (m - w, z + 0.002))][::side])
                              for side in (1, -1)])
 
     def slab_clips(self, path, k):
@@ -511,7 +547,7 @@ class Track:
     def rail_head(self, path, k):
         """車輪で磨かれた頭。上の面と、その両脇の肩"""
         a, b = self.rail
-        m, half, z0, z1 = (a + b) / 2, (b - a) / 2, self.top - 0.024, self.top
+        m, half, z0, z1 = (a + b) / 2, (b - a) / 2 * self.look.get("head_k", 1.0), self.top - 0.024, self.top
         ring = [(-half, z0), (half, z0), (half, z1 - 0.007), (half - 0.006, z1), (-half + 0.006, z1), (-half, z1 - 0.007)]
         return self.R.merge([self.R.sweep(path, [(side * (m * k + u), z) for u, z in ring][::side]) for side in (1, -1)])
 
@@ -544,16 +580,19 @@ class Track:
         new = []
         cold = {n: (f"{tag}_{n}_winter", c, 0.9) for n, c in look.get("winter", {}).items()}  # 雪の日も雪をかぶらせない部品
         if not rail_only and look.get("slab"):
-            swap("ballast", self.slab_base, (f"{tag}_base", look["base"], 0.95), SNOW)
-            swap("sleeper", self.slab_deck, (f"{tag}_deck", look["slab"][0], 0.9), cold["slab"])
+            worn = lambda name, rgb: concrete(f"{tag}_{name}", rgb, **look["worn"])
+            swap("ballast", self.slab_base, worn("base", look["base"]), snow_block)
+            swap("sleeper", self.slab_deck, worn("deck", look["slab"][0]), worn("deck_winter", look["winter"]["slab"]))
             clip = (f"{tag}_clip", tie["plate"], 0.7)
-            for name, datum, width, shape, summer, winter in (
-                    ("slab_rim", "bed", "bed", self.slab_rim, (f"{tag}_rim", look["rim"], 0.95), SNOW),
-                    ("slab_stain", "rail", "gauge", self.slab_stain, (f"{tag}_stain", look["stain"], 0.95), cold["stain"]),
-                    ("slab_joint", "rail", "gauge", self.slab_joint, (f"{tag}_joint", look["joint"], 0.95), cold["joint"]),
-                    ("slab_post", "rail", "gauge", self.slab_post, (f"{tag}_post", look["post"], 0.95), cold["post"]),
-                    ("slab_clip", "rail", "gauge", self.slab_clips, clip, clip)):
-                new.append(R.Part(name, datum, width, summer, shape))
+            # 分岐・十字では、縁と目地を、ほかの線路の路盤・板の上に引かない（corridor。後の経路の物は、先の経路の縁の幅 thick まで含めて削る）
+            on_bed, on_deck = dict(corridor=self.slab_edge() - SLAB_RIM, thick=SLAB_RIM), dict(corridor=look["slab"][1], thick=0.01)
+            for name, datum, width, shape, summer, winter, options in (
+                    ("slab_rim", "bed", "bed", self.slab_rim, worn("rim", look["rim"]), invisible, on_bed),
+                    ("slab_stain", "rail", "gauge", self.slab_stain, (f"{tag}_stain", look["stain"], 0.95), cold["stain"], {}),
+                    ("slab_joint", "rail", "gauge", self.slab_joint, (f"{tag}_joint", look["joint"], 0.95), cold["joint"], on_deck),
+                    ("slab_post", "rail", "gauge", self.slab_post, (f"{tag}_post", look["post"], 0.95), cold["post"], on_deck),
+                    ("slab_clip", "rail", "gauge", self.slab_clips, clip, clip, {})):
+                new.append(R.Part(name, datum, width, summer, shape, **options))
                 skin[name], snow[name] = summer, winter
         elif not rail_only:
             wood = [(f"pak256_sleeper_{look['sleeper']}{i}", c, 0.85) for i, c in enumerate(tie["colors"])]
