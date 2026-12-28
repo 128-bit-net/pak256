@@ -111,6 +111,29 @@ class SceneryTest(unittest.TestCase):
                         self.assertLessEqual(np.abs(top - spans[:, 0])[inner].max(), G.REACH)
                         self.assertLessEqual(np.abs(bottom - spans[:, 1])[inner].max(), G.REACH)
 
+    def test_open_images_fit_their_slope(self):
+        """地面が透ける飾り（畑でない物）は、影がその坂の地面の上だけに落ち、株が地面の下へはみ出さない。"""
+        for name, d in ground_objects().items():
+            if name.startswith("pak256_field_"):
+                continue
+            png = d["image"][0][0].rsplit(".", 2)[0] + ".png"
+            path, = glob.glob(os.path.join(ROOT, "objects", "**", png), recursive=True)
+            sheet = np.asarray(Image.open(path).convert("RGBA"))
+            for slope in SLOPES:
+                inside = ~np.isnan(G.ground_points(slope)[0])
+                bottom = np.ceil(G.draw_ground.column_span(*G.corners(slope))).astype(int)[:, 1]
+                for season in (0, 1):
+                    with self.subTest(name=name, slope=slope, season=season):
+                        _, row, col = d["image"][slope][season].rsplit(".", 2)
+                        alpha = sheet[int(row) * G.CELL:, int(col) * G.CELL:][:G.CELL, :G.CELL, 3]
+                        opaque = alpha == 255
+                        self.assertTrue(opaque.any())
+                        self.assertFalse(((alpha > 0) & ~opaque & ~inside).any())
+                        lowest = G.CELL - opaque[::-1].argmax(0)
+                        low = np.where(opaque.any(0), lowest - bottom, 0)
+                        # 辺をまたぐ株は下へ出る。高さ 1 段の半分まで（行と列の取り違えは 1 段ずれる）
+                        self.assertLessEqual(low[16:G.CELL - 16].max(), G.STEP // 2)
+
 
 class OpenDecorTest(unittest.TestCase):
     """地面が透ける飾り（茂み・下草・岩）の部品 ground_decor.open_cell・open_sheet。"""

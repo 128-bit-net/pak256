@@ -908,6 +908,43 @@ def g_scenery(c):
         c.sell(x, y, r, _LEAF, _LEAF2, 1.8)
 
 
+def _plant_patch(c, plant, spots):
+    """茂みと草の升。地面の菱形の上に、奥から手前へ plant を置く。"""
+    c.spoly(list(_FIELD), _SOD, _SOD2, 1.6, 1.5)
+    for x, y, k in sorted(spots, key=lambda s: s[1]):
+        plant(c, x, y, k)
+
+
+_SOD, _SOD2 = (150, 176, 96), (112, 136, 70)
+
+
+def _bush(c, x, y, k):
+    for dx, dy, r in ((-3.4, 0, 4.2), (3.4, 0.4, 3.8), (0, -3.2, 4.6)):
+        c.sell(x + dx * k, y + dy * k, r * k, _LEAF, _LEAF2, 1.5)
+
+
+def _tuft(c, x, y, k):
+    for dx, dy in ((-5, -6), (-2, -10), (1.5, -11), (5, -7)):
+        c.line([(x + dx * k * 0.35, y), (x + dx * k, y + dy * k)], 3.6 * k, _LEAF2)
+        c.line([(x + dx * k * 0.35, y), (x + dx * k, y + dy * k)], 1.8 * k, _LEAF)
+
+
+def g_bush(c):
+    _plant_patch(c, _bush, ((23, 19, 1.1), (13, 26, 1.0), (33, 25, 1.0), (23, 32, 1.1)))
+
+
+def g_bush_sparse(c):
+    _plant_patch(c, _bush, ((17, 22, 1.0), (31, 30, 1.0)))
+
+
+def g_grass(c):
+    _plant_patch(c, _tuft, ((24, 20, 1.0), (13, 27, 1.0), (35, 27, 1.0), (21, 33, 1.0), (29, 28, 1.0)))
+
+
+def g_grass_sparse(c):
+    _plant_patch(c, _tuft, ((16, 26, 1.0), (31, 31, 1.0)))
+
+
 # ---------------------------------------------------------------- 手で置く古い建物（#1488）
 
 _WOOD, _WOOD2, _ROOF, _ROOF2 = (206, 180, 138), (158, 130, 94), (150, 116, 84), (108, 80, 58)
@@ -1103,6 +1140,10 @@ ICONS = {
     ("bar", 73): _facing(g_barn, 1),
     ("bar", 74): _facing(g_barn, 2),
     ("bar", 75): _facing(g_barn, 3),
+    ("bar", 76): g_bush,
+    ("bar", 77): g_bush_sparse,
+    ("bar", 78): g_grass,
+    ("bar", 79): g_grass_sparse,
 }
 
 
@@ -1124,7 +1165,7 @@ BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は
     ("bar", 39): ((96, 152, 206), (54, 104, 160)),
     ("bar", 62): KIND_BG["simple"],
     ("bar", 63): KIND_BG["simple"],
-    **{("bar", n): ((92, 130, 112), (54, 86, 74)) for n in range(65, 76)},
+    **{("bar", n): ((92, 130, 112), (54, 86, 74)) for n in range(65, 80)},
 }
 
 
