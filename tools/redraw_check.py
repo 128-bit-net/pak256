@@ -140,6 +140,7 @@ SCRIPTS = (
     "objects/station/ports/draw_ports.py",
     "objects/station/rail_stops/draw_stops.py",
     "objects/station/road_stops/draw_stops.py",
+    "objects/station/seawall/draw_seawall.py",
     "objects/station/station_houses/draw_houses.py",
     "objects/station/station_plaza/draw_plaza.py",
     "objects/station/tram_stops/draw_stops.py",
@@ -177,6 +178,7 @@ LIBRARIES = (
     "objects/station/rail_stops/layout.py",  # 線路の駅の寸法（blender/ のモデルと検査が読む）
     "objects/station/station_houses/house_layout.py",  # 駅舎の寸法と向き（draw_houses.py・blender/ のモデル・検査が読む）
     "objects/station/station_plaza/plaza_layout.py",  # 駅前広場の部品の寸法・目地（draw_plaza.py・blender/ のモデル・検査が読む）
+    "objects/station/seawall/seawall_layout.py",  # 護岸の部品の一覧と寸法（draw_seawall.py・blender/ のモデル・検査が読む）
     "objects/station/cargo_yard/yard_layout.py",  # 港の荷さばき場の部品の一覧と寸法（draw_yard.py・blender/ のモデル・検査が読む）
 )
 
