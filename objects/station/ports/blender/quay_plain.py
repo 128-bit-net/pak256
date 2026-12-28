@@ -24,7 +24,7 @@ Z = quay.Z
 TONES = ((0.93, 1.00), (1.00, 1.03), (1.03, 0.93), (1.00, 1.00))      # [s の列 0〜3][t の板。0.25〜0.5 と 0.5〜0.75]
 
 
-def build(variant, narrow=0.27):
+def build(variant, narrow=0.27, ragged=False):
     """narrow は、上屋の跡の雪の、升の真ん中での水の側の端（s）。升の境の端は変えない（どの岸壁の隣でもつながる）。"""
     variant, on = SN.split(variant)
     water = quay.WATER[0 if variant == "icon" else int(variant)]
@@ -32,7 +32,7 @@ def build(variant, narrow=0.27):
     bpy.context.scene.collection.objects.link(P)
     M = materials()
     snow = Snow(water, on, P)
-    snow_floor(water, snow, M, narrow)
+    snow_floor(water, snow, M, narrow, ragged)
     quay.deck(water, snow, M, P)
     slabs(water, P)
     quay.water_side(water, snow, M, P)
@@ -50,17 +50,17 @@ def slabs(water, P):
             wbox(water, s0 + g, s1 - (g if i < 3 else 0), t0 + g, t0 + 0.25 - g, Z - 0.02, Z + 0.006, m, P, "slab")
 
 
-def snow_floor(water, snow, M, narrow):
+def snow_floor(water, snow, M, narrow, ragged=False):
     if not snow:
         return
     th, end = SN.AMOUNT["bank"], 1.0 + snow.lap
     snow.swept((M["concrete"], M["joint"]), ((0.0, 1.0), (0.05, 1.0), (0.08, 0.0), (0.822, 0.0), (0.858, 1.0), (0.885, 1.0), (0.90, 0.0), (1.0, 0.0)))
     snow.sheet(0.0004, 0.074, 0.0, end, Z, th, (False, True, False, False), edge=0.5, sway=0.3, name="snowbank")
     snow.sheet(0.826, 0.899, 0.0, end, Z, th, (True, True, False, False), edge=0.5, sway=0.75, name="snowbank")
-    snow.sheet(0.03, 0.43, 0.0, end, Z, th * 1.4, (True, True, False, False), field=land_heap(water, th, narrow=narrow), name="snowside")
+    snow.sheet(0.03, 0.43, 0.0, end, Z, th * 1.4, (True, True, False, False), field=land_heap(water, th, narrow=narrow, ragged=ragged), name="snowside")
 
 
-def land_heap(water, th, wide=0.43, narrow=0.27, edge=1.0, sway=0.25, dip=0.05):
+def land_heap(water, th, wide=0.43, narrow=0.27, edge=1.0, sway=0.25, dip=0.05, ragged=False):
     """上屋の跡の雪の高さ (u, v) → m。式は parts_snow.sheet と同じで、水の側の端だけを、升の境の wide（岸壁の山の端）から真ん中の narrow へ引く。"""
     def height(u, v):
         t = u / TILE
@@ -68,6 +68,8 @@ def land_heap(water, th, wide=0.43, narrow=0.27, edge=1.0, sway=0.25, dip=0.05):
         x, y = xy(water, v / TILE, t)
         far = min(v - 0.03 * TILE, (narrow + (wide - narrow) * near) * TILE - v)
         k = min(1.0, max(0.0, (far - sway * (0.5 + 0.5 * SN.wave(x, y))) / edge))
-        k = k * k * (3 - 2 * k)
+        if ragged:                                                  # 升の中ほどの山は、ふぞろいに欠けて低い塊にする（境の近くは隣とつながる）
+            hole = max(0.0, SN.wave(x, y, 2.4) * 0.6 + SN.wave(y, x, 4.1) * 0.4 + 0.25)
+            k = max(0.0, k - 3.0 * hole * (1.0 - near * near))
         return -dip + (th * (1.15 + 0.25 * near) * (1 + 0.12 * SN.wave(x, y, 0.9)) + dip) * k
     return height

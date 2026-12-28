@@ -19,7 +19,7 @@ FACE = {"n": CR.FACES[0], "w": CR.FACES[1], "s": CR.FACES[2], "e": CR.FACES[3]} 
 
 def build(variant):
     variant = CR.view(variant, CELL, ORIGIN_Y)
-    P = quay_plain.build(variant)
+    P = quay_plain.build(variant, narrow=0.14, ragged=True)
     key, winter = SN.split(variant)
     if key == "icon":
         CR.chunky(P, quay.Z, FACE[quay.WATER[0]], 1.15)
