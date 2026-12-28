@@ -725,6 +725,10 @@ pak256_wide_train_station_wait
 広軌の待合室のあるホームの駅
 pak256_wide_train_station_wait_both
 広軌の両側に待合室のあるホームの駅
+pak256_airport_terminal
+空港のターミナル（本館）
+pak256_airport_terminal_wing
+空港のターミナル（ウイング）
 pak256_station_house_small
 小さい駅舎
 pak256_station_house_large

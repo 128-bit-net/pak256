@@ -563,6 +563,10 @@ pak256_wide_train_station_wait
 Broad Gauge Waiting Room Station
 pak256_wide_train_station_wait_both
 Broad Gauge Two-Platform Waiting Room Station
+pak256_airport_terminal
+Airport Terminal (Main Hall)
+pak256_airport_terminal_wing
+Airport Terminal (Wing)
 pak256_station_house_small
 Small Station Building
 pak256_station_house_large

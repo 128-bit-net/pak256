@@ -87,6 +87,10 @@ KNOWN_CALLS = {
         "Image.open(os.path.join(work, f'{name}_tiles.png'))",
         "importlib.util.spec_from_file_location('draw_airport_large', os.path.join(AIRPORT, 'draw_airport_large.py'))",
     },
+    "objects/airport/terminal/blender/render_terminal.py": {
+        "Image.open(os.path.join(work, 'icon_mask.png'))",
+"Image.open(path)",
+    },
     "objects/airport/draw_airport.py": {
         'importlib.util.spec_from_file_location(name, os.path.join(OBJECTS, *path))',
     },

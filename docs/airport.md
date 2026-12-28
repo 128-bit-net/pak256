@@ -31,6 +31,8 @@
 | `pak256_airport_large_busy` | `building` | 同上（階段車とけん引車を足した絵） | 大型の駐機場（作業中） / Large Airport Stand (Servicing) | — | — | — | — | 1950 |
 | `pak256_hangar_3x3` | `building` | `type: extension`・3×3 升（口の升は空き）・`level` 1 | 3×3 の格納庫（建物） / 3x3 Hangar (building) | — | — | — | — | 1900 |
 | `pak256_hangar_3x3_bay` | `building` | `type: depot` | 3×3 の格納庫（車庫） / 3x3 Hangar (depot) | — | — | — | — | 1900 |
+| `pak256_airport_terminal` | `building` | `type: extension`・2×1 升・`level` 4（下の「ターミナル」） | 空港のターミナル（本館） / Airport Terminal (Main Hall) | — | — | — | — | 1960 |
+| `pak256_airport_terminal_wing` | `building` | `type: extension`・1×1 升・`level` 4 | 空港のターミナル（ウイング） / Airport Terminal (Wing) | — | — | — | — | 1960 |
 | `pak256_taxiway_oneway` | `roadsign` | `waytype: air`・`single_way: 1`（路面の矢印） | 誘導路の一方通行の標識 / Taxiway One-way Marking | 500 | 500 | — | — | 1900 |
 
 - 単位は道の `cost`・`maintenance` が 1/100（標識は下）、`topspeed` は km/h、`max_weight` は t。駅と格納庫の建設費は `config/simuconf.tab` の `cost_multiply_airterminal`（× `level`）と `cost_depot_air`。
@@ -162,6 +164,14 @@
 - 建物を壊しても、口の升の車庫は残る。地図を回しても口の向きは建物と合う。
 - 飛行機は口の升の車庫に出入りする。建物の升には入れない（飛行機の道は建物の升に敷けない）。
 - 翼は口（1 升の幅）より広いので、出入りの途中は口の両脇の壁に重なって描かれる。出入りの途中で、屋根の上に機体の断片が描かれるコマがある（口が南では出た直後の尾翼、北・西では翼の端。南・東は今の格納庫と同じ本体の動きで、上の [#529](https://github.com/128-bit-net/pak256/issues/529) の段落）。
+
+### ターミナル
+
+空港の建物の本館（2×1 升）とウイング（1×1 升）（[#1450](https://github.com/128-bit-net/pak256/issues/1450)）。空港の駅の扱いの付属の建物なので、駅（駐機場など）に接して置くと同じ駅になり、旅客と郵便を受ける。
+
+- **並べ方**: 本館を真ん中に、ウイングを左右へ好きな数だけ並べる。L 字やコの字にもできる（折れる所の専用の部品は無い。腕の裏が外を向く向きにする）。建物は升の駐機場の側の端に寄せてあり、道の側が車寄せと歩道になる。
+- **向き**: 本館とウイングは、向きの窓（Ctrl）で道の側を選んで置く。自動の向きは隣の駅の側で決まるので、並べるとそろわないことがある。本館が横を向くと、隣に置くウイングが駅に接しなくなって建てられない。
+- 置き場は `objects/airport/terminal/`。表は `draw_terminal.py`、寸法は `terminal_layout.py`、PNG は `blender/render_terminal.py`。モデルは `blender/air_terminal.py`・`air_terminal_wing.py`、形は `build_term.py`・`term_a.py`・`parts_term.py`。
 
 ## 空港の作り方
 
