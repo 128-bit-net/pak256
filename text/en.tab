@@ -493,6 +493,8 @@ pak256_quay_plain
 Quay (Paved)
 pak256_quay_moor
 Quay (Mooring Gear)
+pak256_quay_crane
+Quay (Harbour Crane)
 pak256_canal_wharf
 Canal Wharf
 pak256_large_berth
@@ -589,6 +591,8 @@ pak256_cargo_yard_containers_low
 Container Yard (Low Stacks)
 pak256_cargo_yard_tanks
 Storage Tank Yard
+pak256_cargo_yard_crane
+Harbour Crane
 pak256_cargo_yard_bulk
 Bulk Cargo Piles
 pak256_seawall
