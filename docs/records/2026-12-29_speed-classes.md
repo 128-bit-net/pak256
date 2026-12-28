@@ -1,6 +1,6 @@
 # 道と線路の速さの種類を調べる（2026-12-29）
 
-[#1472](https://github.com/128-bit-net/pak256/issues/1472)。案の表は [speed-classes.md](../speed-classes.md)。ゲームは起動していない（本体のコードを読み、dat と表を台本で数えた）。
+[#1472](https://github.com/128-bit-net/pak256/issues/1472)。計画の表は [speed-classes.md](../speed-classes.md)。ゲームは起動していない（本体のコードを読み、dat と表を台本で数えた）。
 
 ## 1. 条件
 
@@ -23,6 +23,7 @@
 | 街と AI が選ぶ橋・トンネル | 速さが足りる中で維持費が最も安い物 | `bauer/brueckenbauer.cc` の 80〜97 行、`bauer/tunnelbauer.cc` の 80〜96 行 |
 | 街の道路 | `simuconf.tab` の `city_road[n]` の、その年に使える物。指定が無ければ `weg_search(50)` | `simworld.cc` の 4240〜4256 行、`dataobj/settings.cc` の 2259〜2296 行 |
 | 歩道の付いた道路 | 上限は 50 | `boden/wege/weg.cc` の 129〜134 行 |
+| 物が使える年月 | 年代設定を切ると月が 0 で、登場年・引退年を見ない。引退年の 1 月から使えなくなる（`retire_date > 今の月`） | `descriptor/obj_base_desc.h` の 57〜60 行、`simworld.h` の 1035 行 |
 | 地図を作るときの街どうしの道路の橋 | `find_bridge(road_wt, 15)` | `simworld.cc` の 919 行 |
 | 街の道路への置き換え | 建物が建つ・建て替わると、周りの 8 升の道を 1 回に 1 升、街の道路にする。歩道があって同じ物なら何もしない。「市道化を禁止する」を付けた道は残す。速い道も置き換える | `simcity.cc` の 3241〜3262 行（呼ぶ所は 3818・4083 行） |
 | AI の線路（貨物） | 機関車は貨車の速さ（51 まで）で探し、線路には機関車と貨車の最高速度の低いほうを渡して `weg_search` | `player/ai_goods.cc` の 901〜921 行 |
