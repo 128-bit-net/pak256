@@ -9,9 +9,7 @@
 産業の生産量は、--productivity-root の objects/industry の表の値（既定はこのリポジトリ）。
 """
 import argparse
-import bz2
 import glob
-import gzip
 import hashlib
 import json
 import os
@@ -25,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import game  # noqa: E402
+from game import enable_timeline, with_timeline  # noqa: E402,F401（検査も使う）
 import launch  # noqa: E402
 import convoy_stats  # noqa: E402
 import freight_run as fr  # noqa: E402
@@ -44,31 +43,6 @@ FIRST, LAST = 13, 36  # 走り始めの次の月を 1 か月目として、数�
 def read(name):
     with open(os.path.join(HERE, name), encoding="utf-8") as f:
         return f.read()
-
-
-# 保存データの設定の並び: 地図の南北の大きさ(4)・allow_player_change(1)・use_timeline(1)・starting_year(2)（本体の settings_t::rdwr）
-TIMELINE_RE = re.compile(rb"\x00[\x02\x04]\x00\x00[\x00\x01](.)\x8a\x07", re.S)  # 大きさ 512 か 1024、開始年 1930 の地図
-
-
-def with_timeline(data):
-    """保存データ（展開した中身）の use_timeline を 1 にする。場所が 1 つに決まらなければ ValueError。
-
-    検証の地図（flat_1024_left_3。前の flat_512_left_v64 も）は年代設定が無効で、その地図では基準の速さが speedbonus.tab の値にならず、本体の固定の値になる。
-    """
-    found = list(TIMELINE_RE.finditer(data[:20000]))
-    if len(found) != 1:
-        raise ValueError(f"use_timeline の場所が {len(found)} か所")
-    at = found[0].start(1)
-    return data[:at] + b"\x01" + data[at + 1:]
-
-
-def enable_timeline(sve):
-    with open(sve, "rb") as f:
-        raw = f.read()
-    codec = gzip if raw.startswith(b"\x1f\x8b") else bz2 if raw.startswith(b"BZh") else None
-    data = with_timeline(codec.decompress(raw) if codec else raw)
-    with open(sve, "wb") as f:
-        f.write(codec.compress(data) if codec else data)
 
 
 def patch_prepare():

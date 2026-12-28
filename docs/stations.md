@@ -241,13 +241,14 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_seawall_curb_corner` | 貨物 | 護岸（縁石・角） / Seawall Curb Corner | 2 辺が水の角 |
 | `pak256_seawall_fence` | 旅客 | 護岸（柵の散歩道） / Seawall Promenade | 水の側に柵と灯のある散歩道 |
 | `pak256_seawall_fence_corner` | 旅客 | 護岸（柵の散歩道・角） / Seawall Promenade Corner | 2 辺が水の角。灯の代わりにベンチ |
-| `pak256_seawall_paving` | 旅客 | 護岸（散歩道の舗装） / Seawall Promenade Paving | 柵の無い舗装。散歩道の幅を広げる・凹んだ角に使う |
+| `pak256_seawall_paving` | 旅客 | 護岸（散歩道の舗装） / Seawall Promenade Paving | 柵の無い舗装。道具の並びには出さない（[#1470](https://github.com/128-bit-net/pak256/issues/1470)） |
 
 - **道具の絵**（[#1469](https://github.com/128-bit-net/pak256/issues/1469)）: 水面を床とほぼ同じ高さにした低い縁で描く（`parts_seawall.icon`）。高い壁を描くと、1 段高い坂の岸に置く大型船の船着き場と見分けられない。道具の絵だけを直すときは `render_seawall.py --icons-only`。
-- どれも 1900 年から。`level` 1（値は荷さばき場の舗装と同じ）。`type: extension`・`waytype: water`（船の道具の並びに出る。停留所の隣か、舗装の隣から続けて置く）。名前は main に入れた後は変えない（置いた物が消える）。
+- どれも 1900 年から。`level` 1（値は荷さばき場の舗装と同じ）。`type: extension`・`waytype: water`（散歩道の舗装のほかは船の道具の並びに出る。停留所の隣か、舗装の隣から続けて置く）。名前は main に入れた後は変えない（置いた物が消える）。
 - **向き = 水の側。** 窓の 南・東・北・西 が、縁や柵の付く辺になる。向きを選ばずに置くと、本体は停留所のある側を向きにする（`simtool.cc` の `tool_build_station_t::tool_station_building_aux`。順は北・南・西・東で、斜めを含む 3 升を数える）ので、岸沿いの列では合わない。Ctrl を押しながら道具を選ぶと向きの窓が出る（コードの読み）。窓に並ぶ向きは 4 つまでなので、角は別の物にした。角の向きは 南＝南と東、東＝東と北、北＝北と西、西＝西と南。
 - **坂の岸**に置くと上の段に持ち上がり、水の側に建物の基礎の共通の壁（`Basement`）が出る。奥の辺（北・西）には本体が柵と石の縁を描くので、散歩道の北と西の辺は柵を付けず、低い笠石だけにした。水に接する平らな岸の北・西には柵が無い。
-- **凹んだ角**（水が升の角だけに接する所）は、縁石の側は荷さばき場の舗装、散歩道の側は `pak256_seawall_paving` を置くと、両隣の縁がつながる。
+- **凹んだ角**（水が升の角だけに接する所）は、縁石の側は荷さばき場の舗装、散歩道の側は駅前広場の舗装（`pak256_station_plaza`）を置くと、両隣の縁がつながる。
+- **散歩道の舗装は道具の並びに出さない**（[#1470](https://github.com/128-bit-net/pak256/issues/1470)）。`pak256_seawall_paving` は駅前広場の舗装と目地・色が同じなので（違いは雪の踏み残しのまだらだけで、駅前広場の舗装には無い）、`icon` を外して並びから消し、前の版で置いた物のために定義と絵は残す。船の道具には、駅前広場の舗装を直に並べる（`menuconf.tab` の `general_tool[19],,,pak256_station_plaza`。本体は `icon` の無い建物に道具を作らない。`hausbauer.cc` の `register_desc`）。付属の建物の収支は waytype で決まるので、船の道具から置いても駅前広場の舗装の費用は線路の収支に入る（本体の `building_desc.cc` の読み）。
 - 岸壁との境は、床の高さと敷き面の色が同じで、段が出ない（[#1471](https://github.com/128-bit-net/pak256/issues/1471)）。
 
 ## 港の荷さばき場の部品

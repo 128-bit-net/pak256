@@ -1,0 +1,26 @@
+# 空港のターミナル（docs/airport.md）。この表は draw_terminal.py、PNG は blender/render_terminal.py が書き出す。
+obj: building
+name: pak256_airport_terminal_pier
+copyright: pak256.LongScale チーム
+# 空港のターミナルの両側の搭乗棟（1×1）。両側が駐機場の側。駐機場の列の間へ突き出して並べる
+type: extension
+waytype: air
+enables_pax: 1
+enables_post: 1
+level: 4
+intro_year: 1960
+needs_ground: 1
+noinfo: 1
+dims: 1,1,2
+icon: "> air_terminal_pier.4.0"
+cursor: air_terminal_pier_cursor.0.0,0,-16
+backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは棟の長さの向き（0 南北・1 東西）
+  0:
+    0: {0: {0: {0: {0: air_terminal_pier.0.0, 1: air_terminal_pier.1.0}}}}
+  1:
+    0: {0: {0: {0: {0: air_terminal_pier.0.1, 1: air_terminal_pier.1.1}}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
+  0:
+    0: {0: {0: {0: {0: air_terminal_pier.2.0, 1: air_terminal_pier.3.0}}}}
+  1:
+    0: {0: {0: {0: {0: air_terminal_pier.2.1, 1: air_terminal_pier.3.1}}}}
