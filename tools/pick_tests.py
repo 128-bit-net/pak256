@@ -268,9 +268,10 @@ def main(argv=None):
         print(f"{args.base} からの差分が無い")
         return 0
     reads = load_reads()
-    known = base_files(args.base)
+    # --files は基点を見ない（CI の浅い clone には origin/main が無い）。消したファイルだけを「足したか消した物」にする
+    known = {p for p in git("ls-files", "-z").split("\0") if p and os.path.exists(os.path.join(ROOT, p))} if args.files else base_files(args.base)
     tests, unknown = select(files, reads, known=known)
-    jobs = [(n, why, lambda n=n: run_test(n)) for n, why in tests.items()] + doc_checks(files, known)
+    jobs = [(n, why, lambda n=n: run_test(n)) for n, why in tests.items()] + doc_checks(files, None if args.files else known)
     seconds = {n: reads.get(n, {}).get("seconds", 0) for n, _, _ in jobs}
     jobs.sort(key=lambda j: -seconds[j[0]])  # 長い物を先に始める
     print(f"変えたファイル {len(files)} 本 -> 流す物 {len(jobs)} 本（テストは全部で {len(test_names())} 本）")
