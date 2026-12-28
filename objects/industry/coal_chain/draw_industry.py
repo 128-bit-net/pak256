@@ -51,7 +51,7 @@ CHIMNEY = (40, 44, 12, 16, 28.0)  # 煙突の x0, x1, y0, y1（m）と上端の�
 
 
 PLANT = dict(
-    key="coal_power_plant", name="pak256_coal_kraftwerk", w=3, h=3, seasons=2,
+    key="coal_power_plant", name="pak256_coal_kraftwerk", w=3, h=3, seasons=2, layouts=4,
     lit=True,
     png_by="blender/render_coal_power_plant.py",  # 絵は Blender（#831）。ここは表だけ書く
     chimney=CHIMNEY,  # 煙突を持つ物は寸法を持つ。tools/test_smoke.py が、表の煙の位置と合うかを見る
@@ -66,8 +66,8 @@ PLANT = dict(
         "sound": "pak256_power_plant.wav", "sound_interval": 12000,
         # 煙（objects/smoke/。docs/smoke.md）。lifetime はミリ秒、uplift は昇る速さ
         "smoke": "pak256_smoke_chimney",
-        "smoketile": {0: smoke_place(CHIMNEY)[0]},
-        "smokeoffset": {0: smoke_place(CHIMNEY)[1]},
+        "smoketile": art.smoke_places(CHIMNEY, 3, 4)[0],
+        "smokeoffset": art.smoke_places(CHIMNEY, 3, 4)[1],
         "smokeuplift": 14, "smokelifetime": 6000,
     },
     note="石炭火力の発電所。ボイラー棟（20m）・タービン棟・煙突（28m）・石炭置き場。3x3 タイル。値は pak128 の old_powerplant_kraftwerk に合わせた",
