@@ -281,12 +281,18 @@ pak256_rail
 Railway Track
 pak256_rail_fast
 High-speed Railway Track
+pak256_rail_fast_elev
+High-speed Elevated Railway
 pak256_rail_elev
 Elevated Railway
+pak256_rail_fast_bridge
+High-speed Railway Bridge
 pak256_rail_bridge
 Railway Bridge
 pak256_rail_bridge_trestle
 Railway Bridge (Trestle)
+pak256_rail_fast_tunnel
+High-speed Railway Tunnel
 pak256_rail_tunnel
 Railway Tunnel
 pak256_rail_depot
