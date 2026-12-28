@@ -1416,6 +1416,12 @@ class PortTest(unittest.TestCase):
                         for r in (k, rows + 1 + k):
                             cell = im.crop((i * 256, r * 256, i * 256 + 256, r * 256 + 256))
                             self.assertGreater(len(set(cell.get_flattened_data())), 1, f"{key}: 向き {i} の {r} 行が空")
+                if key == "large_jetty":   # 上に空ける段数は、地面の行の絵の上端から本体の式で出る値（#1463）
+                    from PIL import ImageChops
+                    blank = Image.new("RGB", (256, 256), (231, 255, 255))
+                    boxes = (ImageChops.difference(im.crop((i * 256, r * 256, i * 256 + 256, r * 256 + 256)), blank).getbbox()
+                             for i in range(layouts) for k in range(tiles) for r in (k, rows + 1 + k))
+                    self.assertEqual(d["height_clearance"], max(0, 128 - min(b[1] for b in boxes if b)) // 32, key)
             if mod.PORTS[key].get("tall"):
                 tops = upper_tops(self, os.path.join(self.DIR, key + ".png"), mod.upper_row(mod.PORTS[key]), mod.PORTS[key]["tall"], layouts)
                 self.assertEqual(d["height_clearance"], max(0, 128 - min(tops)) // 32, key)

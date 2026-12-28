@@ -332,6 +332,11 @@ class AirportTest(unittest.TestCase):
             im = self.building(key)
             self.assertEqual(im.size, (256 * 4, 256 * rows))
             check_references(self, key, t, im)
+            if key.startswith("heliport"):   # 上に空ける段数は、昼の絵（夏と雪）の上端から本体の式で出る値（#1463）
+                with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as raw:
+                    alpha = raw.convert("RGBA").getchannel("A")
+                tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(layouts)]
+                self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 32, key)
 
     def test_stop_night_lights(self):
         """駅の夜の灯りは、後ろの絵の高さ 1 に置いて 256px 下げる（飛行機より先に描かれ、駐機中の機体に透けない。#964）。
