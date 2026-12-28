@@ -196,6 +196,8 @@ ALLOWED = {
     "objects/station/station_plaza/station_plaza_flowerbed.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
     "objects/station/station_plaza/station_plaza_planter.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
     "objects/station/station_plaza/station_plaza_benches.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
+    "objects/station/seawall/seawall_fence.png": (0x4D4D4D, 0xC9C9C9),  # 護岸の散歩道の灯り（#1392）
+    "objects/station/seawall/seawall_fence_cursor.png": (0x9B9B9B, 0xC9C9C9),  # 同上（足元の光を重ねて出る色）
     "objects/station/cargo_yard/cargo_yard_crane.png": (0x4D4D4D, 0x57656F),  # 荷役クレーンの小屋の窓の夜の灯り（#1393）
     "objects/station/cargo_yard/cargo_yard_crane_cursor.png": (0x4D4D4D, 0x57656F, 0x9B9B9B),  # 同上
     "objects/station/cargo_yard/cargo_yard_lamp.png": (0x4D4D4D, 0xC9C9C9),  # 荷さばき場の灯り（#1391）

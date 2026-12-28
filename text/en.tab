@@ -595,14 +595,16 @@ pak256_cargo_yard_crane
 Harbour Crane
 pak256_cargo_yard_bulk
 Bulk Cargo Piles
-pak256_seawall
-Quay Edge
-pak256_seawall_corner
-Quay Edge Corner
-pak256_seawall_promenade
-Promenade Railing
-pak256_seawall_promenade_corner
-Promenade Railing Corner
+pak256_seawall_curb
+Seawall Curb
+pak256_seawall_curb_corner
+Seawall Curb Corner
+pak256_seawall_fence
+Seawall Promenade
+pak256_seawall_fence_corner
+Seawall Promenade Corner
+pak256_seawall_paving
+Seawall Promenade Paving
 pak256_airliner
 Airliner
 pak256_airliner_large

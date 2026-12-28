@@ -47,7 +47,9 @@ def lift(px, share, foot):
             px[y, x] = 0
             continue
         own = (src[y, x, :3] - part * bare[:, :3].mean(0)) / (1 - part)
-        px[y, x, :3] = np.clip(own, 0, 255).round()
+        pure = src[box][(share[box] == 0) & (src[box][..., 3] == 255)][:, :3]     # 引きすぎて黒い点にならないよう、近くの物だけの画素の色の幅に収める
+        lo, hi = (pure.min(0), pure.max(0)) if len(pure) else (0, 255)
+        px[y, x, :3] = np.clip(own, lo, hi).round()
 
 
 def picture(key, work, v):

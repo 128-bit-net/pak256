@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STATION = os.path.join(HERE, "..", "..")
 sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(STATION, "cargo_yard", "blender")]
 import parts_yard as Y  # noqa: E402
+from mathutils import Matrix  # noqa: E402
 from common import cyl, glow_point, mat  # noqa: E402
 
 import seawall_layout as D  # noqa: E402
@@ -83,7 +84,7 @@ def ghosts(s, side, end, make):
 
 
 def railing(s, M, side, water):
-    """柵: 柱と、上・中の 2 本の手すり。柱は升の境の真上にも立つ。角は 2 辺の柵の交わる所に 1 本。"""
+    """柵: 柱と、上・中の 2 本の手すり。角は 2 辺の線の交わる所に 1 本。"""
     end, m, d = joined(side, water), M["rail"], D.RAIL_D
     lo, hi = -T + (d if end < 0 else 0.0), T - (d if end > 0 else 0.0)
     base, top = D.COPE_H, Z + D.RAIL_H
@@ -96,10 +97,14 @@ def railing(s, M, side, water):
         edge_box(s.P, "post", side, u - 0.09, u + 0.09, d - 0.09, d + 0.09, base - 0.02, top - 0.02, m, ghost=ghost)
 
     rails(lo, hi)
-    for i in range(round(D.TILE / D.POST_STEP) + 1):
-        u = min(hi, max(lo, -T + i * D.POST_STEP))
-        if not (end and side != water[0] and u == (hi if end > 0 else lo)):      # 角の柱は 1 本だけ
-            post(u)
+    at = [-T + (i + 0.5) * D.POST_STEP for i in range(round(D.TILE / D.POST_STEP))]
+    if end:                                                                      # 角の柱の隣は、角の柱と次の柱の真ん中へ寄せる（詰まって見えない）
+        k, corner = (-1, hi) if end > 0 else (0, lo)
+        at[k] = (corner + at[k - 1 if k else 1]) / 2
+    for u in at:
+        post(u)
+    if end and side == [w for w in water if w in D.RAILED][0]:                   # 角の柱は 1 本だけ
+        post(hi if end > 0 else lo)
     ghosts(s, side, end, lambda u0, u1: (rails(u0, u1, True), post((u0 + u1) / 2, True)))
 
 
@@ -161,7 +166,10 @@ def floor(s, key, i, water, snow):
         m = Y.paving_mat(s.winter, seed, [(x - u, x + u, y - v, y + v) for x, y, u, v in snow])
     else:
         m = PZ.paving_mat(False, s.winter, seed, snow)
-    V.fast_box("paving", -lo_hi["x", -1], lo_hi["x", 1], -lo_hi["y", -1], lo_hi["y", 1], 0.0, Z, m)
+    o = V.fast_box("paving", -lo_hi["x", -1], lo_hi["x", 1], -lo_hi["y", -1], lo_hi["y", 1], 0.0, Z, m)
+    x, y, z = o.location              # 目地は物の座標で引くので、左右で幅の違う床でも、物の原点を升の中心に置く
+    o.data.transform(Matrix.Translation((x, y, 0.0)))
+    o.location = (0.0, 0.0, z)
 
 
 def icon(s, key, M):
@@ -208,10 +216,11 @@ def build(key, variant):
             stones(s, M, w, water, D.KERB_W, D.KERB_H, D.KERB_BLOCK, "kerb")
         else:
             stones(s, M, w, water, D.COPE_W, D.COPE_H, D.KERB_BLOCK, "cope")
-            railing(s, M, w, water)
+            if w in D.RAILED:
+                railing(s, M, w, water)
     if o["item"] == "bollards":
         for x, y in bollard_spots(water):
             bollard(s.P, x, y, Z, 1.0, M["iron"])
-    else:
+    elif o["item"]:
         (lamp if o["item"] == "lamp" else bench)(s, water[0])
     return s.finish()

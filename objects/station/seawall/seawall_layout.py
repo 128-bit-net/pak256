@@ -14,25 +14,30 @@ PAD = 1.65                       # 陸の側の舗装を升の外まで描く幅
 # 縁石（作業の岸）。継ぎ目は升を割り切る間で、升の境を避けて半分ずらす
 KERB_W, KERB_H, KERB_BLOCK = 0.60, 0.36, TILE / 8
 BOLLARD_D = 1.95                 # 係船柱の中心の、水の側の辺からの遠さ
-# 柵（散歩道）。低い笠石の上に立てる。柱の 1 本は升の境の真上に来て、隣の升の同じ柱と重なる
+# 柵（散歩道）。低い笠石の上に立てる。柱は升の境を避けて半分ずらす（境に立てると、隣の升の柱と重なって太く見える）
 COPE_W, COPE_H = 0.50, 0.16
 RAIL_D, RAIL_H, POST_STEP = 0.25, 1.15, TILE / 12
+RAILED = (0, 1)                  # 柵を立てる辺（南・東）。北と西は、坂の岸で本体が奥の辺に自分の柵を描くので、笠石だけにする
 FURNITURE_D = 3.0                # 灯とベンチの中心の、水の側の辺からの遠さ
 
-# 名前 → 床と縁の種類・角か・上の物・夜の灯りの有無
+# 名前 → 床と縁の種類・角か（None は水の辺が無い無地の舗装）・上の物・夜の灯りの有無
 SEAWALLS = {
-    "seawall": dict(kind="quay", corner=False, item="bollards", lit=False, note="港の護岸（荷さばき場の舗装と、水の側の縁石）"),
-    "seawall_corner": dict(kind="quay", corner=True, item="bollards", lit=False, note="港の護岸の角（水が 2 辺。縁石は L の形）"),
-    "seawall_promenade": dict(kind="promenade", corner=False, item="lamp", lit=True, note="水ぎわの散歩道（平板の舗装と、水の側の柵。街灯 1 本。夜は足元が明るい）"),
-    "seawall_promenade_corner": dict(kind="promenade", corner=True, item="bench", lit=False, note="水ぎわの散歩道の角（水が 2 辺。柵は L の形。水を向いたベンチ 1 脚）"),
+    "seawall_curb": dict(kind="quay", corner=False, item="bollards", lit=False, note="港の護岸（荷さばき場の舗装と、水の側の縁石）"),
+    "seawall_curb_corner": dict(kind="quay", corner=True, item="bollards", lit=False, note="港の護岸の角（水が 2 辺。縁石は L の形）"),
+    "seawall_fence": dict(kind="promenade", corner=False, item="lamp", lit=True, note="水ぎわの散歩道（平板の舗装と、水の側の笠石と柵。北と西は笠石だけ。街灯 1 本。夜は足元が明るい）"),
+    "seawall_fence_corner": dict(kind="promenade", corner=True, item="bench", lit=False, note="水ぎわの散歩道の角（水が 2 辺。柵は南と東の辺だけ。水を向いたベンチ 1 脚）"),
+    "seawall_paving": dict(kind="promenade", corner=None, item=None, lit=False, note="水ぎわの散歩道の舗装（無地。散歩道の幅を広げる所と、凹んだ角に使う）"),
 }
 INTRO_YEAR = 1900
 LEVEL = 1
 
 
 def sides(key, layout):
-    """水のある辺の番号（0 南・1 東・2 北・3 西）。"""
-    return (layout, (layout + 1) % 4) if SEAWALLS[key]["corner"] else (layout,)
+    """水のある辺の番号（0 南・1 東・2 北・3 西）。無地の舗装は空。"""
+    corner = SEAWALLS[key]["corner"]
+    if corner is None:
+        return ()
+    return (layout, (layout + 1) % 4) if corner else (layout,)
 
 
 def rows(key):

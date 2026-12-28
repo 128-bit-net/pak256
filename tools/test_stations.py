@@ -38,12 +38,13 @@ FOLDER_WAYTYPE = {"road_stops": "road", "rail_stops": "track", "tram_stops": "tr
 
 
 CARGO_YARDS = ("", "_containers", "_goods", "_lamp", "_containers_low", "_tanks", "_bulk", "_crane")
+SEAWALLS = ("_curb", "_curb_corner", "_fence", "_fence_corner", "_paving")
 
 
 def stops():
-    """objects/station/ の全部の表。停留所（type: stop）でない表があれば、検査で落とす。港（objects/station/ports/）は PortTest、駅舎（objects/station/station_houses/）は StationHouseTest、駅前広場（objects/station/station_plaza/）は PlazaTest、港の荷さばき場（objects/station/cargo_yard/）は CargoYardTest が見る。"""
+    """objects/station/ の全部の表。停留所（type: stop）でない表があれば、検査で落とす。港（objects/station/ports/）は PortTest、駅舎（objects/station/station_houses/）は StationHouseTest、駅前広場（objects/station/station_plaza/）は PlazaTest、港の荷さばき場（objects/station/cargo_yard/）は CargoYardTest、護岸（objects/station/seawall/）は SeawallTest が見る。"""
     for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.yaml"), recursive=True)):
-        if os.path.basename(os.path.dirname(p)) in ("ports", "station_houses", "station_plaza", "cargo_yard"):
+        if os.path.basename(os.path.dirname(p)) in ("ports", "station_houses", "station_plaza", "cargo_yard", "seawall"):
             continue
         with open(p, encoding="utf-8") as f:
             yield p, yaml.safe_load(f)
@@ -871,7 +872,7 @@ class SnowArtTest(unittest.TestCase):
         from PIL import Image
         for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.png"), recursive=True)):
             name = os.path.basename(p)[:-4]
-            if os.path.basename(os.path.dirname(p)) in ("station_houses", "station_plaza", "cargo_yard"):  # 駅舎・広場・荷さばき場は行の並びが違う（それぞれの検査が雪の絵を見る）
+            if os.path.basename(os.path.dirname(p)) in ("station_houses", "station_plaza", "cargo_yard", "seawall"):  # 駅舎・広場・荷さばき場・護岸は行の並びが違う（それぞれの検査が雪の絵を見る）
                 continue
             if name.endswith("_cursor"):  # カーソルはシートから組んだ 1 枚（test_station_cursors.py が見る）
                 continue
@@ -922,7 +923,8 @@ class LevelTest(unittest.TestCase):
               **{p + k: 4 if k in PLATFORM_BOTH else 2 for p in ("", "narrow_", "wide_") for k in PLATFORMS},  # #1303・#1381
               "station_house_small": 2, "station_house_large": 8,
               **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")},
-              **{"cargo_yard" + k: 1 for k in CARGO_YARDS}}
+              **{"cargo_yard" + k: 1 for k in CARGO_YARDS},
+              **{"seawall" + k: 1 for k in SEAWALLS}}
 
     def test_levels(self):
         found = {}
@@ -1095,6 +1097,56 @@ class CargoYardTest(unittest.TestCase):
                                 if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
                     self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
         self.assertEqual(lit, ["cargo_yard_lamp", "cargo_yard_crane"])
+
+
+class SeawallTest(unittest.TestCase):
+    """港の護岸の部品（#1392）の表とシート。物の一覧とシートの行は seawall/seawall_layout.py。"""
+
+    def load(self):
+        base = os.path.join(ROOT, "objects", "station", "seawall")
+        spec = importlib.util.spec_from_file_location("seawall_layout", os.path.join(base, "seawall_layout.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        for key in mod.SEAWALLS:
+            with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
+                yield mod, base, key, yaml.safe_load(f)
+
+    def test_tables_and_sheets(self):
+        seen = []
+        for D, base, key, d in self.load():
+            seen.append(key)
+            back, front, _ = D.rows(key)
+            self.assertEqual((d["name"], d["obj"], d["type"], d["waytype"], str(d["dims"])), ("pak256_" + key, "building", "extension", "water", "1,1,4"))
+            self.assertTrue(d["needs_ground"])
+            self.assertEqual(d["intro_year"], 1900, key)
+            # 縁石の舗装は貨物、柵の散歩道と舗装は旅客
+            cargo = key.startswith("seawall_curb")
+            self.assertEqual((bool(d.get("enables_ware")), bool(d.get("enables_pax")), bool(d.get("enables_post"))), (cargo, not cargo, False), key)
+            layers = [("backimage", back)] + ([("frontimage", front)] if front is not None else [])
+            for layer, top in layers:
+                for i in range(4):
+                    self.assertEqual(d[layer][i][0][0][0][0], {s: f"{key}.{top + s}.{i}" for s in (0, 1)}, f"{key}: {layer}[{i}]")
+            self.assertEqual("frontimage" in d, front is not None, key)
+        self.assertEqual(sorted(seen), sorted("seawall" + k for k in SEAWALLS))
+
+    def test_ground_is_opaque(self):
+        """升の地面の画素は全部不透明（並べた境に芝が出ない）。夏と雪の絵は違う。"""
+        import numpy as np
+        from PIL import Image
+        sys.path.insert(0, os.path.join(ROOT, "objects", "gui"))
+        import tile_art
+        inside = tile_art.shape()
+        for D, base, key, _ in self.load():
+            back = D.rows(key)[0]
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGBA")
+            for row in (back, back + 1):
+                for i in range(4):
+                    alpha = np.asarray(im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256)))[..., 3]
+                    self.assertTrue((alpha[inside] == 255).all(), f"{key} {i} 列 {row} 行の升の地面に透けた画素がある")
+            for i in range(4):
+                cells = [im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256)).tobytes() for row in (back, back + 1)]
+                self.assertNotEqual(cells[0], cells[1], f"{key} {i} 列の雪の絵が夏と同じ")
 
 
 class PlazaTest(unittest.TestCase):

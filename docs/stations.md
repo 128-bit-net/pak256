@@ -229,6 +229,24 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - 川の物と、川を船が通るかは [config.md](config.md) の「川」。
 - ゲームでの確かめは [記録](records/2026-11-26_ships.md)。
 
+## 港の護岸の部品
+
+芝の坂の岸を港町の岸にする 1 升の付属の建物（[#1392](https://github.com/128-bit-net/pak256/issues/1392)）。置き場は `objects/station/seawall/`。物の一覧と寸法は `seawall_layout.py`、表は `draw_seawall.py`、絵は `blender/render_seawall.py`。
+
+| `name` | 扱うもの | 画面の名前（ja / en） | 中身 |
+|---|---|---|---|
+| `pak256_seawall_curb` | 貨物 | 護岸（縁石） / Seawall Curb | 水の側に縁石と係船柱のある舗装 |
+| `pak256_seawall_curb_corner` | 貨物 | 護岸（縁石・角） / Seawall Curb Corner | 2 辺が水の角 |
+| `pak256_seawall_fence` | 旅客 | 護岸（柵の散歩道） / Seawall Promenade | 水の側に柵と灯のある散歩道 |
+| `pak256_seawall_fence_corner` | 旅客 | 護岸（柵の散歩道・角） / Seawall Promenade Corner | 2 辺が水の角。柵の代わりにベンチ |
+| `pak256_seawall_paving` | 旅客 | 護岸（散歩道の舗装） / Seawall Promenade Paving | 柵の無い舗装。散歩道の幅を広げる・凹んだ角に使う |
+
+- どれも 1900 年から。`level` 1（値は荷さばき場の舗装と同じ）。`type: extension`・`waytype: water`（船の道具の並びに出る。停留所の隣か、舗装の隣から続けて置く）。名前は main に入れた後は変えない（置いた物が消える）。
+- **向き = 水の側。** 窓の 南・東・北・西 が、縁や柵の付く辺になる。向きを選ばずに置くと、本体は停留所のある側を向きにする（`simtool.cc` の `tool_build_station_t::tool_station_building_aux`。順は北・南・西・東で、斜めを含む 3 升を数える）ので、岸沿いの列では合わない。Ctrl を押しながら道具を選ぶと向きの窓が出る（コードの読み）。窓に並ぶ向きは 4 つまでなので、角は別の物にした。角の向きは 南＝南と東、東＝東と北、北＝北と西、西＝西と南。
+- **坂の岸**に置くと上の段に持ち上がり、水の側に建物の基礎の共通の壁（`Basement`）が出る。奥の辺（北・西）には本体が柵と石の縁を描くので、散歩道の北と西の辺は柵を付けず、低い笠石だけにした。水に接する平らな岸の北・西には柵が無い。
+- **凹んだ角**（水が升の角だけに接する所）は、縁石の側は荷さばき場の舗装、散歩道の側は `pak256_seawall_paving` を置くと、両隣の縁がつながる。
+- 岸壁との境は、岸壁の側面が一段高く見える。岸壁の絵は変えていない。
+
 ## 港の荷さばき場の部品
 
 岸壁や船着き場の後ろに敷く 1 升の付属の建物（[#1391](https://github.com/128-bit-net/pak256/issues/1391)）。置き場は `objects/station/cargo_yard/`。物の一覧と建てられる年は `yard_layout.py`、表は `draw_yard.py`、絵は `blender/render_yard.py`。作りは駅前広場の部品と同じで、扱うのは貨物だけ。
