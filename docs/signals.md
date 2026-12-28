@@ -95,7 +95,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 - `offset_left=6`: 信号を左に立てる設定（`signals_on_left = 1`）の地図で、線路の反対の脇に移って重ならないようにする値。ユーザーが指定した値ではない。決め方と確かめは[記録](records/2026-12-01_signal-right-side.md)。
 - 絵の並び・立てる場所・置いたときの動きの決まりは、サイトの [信号](https://128-bit-net.github.io/pak256/spec/signal)（元は [site/spec/signal.md](../site/spec/signal.md)）。
 - 大きさ: 色灯式は上端が約 6.4m（2 灯）・約 7.8m（3 灯）、腕木式は腕を上げた先が約 7.6m、一方通行の標識は上端が約 4.2m（トンネルの穴 8.0m と高架の下面 9.18m に収める）。
-- ツールバー: 線路のツールバー（`toolbar[3]`）の `signs(2)` に並ぶ。信号の撤去は `general_tool[46]`（アイコンはバーの 47 番。赤い地に信号と ×）。この道具は信号だけを消すので、選択の終わりの標識と一方通行の標識は普通の撤去の道具で消す。設定は [config.md](config.md)。
+- ツールバー: 線路のツールバー（`toolbar[4]`）の `signs(2)` に並ぶ。信号の撤去は `general_tool[46]`（アイコンはバーの 47 番。赤い地に信号と ×）。この道具は信号だけを消すので、選択の終わりの標識と一方通行の標識は普通の撤去の道具で消す。設定は [config.md](config.md)。
 - 選択の終わりの標識は、置くと両側を向いた 2 本の柱になり、置き直しても片方向にはできない（本体の `simtool.cc`。片方向にできるのは一方通行の標識と選択の標識だけ）。
 - カーソルは置く絵を 28px 下げてセルに描き、表の位置指定で置く絵の上へ逃がす（決まりはサイトの [信号](../site/spec/signal.md) の「カーソルをずらす」。量は `tools/tool_art.py` の `cursor_above` が絵から計算する）。セルの下の端から 28px 以内に絵があると切れるので、描くスクリプト（`tools/tool_art.py` の `raised_apart`）が止まる。
 
@@ -122,7 +122,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 
 ## 道路の信号機と標識（#1278）
 
-置き場は `objects/signal/road_sign/`。位置・向き・シートの並びは `road_sign_layout.py`、表（`.yaml`）は `road_sign/draw_road_sign.py`、絵（PNG）は `blender/road_signs.py` と `blender/render_road_signs.py`。道路のツールバー（`toolbar[4]`）の `signs(1)` に並ぶ。
+置き場は `objects/signal/road_sign/`。位置・向き・シートの並びは `road_sign_layout.py`、表（`.yaml`）は `road_sign/draw_road_sign.py`、絵（PNG）は `blender/road_signs.py` と `blender/render_road_signs.py`。道路のツールバー（`toolbar[3]`）の `signs(1)` に並ぶ。
 
 | `name` | 画面の名前（ja / en） | 働きのキー | 建設費（dat の維持費も同じ値） | 登場年 |
 |---|---|---|---|---|

@@ -1,4 +1,4 @@
-# ツールバーの並び（道路・線路・路面電車・船・飛行機・モノレール・街・地形・産業・停留所の道具）
+# ツールバーの並び（道路・線路・路面電車・狭軌・広軌・モノレール・船・飛行機・街・地形・産業・停留所の道具）
 #
 # 書き方（本体の tool/simmenu.h の番号に合わせてある）:
 #   general_tool[番号] = アイコンの番号, カーソルの番号, 音の番号, キー
@@ -127,14 +127,14 @@ toolbar[0][0]=toolbar[1],29,,Einstellungen aendern,settingtools.txt
 toolbar[0][1]=dialog_tool[2]
 toolbar[0][2]=general_tool[0]
 toolbar[0][3]=toolbar[2],0,,SLOPETOOLS,slopetools.txt
-toolbar[0][4]=toolbar[3],1,,RAILTOOLS,railtools.txt
-toolbar[0][5]=toolbar[4],4,,ROADTOOLS,roadtools.txt
+toolbar[0][4]=toolbar[3],4,,ROADTOOLS,roadtools.txt
+toolbar[0][5]=toolbar[4],1,,RAILTOOLS,railtools.txt
 toolbar[0][6]=toolbar[5],3,,TRAMTOOLS,tramtools.txt
-toolbar[0][7]=toolbar[6],48,,SHIPTOOLS,shiptools.txt
-toolbar[0][8]=toolbar[7],52,,AIRTOOLS,airtools.txt
+toolbar[0][7]=toolbar[6],59,,NARROWGAUGETOOLS,narrowgaugetools.txt
+toolbar[0][8]=toolbar[7],61,,MAGLEVTOOLS,maglevtools.txt
 toolbar[0][9]=toolbar[8],57,,MONORAILTOOLS,monorailtools.txt
-toolbar[0][10]=toolbar[9],59,,NARROWGAUGETOOLS,narrowgaugetools.txt
-toolbar[0][11]=toolbar[10],61,,MAGLEVTOOLS,maglevtools.txt
+toolbar[0][10]=toolbar[9],48,,SHIPTOOLS,shiptools.txt
+toolbar[0][11]=toolbar[10],52,,AIRTOOLS,airtools.txt
 toolbar[0][12]=toolbar[11],7,,SPECIALTOOLS,special.txt
 toolbar[0][13]=general_tool[1]
 toolbar[0][14]=-
@@ -221,33 +221,33 @@ toolbar[2][20]=general_tool[39],37,,5 #気候: ツンドラ
 toolbar[2][21]=general_tool[39],38,,6 #気候: 岩
 toolbar[2][22]=general_tool[39],39,,7 #気候: 北極
 
-# ---- 線路（pak256 の線路・高架・橋・トンネル・架線・車庫・駅・信号）----
-toolbar[3][0]=ways(2,0)
-toolbar[3][1]=ways(2,1)
-toolbar[3][2]=bridges(2)
-toolbar[3][3]=tunnels(2)
-toolbar[3][4]=wayobjs(2)
-toolbar[3][5]=signs(2)
-toolbar[3][6]=general_tool[17],46,,2
-toolbar[3][7]=general_tool[33],,,2
-toolbar[3][8]=general_tool[46],47,,2
-toolbar[3][9]=buildings(33,2)
-toolbar[3][10]=buildings(34,2)
-toolbar[3][11]=buildings(35,2)
-toolbar[3][12]=general_tool[14],,t,2
-toolbar[3][13]=general_tool[18],,e,2
-
 # ---- 道路（pak256 の道路・高架・橋・トンネル・停留所・車庫）----
-toolbar[4][0]=ways(1,0)
-toolbar[4][1]=ways(1,1)
-toolbar[4][2]=bridges(1)
-toolbar[4][3]=tunnels(1)
-toolbar[4][4]=general_tool[17],20,,1
-toolbar[4][5]=buildings(33,1)
-toolbar[4][6]=buildings(34,1)
-toolbar[4][7]=buildings(35,1)
-toolbar[4][8]=general_tool[14],,s,1
-toolbar[4][9]=signs(1)
+toolbar[3][0]=ways(1,0)
+toolbar[3][1]=ways(1,1)
+toolbar[3][2]=bridges(1)
+toolbar[3][3]=tunnels(1)
+toolbar[3][4]=general_tool[17],20,,1
+toolbar[3][5]=buildings(33,1)
+toolbar[3][6]=buildings(34,1)
+toolbar[3][7]=buildings(35,1)
+toolbar[3][8]=general_tool[14],,s,1
+toolbar[3][9]=signs(1)
+
+# ---- 線路（pak256 の線路・高架・橋・トンネル・架線・車庫・駅・信号）----
+toolbar[4][0]=ways(2,0)
+toolbar[4][1]=ways(2,1)
+toolbar[4][2]=bridges(2)
+toolbar[4][3]=tunnels(2)
+toolbar[4][4]=wayobjs(2)
+toolbar[4][5]=signs(2)
+toolbar[4][6]=general_tool[17],46,,2
+toolbar[4][7]=general_tool[33],,,2
+toolbar[4][8]=general_tool[46],47,,2
+toolbar[4][9]=buildings(33,2)
+toolbar[4][10]=buildings(34,2)
+toolbar[4][11]=buildings(35,2)
+toolbar[4][12]=general_tool[14],,t,2
+toolbar[4][13]=general_tool[18],,e,2
 
 # ---- 路面電車（pak256 の軌道・架線・信号・車庫・停留所。架線と信号は線路の waytype で並ぶので wayobjs(2)・signs(2)。site/spec/gui.md）----
 toolbar[5][0]=ways(2,7)
@@ -263,28 +263,29 @@ toolbar[5][7]=buildings(33,7)
 toolbar[5][8]=buildings(34,7)
 toolbar[5][9]=buildings(35,7)
 
-# ---- 船（pak256 の運河・高架の運河・運河の橋・車庫・桟橋・岸壁・運河の船着き場）----
-toolbar[6][0]=ways(3,0)
-toolbar[6][1]=ways(3,1)
-toolbar[6][2]=bridges(3)
-toolbar[6][3]=tunnels(3)
-toolbar[6][4]=general_tool[17],49,,3
-toolbar[6][5]=buildings(33,3)
-toolbar[6][6]=buildings(11,3)
-toolbar[6][7]=buildings(36,3)
-toolbar[6][8]=buildings(34,3)
-toolbar[6][9]=buildings(35,3)
-# 駅前広場の舗装（線路の付属の建物）。岸の舗装を広げるのに使う（#1470）
-toolbar[6][10]=general_tool[19],,,pak256_station_plaza
+# ---- 狭軌（pak256 の狭軌の道。橋・高架・トンネル・信号・車庫・駅の入口。物が無い間は並ばない。docs/records/2026-12-17_narrowgauge-plan.md）----
+toolbar[6][0]=ways(8,0)
+toolbar[6][1]=ways(8,1)
+toolbar[6][2]=bridges(8)
+toolbar[6][3]=tunnels(8)
+toolbar[6][4]=signs(8)
+toolbar[6][5]=general_tool[17],58,,8
+toolbar[6][6]=general_tool[46],47,,8
+toolbar[6][7]=buildings(33,8)
+toolbar[6][8]=buildings(34,8)
+toolbar[6][9]=buildings(35,8)
 
-# ---- 飛行機（pak256 の誘導路・滑走路・格納庫・空港の駅・滑走路の端の飾り・一方通行の標識。docs/airport.md）----
-toolbar[7][0]=ways(16,0)
-toolbar[7][1]=ways(16,1)
-toolbar[7][2]=signs(16)
-toolbar[7][3]=general_tool[17],53,,16
-toolbar[7][4]=buildings(33,16)
-toolbar[7][5]=buildings(34,16)
-toolbar[7][6]=buildings(35,16)
+# ---- 広軌（pak256 の広軌の道。本体の waytype は maglev で、リニアではなく広軌として使う。橋・高架・トンネル・信号・車庫・駅の入口。物が無い間は並ばない。docs/records/2026-12-18_widegauge-plan.md）----
+toolbar[7][0]=ways(6,0)
+toolbar[7][1]=ways(6,1)
+toolbar[7][2]=bridges(6)
+toolbar[7][3]=tunnels(6)
+toolbar[7][4]=signs(6)
+toolbar[7][5]=general_tool[17],60,,6
+toolbar[7][6]=general_tool[46],47,,6
+toolbar[7][7]=buildings(33,6)
+toolbar[7][8]=buildings(34,6)
+toolbar[7][9]=buildings(35,6)
 
 # ---- モノレール（pak256 の軌道・高架・橋・トンネル・信号・車庫・駅）----
 toolbar[8][0]=ways(5,0)
@@ -298,29 +299,28 @@ toolbar[8][7]=buildings(33,5)
 toolbar[8][8]=buildings(34,5)
 toolbar[8][9]=buildings(35,5)
 
-# ---- 狭軌（pak256 の狭軌の道。橋・高架・トンネル・信号・車庫・駅の入口。物が無い間は並ばない。docs/records/2026-12-17_narrowgauge-plan.md）----
-toolbar[9][0]=ways(8,0)
-toolbar[9][1]=ways(8,1)
-toolbar[9][2]=bridges(8)
-toolbar[9][3]=tunnels(8)
-toolbar[9][4]=signs(8)
-toolbar[9][5]=general_tool[17],58,,8
-toolbar[9][6]=general_tool[46],47,,8
-toolbar[9][7]=buildings(33,8)
-toolbar[9][8]=buildings(34,8)
-toolbar[9][9]=buildings(35,8)
+# ---- 船（pak256 の運河・高架の運河・運河の橋・車庫・桟橋・岸壁・運河の船着き場）----
+toolbar[9][0]=ways(3,0)
+toolbar[9][1]=ways(3,1)
+toolbar[9][2]=bridges(3)
+toolbar[9][3]=tunnels(3)
+toolbar[9][4]=general_tool[17],49,,3
+toolbar[9][5]=buildings(33,3)
+toolbar[9][6]=buildings(11,3)
+toolbar[9][7]=buildings(36,3)
+toolbar[9][8]=buildings(34,3)
+toolbar[9][9]=buildings(35,3)
+# 駅前広場の舗装（線路の付属の建物）。岸の舗装を広げるのに使う（#1470）
+toolbar[9][10]=general_tool[19],,,pak256_station_plaza
 
-# ---- 広軌（pak256 の広軌の道。本体の waytype は maglev で、リニアではなく広軌として使う。橋・高架・トンネル・信号・車庫・駅の入口。物が無い間は並ばない。docs/records/2026-12-18_widegauge-plan.md）----
-toolbar[10][0]=ways(6,0)
-toolbar[10][1]=ways(6,1)
-toolbar[10][2]=bridges(6)
-toolbar[10][3]=tunnels(6)
-toolbar[10][4]=signs(6)
-toolbar[10][5]=general_tool[17],60,,6
-toolbar[10][6]=general_tool[46],47,,6
-toolbar[10][7]=buildings(33,6)
-toolbar[10][8]=buildings(34,6)
-toolbar[10][9]=buildings(35,6)
+# ---- 飛行機（pak256 の誘導路・滑走路・格納庫・空港の駅・滑走路の端の飾り・一方通行の標識。docs/airport.md）----
+toolbar[10][0]=ways(16,0)
+toolbar[10][1]=ways(16,1)
+toolbar[10][2]=signs(16)
+toolbar[10][3]=general_tool[17],53,,16
+toolbar[10][4]=buildings(33,16)
+toolbar[10][5]=buildings(34,16)
+toolbar[10][6]=buildings(35,16)
 
 # ---- 特殊（プレイヤーの切り替え・木・目印・街の建物の購入・スクリプト・送電）----
 toolbar[11][0]=buildings(35,0)
