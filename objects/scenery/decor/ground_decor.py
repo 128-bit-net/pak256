@@ -6,8 +6,11 @@
     colour: (N, N, 3) の色（0〜255。光と影を付ける前の色）。行が v、列が u
     height: (N, N) の地面からの高さ（m）
 
-この部品が、太陽の向きの光と影（地面・建物と同じ向き）を付け、坂の形に投影し、地面の光の絵（LightTexture）と同じ
-明るさを面ごとに掛ける。坂の面の割り方は objects/ground/temperate/draw_ground.py の lightmap と同じ。
+地面が透ける物（茂み・下草）は、面でなく葉の小さな塊（点）の並びで渡す（open_sheet）。
+
+面で渡す物は、この部品が太陽の向きの光と影（地面・建物と同じ向き）を付け、坂の形に投影し、地面の光の絵（LightTexture）と
+同じ明るさを面ごとに掛ける。点で渡す物は、呼ぶ側が光を付けた色と地面の影を作る（坂の向きの明るさは stand が掛けるので、
+呼ぶ側は掛けない）。坂の面の割り方は objects/ground/temperate/draw_ground.py の lightmap と同じ。
 """
 import os
 import sys
@@ -18,9 +21,11 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
 import draw_ground  # noqa: E402
 import ground_field as F  # noqa: E402
+import shadow  # noqa: E402
 
 CELL = 256
 N = 512                       # 模様の 1 升の細かさ
@@ -208,8 +213,92 @@ def sheet(pattern, light=lambda snow: {}, fray=False):
     return out
 
 
-def table(name, png, cost, climates, comment):
-    """地面の飾り 1 つの表（YAML）。絵の無い番号は '-'。"""
+# ---------------------------------------------------------------- 地面が透ける飾り（茂み・下草）
+
+def ground_points(slope):
+    """画素ごとの、坂の地面の点 (u, v)（升の外は nan）。"""
+    centre = np.arange(CELL) + 0.5
+    t = np.linspace(0, 1, 513)
+    out = np.full((2, CELL, CELL), np.nan)
+    for i, d in enumerate((centre - 128) / 128.0):                 # d = u - v
+        s = abs(d) + (2 - 2 * abs(d)) * t                          # u + v
+        u, v = np.clip((s + d) / 2, 0, 1), np.clip((s - d) / 2, 0, 1)
+        y = 128 + 64 * s - STEP * faces(slope, u, v)[0]
+        at = np.interp(centre, y, s, np.nan, np.nan)
+        out[:, :, i] = (at + d) / 2, (at - d) / 2
+    return out
+
+
+def stand(points, slope, solid=0.5):
+    """葉の小さな塊（点）を坂の上に立てて描く。返すのは (色, 不透明の面)。
+
+    points は点ごとの配列の辞書。u, v: 位置（升。株の一部は 0〜1 の外へ出てよい）、z: 根元からの高さ（m）、
+    root: 株の根元 (u, v)（0〜1。株は根元の地面の高さにそのまま立ち、坂で引き伸ばさない）、r: 半径（画面の px）、
+    colour: 光を付けた色（坂の向きの明るさは、ここで根元の面に合わせて掛ける）。
+    solid は、画素のどれだけが埋まれば塗るか（0 より大きく 1 以下。細い葉は小さくする）。
+
+    z が負の点は、地面に隠れず下にずれて描かれる（半分埋まった石は、埋まる部分の点を入れない）。
+    256px のマスの外に出る点は、知らせずに切れる（u・v を大きく出すと 1 画素も出ないことがある）。
+    """
+    if not len(points["u"]):
+        return np.zeros((CELL, CELL, 3)), np.zeros((CELL, CELL), bool)
+    g, gu, gv = faces(slope, points["root"][:, 0], points["root"][:, 1])
+    u, v, z = points["u"], points["v"], points["z"]
+    x = (128 + 128 * (u - v)) * SS
+    y = (128 + 64 * (u + v) - STEP * g - PX_UP * z) * SS
+    near = 128 * (u + v) * F.VIEW[1] + (z * PX_M + g * STEP / F.VIEW[1]) * F.VIEW[2]      # 目への近さ
+    colour = points["colour"] * np.sqrt(light_factor(gu, gv))[:, None]    # 立っている葉は、地面ほどは坂の向きで変わらない
+    order = np.argsort(near, kind="stable")            # 奥から手前へ。以下、番号が大きいほど手前
+    x, y, r, colour = x[order], y[order], points["r"][order] * SS, colour[order]
+    px, py = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = px + 0.5 - x, py + 0.5 - y
+    reach = int(np.ceil(r.max()))
+    size = CELL * SS
+    front = np.full(size * size, -1)                   # 細かい画素ごとの、一番手前の点の番号
+    for j in range(-reach, reach + 1):
+        for i in range(-reach, reach + 1):
+            cx, cy = px + i, py + j
+            hit = np.nonzero(((fx + i) ** 2 + (fy + j) ** 2 <= r ** 2) & (cx >= 0) & (cx < size) & (cy >= 0) & (cy < size))[0]
+            at = cy[hit] * size + cx[hit]
+            win = hit > front[at]
+            front[at[win]] = hit[win]                  # 同じ画素に重なれば、後の（手前の）点が残る
+    done = front >= 0
+    out = np.where(done[:, None], colour[front], 0)
+    cover = done.reshape(CELL, SS, CELL, SS).sum((1, 3))
+    rgb = out.reshape(CELL, SS, CELL, SS, 3).sum((1, 3)) / np.maximum(cover, 1)[..., None]
+    return rgb, cover >= solid * SS * SS
+
+
+def open_cell(points, dark, slope, solid=0.5):
+    """地面が透ける 1 マス（RGBA）。dark は 1 升の地面に落ちる影の濃さ（行が v、列が u。0.05 未満は影なし、shadow.CAP で頭打ち）。
+    影は木と同じ半透明の黒で、升の中だけ。"""
+    rgb, opaque = stand(points, slope, solid)
+    u, v = ground_points(slope)
+    inside = ~np.isnan(u)
+    n = len(dark)
+    w = np.zeros((CELL, CELL))
+    w[inside] = dark[np.minimum(v[inside] * n, n - 1).astype(int), np.minimum(u[inside] * n, n - 1).astype(int)]
+    img = np.zeros((CELL, CELL, 4), np.uint8)
+    img[..., 3] = shadow.alpha(np.where(w < 0.05, 0, np.minimum(w, shadow.CAP)))
+    img[img[..., 3] == 0, :3] = CLEAR
+    img[opaque, :3] = F.to_bytes(rgb, np.tile(F.dither_mask(), (2, 1)))[opaque]
+    img[opaque, 3] = 255
+    return Image.fromarray(img)
+
+
+def open_sheet(pattern, solid=0.5):
+    """pattern(snow) -> (points, dark) から、地面が透ける飾りの、夏と雪の 15 の形のシート（RGBA）を作る。並びは sheet と同じ。"""
+    out = Image.new("RGBA", (CELL * COLUMNS, CELL * SLOPE_ROWS * 2), CLEAR + (0,))
+    for season, snow in enumerate((False, True)):
+        points, dark = pattern(snow)
+        for i, slope in enumerate(SLOPES):
+            row, col = divmod(i, COLUMNS)
+            out.paste(open_cell(points, dark, slope, solid), (col * CELL, (season * SLOPE_ROWS + row) * CELL))
+    return out
+
+
+def table(name, png, cost, climates, comment, trees_on_top=0):
+    """地面の飾り 1 つの表（YAML）。絵の無い番号は '-'。trees_on_top=1 は、同じ升に木も生える。"""
     lines = [
         comment,
         "obj: ground_obj",
@@ -217,7 +306,7 @@ def table(name, png, cost, climates, comment):
         f"copyright: {COPYRIGHT}",
         f"climates: {climates}",
         "distributionweight: 0",
-        "trees_on_top: 0",
+        f"trees_on_top: {trees_on_top}",
         f"cost: {cost}",
         "seasons: 2",
         "image:            # image[坂の番号][季節]。季節は 0 夏・1 雪",
