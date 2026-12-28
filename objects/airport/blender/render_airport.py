@@ -66,6 +66,8 @@ THINGS = {
 LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "air_stop_large_busy": ("warm_dim", "lamp"), "heliport_stop": ("warm", "lamp", "tail"),
        "heliport_through": ("warm", "lamp", "tail"),
        "air_floodlight": ("lamp",), "air_paving": ()}
+UNLIT = ("air_paving",)   # 灯りが無く、灯りのマスク（<変種>_light.png）を書かない物
+GLOW = ("air_stop", "air_stop_large", "air_stop_large_busy", "air_floodlight")   # 床の淡い光のマスク（<変種>_glow.png）を書く物
 
 
 def draw(key, names, work, blender=None):
@@ -120,17 +122,17 @@ def inner(mask, ss, thin=()):
     return out
 
 
-def lit(work, name, px=CELL, front=True, thin=(), source=full, floor=False):
+def lit(work, name, px=CELL, front=True, thin=(), source=full, floor=False, unlit=False):
     """灯りのある絵の (灯りを入れた絵, その上に重ねる灯りだけの絵)。front=False は、画素を不透明の光る色に置き換えるだけ（重ねる絵は None）。
     灰色の段は、昼の打ち消しを崩さないように、灯りを置く前にそろえる。"""
     img = level_greys(source(work, name, px))
-    if os.path.isfile(os.path.join(work, f"{name}_light.png")):
-        mask = Image.open(os.path.join(work, f"{name}_light.png")).convert("RGBA").getchannel("R")
-    else:                                    # 灯りの無い物（舗装の升）
+    if unlit:                                # 灯りの無い物（舗装の升）
         mask = Image.new("L", (px * 3, px * 3), 0)
+    else:
+        mask = Image.open(os.path.join(work, f"{name}_light.png")).convert("RGBA").getchannel("R")
     ss = mask.width // px
     back, light = lights.apply(img, inner(mask, ss, thin), ss, front=front)
-    if floor and os.path.isfile(os.path.join(work, f"{name}_glow.png")):   # 駐機場の床の淡い光（#1449）。灯りと同じ、後ろの絵のすぐ上の層に置く
+    if floor:   # 駐機場の床の淡い光（#1449）。灯りと同じ、後ろの絵のすぐ上の層に置く
         with Image.open(os.path.join(work, f"{name}_glow.png")) as im:
             g = im.convert("RGBA").getchannel("R")
         lights.ground_glow(back, light, g, g.width // px)
@@ -186,7 +188,7 @@ def assemble(key, work):
     if key in LIT:
         out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
         for r, w in ((0, ""), (1, "w")):
-            pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained, floor=True) for i in range(2 if key == "heliport_through" else 4)]
+            pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained, floor=key in GLOW, unlit=key in UNLIT) for i in range(2 if key == "heliport_through" else 4)]
             paste_row(out, r, [back for back, _ in pairs])
             paste_row(out, r + 3, [light for _, light in pairs])
         out.paste(level_greys(icon(work, "icon", key.startswith("air_stop_large"), key)), (0, CELL * 2))
