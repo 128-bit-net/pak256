@@ -384,13 +384,13 @@ BUILDINGS = {
     ),
     "air_floodlight": dict(
         name="pak256_airport_floodlight", front=False, lit=True,
-        dat=["type: extension", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 1", "intro_year: 1950", "noinfo: 1",
+        dat=["type: extension", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 1", "intro_year: 1950", "noinfo: 1", "needs_ground: 1",
              "height_clearance: 2  # 上に空けておく段数。灯りの絵を足す前に本体が塔の絵から決める値"],
         note="駐機場の照明塔（#1449）。大型の駐機場の角の升などに置く付属の建物。床は駐機場と同じ舗装。向き 4 通り",
     ),
     "air_paving": dict(
         name="pak256_airport_paving", front=False,
-        dat=["type: extension", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 1", "intro_year: 1950", "noinfo: 1"],
+        dat=["type: extension", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 1", "intro_year: 1950", "noinfo: 1", "needs_ground: 1"],
         note="空港の舗装（#1449）。大型の駐機場と同じ舗装だけの付属の建物。照明塔とターミナルの間を続ける。向き 4 通り（絵は同じ）",
     ),
     "air_depot": dict(
