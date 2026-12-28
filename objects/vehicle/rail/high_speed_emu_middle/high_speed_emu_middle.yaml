@@ -1,0 +1,34 @@
+# 240km/h の高速の電車の中間車（#1522）。値は docs/records/2026-12-29_high-speed-rail.md。PNG は high_speed_emu_middle/blender/render_high_speed_emu_middle.py（Blender）が書き出す。
+# 実物 20m ÷ 1.65 = 12.12 → length 12（docs/vehicles.md）。
+# 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_high_speed_emu_middle
+copyright: pak256.LongScale チーム
+waytype: track
+cell_size: 512
+freight: Passagiere
+payload: 63
+power: 600
+speed: 240
+gear: 167
+intro_year: 2000
+cost: 26487500
+runningcost: 137
+weight: 42
+length: 12
+constraint:
+  prev:
+    0: pak256_high_speed_emu_lead
+    1: pak256_high_speed_emu_middle
+  next:
+    0: pak256_high_speed_emu_middle
+    1: pak256_high_speed_emu_tail
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "high_speed_emu_middle.0.0,-128,-128"
+  w: "high_speed_emu_middle.0.1,-128,-128"
+  sw: "high_speed_emu_middle.0.2,-128,-128"
+  se: "high_speed_emu_middle.0.3,-128,-128"
+  n: "high_speed_emu_middle.0.4,-128,-128"
+  e: "high_speed_emu_middle.0.5,-128,-128"
+  ne: "high_speed_emu_middle.0.6,-128,-128"
+  nw: "high_speed_emu_middle.0.7,-128,-128"

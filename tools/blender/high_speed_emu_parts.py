@@ -1,4 +1,4 @@
-"""240km/h の高速の列車の案 A（pak256_hs_a_lead・middle・tail。#1522 の見本）の形。MIT License。
+"""240km/h の高速の列車（pak256_high_speed_emu_lead・middle・tail。#1522）の形。MIT License。
 
 `build(part, 向き)` を各車両の blender/ のモデルが呼ぶ（part = lead 先頭車・middle 中間車・tail 後ろの先頭車 = 先頭車を前後に裏返した形）。
 - 実物 20m × 2.8m → length 12。倍率は線路の車両と同じ（幅 1.40・高さ 1.20）。連結する端は高速の電車と同じ作り。
