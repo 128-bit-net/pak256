@@ -104,7 +104,7 @@
 - 滑走路の端の飾りは付属の建物（`type: extension`）で、置く向き 4 通り（0 = 滑走路が南・1 = 東・2 = 北・3 = 西）。過走帯（約 60m）・赤の末端の灯・進入灯の始めの 3×4 升と、その先に続けて並べる進入灯の 1×4 升の 2 物。進入灯は柱の上に灯を並べた絵（Blender。下の「舗装の絵」）。過走帯の黄色の山形は、滑走路より手前の山形の切れ端（左右の縁に離れた小さな三角）を描かない（[#992](https://github.com/128-bit-net/pak256/issues/992)。`tools/test_pavement.py` が見る）。
 - 置き場は `objects/airport/` の `runway_large`・`runway_shoulder`・`taxiway_large`・`taxiway_shoulder`・`taxiway_shoulder_outer`・`runway_end`。`draw_airport_large.py`（MIT）が書き出す（`python -X utf8 objects/airport/draw_airport_large.py`）。検査は `tools/test_air_large.py`。
 
-地図を回すと路肩の向きが合わない（敷いたときの向きでだけ正しい。まだ直っていない。[#1493](https://github.com/128-bit-net/pak256/issues/1493)、[記録](records/2026-12-28_airport-full-screens.md)）。
+地図を回しても路肩の物は替わらない（本体が回すのは道のつながる向きだけ）。滑走路の路肩は、物の向きと違う向きの一直線の升に、時計回りに 90 度回した位置の絵を持つので、敷いたときの向きと 90 度回した向き（回転の道具を 1 回）で正しく見える（90 度では誘導路との口の片側に段が残る）。180 度・270 度は滑走路との間に草の帯が出る。誘導路の路肩は 1 つの物が東西と南北の両方に使われ、向きの違う絵を足す空きが無い。南北の誘導路は敷いたときの向きと 90 度、東西の誘導路は敷いたときの向きと 270 度で合う（[#1493](https://github.com/128-bit-net/pak256/issues/1493)、[記録](records/2026-12-28_large-shoulder-rotate.md)）。
 
 組み方（ゲームで確かめた順。[#523](https://github.com/128-bit-net/pak256/issues/523)）:
 

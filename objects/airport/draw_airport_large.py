@@ -8,6 +8,7 @@
 - 中央の升（大型の滑走路・大型の誘導路）は飛行機が走る道。路肩の升は飛ぶ道とつながない別の道で、絵のためだけに敷く。
 - 路肩は物ごとに舗装を寄せる辺が決まっている。
   - 滑走路の路肩: 東西の滑走路の北側・南側、南北の滑走路の西側・東側の 4 物。
+    物の向きと違う向きにつながる升には、地図を時計回りに 90 度回した位置の路肩の絵を入れる（#1493。下の turned）。
   - 誘導路の路肩: 北側か西側・南側か東側の 2 物。
   - 2 向きにつながる升（内の隅）は、つながる向きの反対の 2 辺に帯を敷いて丸みでつなぐ。
     滑走路の路肩の内の隅は、滑走路の側を滑走路の路肩の幅、もう一方を誘導路の路肩の幅で敷く（分かれ目で段が出ない）。
@@ -52,6 +53,7 @@ RIBI = da.RIBI
 N, E, S, W = da.N, da.E, da.S, da.W
 ARMS = (N, E, S, W)
 OPP = {N: S, S: N, E: W, W: E}
+CLOCKWISE = {N: E, E: S, S: W, W: N}  # 地図を回すと、道のつながる向きはこう回る
 
 M = 26.4  # 1 升の m
 # 形を描く関数が返す色。舗装の色は材料の目印で、絵の色と質感は pavement.py が決める
@@ -190,9 +192,31 @@ def inner_side(side, axis_ns):
     return W if axis_ns else N
 
 
+def turned(side, axis, r):
+    """滑走路の路肩が r につながる升で、舗装を寄せる (脇の側, 向き)（#1493）。
+    本体は地図を回すと道のつながる向きだけを回し、物は替えない。物の向きと違う向きの一直線の升には、時計回りに 90 度回した位置の
+    路肩の絵を入れる: 北側は東側（back → front）、南側は西側（front → back）、西側は北側、東側は南側（脇の側は同じ）。
+    内の隅も、回していない向きでは使わないつながりなら、同じく回した位置の絵を入れる。回していない向きの 2 つの隅のうち
+    片方は、回すともう片方と同じつながりになるので、回していない向きの絵のまま（口の片側に小さな段が残る）。
+    一直線と端の升の 180 度・270 度は、つながる向きが回す前か 90 度と同じになるので、絵を分けられない。"""
+    if is_corner(r):
+        # 回していない向きの隅は、滑走路と反対の向き（out）につながる。90 度回すと、out は時計回りの次の向きになる
+        out = OPP[inner_side(side, axis == "ns")]
+        across = out not in arms(r) and CLOCKWISE[out] in arms(r)
+    else:
+        across = len(arms(r)) in (1, 2) and bool(r & (N | S)) != (axis == "ns")
+    if across:
+        if axis == "ew":
+            return ("front" if side == "back" else "back"), "ns"
+        return side, "ew"
+    return side, axis
+
+
 def shoulder_colour(kind, side, axis, r, u, v):
     """kind は "rwsh"（滑走路の路肩）か "txsh"（誘導路の路肩）。axis は滑走路の路肩の向き（"ns"・"ew"）。"""
     a_ = arms(r)
+    if kind == "rwsh":
+        side, axis = turned(side, axis, r)
     if is_corner(r):
         # 内の隅: つながる向きの反対の 2 辺に帯を敷き、丸みでつなぐ
         s1, s2 = OPP[a_[0]], OPP[a_[1]]
@@ -390,7 +414,11 @@ def way_look(key, r):
         return pv.Look(colour, MATERIALS, r, under=pv.APRON)
     if o["kind"] == "runway":
         return pv.Look(colour, MATERIALS, r, da.pave_axis(r), rubber=(0.17, 0.085, 0.05, 0.42))
-    axis = {"taxiway": da.pave_axis(r, "arc"), "rwsh": o["axis"]}.get(o["kind"])
+    axis = None
+    if o["kind"] == "taxiway":
+        axis = da.pave_axis(r, "arc")
+    elif o["kind"] == "rwsh":
+        axis = turned(o["side"], o["axis"], r)[1]
     return pv.Look(colour, MATERIALS, r, axis)
 
 
@@ -409,7 +437,9 @@ def same_shape(key, r):
     if not r or is_corner(r):
         return r
     if kind == "rwsh" and len(arms(r)) > 1:
-        return N | S if WAYS[key]["axis"] == "ns" else E | W
+        if len(arms(r)) >= 3:
+            return N | S if WAYS[key]["axis"] == "ns" else E | W
+        return N | S if side_ns else E | W
     if kind == "txsh" or (kind == "txout" and len(arms(r)) > 1):
         if len(arms(r)) >= 3:
             side_ns = (r & (N | S)) == (N | S)
