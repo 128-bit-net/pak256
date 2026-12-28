@@ -18,6 +18,7 @@ import bpy  # noqa: E402
 import parts_busy as B  # noqa: E402
 import parts_crane as CR  # noqa: E402
 import parts_plaza as PZ  # noqa: E402
+import parts_wear as W  # noqa: E402
 import yard_layout as D  # noqa: E402
 from common import G, cyl, glow_point, ico, light_mat, mat  # noqa: E402
 
@@ -34,7 +35,7 @@ JOINT, JOINT_DARK = (0.070, 0.090), 0.36      # 目地の線の (芯の半幅, �
 SLAB = 0.014                          # 板ごとの明るさの違い（±）
 
 
-def paving_mat(winter, seed, heaps, wide=1.0):
+def paving_mat(winter, seed, heaps, wide=1.0, water=(), edge=0.0, spill=()):
     def base(N, L, tc, sep):
         k = PZ.Nodes(N, L)
         x, y = k.math("ADD", sep.outputs["X"], D.T), k.math("SUBTRACT", D.T, sep.outputs["Y"])
@@ -73,6 +74,8 @@ def paving_mat(winter, seed, heaps, wide=1.0):
         mx.inputs["A"].default_value = (*(SWEPT if winter else CONCRETE), 1)
         L.new(value, mx.inputs["B"])
         cur = mx.outputs["Result"]
+        if wide == 1.0:
+            cur = W.stains(k, x, y, cur, water, edge, spill)
         if winter:                    # 除雪した床: 低い所に薄く、目地は岸壁と同じく見え、荷の足元へ寄せた雪が残る
             n = field(0.42, 1.6, 0.8, 4)
             snow = k.math("ADD", k.ramp(n, 0.36, 0.70, 0.03, 0.11), k.math("MULTIPLY", line, 0.10))
@@ -81,6 +84,8 @@ def paving_mat(winter, seed, heaps, wide=1.0):
                                           for a, lo, hi in ((x, x0, x1), (y, y0, y1))))
                 far = k.math("ADD", far, k.math("MULTIPLY", k.math("SUBTRACT", n, 0.5), 4.0))
                 snow = k.math("MAXIMUM", snow, k.ramp(far, 0.25, 1.0, 0.72, 0.0))
+            if wide == 1.0:
+                snow = W.snow(k, x, y, snow, line, seed, True)
             ms = N.new("ShaderNodeMix")
             ms.data_type = "RGBA"
             L.new(k.math("MINIMUM", 0.90, snow), ms.inputs["Factor"])
@@ -783,8 +788,11 @@ def build(key, variant):
         if max(map(abs, r)) > LIMIT + 1e-6:
             raise ValueError(f"{key} {variant}: 升の辺から 1.5m 以内に物がある: {r}")
     half = ICON_HALF.get(item, D.T) if icon else D.T + D.PAD
+    spill = ()                        # ばら積みの山の裾に散る粒（荷の色）
+    if item == "bulk" and not icon:
+        spill = [(BULK[kind][0], [(cx, cy, (h + 0.30) / SLOPE) for cx, cy, h in cones]) for kind, cones in PILES[i]["heaps"] if kind != "ore"]
     V.fast_box("paving", -half, half, -half, half, 0.0, D.PAVE_Z,
-               paving_mat(s.winter, list(D.YARDS).index(key) * 4 + i, rects if s.winter else (), 2.4 if icon else 1.0))
+               paving_mat(s.winter, list(D.YARDS).index(key) * 4 + i, rects if s.winter else (), 2.4 if icon else 1.0, spill=spill))
     if icon and item:
         ICONS[item](s)
     elif make:
