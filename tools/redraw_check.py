@@ -132,7 +132,9 @@ SCRIPTS = (
     "objects/power/draw_power.py",
     "objects/river/draw_river.py",
     "objects/scenery/fields/draw_fields.py",
+    "objects/scenery/shrubs/draw_shrubs.py",
     "objects/scenery/rocks/draw_rocks.py",
+    "objects/scenery/rocks/outcrop_art.py",
     "objects/scenery/trees/draw_trees.py",
     "objects/signal/rail_signal/draw_signal.py",
     "objects/signal/road_sign/draw_road_sign.py",
@@ -177,6 +179,7 @@ LIBRARIES = (
     "objects/scenery/decor/palette.py",  # 地面の飾りの色（field_art.py が読む）
     "objects/scenery/rocks/rock_art.py",  # 岩の形と描き方（draw_rocks.py が読む）
     "objects/scenery/fields/field_art.py",  # 畑の模様（draw_fields.py が読む）
+    "objects/scenery/shrubs/shrub_art.py",  # 茂みと草の模様（draw_shrubs.py が読む）
     "objects/signal/road_sign_layout.py",  # 道路の信号機と標識の位置・並びの決まり（draw_road_sign.py・blender/ のモデル・検査が読む）
     "objects/signal/signal_icons.py",  # 信号と標識の道具の絵を組む部品（blender/render_signals.py・検査が読む）
     "objects/signal/signal_layout.py",  # 信号の種類・位置・並びの決まり（draw_signal.py・blender/ のモデルが読む）

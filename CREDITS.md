@@ -33,6 +33,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/river`（川 3 段。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |
 | `objects/scenery/trees`（木 8 種。絵は Blender） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trees.py`・`blender/` の `.py` は MIT） |
 | `objects/scenery/fields`（地面の飾りの畑 2 向き。共通の部品は `objects/scenery/decor/`） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |
+| `objects/scenery/shrubs`（地面の飾りの茂みと丈の高い草。密とまばら） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |
 | `objects/signal/rail_signal`・`rail_semaphore`・`tram_signal`・`monorail_signal`・`narrow_signal`・`wide_signal`（線路・路面電車・モノレール・狭軌・広軌の信号と、選択の終わり・一方通行の標識。絵は Blender で、`signal_layout.py`・`blender/`・`rail_signal/draw_signal.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/signal/road_sign`（道路の信号機と標識 6 種。絵は Blender で、`road_sign_layout.py`・`blender/road_signs.py`・`blender/render_road_signs.py`・`road_sign/draw_road_sign.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/smoke`（煙 4 種。絵は Blender） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_smoke.py`・`smoke_spec.py`・`blender/` の `.py` は MIT） |

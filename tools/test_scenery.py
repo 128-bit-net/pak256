@@ -91,6 +91,19 @@ class SceneryTest(unittest.TestCase):
                 for season in (0, 1):
                     self.assertEqual({n for n, v in images.items() if v[season] != "-"}, SLOPES)
 
+    def test_open_tables_point_at_their_own_sheet(self):
+        """地面が透ける飾りは、表が自分の名前の PNG を指し、夏が上の段・雪が下の段で、木も生える（site/play.md の説明）。"""
+        for name, d in ground_objects().items():
+            if not name.startswith(("pak256_bush_", "pak256_undergrowth_")):
+                continue
+            with self.subTest(name=name):
+                self.assertEqual(d["trees_on_top"], 1)
+                for slope in SLOPES:
+                    for season in (0, 1):
+                        png, row, _ = d["image"][slope][season].rsplit(".", 2)
+                        self.assertEqual(png, name.removeprefix("pak256_"))
+                        self.assertEqual(int(row) // G.SLOPE_ROWS, season)
+
     def test_images_fit_their_slope(self):
         for path in glob.glob(os.path.join(ROOT, "objects", "scenery", "fields", "*.yaml")):
             with open(path, encoding="utf-8") as f:
@@ -110,6 +123,29 @@ class SceneryTest(unittest.TestCase):
                         inner = slice(16, G.CELL - 16)
                         self.assertLessEqual(np.abs(top - spans[:, 0])[inner].max(), G.REACH)
                         self.assertLessEqual(np.abs(bottom - spans[:, 1])[inner].max(), G.REACH)
+
+    def test_open_images_fit_their_slope(self):
+        """地面が透ける飾り（畑でない物）は、影がその坂の地面の上だけに落ち、株が地面の下へはみ出さない。"""
+        for name, d in ground_objects().items():
+            if name.startswith("pak256_field_"):
+                continue
+            png = d["image"][0][0].rsplit(".", 2)[0] + ".png"
+            path, = glob.glob(os.path.join(ROOT, "objects", "**", png), recursive=True)
+            sheet = np.asarray(Image.open(path).convert("RGBA"))
+            for slope in SLOPES:
+                inside = ~np.isnan(G.ground_points(slope)[0])
+                bottom = np.ceil(G.draw_ground.column_span(*G.corners(slope))).astype(int)[:, 1]
+                for season in (0, 1):
+                    with self.subTest(name=name, slope=slope, season=season):
+                        _, row, col = d["image"][slope][season].rsplit(".", 2)
+                        alpha = sheet[int(row) * G.CELL:, int(col) * G.CELL:][:G.CELL, :G.CELL, 3]
+                        opaque = alpha == 255
+                        self.assertTrue(opaque.any())
+                        self.assertFalse(((alpha > 0) & ~opaque & ~inside).any())
+                        lowest = G.CELL - opaque[::-1].argmax(0)
+                        low = np.where(opaque.any(0), lowest - bottom, 0)
+                        # 辺をまたぐ株は下へ出る。高さ 1 段の半分まで（行と列の取り違えは 1 段ずれる）
+                        self.assertLessEqual(low[16:G.CELL - 16].max(), G.STEP // 2)
 
 
 class RockSheetTest(unittest.TestCase):
