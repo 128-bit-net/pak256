@@ -49,6 +49,8 @@ pak256_airport_floodlight
 駐機場の照明塔
 pak256_airport_paving
 空港の舗装
+pak256_airport_tower
+管制塔
 pak256_hangar_3x3
 3×3 の格納庫（建物）
 pak256_hangar_3x3_bay

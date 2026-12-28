@@ -31,6 +31,7 @@
 | `pak256_airport_large_busy` | `building` | 同上（階段車とけん引車を足した絵） | 大型の駐機場（作業中） / Large Airport Stand (Servicing) | — | — | — | — | 1950 |
 | `pak256_airport_floodlight` | `building` | `type: extension`・`waytype: air`・旅客と郵便・`level` 1 | 駐機場の照明塔 / Apron Floodlight | — | — | — | — | 1950 |
 | `pak256_airport_paving` | `building` | 同上（舗装だけの升） | 空港の舗装 / Airport Paving | — | — | — | — | 1950 |
+| `pak256_airport_tower` | `building` | `type: extension`・`waytype: air`・旅客と郵便・`level` 2 | 管制塔 / Control Tower | — | — | — | — | 1950 |
 | `pak256_hangar_3x3` | `building` | `type: extension`・3×3 升（口の升は空き）・`level` 1 | 3×3 の格納庫（建物） / 3x3 Hangar (building) | — | — | — | — | 1900 |
 | `pak256_hangar_3x3_bay` | `building` | `type: depot` | 3×3 の格納庫（車庫） / 3x3 Hangar (depot) | — | — | — | — | 1900 |
 | `pak256_airport_terminal` | `building` | `type: extension`・2×1 升・`level` 4（下の「ターミナル」） | 空港のターミナル（本館） / Airport Terminal (Main Hall) | — | — | — | — | 1960 |
@@ -151,6 +152,16 @@
 - 敷き方: 角の照明塔 → 舗装の升 → ターミナル（本館とウイングの列。下の「ターミナル」。[#1450](https://github.com/128-bit-net/pak256/issues/1450)）。
 - **向き**: 自動では、まず道や線路のある停留所の升で同じ種類（`waytype`）の建物がある側を向き、無ければ周りの停留所の升が多い辺を向く（`simtool.cc` の `tool_station_building_aux`）。照明塔は向きで灯の枠と箱の位置が変わり（0・2 と 1・3 は左右が反転）、舗装の升は変わらない。向きは、道具の引数「名前,向き」か、ctrl を押しながら道具を選ぶと出る窓で 4 通りから選ぶ。
 
+### 管制塔
+
+ターミナルや格納庫の停留所に続けて置く塔（`pak256_airport_tower`。[#1451](https://github.com/128-bit-net/pak256/issues/1451)）。壁と青緑の帯はターミナルと同じ色で、管制室の窓はターミナルと同じ作り（下を濃く・上を明るく）。
+
+- 停留所の旅客と郵便の容量が 64 増える。建設費 1,000・維持費 72/月（2026-12-28 にゲームで読んだ）。
+- **向き**: 0 北・1 西・2 南・3 東で、入口の側（ターミナルの「表」と同じ並び）。自動の向きは隣の停留所の側で決まり、駐機場の反対側になるとは限らない。向きは ctrl を押しながら道具を選ぶと出る窓で選ぶ。
+- **高さ**: `height_clearance: 3`。本体は段の高さを `tile_height`（8）× 256 ÷ 64 = 32px で数え、灯りを除く昼の絵で `(128 - 絵の一番上の行) ÷ 32` を切り捨てる（`descriptor/building_desc.cc` の `get_drawn_height`。表に書けばその値を使う）。
+- **見た目**: 4.0m 角の軸に縦の窓の帯と配管、壁の面の中に薄い目地 5 本。上へ開いたガラス張りの管制室（昼は空の映り込み、夜は窓と机の灯り）。屋根は丸い覆いとアンテナと障害灯。夜は入口の前の舗装に淡い光。雪の絵は屋根・覆い・庇に雪が載る（[記録](records/2026-12-28_airport-tower-refine-round1.md)）。
+- 256 のセルに収まる（升の真ん中に立つので、上端はセルの上から約 15px）。
+
 ### 大型空港の物の印
 
 大型空港で使う物の道具の絵（ツールバーのアイコン）には、右下に同じ印（暗い四角の札に白い「L」。札は 9×9 画素・記号は 7×7 画素。1/4 に縮めても画素がそろうよう、単位と原点は 4 の倍数）を付け、小さい空港の物と見分ける（[#640](https://github.com/128-bit-net/pak256/issues/640)。最初に #590 で 3×3 の格納庫の車庫に「3×3」の表記を付けたが、誘導路などの部品も見分けたいという指摘で、表記をやめて全部に同じ札を付けた。案 A「L」・B「大」・C「◆」から、ユーザーが A を選んだ。2026-12-18、判断 474）。描くのは `draw_airport_large.py` の `large_mark`。[記録](records/2026-12-18_large-airport-mark.md)。
@@ -253,7 +264,7 @@
 
 夜の灯り（[#964](https://github.com/128-bit-net/pak256/issues/964)）の置き方と画像は [記録](records/2026-12-23_airport-night-lights.md)。
 
-駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`heliport_stop.py`・`heliport_through.py`・`air_depot.py`・`air_stop_large.py`・`air_floodlight.py`・`air_paving.py`・`hangar_3x3.py`、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
+駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`heliport_stop.py`・`heliport_through.py`・`air_depot.py`・`air_stop_large.py`・`air_floodlight.py`・`air_paving.py`・`air_tower.py`・`hangar_3x3.py`、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
 
 | 物 | 形 | 会社の色1 | 会社の色2 | 上端 |
 |---|---|---|---|---|
@@ -261,6 +272,7 @@
 | `pak256_heliport_stop`・`_through` | 待合の小屋と吹き流し、照明の柱 | 屋根の縁の帯 | 出入口のひさし | — |
 | `pak256_airport_floodlight` | 上に行くほど細い柱と、2 段の灯の枠の照明塔。駐機場と同じ舗装 | 柱の帯 | — | 21.1m |
 | `pak256_airport_paving` | 駐機場と同じ舗装だけ | — | — | — |
+| `pak256_airport_tower` | 角の軸に、上へ開いたガラス張りの管制室と薄い庇の屋根。駐機場と同じ舗装 | 軸の上の帯・入口の庇の縁 | — | 約 25m（屋根のアンテナを含めて約 27m） |
 | `pak256_hangar` | かまぼこ屋根。口の上に折り上げた扉 | 扉（口が北・西の向きは、奥の妻の帯） | 妻の丸い看板 | 10.4m |
 | `pak256_airport_large` | 低い箱のゲートと搭乗橋、奥の角の照明の塔 | ゲートの屋根の縁・搭乗橋の帯 | 飛行機の印の板 | 13.2m |
 | `pak256_airport_large_busy` | 同上に、階段車とけん引車（[#1258](https://github.com/128-bit-net/pak256/issues/1258)。大型の旅客機が停まる間は機体の下に隠れる） | 同上 | 同上 | 13.2m |

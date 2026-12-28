@@ -393,6 +393,12 @@ BUILDINGS = {
         dat=["type: extension", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 1", "intro_year: 1950", "noinfo: 1", "needs_ground: 1"],
         note="空港の舗装（#1449）。大型の駐機場と同じ舗装だけの付属の建物。照明塔とターミナルの間を続ける。向き 4 通り（絵は同じ）",
     ),
+    "air_tower": dict(
+        name="pak256_airport_tower", front=False, lit=True, facing="向きは入口（表）の側で、0 北・1 西・2 南・3 東（ターミナルと同じ）",
+        dat=["type: extension", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1950", "noinfo: 1", "needs_ground: 1",
+             "height_clearance: 3  # 上に空けておく段数。灯りの絵を足す前に本体が塔の絵から決める値"],
+        note="管制塔（#1451）。角の軸と、外へ開いたガラスの管制室。床は駐機場と同じ舗装。向き 4 通り",
+    ),
     "air_depot": dict(
         name="pak256_hangar", front=True,  # 屋根・手前の壁・扉は 4 つの向きとも飛行機の上（#529・#901）
         dat=["type: depot", "waytype: air", "intro_year: 1900", "noinfo: 1"],
@@ -437,7 +443,8 @@ def building_table(key):
         f"icon: \"> {key}.2.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
     ] + building_images(key, o["front"], o.get("lit", False), o.get("layouts", 4))
-    return "\n".join(lines) + "\n"
+    text = "\n".join(lines) + "\n"
+    return text.replace("向きは 0 南につながる・1 東・2 北・3 西", o["facing"]) if "facing" in o else text
 
 
 def write(folder, key, img, table):
