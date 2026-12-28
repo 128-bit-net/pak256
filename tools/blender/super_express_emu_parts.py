@@ -3,7 +3,7 @@
 `build(part, 向き)` を各車両の blender/ のモデルが呼ぶ（part = lead 先頭車・middle 中間車・tail 後ろの先頭車 = 先頭車を前後に裏返した形）。
 - 実物 20m × 2.8m → length 12。倍率は線路の車両と同じ（幅 1.40・高さ 1.20）。連結する端は高速の電車と同じ作り。
 - 車体の半分近い長い鼻（低い鼻先の上に、運転台が別の山で盛り上がる）。車体は丸い断面で、台車まで覆う。
-- 鼻から屋根の肩までの全部が会社の色1、屋根の上だけ濃い灰（3 両とも同じ）。運転台の窓の後ろから編成の端まで、会社の色1 の暗い段の細い帯が通り、その中に 1 列に 1 つの小窓が並ぶ。
+- 鼻から屋根の肩までの全部が会社の色1、屋根の上だけ濃い灰（3 両とも同じ）。運転台の窓の後ろから編成の端まで、決まった色の黒い帯が通り（運転台の窓からひと続きに見える）、その中に 1 列に 1 つの、帯より明るい小窓が並ぶ。
 """
 import math
 
@@ -13,7 +13,7 @@ import gap
 import litwin
 import vehicles as V
 from body_parts import side_box, stack
-from common import PLAYER_UNDER, box, keep_color, mat, player_zone
+from common import PLAYER_UNDER, box, keep_color, light_mat, mat, player_zone
 from express_emu_parts import BOGIE, END, coupling
 from rail_body_parts import company, rail_basics, rail_bogie, rail_parent, single_arm, window
 from roof_parts import hold, roof_marks
@@ -27,7 +27,7 @@ PANTO_TOP = 5.08
 # 鼻の先の線（高さ, x）。低い鼻先 → ゆるい坂 → 運転台の窓で立ち上がる → 屋根
 PROFILE = ((0.34, -0.8), (0.6, -0.3), (0.95, -0.08), (1.25, -0.6), (1.6, -2.1), (2.0, -4.3), (2.5, -5.6), (2.9, -6.7), (3.25, -7.7), (3.5, -8.8))
 SHOULDER_Z = 2.86                       # ここから屋根の肩までは段を 1 つに決める（丸みで段が混ざると、屋根との境が 1 画素ずつギザギザに見える）
-BAND = (1.83, 2.73)                     # 窓のまわりの暗い帯の高さ
+BAND = (1.83, 2.73)                     # 窓のまわりの黒い帯の高さ
 DENSE_END = -9.55                       # ここまで面を細かく割る。車体の真ん中（−9.9）をまたぐ面は 1 枚にする（gap.trim_ends が真ん中で詰めるため）
 ROOF = (0.087, 0.086, 0.082)            # 屋根の濃い灰。淡い灰の屋根の高速の電車（160km/h）と、中間車だけでも見分ける
 
@@ -87,7 +87,10 @@ def heights():
 def materials(flip, L, seams):
     m = rail_basics("hsa")
     m["pc"] = company("hsa_pc", k=1.0)
-    m["pc_band"] = company("hsa_pc_band", -2)
+    m["pc_band"] = company("hsa_pc_band", -2)      # 妻の面の帯の高さ（連結のすき間に黒い四角が出ないように、会社の色の暗い段）
+    # 側面の帯は会社の色にしない（会社の色の暗い段だと、黒の会社で小窓の灰と同じ明るさになり、窓の列が沈む）。窓のガラスは帯より明るい青灰（光る色の 57656F が選ばれる）
+    m["band"] = mat("hsa_band", (0.02, 0.026, 0.032), rough=0.85, spec=0.08)
+    m["window"] = light_mat(mat("hsa_window", (0.18, 0.24, 0.29), rough=0.6, spec=0.15), "window")
     m["pc_shoulder"] = player_zone(mat("hsa_pc_shoulder", PLAYER_UNDER, rough=0.45, spec=0.5), step=5, shade=False)
     m["pc_cover"] = company("hsa_pc_cover", -1)
     m["lamp"] = keep_color(m["lamp"])
@@ -98,6 +101,7 @@ def materials(flip, L, seams):
 
 
 def side_key(z):
+    """妻の面の色"""
     if z > ROOF_Z:
         return "roof"
     return "pc_band" if BAND[0] < z < BAND[1] else "pc"
@@ -105,7 +109,9 @@ def side_key(z):
 
 def long_key(z):
     """前後にまっすぐ続く側面の色（妻と鼻には使わない）"""
-    return "pc_shoulder" if SHOULDER_Z < z <= ROOF_Z else side_key(z)
+    if SHOULDER_Z < z <= ROOF_Z:
+        return "pc_shoulder"
+    return "band" if BAND[0] < z < BAND[1] else side_key(z)
 
 
 def is_glass(x, y, z):
@@ -126,7 +132,7 @@ def head_body(P, m, flip, L):
         # 帯は運転台の窓の後ろの角から始まり、後ろへ広がって窓の列の帯になる
         k = min(max((-5.9 - x) / 2.2, 0.0), 1.0)
         if z <= ROOF_Z and x < -5.9:
-            return "pc_band" if 2.06 - (2.06 - BAND[0]) * k < z < 2.88 - (2.88 - BAND[1]) * k else "pc"
+            return "band" if 2.06 - (2.06 - BAND[0]) * k < z < 2.88 - (2.88 - BAND[1]) * k else "pc"
         return side_key(z) if z > ROOF_Z else "pc"
     stack("shell", [(z, outline(z, xr)) for z in heights()], pick, m, P, flip=flip, cap="roof")
 
