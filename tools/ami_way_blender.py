@@ -446,6 +446,17 @@ def open_switch_mouths():
     exec(compile(source, original.__code__.co_filename, "exec"), scope)
 
 
+def tram_dead_ends(parts):
+    """差し替え: 行き止まりの床と縁の帯を、レールの終点の少し先で止める（ami_way_hooks.tram_dead_ends。#1460）。"""
+    tram = sys.modules.get(R.track_sheet.__module__.rsplit(".", 1)[0] + ".tram_parts")
+    if tram is None:
+        raise SystemExit("[ami_way] 行き止まりの床の差し替えが当たらない: AMI に tram_parts が無い")
+    try:
+        return ami_way_hooks.tram_dead_ends(parts, tram)
+    except (AttributeError, ValueError) as e:
+        raise SystemExit(f"[ami_way] {e}")
+
+
 def switch_bed_on_rails():
     """差し替え: 線路の切り替わった絵の、レールの無い道床を描かない（pak256 #558）。AMI の _track_sheet のソースの 1 行を書き換えて
     組み直す（ami_way_hooks.switch_bed_on_rails。当たらなければ止める）。"""
@@ -1315,6 +1326,8 @@ def target(name):
     if kind == "tram":
         # 路面軌道は道路の路面と同じ高さに描くので、下げない（AMI の基準面のまま）
         copy_track_profile(name, SPEC["base"])["ex_switches"] = False
+        profile = R.TRACK_PROFILES[name]
+        profile["track_parts"] = tram_dead_ends(profile["track_parts"])  # 行き止まりの床をレールの終点で止める（#1460）
         switch_bed_on_rails()
         surface = ami_way_surface.install_tram(R, SPEC["look"]) if "look" in SPEC else lambda: None  # 敷石と舗装の材質（#988）
         return lambda: (R.track_sheet(name), surface())

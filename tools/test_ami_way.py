@@ -1,4 +1,5 @@
 """自前のインフラ（infra/）と tools/ami_way.py の検査。AMI・Blender は使わない。MIT License。"""
+import dataclasses
 import inspect
 import io
 import functools
@@ -240,6 +241,33 @@ class KindTest(unittest.TestCase):
     def test_obj_line_is_kept(self):
         out = ami_way.convert_dat(AMI_DAT.replace("obj=way", "obj=bridge"), "ami_road_local", "pak256_road_x", VALUES)
         self.assertIn("obj=bridge", out.splitlines())
+
+
+class TramDeadEndTest(unittest.TestCase):
+    def test_bed_and_edge_stop_past_rail_end(self):
+        """床はレールの終点から帯の幅だけ先、縁の帯はその倍だけ先まで。閉じていない端は延ばさない（#1460）。"""
+        Part = dataclasses.make_dataclass("Part", ["name", "shape"])
+        tram = SimpleNamespace(
+            TRAM_END_BAND=1.0, TRAM_BED_U=5, TRAM_EDGE_U0=6, TRAM_BED_Z0=0, TRAM_BED_Z1=1, TRAM_EDGE_Z1=2,
+            _slab_shape=lambda u, z0, z1: lambda path, k: (u, z0, z1, path),
+            _edge_reach=lambda path: (0, 1.0) if path[0] == 10.0 else None)
+        parts = (Part("tram_bed", None), Part("tram_edge", None), Part("rail", "keep"))
+        got = {p.name: p.shape for p in ami_way_hooks.tram_dead_ends(parts, tram)}
+        self.assertEqual(got["tram_bed"]([10.0, 20.0], 0), (6, 0, 1, [9.0, 10.0, 20.0]))
+        self.assertEqual(got["tram_edge"]([10.0, 20.0], 0), (5, 0, 2, [8.0, 10.0, 20.0]))
+        self.assertEqual(got["tram_bed"]([0.0, 20.0], 0), (6, 0, 1, [0.0, 20.0]))
+        self.assertEqual(got["rail"], "keep")
+
+    def test_hook_is_wired(self):
+        """呼び出しが抜けると、描き直すまでシートの検査には出ない。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            self.assertIn('profile["track_parts"] = tram_dead_ends(profile["track_parts"])', f.read())
+
+    def test_missing_part_stops(self):
+        tram = SimpleNamespace(TRAM_END_BAND=1.0, TRAM_BED_U=5, TRAM_EDGE_U0=6, TRAM_BED_Z0=0, TRAM_BED_Z1=1, TRAM_EDGE_Z1=2,
+                               _slab_shape=lambda *a: None)
+        with self.assertRaises(ValueError):
+            ami_way_hooks.tram_dead_ends((), tram)
 
 
 class TextTest(unittest.TestCase):

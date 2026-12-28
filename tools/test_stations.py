@@ -206,6 +206,8 @@ class StationTest(unittest.TestCase):
                             # 貨物の駅の奥のクレーンだけは、桁の手前に脚が出るので前の絵がある（脚が列車の通る所に入らないことは test_monorail_freight.py）
                             crane_front = stem == "monorail_freight_station" and col in (4, 5)
                             self.assertEqual(has_art(row, col), row == 0 or crane_front, f"{sheet}: {row} 行 {col} 列")
+                        elif key == "frontimage" and i < 8 and stem == "tram_stop":  # 反対の側には何も置かない（#1461）
+                            self.assertFalse(has_art(row, col), f"{sheet}: {row} 行 {col} 列")
                         else:
                             self.assertTrue(has_art(row, col) or (row == 0 and elev), f"{sheet}: {row} 行 {col} 列が空")  # モノレールの高架の駅の後ろの絵は無い
                 self.assertEqual(str(d["icon"]).lstrip("> "), f"{stem}.2.0", f"{p}: icon")
