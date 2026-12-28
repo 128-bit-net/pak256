@@ -3,6 +3,8 @@
 本体（OTRP の simcity.cc の orient_city_building と building_layout）が番号を選ぶので、絵の正面がその方角を向くかを見る。
 座標はゲームの座標（x = 東、y = 南）。
 """
+import ast
+import glob
 import math
 import os
 import sys
@@ -28,6 +30,26 @@ def turned(n, v):
     a = root.rotation_euler[2]
     x, y = v[0], -v[1]
     return round(x * math.cos(a) - y * math.sin(a)), -round(x * math.sin(a) + y * math.cos(a))
+
+
+class ModelLayoutTest(unittest.TestCase):
+    def test_build_does_not_overwrite_layout_number(self):
+        """build が配置の番号を n で持つモデルは、n を 1 回しか代入しない（ループの変数で上書きすると、回す角度と灯りの左右が狂う。#1432）。"""
+        here = os.path.dirname(os.path.abspath(__file__))
+        found = 0
+        for path in glob.glob(os.path.join(here, "..", "objects", "city", "town_buildings", "blender", "*.py")):
+            with open(path, encoding="utf-8") as f:
+                tree = ast.parse(f.read())
+            for fn in tree.body:
+                if not (isinstance(fn, ast.FunctionDef) and fn.name == "build"):
+                    continue
+                if "turns.split(" not in ast.unparse(fn):
+                    continue
+                stores = [x.lineno for x in ast.walk(fn) if isinstance(x, ast.Name) and x.id == "n" and isinstance(x.ctx, ast.Store)]
+                found += 1
+                with self.subTest(model=os.path.basename(path)):
+                    self.assertLessEqual(len(stores), 1, f"n への代入の行: {stores}")
+        self.assertTrue(found, "turns.split を使うモデルが見つからない")
 
 
 class TurnsTest(unittest.TestCase):

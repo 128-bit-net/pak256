@@ -229,12 +229,17 @@ def shop_yard(s):
     s.hedge(-8.4, 1.4, -10.7, -9.7, 0.7)
 
 
+def back_edge(s, y):
+    """裏の舗装の端: 裏が見えない番号 0 は y まで、番号 1〜3 は敷地の端まで（裏の荷捌き場）"""
+    return -EDGE if s.layout in (1, 2, 3) else y
+
+
 def store(s):
     """量販店: 店の前いっぱいの舗装と、道に沿った植え込み"""
     r = (-10.0, 10.0, -6.0, 6.0)
-    s.box("pave", -IN, IN, -7.98, IN, 0.04)
+    s.box("pave", -IN, IN, back_edge(s, -8.0) + 0.02, IN, 0.04)
     s.box("walk", -2.6, 2.6, r[3], H, 0.065)
-    s.kerb((-EDGE, EDGE, -8.0, EDGE), gaps=(("+y", -2.6, 2.6),))
+    s.kerb((-EDGE, EDGE, back_edge(s, -8.0), EDGE), gaps=(("+y", -2.6, 2.6),))
     s.planter(-11.7, -3.4, 10.0, 11.9, 0.5)
     s.planter(3.4, 11.7, 10.0, 11.9, 0.5, seed=8)
     s.bench(-6.6, 9.1)
@@ -257,14 +262,35 @@ def office(s):
     s.bench(6.2, 9.2)
 
 
+def office_yard(s):
+    """事務所の裏（番号 1〜3 だけ）: 巻き上げ戸の前の荷捌き場と白い線、重ねたパレット"""
+    s.box("yard", -9.0, 0.6, -EDGE + 0.36, -8.3, 0.05)
+    for x in (-7.9, -4.0, -0.1):
+        s.box("line", x - 0.14, x + 0.14, -11.7, -8.9, 0.062)
+    s.pallets(2.2, -10.9, 3)
+    s.pallets(3.8, -11.0, 2)
+
+
 def townhall(s):
     """役場: 石畳の前庭。ポーチの階段から道へ広い道、両脇に花壇"""
     ea = -11 + 22 / 6 * 3.5
-    s.box("pave", -IN, IN, -9.38, IN, 0.04)
+    s.box("pave", -IN, IN, back_edge(s, -9.4) + 0.02, IN, 0.04)
     s.box("walk", ea - 3.3, ea + 3.3, 8.0, H, 0.065)
-    s.kerb((-EDGE, EDGE, -9.4, EDGE), gaps=(("+y", ea - 3.3, ea + 3.3),))
+    s.kerb((-EDGE, EDGE, back_edge(s, -9.4), EDGE), gaps=(("+y", ea - 3.3, ea + 3.3),) + ((("-y", -2.1, 2.1),) if s.layout else ()))
     s.planter(-11.8, ea - 3.9, 10.0, 11.9, 0.6, seed=3)
     s.planter(ea + 3.9, 11.8, 10.0, 11.9, 0.6, seed=4)
+
+
+def townhall_yard(s):
+    """役場の裏庭（番号 1〜3 だけ）: 裏の玄関から道へ石の道、両側に対称の花壇（低い木の手前に花）とベンチ"""
+    s.box("walk", -2.1, 2.1, -H, -9.0, 0.065)
+    for j, (x0, x1) in enumerate(((-11.7, -3.0), (3.0, 11.7))):
+        s.kerb((x0, x1, -11.9, -10.0), 0.3, 0.3)
+        s.box("soil", x0 + 0.25, x1 - 0.25, -11.65, -10.25, 0.2)
+        s.hedge(x0 + 0.4, x1 - 0.4, -11.0, -10.2, 0.75)
+        if not s.winter:
+            s.flowers(x0 + 0.4, x1 - 0.4, -11.65, -11.05, 31 + j)
+        s.bench((x0 + x1) / 2, -9.2)
 
 
 # ---------- 工業 ----------
@@ -301,6 +327,26 @@ def factory(s):
     s.box("yard", -10.6, -3.4, EDGE, H, 0.05)
     s.planter(-2.2, 11.9, 10.4, 12.1, z=0.22)
     s.pallets(-2.9, 9.4, 2, 1.1)
+
+
+def warehouse_yard(s):
+    """倉庫の裏（番号 1〜3 だけ）: 荷受けの台の前いっぱいの荷捌き場と白い線、重ねたパレット"""
+    s.box("yard", -EDGE, EDGE, -EDGE, -7.0, 0.05)
+    s.box("yard", -9.4, -0.3, -H, -EDGE, 0.05)
+    for x in (-9.2, -4.85, -0.5):
+        s.box("line", x - 0.15, x + 0.15, -12.0, -9.0, 0.062)
+    s.pallets(1.2, -11.3, 4)
+    s.pallets(2.7, -11.4, 2)
+
+
+def factory_yard(s):
+    """工場の裏（番号 1〜3 だけ）: 搬出口の前の構内のコンクリートと白い線、重ねたパレット"""
+    s.box("yard", -EDGE, EDGE, -EDGE, -8.0, 0.05)
+    s.box("yard", 1.0, 10.1, -H, -EDGE, 0.05)
+    for x in (1.1, 5.5, 9.9):
+        s.box("line", x - 0.15, x + 0.15, -12.0, -9.9, 0.062)
+    s.pallets(11.4, -9.0, 4, 1.1)
+    s.pallets(11.4, -10.6, 2, 1.1)
 
 
 # ---------- 2 つめの絵（#1025）。建物の寸法はモデル（load）から読む ----------
@@ -340,12 +386,43 @@ def apartment_gable(s):
         s.bush(x, y, 0.75, 0.85, i)
 
 
+def _loading(s, x0, x1, y1, lines):
+    """荷捌きの台の前のコンクリートと、車を止める白い線"""
+    s.box("yard", x0, x1, -EDGE + 0.36, y1, 0.055)
+    for x in lines:
+        s.box("line", x - 0.15, x + 0.15, -EDGE + 0.7, y1 - 0.4, 0.068)
+
+
+def store_yard(s):
+    """量販店の裏（番号 1〜3 だけ）: 荷捌き場、重ねたパレット、奥の植え込み"""
+    _loading(s, -8.6, -0.4, -7.5, (-8.1, -4.45, -0.8))
+    s.pallets(1.2, -10.6, 4)
+    s.pallets(2.7, -10.8, 2)
+    s.planter(5.0, 11.7, -11.9, -10.2)
+
+
+def store_round_yard(s):
+    """円い塔の量販店の裏（番号 1〜3 だけ）: 荷捌き場と、重ねたパレット"""
+    _loading(s, -9.6, 1.6, -10.5, ())      # 奥行きが 1.4m しかなく、線は点に見えるので引かない
+    s.pallets(5.3, -11.2, 3)
+    s.pallets(6.8, -11.2, 2)
+
+
+def store_terrace_yard(s):
+    """雑居ビルの裏（番号 1〜3 だけ）: 荷捌き場、重ねたパレット、左の横に植え込み"""
+    _loading(s, -6.2, 0.8, -8.8, (-5.9, -2.7, 0.5))
+    s.pallets(2.6, -10.9, 3)
+    s.pallets(4.1, -11.0, 2)
+    s.planter(-11.9, -10.3, -8.6, 3.6)
+    s.planter(6.4, 11.7, -11.9, -10.3)
+
+
 def store_terrace(s):
     """屋上テラスの雑居ビル: 角まで回り込む舗装。入口の道、道沿いの花と鉢、右の脇に低い木の帯"""
     m = load("store_terrace")
-    s.box("pave", -IN, IN, -9.38, IN, 0.04)
+    s.box("pave", -IN, IN, back_edge(s, -9.4) + 0.02, IN, 0.04)
     s.box("walk", -1.9, 1.9, m.Y1, H, 0.065)
-    s.kerb((-EDGE, EDGE, -9.4, EDGE), gaps=(("+y", -1.9, 1.9),))
+    s.kerb((-EDGE, EDGE, back_edge(s, -9.4), EDGE), gaps=(("+y", -1.9, 1.9),))
     s.planter(-11.7, -2.7, 10.2, 11.9, 0.5, seed=12)
     s.planter(2.7, 7.4, 10.2, 11.9, 0.5, seed=13)
     s.planter(10.3, 11.9, -8.6, 4.6)
@@ -356,9 +433,9 @@ def store_terrace(s):
 def store_round(s):
     """円い塔の量販店: 店の前いっぱいの舗装。広い入口の道と、左に長い植え込み、右に短い植え込み"""
     m = load("store_round")
-    s.box("pave", -IN, IN, -10.4, IN, 0.04)
+    s.box("pave", -IN, IN, back_edge(s, -10.42) + 0.02, IN, 0.04)
     s.box("walk", -1.4, 3.5, m.Y1, H, 0.065)
-    s.kerb((-EDGE, EDGE, -10.42, EDGE), gaps=(("+y", -1.4, 3.5),))
+    s.kerb((-EDGE, EDGE, back_edge(s, -10.42), EDGE), gaps=(("+y", -1.4, 3.5),))
     s.planter(-11.8, -2.2, 10.3, 11.9, 0.5, seed=21)
     s.planter(4.3, 11.8, 10.3, 11.9, 0.5, seed=22)
     s.bench(-8.6, 9.2)
@@ -392,6 +469,26 @@ def office_brick(s):
     s.planter(8.6, 11.9, 10.2, 11.9, 0.55, seed=12)
     s.bench(-5.6, 11.0)
     s.bench(5.6, 11.0)
+
+
+def office_stone_yard(s):
+    """石造りのオフィスの裏（番号 1〜3 だけ）: 通用門から道へ石の道、裏の勝手口と横の入口への道、横の壁に沿った植え込み"""
+    s.box("walk", 3.1, 6.3, -IN, -7.0, 0.065)
+    s.box("slab", -1.3, 0.5, -IN, -7.0, 0.06)
+    s.planter(-8.4, -4.4, -10.4, -9.0)
+    s.box("walk", -IN, -8.5, -1.4, 1.4, 0.065)
+    s.planter(-11.2, -9.7, -6.6, -2.2)
+    s.planter(-11.2, -9.7, 2.2, 6.8)
+
+
+def office_brick_yard(s):
+    """れんがのオフィスの裏（番号 1〜3 だけ）: 荷捌きの台の前のコンクリート、重ねたパレット、通用口への道"""
+    s.box("yard", -8.0, 1.4, -EDGE + 0.36, -7.5, 0.055)
+    s.pallets(2.5, -10.6, 4)
+    s.pallets(-7.3, -10.9, 2)
+    s.box("slab", 3.7, 5.5, -IN, -7.5, 0.06)
+    s.box("slab", -IN, -8.0, 2.0, 3.8, 0.06)
+    s.planter(-10.9, -9.6, 4.4, 7.4, z=0.25)
 
 
 # ---------- 高い事務所（#1052。office_campanile・office_slant） ----------
@@ -462,6 +559,15 @@ TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house
           "apartment_gable": (apartment_gable_yard, apartment_gable_corner), "apartment": (apartment_yard, apartment_corner),
           "workshop": (workshop_yard, workshop_corner), "house_wide": (house_wide_yard, house_wide_corner),
           "shop": (shop_yard, shop),   # 4 向きだけ（番号 4〜7 は描かない）
+          "office": (office_yard, office),   # 同上
+          "office_brick": (office_brick_yard, office_brick),   # 4 向きだけ
+          "office_stone": (office_stone_yard, office_stone),   # 4 向きだけ
+          "store": (store_yard, store),   # 4 向きだけ
+          "store_round": (store_round_yard, store_round),   # 4 向きだけ
+          "store_terrace": (store_terrace_yard, store_terrace),   # 4 向きだけ
+          "factory": (factory_yard, factory),   # 4 向きだけ
+          "warehouse": (warehouse_yard, warehouse),   # 4 向きだけ
+          "townhall": (townhall_yard, townhall),   # 4 向きだけ
           "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner),
           **{name: (_no_yard, getattr(site, name + "_corner")) for name, site in ERAS.items()}}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))

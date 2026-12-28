@@ -5,17 +5,20 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 壁は濃い赤茶のれんが。縦の柱型が屋上の縁より上へ突き出し、淡い石の帽子を載せる。柱型の間は 3 枚続きの窓。1 階は淡い石張り。
 - 5 階の屋上は素焼きのタイルのテラス（明かり取り・植木鉢・室外機）。
 - 冬は、2 段の屋上・縁・柱型の帽子・水槽・明かり取りに雪。壁と窓は夏と同じ。
+- 配置 1〜3 は、配置 0 で見えない裏（-y）と左の横（-x）のうち、画面に見える面だけを back_face で作って回す。
+  -y = 荷捌きの台と荷役の戸 2 つ（1 つは開いて灯りが見える）・階ごとの荷揚げの戸と滑車の梁・通用口・縦樋、-x = 鉄の避難階段・石炭の戸・通用口・灰の缶・縦樋。
 """
 import random
 
+import turns
 from common import cyl, light_mat, mat
-from parts import bmat, flat_shade_caps, prism, snow_cap, snow_mat
+from parts import bmat, flat_shade_caps, prism, slab, snow_cap, snow_mat
 from parts_office_2 import Flat, box, new_parent, revolve, strut, window
 from parts_town_b import roof_unit
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 X0, X1, Y0, Y1 = -8.0, 8.0, -7.5, 7.5
 TX1, TY1 = 2.6, 1.1                 # 塔の +x・+y の面
@@ -37,9 +40,36 @@ def bays_of(a0, a1, n):
     """a0〜a1 を n 個の柱間に割る。両端と間に幅 PW の柱型。[(窓の左, 右)]"""
     w = (a1 - a0 - PW * (n + 1)) / n
     return [(a0 + PW + i * (w + PW), a0 + PW + i * (w + PW) + w) for i in range(n)]
+# 裏（-y）と左の横（-x）で点く窓 (面, 階, 列)。配置 1〜3 だけ
+LIT_BACK = {("-y", 1, 3): "warm_dim", ("-y", 2, 0): "warm", ("-y", 2, 1): "warm", ("-y", 3, 4): "warm", ("-y", 3, 3): "warm", ("-y", 4, 1): "warm_dim",
+            ("-y", 5, 2): "warm", ("-y", 6, 0): "warm",
+            ("-x", 1, 3): "warm", ("-x", 1, 4): "warm", ("-x", 2, 0): "warm_dim", ("-x", 3, 2): "warm", ("-x", 4, 3): "warm", ("-x", 4, 0): "warm",
+            ("-x", 5, 1): "warm", ("-x", 6, 2): "warm_dim"}
+
+
+class BackFlat(Flat):
+    """-y・-x の面。Flat の '+y'（x に沿う）・'+x'（y に沿う）と同じ使い方で、深さ d は外（-y・-x）が正"""
+
+    def box(self, name, a0, a1, d0, d1, z0, z1, m):
+        return Flat.box(self, name, a0, a1, -d1, -d0, z0, z1, m)
+
+    def arch(self, name, a, half, w, zs, z1, d0, d1, m, n=8):
+        return Flat(self.P, self.side, self.p).arch(name, a, half, w, zs, z1, -d1, -d0, m, n)
+
+
+def fill(f, name, a0, a1, z0, z1, holes, d0, d1, m):
+    """面 f の a0〜a1・z0〜z1 を、穴 holes = ((a0, a1, z0, z1), ...) を空けて箱で埋める"""
+    zs = sorted({z0, z1} | {z for h in holes for z in h[2:] if z0 < z < z1})
+    for lo, hi in zip(zs, zs[1:]):
+        a = a0
+        for h0, h1 in sorted((h[0], h[1]) for h in holes if h[2] < (lo + hi) / 2 < h[3] and a0 < h[1] and h[0] < a1) + [(a1, a1)]:
+            if h0 > a + 1e-4:
+                f.box(name, a, h0, d0, d1, lo, hi, m)
+            a = max(a, h1)
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = new_parent("office_brick")
     winter = variant == "winter"
     brick = bmat("b_brick", (0.225, 0.072, 0.052), P, rough=0.85, spec=0.2, noise=(1.3, 0.10), streak=(1.1, 0.12, True))
@@ -68,19 +98,20 @@ def build(variant):
 
     fy, fx, fty, ftx = Flat(P, "+y", Y1), Flat(P, "+x", X1), Flat(P, "+y", TY1), Flat(P, "+x", TX1)
     box("plinth", X0 - 0.12, X1 + 0.30, Y0 - 0.12, Y1 + 0.30, 0, 0.6, plinth, parent=P)
-    box("core", X0, X1 - T, Y0, Y1 - T, 0.1, ZA - 0.05, brick, parent=P)
-    box("tcore", X0 + 0.02, TX1 - T, Y0 + 0.02, TY1 - T, ZA - 0.2, ZB - 0.05, brick, parent=P)
+    cx, cy = (T if side in turns.seen(n) else 0.0 for side in ("-x", "-y"))     # 見える裏の面は、窓の引っ込みの分だけ芯を下げて壁を組む
+    box("core", X0 + cx, X1 - T, Y0 + cy, Y1 - T, 0.1, ZA - 0.05, brick, parent=P)
+    box("tcore", X0 + 0.02 + cx, TX1 - T, Y0 + 0.02 + cy, TY1 - T, ZA - 0.2, ZB - 0.05, brick, parent=P)
     # 屋上の床。塔の足元には掛けない
     box("terrace", X0 + 0.2, X1 - 0.2, Y0 + 0.2, Y1 - 0.2, ZA - 0.1, ZA + 0.06, tile, parent=P)
     box("troof", X0 + 0.2, TX1 - 0.2, Y0 + 0.2, TY1 - 0.2, ZB - 0.1, ZB + 0.06, roofm, parent=P)
 
     rnd = random.Random(1026)
     # (名前, 面, a0, a1, 柱間の数, 初めの階, 終わりの階, 縁の床の高さ)。+x の面は、+y の壁の厚さの内側で止める
-    for key, f, a0, a1, n, f0, f1, ztop in (("y", fy, X0, X1, 3, 1, 4, ZA), ("x", fx, Y0, Y1 - T, 3, 1, 4, ZA),
+    for key, f, a0, a1, nb, f0, f1, ztop in (("y", fy, X0, X1, 3, 1, 4, ZA), ("x", fx, Y0, Y1 - T, 3, 1, 4, ZA),
                                             ("ty", fty, X0, TX1, 2, 5, 6, ZB), ("tx", ftx, Y0, TY1 - T, 2, 5, 6, ZB)):
         zlow = Z2 if f0 == 1 else ZA
         full1 = a1 + (T if key in ("x", "tx") else 0.0)      # 柱型の割り付けは面の全幅で
-        bays = bays_of(a0, full1, n)
+        bays = bays_of(a0, full1, nb)
         cs = [a0 + PW / 2] + [(b[1] + c[0]) / 2 for b, c in zip(bays, bays[1:])] + [full1 - PW / 2]
         # 柱型: 壁の面までの芯と、0.24m 出た縦の帯。縁より 0.55m 上へ出て、石の帽子
         for j, c in enumerate(cs):
@@ -147,7 +178,7 @@ def build(variant):
                 continue
             f.box("gsill", b0, b1, -T, 0.05, 0.6, 1.15, base)
             window(f, (b0 + b1) / 2, 1.15, b1 - b0, Z2 - 0.5 - 1.15, T, iron, g_lo[i % 2], g_hi[i % 2],
-                   lit="warm" if key == "y" else "warm_dim", mulls=2, rail=0.72)
+                   lit="warm_dim" if "+" + key == turns.seen(n)[1] else "warm", mulls=2, rail=0.72)
     box("gband", X0 - 0.02, X1 + 0.30, Y0 - 0.02, Y1 + 0.30, Z2 - 0.5, Z2 + 0.02, trim, parent=P)
 
     # 玄関（+y の中央の柱間）: 2 階まで届く石の門・ガラスの戸・鉄の庇
@@ -170,6 +201,10 @@ def build(variant):
     fy.box("step", c - 2.5, c + 2.5, 0.32, 1.3, 0, 0.3, base)
     if winter:
         fy.box("snowCanopy", c - 1.7, c + 1.7, 0.64, 1.72, 3.42, 3.56, snow)
+
+    for side in turns.seen(n):
+        if side[0] == "-":
+            back_face(P, side, cy, dict(brick=brick, pier=pierm, trim=trim, base=base, frame=frame, iron=iron, lo=g_lo, hi=g_hi, shade=shade, dark=dark), snow)
 
     # テラス: 明かり取り・塔への戸・鉢・室外機
     sx0, sx1, sy0, sy1 = -5.2, -0.4, 2.9, 5.1
@@ -219,4 +254,168 @@ def build(variant):
             snow_cap("snowUnit", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, ZA + 0.81, 0.1, snow)
             fans.append(cyl("snowFan", x, y, ZA + 0.925, 0.27, 0.03, "z", dark, verts=16, parent=P))
         flat_shade_caps(fans)
-    return P
+    return turns.turn(P, n)
+
+
+def back_face(P, side, cy, m, snow):
+    """配置 1〜3 で見える裏（-y）か左の横（-x）の 1 面。乱数は自分の物を使う（配置 0 の窓の引き順を変えない）"""
+    door = bmat("b_bdoor", (0.075, 0.185, 0.135), P, rough=0.7, noise=(2.0, 0.10), streak=(1.8, 0.15, True))      # 緑の塗りの板戸
+    brace = bmat("b_bbrace", (0.15, 0.30, 0.225), P, rough=0.7)
+    fire = bmat("b_bfire", (0.17, 0.225, 0.205), P, rough=0.6, noise=(3.0, 0.10))                                # 避難階段の鉄
+    grate = bmat("b_bgrate", (0.33, 0.36, 0.335), P, rough=0.7, noise=(3.0, 0.08))
+    pipe = bmat("b_bpipe", (0.36, 0.37, 0.34), P, rough=0.6, streak=(1.5, 0.15, True))
+    conc = bmat("b_bconc", (0.42, 0.40, 0.355), P, rough=0.9, noise=(1.5, 0.08), streak=(1.2, 0.12, True))
+    crate = bmat("b_bcrate", (0.46, 0.30, 0.15), P, rough=0.9, noise=(3.0, 0.12))
+    zinc = bmat("b_bzinc", (0.44, 0.46, 0.45), P, rough=0.5, noise=(3.0, 0.08))
+    inside = mat("b_binside", (0.16, 0.12, 0.075), rough=0.9)
+    rear = side == "-y"
+    f = BackFlat(P, "+y", Y0) if rear else BackFlat(P, "+x", X0)
+    a0, a1, am = (X0, X1 - T, TX1 - T) if rear else (Y0 + cy, Y1 - T, TY1 - T)      # am = 塔とテラスの境
+    rnd = random.Random(1432 + rear)
+    LOFT = -1.6 if rear else None               # 荷揚げの戸の列（2〜5 階）
+    cols = ((-6.4, 6), (-4.1, 6), (-1.6, 6), (1.0, 6), (4.3, 4), (6.4, 4)) if rear else ((-5.7, 6), (-3.2, 6), (-0.7, 6), (3.0, 4), (5.6, 4))
+    ww, wh = 1.6, 1.85
+
+    def put(name, u0, u1, d0, d1, z0, z1, mt, white=False):
+        f.box(name, u0, u1, d0, d1, z0, z1, mt)
+        if white and snow:
+            f.box("snowBack", u0 + 0.04, u1 - 0.04, max(d0, 0) + 0.04, d1 - 0.04, z1, z1 + 0.12, snow)
+
+    # 2 階から上: れんがの壁に、石の台の 1 枚ずつの窓
+    holes, wins = [], []
+    for i, (c, top) in enumerate(cols):
+        for fl in range(1, top + 1):
+            zf = Z2 + (fl - 1) * FL
+            if c == LOFT and fl < 5:
+                holes.append((c - 1.05, c + 1.05, zf + 0.15, zf + 2.6))
+            else:
+                holes.append((c - ww / 2, c + ww / 2, zf + 0.75, zf + 0.75 + wh))
+                wins.append((i, c, fl, zf + 0.75))
+    fill(f, "bwall", a0, am, Z2 - 0.1, ZB - 0.1, holes, -T, 0.0, m["brick"])
+    fill(f, "bwall", am, a1, Z2 - 0.1, ZA - 0.1, holes, -T, 0.0, m["brick"])
+    for i, c, fl, z in wins:
+        lit = LIT_BACK.get((side, fl, i))
+        gi = rnd.randrange(2)
+        sh = m["shade"] if rnd.random() < 0.4 and lit is None else None
+        window(f, c, z, ww, wh, T, m["frame"], m["lo"][gi], m["hi"][gi], shade=sh, shade_h=rnd.choice((0.3, 0.45)), lit=lit, mulls=0 if lit else 1)
+        put("bsill", c - ww / 2 - 0.12, c + ww / 2 + 0.12, -T, 0.12, z - 0.18, z + 0.01, m["trim"])
+        put("blintel", c - ww / 2 - 0.12, c + ww / 2 + 0.12, -0.1, 0.05, z + wh, z + wh + 0.24, m["pier"])
+    # 角の柱型・縁の下のれんがの歯形
+    for u0, u1, zt in ((a0, a0 + 0.75, ZB), (a1 - 0.45, a1 + T, ZA)):
+        put("bpil", u0, u1, 0.0, 0.14, Z2, zt + PAR - 0.14, m["pier"])
+    for u0, u1, zt in ((a0 + 0.95, am + T, ZB), (am + T + 0.1, a1 - 0.5, ZA)):
+        put("bbelt", u0, u1, 0.0, 0.10, zt - 0.1, zt + 0.1, m["trim"])
+        u = u0
+        while u + 0.38 < u1:
+            put("bdentil", u, u + 0.38, 0.0, 0.13, zt + PAR - 0.52, zt + PAR - 0.14, m["pier"])
+            u += 0.8
+    # 縦樋（上に受けの箱、階ごとに留め金）
+    for u, zt in (((2.75, ZA), (-7.0 + 1.75, ZB)) if rear else ((1.45, ZA),)):
+        put("bpipe", u - 0.14, u + 0.14, 0.05, 0.32, 0.3 if zt == ZA else Z2, zt - 0.35, pipe)
+        put("bhopper", u - 0.32, u + 0.32, 0.0, 0.46, zt - 0.6, zt - 0.12, pipe)
+        for fl in range(1, 7):
+            z = Z2 + fl * FL - 0.5
+            if z < zt - 1:
+                put("bclamp", u - 0.24, u + 0.24, 0.0, 0.36, z, z + 0.16, m["iron"])
+
+    def leafdoor(c, w, z0, z1, d):
+        """板戸 2 枚: 横桟と真ん中の合わせ目"""
+        put("bdoor", c - w / 2, c + w / 2, -T, d, z0, z1, door)
+        for z in (z0 + 0.15, (z0 + z1) / 2 - 0.08, z1 - 0.32):
+            put("bbrace", c - w / 2 + 0.06, c + w / 2 - 0.06, d, d + 0.05, z, z + 0.17, brace)
+        put("bmeet", c - 0.05, c + 0.05, d, d + 0.06, z0, z1, m["dark"])
+
+    def service(c):
+        """通用口: 石の枠・板戸・点く欄間・鉄の庇・石段"""
+        put("bframe", c - 0.85, c - 0.6, -T, 0.12, 0.6, 3.55, m["trim"])
+        put("bframe", c + 0.6, c + 0.85, -T, 0.12, 0.6, 3.55, m["trim"])
+        put("bdoor", c - 0.6, c + 0.6, -T, -0.2, 0.6, 2.7, door)
+        put("btransom", c - 0.6, c + 0.6, -T, -0.16, 2.75, 3.4, light_mat(m["lo"][1], "warm"))
+        put("bpane", c - 0.35, c + 0.35, -0.2, -0.16, 1.75, 2.5, light_mat(m["lo"][1], "warm"))
+        put("bcanopy", c - 1.1, c + 1.1, 0.0, 1.0, 3.55, 3.72, m["iron"], white=True)
+        put("bstep", c - 0.95, c + 0.95, 0.12, 0.85, 0.0, 0.6, conc)
+        put("bstep", c - 0.95, c + 0.95, 0.85, 1.25, 0.0, 0.3, conc)
+
+    # 1 階: 石張りの壁に戸と、鉄の格子の窓
+    zt = Z2 - 0.5
+    if rear:
+        docks, serv, bars = (-5.4, -1.6), 4.6, (1.7, 6.7)
+        ground = [(c - 1.3, c + 1.3, 1.0, 3.5) for c in docks]
+    else:
+        docks, serv, bars = (), 2.9, (-0.7, 4.8, 6.3)
+        ground = [(-5.7, -3.3, 0.6, 2.5)]
+    ground += [(serv - 0.6, serv + 0.6, 0.6, 3.55)] + [(c - 0.6, c + 0.6, 1.6, 3.4) for c in bars]
+    fill(f, "bbase", a0, a1, 0.6, zt, ground, -T, 0.0, m["base"])
+    for k, c in enumerate(bars):
+        window(f, c, 1.6, 1.2, 1.8, T, m["iron"], m["lo"][0], m["hi"][0], lit="warm_dim" if k == 0 else None, mulls=0)
+        put("bsill", c - 0.72, c + 0.72, -T, 0.1, 1.42, 1.61, m["trim"])
+        for u in (0.0,) if k == 0 else (-0.3, 0.0, 0.3):      # 点く窓は格子を 1 本にする（灯りを細い筋に割らない）
+            put("bbar", c + u - 0.04, c + u + 0.04, -0.08, 0.0, 1.61, 3.4, m["iron"])
+    service(serv)
+
+    if rear:
+        # 荷捌きの台・鉄の庇・荷役の戸。右の戸は開いて、中の灯りと荷が見える
+        leafdoor(docks[0], 2.6, 1.0, 3.5, -0.15)
+        c = docks[1]
+        put("binside", c - 1.3, c + 1.3, -T, -T + 0.04, 1.0, 3.5, light_mat(inside, "warm_bright"))
+        put("bcrate", c - 1.1, c - 0.2, -T + 0.04, 0.35, 1.0, 1.9, crate)
+        put("bcrate", c + 0.0, c + 0.75, -T + 0.04, 0.2, 1.0, 1.65, crate)
+        for s in (-1, 1):       # 外へ開いた戸
+            u = sorted((c + s * 1.32, c + s * 1.95))
+            put("bdoor", *u, 0.02, 0.12, 1.0, 3.5, door)
+            put("bbrace", *u, 0.12, 0.16, 2.1, 2.3, brace)
+        put("bdock", -7.3, 0.5, 0.12, 1.7, 0.0, 1.0, conc)
+        put("bdockedge", -7.3, 0.5, 1.7, 1.78, 0.72, 1.02, m["iron"])
+        for u in (-6.4, -4.4, -2.6, -0.6):
+            put("bbumper", u - 0.18, u + 0.18, 1.7, 1.9, 0.15, 0.8, m["dark"])
+        put("bcanopy", -7.4, 0.6, 0.0, 1.75, 3.72, 3.9, m["iron"], white=True)
+        put("bcanopyedge", -7.4, 0.6, 1.75, 1.83, 3.62, 3.98, fire)
+        put("bcrate", -3.9, -3.1, 0.5, 1.3, 1.0, 1.8, crate)
+        # 荷揚げの戸（2〜5 階）と、上の滑車の梁・吊った荷
+        for fl in range(1, 5):
+            zf = Z2 + (fl - 1) * FL
+            leafdoor(LOFT, 2.1, zf + 0.15, zf + 2.6, -0.16)
+            for s in (-0.5, 0.5):
+                put("bpane", LOFT + s - 0.3, LOFT + s + 0.3, -0.16, -0.08, zf + 1.65, zf + 2.25, light_mat(m["lo"][1], "warm") if fl in (1, 4) else m["hi"][0])
+            put("bledge", LOFT - 1.25, LOFT + 1.25, -T, 0.4, zf - 0.04, zf + 0.15, m["iron"], white=True)
+            put("blintel", LOFT - 1.25, LOFT + 1.25, -0.1, 0.07, zf + 2.6, zf + 2.86, m["trim"])
+        zb = ZA + 0.35
+        put("bbeam", LOFT - 0.17, LOFT + 0.17, -0.1, 2.0, zb, zb + 0.36, fire, white=True)
+        put("bpulley", LOFT - 0.24, LOFT + 0.24, 1.35, 1.8, zb - 0.45, zb, m["iron"])
+        put("brope", LOFT - 0.06, LOFT + 0.06, 1.52, 1.64, 11.1, zb - 0.4, m["trim"])
+        put("bcrate", LOFT - 0.5, LOFT + 0.5, 1.08, 2.08, 10.1, 11.1, crate)
+        put("bstrap", LOFT - 0.52, LOFT + 0.52, 1.06, 2.1, 10.5, 10.68, m["dark"])
+        return
+
+    # 石炭の戸と、灰の缶
+    leafdoor(-4.5, 2.4, 0.6, 2.5, -0.15)
+    put("bhead", -5.9, -3.1, -0.1, 0.12, 2.5, 2.78, m["trim"])
+    for k in range(3):
+        y = -2.3 + 0.85 * k
+        cyl("bcan", X0 - 0.65, y, 0.55, 0.34, 1.1, "z", zinc, verts=14, parent=P)
+        cyl("bcanlid", X0 - 0.65, y, 1.14, 0.39, 0.12, "z", snow or grate, verts=14, parent=P)
+    # 避難階段: 階ごとの鉄の露台と、互い違いの急な階段。一番下は吊りはしご
+    e0, e1, do = -6.75, -2.15, 1.3
+    for fl in range(1, 7):
+        z = Z2 + (fl - 1) * FL + 0.3
+        put("bfloor", e0, e1, 0.02, do - 0.08, z - 0.1, z + 0.02, grate)
+        put("bedge", e0, e1, do - 0.08, do, z - 0.2, z + 0.08, fire)
+        put("brail", e0, e1, do - 0.08, do, z + 0.92, z + 1.07, fire, white=False)
+        for u in (e0, e1 - 0.1):
+            put("bedge", u, u + 0.1, 0.0, do - 0.08, z - 0.2, z + 0.06, fire)
+            put("brail", u, u + 0.1, 0.0, do - 0.08, z + 0.92, z + 1.06, fire)
+        for k in range(6):
+            u = e0 + k * (e1 - e0 - 0.1) / 5
+            put("bpost", u, u + 0.1, do - 0.09, do - 0.01, z, z + 0.95, fire)
+        if snow:
+            put("snowBack", e0 + 0.12, e1 - 0.12, 0.08, 0.5, z + 0.02, z + 0.12, snow)
+        if fl < 6:
+            ya, yb = (e0 + 0.7, e1 - 1.0) if fl % 2 else (e1 - 0.7, e0 + 1.0)
+            x = X0 - do
+            slab("bflight", x + 0.16, x + 0.66, ya, yb, z, z + FL, 0.16, grate, P)
+            slab("bstringer", x + 0.08, x + 0.17, ya, yb, z, z + FL, 0.30, fire, P)
+            slab("bhandrail", x + 0.08, x + 0.17, ya, yb, z + 0.9, z + FL + 0.9, 0.12, fire, P)
+    for u in (-3.35, -2.85):
+        put("bladder", u, u + 0.1, do - 0.2, do - 0.08, 1.9, Z2 + 0.3, fire)
+    for k in range(5):
+        put("brung", -3.35, -2.75, do - 0.19, do - 0.1, 2.1 + 0.55 * k, 2.24 + 0.55 * k, grate)
