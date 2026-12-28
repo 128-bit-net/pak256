@@ -20,6 +20,7 @@ ART = (
     "city/town_buildings/townhall", "city/town_buildings/factory",
     "station/ports/pier", "station/ports/quay", "station/ports/canal_wharf", "station/ports/large_berth", "station/ports/large_jetty",
     "station/ports/quay_plain", "station/ports/quay_moor", "station/ports/quay_crane", "station/ports/large_berth_busy",
+    "station/ports/quay_brick",
     "station/rail_stops/train_station", "station/rail_stops/train_station_elev",
     "station/rail_stops/freight_station", "station/rail_stops/freight_station_elev",
     *(f"station/{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("open", "open_both", "wait", "wait_both")),

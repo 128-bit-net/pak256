@@ -1,0 +1,52 @@
+# 路面電車の停留所（docs/stations.md）。この表は tram_stops/draw_stops.py が、PNG は blender/render_tram_stop.py（Blender）が書き出す。
+# 1 タイル = 26.4m の縮尺（docs/buildings.md）。
+obj: building
+name: pak256_tram_stop_wood
+copyright: pak256.LongScale チーム
+# 路面電車の停留所（木造）。れんがの腰と板壁の待合小屋 2 つと間の標識。破風と軒の縁が会社の色。向き 0〜7 は待合が奥、8〜15 は手前
+type: stop
+waytype: tram_track
+enables_pax: 1
+level: 2
+intro_year: 1900
+retire_year: 1950
+height_clearance: 0  # 上に空けておく段数。床の灯りの絵を足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする。#1288）
+noinfo: 1
+allow_underground: 2
+dims: 1,1,16
+icon: "> tram_stop_wood.2.0"
+cursor: tram_stop_wood_cursor.0.0,0,-16
+backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きの順は draw_stops.py の先頭に書いた
+  0: {0: {0: {0: {0: {0: tram_stop_wood.0.0, 1: tram_stop_wood.3.0}}, 1: {0: {0: "tram_stop_wood_glow.0.0,0,256", 1: "tram_stop_wood_glow.1.0,0,256"}}}}}
+  1: {0: {0: {0: {0: {0: tram_stop_wood.0.1, 1: tram_stop_wood.3.1}}, 1: {0: {0: "tram_stop_wood_glow.0.1,0,256", 1: "tram_stop_wood_glow.1.1,0,256"}}}}}
+  2: {0: {0: {0: {0: {0: tram_stop_wood.0.2, 1: tram_stop_wood.3.2}}, 1: {0: {0: "tram_stop_wood_glow.0.2,0,256", 1: "tram_stop_wood_glow.1.2,0,256"}}}}}
+  3: {0: {0: {0: {0: {0: tram_stop_wood.0.3, 1: tram_stop_wood.3.3}}, 1: {0: {0: "tram_stop_wood_glow.0.3,0,256", 1: "tram_stop_wood_glow.1.3,0,256"}}}}}
+  4: {0: {0: {0: {0: {0: tram_stop_wood.0.4, 1: tram_stop_wood.3.4}}, 1: {0: {0: "tram_stop_wood_glow.0.4,0,256", 1: "tram_stop_wood_glow.1.4,0,256"}}}}}
+  5: {0: {0: {0: {0: {0: tram_stop_wood.0.5, 1: tram_stop_wood.3.5}}, 1: {0: {0: "tram_stop_wood_glow.0.5,0,256", 1: "tram_stop_wood_glow.1.5,0,256"}}}}}
+  6: {0: {0: {0: {0: {0: tram_stop_wood.0.6, 1: tram_stop_wood.3.6}}, 1: {0: {0: "tram_stop_wood_glow.0.6,0,256", 1: "tram_stop_wood_glow.1.6,0,256"}}}}}
+  7: {0: {0: {0: {0: {0: tram_stop_wood.0.7, 1: tram_stop_wood.3.7}}, 1: {0: {0: "tram_stop_wood_glow.0.7,0,256", 1: "tram_stop_wood_glow.1.7,0,256"}}}}}
+  8: {0: {0: {0: {0: {0: tram_stop_wood.0.8, 1: tram_stop_wood.3.8}}, 1: {0: {0: "tram_stop_wood_glow.0.8,0,256", 1: "tram_stop_wood_glow.1.8,0,256"}}}}}
+  9: {0: {0: {0: {0: {0: tram_stop_wood.0.9, 1: tram_stop_wood.3.9}}, 1: {0: {0: "tram_stop_wood_glow.0.9,0,256", 1: "tram_stop_wood_glow.1.9,0,256"}}}}}
+  10: {0: {0: {0: {0: {0: tram_stop_wood.0.10, 1: tram_stop_wood.3.10}}, 1: {0: {0: "tram_stop_wood_glow.0.10,0,256", 1: "tram_stop_wood_glow.1.10,0,256"}}}}}
+  11: {0: {0: {0: {0: {0: tram_stop_wood.0.11, 1: tram_stop_wood.3.11}}, 1: {0: {0: "tram_stop_wood_glow.0.11,0,256", 1: "tram_stop_wood_glow.1.11,0,256"}}}}}
+  12: {0: {0: {0: {0: {0: tram_stop_wood.0.12, 1: tram_stop_wood.3.12}}, 1: {0: {0: "tram_stop_wood_glow.0.12,0,256", 1: "tram_stop_wood_glow.1.12,0,256"}}}}}
+  13: {0: {0: {0: {0: {0: tram_stop_wood.0.13, 1: tram_stop_wood.3.13}}, 1: {0: {0: "tram_stop_wood_glow.0.13,0,256", 1: "tram_stop_wood_glow.1.13,0,256"}}}}}
+  14: {0: {0: {0: {0: {0: tram_stop_wood.0.14, 1: tram_stop_wood.3.14}}, 1: {0: {0: "tram_stop_wood_glow.0.14,0,256", 1: "tram_stop_wood_glow.1.14,0,256"}}}}}
+  15: {0: {0: {0: {0: {0: tram_stop_wood.0.15, 1: tram_stop_wood.3.15}}, 1: {0: {0: "tram_stop_wood_glow.0.15,0,256", 1: "tram_stop_wood_glow.1.15,0,256"}}}}}
+frontimage:
+  0: {0: {0: {0: {0: {0: tram_stop_wood.1.0, 1: tram_stop_wood.4.0}}}}}
+  1: {0: {0: {0: {0: {0: tram_stop_wood.1.1, 1: tram_stop_wood.4.1}}}}}
+  2: {0: {0: {0: {0: {0: tram_stop_wood.1.2, 1: tram_stop_wood.4.2}}}}}
+  3: {0: {0: {0: {0: {0: tram_stop_wood.1.3, 1: tram_stop_wood.4.3}}}}}
+  4: {0: {0: {0: {0: {0: tram_stop_wood.1.4, 1: tram_stop_wood.4.4}}}}}
+  5: {0: {0: {0: {0: {0: tram_stop_wood.1.5, 1: tram_stop_wood.4.5}}}}}
+  6: {0: {0: {0: {0: {0: tram_stop_wood.1.6, 1: tram_stop_wood.4.6}}}}}
+  7: {0: {0: {0: {0: {0: tram_stop_wood.1.7, 1: tram_stop_wood.4.7}}}}}
+  8: {0: {0: {0: {0: {0: tram_stop_wood.1.8, 1: tram_stop_wood.4.8}}}}}
+  9: {0: {0: {0: {0: {0: tram_stop_wood.1.9, 1: tram_stop_wood.4.9}}}}}
+  10: {0: {0: {0: {0: {0: tram_stop_wood.1.10, 1: tram_stop_wood.4.10}}}}}
+  11: {0: {0: {0: {0: {0: tram_stop_wood.1.11, 1: tram_stop_wood.4.11}}}}}
+  12: {0: {0: {0: {0: {0: tram_stop_wood.1.12, 1: tram_stop_wood.4.12}}}}}
+  13: {0: {0: {0: {0: {0: tram_stop_wood.1.13, 1: tram_stop_wood.4.13}}}}}
+  14: {0: {0: {0: {0: {0: tram_stop_wood.1.14, 1: tram_stop_wood.4.14}}}}}
+  15: {0: {0: {0: {0: {0: tram_stop_wood.1.15, 1: tram_stop_wood.4.15}}}}}

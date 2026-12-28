@@ -521,14 +521,24 @@ pak256_road_min_speed_60
 Minimum Speed 60
 pak256_bus_stop
 Bus Stop
+pak256_bus_stop_wood
+Wooden Bus Stop
 pak256_bus_stop_both
 Bus Stop (Shelters on Both Sides)
+pak256_bus_stop_both_wood
+Wooden Bus Stop (Shelters on Both Sides)
 pak256_truck_stop
 Truck Loading Bay
+pak256_truck_stop_brick
+Brick Truck Loading Bay
 pak256_tram_stop
 Tram Stop
+pak256_tram_stop_wood
+Wooden Tram Stop
 pak256_tram_stop_both
 Tram Stop (Shelters on Both Sides)
+pak256_tram_stop_both_wood
+Wooden Tram Stop (Shelters on Both Sides)
 pak256_train_station
 Train Station
 pak256_train_station_elev
@@ -537,6 +547,8 @@ pak256_pier
 Pier
 pak256_quay
 Quay
+pak256_quay_brick
+Quay (Brick Shed)
 pak256_quay_busy
 Quay (Loading)
 pak256_quay_plain

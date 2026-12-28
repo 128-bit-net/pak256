@@ -9,7 +9,7 @@ waytype: road
 enables_pax: 1
 enables_post: 1
 level: 4
-intro_year: 1900
+intro_year: 1950
 height_clearance: 0  # 上に空けておく段数。床の灯りの絵を足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする。#1288）
 noinfo: 1
 allow_underground: 2
