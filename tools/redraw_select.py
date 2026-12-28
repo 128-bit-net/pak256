@@ -145,8 +145,9 @@ KNOWN_CALLS = {
     "objects/smoke/blender/render_smoke.py": {
         'Image.open(path)',
     },
-    "objects/station/ports/blender/render_ports.py": {   # --icons-only が読むのは自分の書くシート（変われば出力の対応で選ばれる）
+    "objects/station/ports/blender/render_ports.py": {   # 作業フォルダの途中の絵。--icons-only が読むのは自分の書くシート（変われば出力の対応で選ばれる）
         "Image.open(path)",
+        "Image.open(os.path.join(work, f'{v}_raw.png'))",
     },
     "objects/signal/blender/render_signals.py": {   # --icons-only が読むのは自分の書くシート（変われば出力の対応で選ばれる）
         "Image.open(os.path.join(SIGNAL_ROOT, s['folder'], f\"{s['key']}.png\"))",
