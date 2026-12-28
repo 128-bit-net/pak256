@@ -24,16 +24,18 @@ KEEP_DIFF = 8       # 配置 0 を描き直した絵と今の絵の、画素の�
 KEEP_PIXELS = 200   # 許す差を超えてよい画素の数
 
 
-def render_layouts(model, work, n, site_origin, blender=None, level=None, anim=None, layouts=1, keep=None):
+def render_layouts(model, work, n, site_origin, blender=None, level=None, anim=None, layouts=1, keep=None, after=None, cell=CELL, keep_pixels=KEEP_PIXELS):
     """向きが layouts 通りの物の 1 枚のシート。配置 0〜layouts-1 の render_seasons を縦に並べる（塊の順と行は industry_art.block_rows）。
     keep（今コミットしてある PNG のパス）があれば、配置 0 の塊はその画素のままにする（GPU の描画は描くたびに 1 段ほど揺れるので）。
     描き直した配置 0 との差が KEEP_DIFF を超える画素があれば止まる（モデルの配置 0 の形が変わっている）。"""
     blocks = []
     for layout in range(layouts):
         tiles = anim and {**anim, "tiles": industry_art.anim_tiles({"w": n, "anim": anim}, layout)}
-        blocks.append(render_seasons(model, work, n, site_origin, blender, level, tiles, layout))
+        blocks.append(render_seasons(model, work, n, site_origin, blender, level, tiles, layout, cell))
+        if after:
+            after(blocks[-1])
     if keep:
-        blocks[0] = keep_block(blocks[0], keep)
+        blocks[0] = keep_block(blocks[0], keep, keep_pixels)
     out = Image.new("RGBA", (blocks[0].width, sum(b.height for b in blocks)), (0, 0, 0, 0))
     y = 0
     for b in blocks:
@@ -42,8 +44,13 @@ def render_layouts(model, work, n, site_origin, blender=None, level=None, anim=N
     return out
 
 
-def keep_block(block, png):
-    """block の代わりに png の左上の同じ大きさを返す。2 つが KEEP_DIFF より違う画素が KEEP_PIXELS を超えれば止まる。"""
+def origin_of(cell):
+    """cell のセルの中の、タイルの菱形の中心。256 より大きいセルは、表の位置合わせ -(cell - 256) / 2 でその分を戻す。"""
+    return tuple(c + (cell - CELL) // 2 for c in cells.ORIGIN)
+
+
+def keep_block(block, png, pixels=KEEP_PIXELS):
+    """block の代わりに png の左上の同じ大きさを返す。2 つが KEEP_DIFF より違う画素が pixels（大きい物は render_layouts の keep_pixels）を超えれば止まる。"""
     with Image.open(png) as img:
         old = img.convert("RGBA").crop((0, 0, block.width, block.height))
     diff = ImageChops.difference(old, block).split()
@@ -52,12 +59,12 @@ def keep_block(block, png):
         worst = ImageChops.lighter(worst, band)
     over = sum(worst.histogram()[KEEP_DIFF + 1:])
     print(f"[lit] 配置 0 の今の絵との差: {KEEP_DIFF} を超える画素 {over}、最大 {worst.getextrema()[1]}", flush=True)
-    if over > KEEP_PIXELS:
+    if over > pixels:
         raise SystemExit(f"配置 0 の絵が今の PNG と違う（{over} 画素）")
     return old
 
 
-def render_seasons(model, work, n, site_origin, blender=None, level=None, anim=None, layout=0):
+def render_seasons(model, work, n, site_origin, blender=None, level=None, anim=None, layout=0, cell=CELL):
     """夏・雪を描き、灯りを置いて切った 1 枚のシート（stack の並び）を返す。level は灰色の段をそろえる後処理（tools/greys.py）で、
     昼の打ち消しを崩さないよう、灯りを置く前にかける。全体の 1 枚は work の full_<季節>.png に書く。
     anim（表の anim。phases と tiles）があれば動く部品があり、front の行がコマの数だけ並ぶ（tools/blender/motion.py）。"""
@@ -69,11 +76,11 @@ def render_seasons(model, work, n, site_origin, blender=None, level=None, anim=N
     for season in ("summer", "winter"):
         variant = season + suffix
         w = os.path.join(os.path.abspath(work), variant)
-        full, parts, _ = cells.render_site(model, w, variant, n, n, site_origin, blender)
+        full, parts, _ = cells.render_site(model, w, variant, n, n, site_origin, blender, cell, origin_of(cell))
         full.save(os.path.join(os.path.abspath(work), f"full_{variant}.png"))
         if level:
             level(full)
-        seasons.append(layers(full, parts, os.path.join(w, f"{variant}_light.png"), n, n, site_origin))
+        seasons.append(layers(full, parts, os.path.join(w, f"{variant}_light.png"), n, n, site_origin, cell=cell))
     return stack(seasons)
 
 
@@ -100,7 +107,7 @@ def moving_layers(model, work, season, n, site_origin, phases, blender=None, lev
     return tuple(out)
 
 
-def layers(full, parts, mask_path, nx, ny, site_origin, glow_path=None):
+def layers(full, parts, mask_path, nx, ny, site_origin, glow_path=None, cell=CELL):
     """(back, front) の RGBA のシート（どちらも 256*nx x 256*ny）を返す。
     full は敷地の全体の絵（灰色の段をそろえる物は、そろえた後。昼の打ち消しを崩さないよう）、parts は cells.assemble のセル、
     mask_path は灯りのマスク（`<変種>_light.png`）。画素の持ち主のタイルは parts と同じ。
@@ -118,12 +125,12 @@ def layers(full, parts, mask_path, nx, ny, site_origin, glow_path=None):
         glow = Image.open(glow_path).convert("RGBA").getchannel("R")
         lights.ground_glow(back, front, glow, glow.width // full.width)
     for layer in (back, front):
-        sheet = Image.new("RGBA", (CELL * nx, CELL * ny), (0, 0, 0, 0))
+        sheet = Image.new("RGBA", (cell * nx, cell * ny), (0, 0, 0, 0))
         for (tx, ty), part in parts.items():
-            wx, wy = cells.window(tx, ty, nx, ny, site_origin)
+            wx, wy = cells.window(tx, ty, nx, ny, site_origin, cell, origin_of(cell))
             own = Image.new("L", part.size)
             own.putdata([0 if p == post.CLEAR else 255 for p in part.getdata()])
-            sheet.paste(layer.crop((wx, wy, wx + CELL, wy + CELL)), (tx * CELL, ty * CELL), own)
+            sheet.paste(layer.crop((wx, wy, wx + cell, wy + cell)), (tx * cell, ty * cell), own)
         out.append(sheet)
     return tuple(out)
 

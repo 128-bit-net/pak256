@@ -22,7 +22,7 @@ _spec.loader.exec_module(art)
 
 
 FOREST = dict(
-    key="forest_plantation", name="pak256_forest_plantation", w=3, h=3, seasons=2,
+    key="forest_plantation", name="pak256_forest_plantation", w=3, h=3, seasons=2, layouts=4,
     lit=True,
     png_by="blender/render_forest_plantation.py",  # 絵は Blender（#883）。ここは表だけ書く
     dat={
@@ -70,7 +70,7 @@ SAWMILL = dict(
 
 
 FURNITURE_FACTORY = dict(
-    key="furniture_factory", name="pak256_furniture_factory", w=2, h=2, seasons=2,
+    key="furniture_factory", name="pak256_furniture_factory", w=2, h=2, seasons=2, layouts=4,
     lit=True,
     png_by="blender/render_furniture_factory.py",  # 絵は Blender（#887）。ここは表だけ書く
     dat={
@@ -90,7 +90,7 @@ FURNITURE_FACTORY = dict(
 
 
 FURNITURE_STORE = dict(
-    key="furniture_store", name="pak256_furniture_store", w=2, h=2, seasons=2,
+    key="furniture_store", name="pak256_furniture_store", w=2, h=2, seasons=2, layouts=4,
     lit=True,
     # 屋上の室外機の羽根が回る。コマは 4。室外機のあるタイル（描いた絵でコマの違うタイル）
     anim={"phases": 4, "time": 200, "tiles": [(0, 0), (1, 0)]},
@@ -108,7 +108,7 @@ FURNITURE_STORE = dict(
 
 # 古い形（1939 年まで）。値は今の家具店と同じで、年だけが違う（#1332）
 FURNITURE_STORE_B = dict(
-    key="furniture_store_b", name="pak256_furniture_store_1900", w=2, h=2, seasons=2,
+    key="furniture_store_b", name="pak256_furniture_store_1900", w=2, h=2, seasons=2, layouts=4,
     lit=True,
     png_by="blender/render_furniture_store_b.py",  # 絵は Blender（#1332）。ここは表だけ書く
     dat=dict(FURNITURE_STORE["dat"], intro_year=1836, retire_year=1940),

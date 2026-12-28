@@ -11,15 +11,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts_steel as T  # noqa: E402
 from parts_steel import F, O, Z0, site  # noqa: E402
 
+from parts_industry import split_layout, turn_site, turned_variants  # noqa: E402
+
 CELL = 512
 ORIGIN_Y = 288
 S = 52.8
-VARIANTS = ("summer", "winter")
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 TILES = (S / 2, S / 2, 2, 2)
 LANES = (("y", 27.0, 26.0, S + 2), ("x", 35.2, 17.0, 36.0))      # 荷車とトラックの通り道（門から倉の前へ）
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     P = site("builders_yard_b", S / 2, S / 2)
     m = T.steel_mats(P)
     m["yard"] = F.ground("bb_yard", (0.300, 0.262, 0.205), P, panel=(1.6, 1.6), var=0.07, joint=0.80, dirt=(0.175, 0.140, 0.105), noise_=(2.4, 0.08), blobs=[
@@ -41,7 +44,10 @@ def build(variant):
     counter(k, P, m)
     piles(k, P, m)
     walls(k, P, m)
+    if layout:
+        back(k, P, m)
     k.flush()
+    turn_site(P, layout)
     return P
 
 
@@ -170,3 +176,116 @@ def walls(k, P, m):
         O.lamp(k, x, 52.4, Z0 + 2.6, 0.10)
     for i, (x, y, h, r) in enumerate(((2.6, 49.4, 5.6, 1.7), (48.6, 49.0, 5.4, 1.6), (2.2, 23.6, 5.2, 1.4))):
         F.tree(k, P, m, x, y, h, r, 20 + i)
+
+
+def awning(k, mt, side, p, a0, a1, z, out, drop=0.4, t=0.14):
+    """壁の面 side（位置 p）の、外へ下がる板のひさし（冬は雪を載せる）"""
+    s = 1 if side[0] == "+" else -1
+    for key, g, n0, n1 in ((mt, 0.0, 0.0, t),) + ((("snow", 0.05, t - 0.02, t + 0.13),) if "snow" in k.m else ()):
+        q = ((0.0, z + n0), (out - g, z - drop + n0), (out - g, z - drop + n1), (0.0, z + n1))
+        k.convex(key, [(a, p + s * d, zz) if side[1] == "y" else (p + s * d, a, zz) for a in (a0 + g, a1 - g) for d, zz in q], F.QUADS)
+
+
+def barrel(k, x, y):
+    k.rod("wood_hi", x, y, Z0, Z0 + 1.15, 0.44, n=14)
+    for z in (0.2, 0.8):
+        k.rod("wire", x, y, Z0 + z, Z0 + z + 0.13, 0.47, n=14)
+    k.disc(x, y, Z0 + 1.15, 0.44)
+
+
+def back(k, P, m):
+    """配置 1〜3 で見える裏（-x と -y）。街の通りに面した側として、窓・緑の戸・ひさし・通りの置き物を付ける"""
+    back_store(k, P, m)
+    back_lean(k, P, m)
+    back_counter(k, P, m)
+
+
+def sash(k, side, p, a, z, w, h, lit=None, nx=2, ny=2, lintel="coping"):
+    F.window(k, side, p, a, z, w, h, nx, ny, frame="sash_w", lintel=lintel)
+    if lit:
+        T.light_window(k, side, p, a, z, w, h, ny, lit, frame="sash_w", nx=nx)
+
+
+def back_store(k, P, m):
+    x0, x1, y0, y1, h = 4.0, 20.0, 3.6, 21.0, 8.6
+    xm = (x0 + x1) / 2
+    # 妻（-y）: 荷の戸 2 段・窓・屋根裏の窓
+    F.plank_door(k, "-y", y0, xm, Z0 + 0.1, 3.0, 3.0, leaf="green", frame="coping")
+    awning(k, "green", "-y", y0, xm - 2.1, xm + 2.1, Z0 + 3.85, 1.4)
+    F.plank_door(k, "-y", y0, xm, Z0 + 4.9, 2.5, 2.6, leaf="green", frame="coping")
+    k.box("wood", xm - 1.7, xm + 1.7, y0 - 0.9, y0 - 0.02, Z0 + 4.65, Z0 + 4.85)         # 上の戸の荷受けの台
+    for s in (-1, 1):
+        k.bar("wood", (xm + s * 1.4, y0 - 0.8, Z0 + 4.7), (xm + s * 1.4, y0 - 0.05, Z0 + 4.0), 0.16)
+    sash(k, "-y", y0, xm, Z0 + 8.8, 2.0, 1.9, "warm")
+    for i, a in enumerate((x0 + 2.7, x1 - 2.7)):
+        sash(k, "-y", y0, a, Z0 + 1.4, 2.1, 2.0, "warm" if i else None)
+        sash(k, "-y", y0, a, Z0 + 5.2, 2.1, 2.0, "warm" if not i else None)
+    # 通りの側（-x）: 窓 2 段と通用口
+    for i in range(4):
+        a = y0 + (y1 - y0) * (i + 0.5) / 4
+        sash(k, "-x", x0, a, Z0 + 5.2, 1.9, 1.9, "warm" if i in (0, 2) else None)
+        if i == 1:
+            F.plank_door(k, "-x", x0 - 0.05, a, Z0 + 0.1, 2.0, 2.7, leaf="green", frame="coping", glass="glass_hi")
+            awning(k, "green", "-x", x0, a - 1.5, a + 1.5, Z0 + 3.6, 1.2)
+        else:
+            sash(k, "-x", x0, a, Z0 + 1.4, 1.9, 2.0, "warm" if i == 2 else None)
+    for a in (y0 + 0.4, y1 - 0.4):
+        k.wall("wire", "-x", x0, a - 0.1, a + 0.1, 0.1, 0.28, Z0, Z0 + h - 0.2)          # 縦どい
+    for i in range(3):                                                               # 壁をつなぐ鉄の座金
+        a = y0 + (y1 - y0) * (i + 1) / 4
+        k.wall("wire", "-x", x0, a - 0.24, a + 0.24, 0.0, 0.17, Z0 + 3.96, Z0 + 4.44)
+    for x, y in ((2.9, 12.6), (2.8, 13.7), (1.9, 13.2)):
+        barrel(k, x, y)
+    F.hedge(P, m, 1.6, 2.7, 15.0, 20.0, 0.8, 51)
+
+
+def back_lean(k, P, m):
+    """上屋の奥の板壁: 目板・腰の石・戸 2 つと窓、壁ぎわの板と樽"""
+    x0, x1, p = 20.4, 49.3, 3.62
+    k.wall("coping", "-y", p, x0 + 0.02, x1 + 0.05, 0.0, 0.12, Z0, Z0 + 0.55)
+    n = 32
+    for i in range(n + 1):
+        a = x0 + 0.12 + (x1 - x0 - 0.24) * i / n
+        k.wall("wood", "-y", p, a - 0.07, a + 0.07, 0.0, 0.07, Z0 + 0.5, Z0 + 7.0)
+    k.wall("wood", "-y", p, x0 + 0.02, x1, 0.0, 0.12, Z0 + 4.35, Z0 + 4.6)
+    for i in range(7):                                                               # 端の壁（+x）の目板と腰の石
+        y = 3.75 + 5.7 * i / 6
+        k.wall("wood", "+x", 49.6, y - 0.07, y + 0.07, 0.0, 0.07, Z0 + 0.5, Z0 + 6.95 - 0.19 * (y - 3.6))
+    k.wall("coping", "+x", 49.6, 3.62, 9.58, 0.0, 0.12, Z0, Z0 + 0.55)
+    w = 7.175
+    c = [x0 + 0.25 + w * (i + 0.5) for i in range(4)]
+    q = p - 0.08
+    for i in range(4):
+        sash(k, "-y", q, c[i], Z0 + 5.0, 3.4, 1.3, "warm" if i in (0, 2, 3) else None, nx=3, ny=1, lintel=None)
+        if i in (1, 3):
+            F.plank_door(k, "-y", q, c[i], Z0 + 0.1, 3.4, 3.2, leaf="green", frame="coping")
+            awning(k, "green", "-y", q, c[i] - 2.3, c[i] + 2.3, Z0 + 4.1, 1.4)
+        else:
+            sash(k, "-y", q, c[i], Z0 + 1.5, 3.6, 1.9, "warm_bright", nx=3, ny=1, lintel=None)
+    T.boards(k, c[0] - 2.6, c[0] + 2.4, 0.7, 2.2, 2, 52)
+    F.hedge(P, m, c[2] - 2.6, c[2] + 0.9, 1.0, 2.1, 0.8, 53)
+    for u, y in ((1.9, 2.5), (2.9, 2.6), (2.4, 1.6)):
+        barrel(k, c[2] + u, y)
+
+
+def back_counter(k, P, m):
+    x0, x1, y0, y1, h = 3.6, 15.6, 37.0, 47.6, 4.6
+    # 妻（-x）: 緑の腰板・窓 2 つ・屋根裏の窓
+    k.wall("green", "-x", x0, y0 + 0.3, y1 - 0.3, 0.0, 0.08, Z0 + 0.3, Z0 + 1.15)
+    ym = (y0 + y1) / 2
+    for i, a in enumerate((ym - 2.6, ym + 2.6)):
+        sash(k, "-x", x0, a, Z0 + 1.5, 2.6, 1.9, "warm_bright", nx=3, ny=1, lintel=None)
+        awning(k, "green", "-x", x0, a - 1.7, a + 1.7, Z0 + 4.0, 0.9)
+    sash(k, "-x", x0, ym, Z0 + 4.7, 1.4, 1.1, "warm", nx=2, ny=1, lintel=None)
+    # 置き場の側（-y）: 勝手口と窓
+    k.wall("green", "-y", y0, x0 + 0.3, x1 - 0.3, 0.0, 0.08, Z0 + 0.3, Z0 + 1.15)
+    F.plank_door(k, "-y", y0 - 0.05, 9.6, Z0 + 0.1, 1.7, 2.6, leaf="green", frame="sash_w", glass="glass_hi")
+    awning(k, "green", "-y", y0, 8.3, 10.9, Z0 + 3.5, 1.1)
+    for a in (6.0, 13.2):
+        sash(k, "-y", y0, a, Z0 + 1.5, 2.2, 1.8, "warm", nx=2, ny=2, lintel=None)
+    barrel(k, 14.7, 36.0)
+    # 通りの側の低い煉瓦の塀（表の塀と同じ形。板の置き場の目隠し）
+    a0, a1, b0, b1 = 1.0, 1.45, 25.6, 36.0
+    k.box("brick", a0, a1, b0, b1, Z0, Z0 + 1.5)
+    k.box("coping", a0 - 0.1, a1 + 0.1, b0 - 0.1, b1 + 0.1, Z0 + 1.5, Z0 + 1.72)
+    k.cap(a0 - 0.1, a1 + 0.1, b0 - 0.1, b1 + 0.1, Z0 + 1.72, 0.1, 0.0)
