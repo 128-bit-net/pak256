@@ -168,7 +168,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `docs-policy.json` | 文書の検査 docs-lint の設定（[../CONTRIBUTING.md](../CONTRIBUTING.md) の「文書の検査」） |
 | `test_air.py` | 飛行機と空港の表・絵（表と道の絵はスクリプトの出力と同じか、建物の絵はコミットした絵の作り・道の絵がタイルからはみ出さないか・旅客機の大きさ）と飛行機のツールバーの検査（Pillow・PyYAML が要る） |
 | `test_air_large.py` | 大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の表・絵の検査（[airport.md](airport.md)。#523） |
-| `test_air_terminal.py` | 空港のターミナルの絵の検査（本館とウイングを並べた升の境に、屋根の点線と抜けた画素が無いか。コミットした PNG を読むだけ。[airport.md](airport.md)。#1450） |
+| `test_air_terminal.py` | 空港のターミナルの絵の検査（本館・ウイング・搭乗棟を並べた升の境に、屋根の点線と抜けた画素が無いか。コミットした PNG を読むだけ。[airport.md](airport.md)。#1450） |
 | `test_pavement.py` | 滑走路・誘導路・エプロン・端の飾りの舗装の絵（夏と雪）の検査（塗る画素と線の位置・8 段きざみの色のまだら・升の辺の段・雪の残る所・進入灯の列。[airport.md](airport.md) の「舗装の絵」。#940） |
 | `test_smoke.py` | 煙の検査: 表が引く煙の名前が `smoke.dat` にあること、煙を出す物の一覧、`smoke.dat` がスクリプトの出力と同じこと、絵（コマ数・灰色が 1 段だけ・不透明な画素が無い・中心からずれない・隣のコマで大きさが飛ばない）、煙の縮め方、`smoke.md` の表、発電所の煙の位置（[smoke.md](smoke.md)。Pillow が要る） |
 | `test_pedestrians.py` | 歩行者の絵と表の検査: スクリプトの出力と同じ・8 方向の絵と背丈・足元の位置と `offset` の組・特別な色・`pedestrians.md` の表（Pillow が要る） |
