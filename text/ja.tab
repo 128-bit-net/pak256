@@ -579,6 +579,14 @@ pak256_field_greens_rise
 畑（葉物・右上がりの畝）
 pak256_field_greens_fall
 畑（葉物・右下がりの畝）
+pak256_bush_broadleaf
+茂み
+pak256_bush_broadleaf_sparse
+茂み（まばら）
+pak256_undergrowth_grass
+丈の高い草
+pak256_undergrowth_grass_sparse
+丈の高い草（まばら）
 pak256_rail_signal
 閉塞信号（色灯式）
 pak256_rail_presignal

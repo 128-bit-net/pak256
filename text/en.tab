@@ -417,6 +417,14 @@ pak256_field_greens_rise
 Field (leafy greens, rows rising right)
 pak256_field_greens_fall
 Field (leafy greens, rows falling right)
+pak256_bush_broadleaf
+Bushes
+pak256_bush_broadleaf_sparse
+Bushes, sparse
+pak256_undergrowth_grass
+Tall grass
+pak256_undergrowth_grass_sparse
+Tall grass, sparse
 pak256_rail_signal
 Block Signal
 pak256_rail_presignal
