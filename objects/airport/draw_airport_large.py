@@ -319,8 +319,10 @@ def runway_colour(r, u, v):
         return WHITE
     if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < 0.02 and (u * 3) % 1 < 0.5:
         return WHITE
-    # 脇の誘導路へ出る黄色の線（T 字）
-    for b in a_:
+    # 脇の誘導路へ出る黄色の線（T 字）。滑走路の向きへ曲がる弧（#1467）。十字は、まっすぐ抜ける線も残す
+    if (through_ns or through_ew) and da.turn_line(r, u, v, LINE):
+        return YELLOW
+    for b in a_ if through_ns and through_ew else ():
         if (b in (N, S) and through_ew) or (b in (E, W) and through_ns):
             t = dist_from(b, u, v)
             c = u if b in (N, S) else v
@@ -347,17 +349,12 @@ def taxiway_colour(r, u, v):
             return None  # 外の角を丸める
         if rho > 1.0:
             return SHOULDER  # 外側の路肩の幅だけ、弧を広げる（#613。路肩の端の升とつながる）
-        return YELLOW if abs(rho - 0.5) < LINE else ASPHALT
+        return YELLOW if da.turn_line(r, u, v, LINE) else ASPHALT
     if r == N | S:
         return YELLOW if abs(u - 0.5) < LINE else ASPHALT
     if r == E | W:
         return YELLOW if abs(v - 0.5) < LINE else ASPHALT
-    for b in a_:  # T 字・十字: 中心から、つながる辺へ線
-        t = dist_from(b, u, v)
-        c = u if b in (N, S) else v
-        if t <= 0.5 and abs(c - 0.5) < LINE:
-            return YELLOW
-    return ASPHALT
+    return YELLOW if da.junction_line(r, u, v, LINE) else ASPHALT  # T 字・十字（#1467）
 
 
 def way_colour(key, r, u, v):
