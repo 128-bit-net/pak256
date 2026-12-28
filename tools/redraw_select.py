@@ -152,6 +152,11 @@ KNOWN_CALLS = {
         "Image.open(os.path.join(work, f'{v}_light.png'))",
         "Image.open(os.path.join(work, f'{v}_raw.png'))",
     },
+    "objects/station/seawall/blender/render_seawall.py": {   # 作業フォルダの途中の絵
+        "Image.open(os.path.join(work, f'{v}_glow.png'))",
+        "Image.open(os.path.join(work, f'{v}_light.png'))",
+        "Image.open(os.path.join(work, f'{v}_raw.png'))",
+    },
     "objects/station/station_plaza/blender/render_plaza.py": {   # 作業フォルダの途中の絵
         "Image.open(os.path.join(work, f'{v}_glow.png'))",
         "Image.open(os.path.join(work, f'{v}_light.png'))",
@@ -227,6 +232,15 @@ KNOWN_CALLS = {
     },
     "tools/ami_way_trim.py": {
         'Image.open(path)',
+    },
+    "objects/city/town_blocks/blender/render_town_blocks.py": {
+        'kept.load(os.path.join(OUT, f"{b[\'key\']}.png"), cell, columns(b))',   # 自分が書くシートを読み直す
+    },
+    "objects/city/town_towers/blender/render_town_towers.py": {
+        'kept.load(os.path.join(OUT, f"{b[\'key\']}.png"), CELL, columns(b))',   # 自分が書くシートを読み直す
+    },
+    "tools/blender/kept.py": {
+        'Image.open(path)',   # 自分が書くシート（配置 0・1 の行を残す）を読み直す
     },
     "tools/blender/cells.py": {
         'Image.open(ids_path)',

@@ -18,15 +18,15 @@ import draw_town_blocks as T  # noqa: E402
 # dims はシートの配置 0 の (幅 x, 奥行き y)。値は町の数え（#1094）で決めた。extra は type ごとの行
 # （cur の passengers は建物の段になる。build_time は競技場の 8000 と離す）
 BUILDINGS = (
-    {"key": "twin_towers", "dims": (3, 3), "cell": 512, "type": "cur", "chance": 100, "intro": 1990, "extra": ("build_time: 12000", "passengers: 50"),
+    {"key": "twin_towers", "dims": (3, 3), "layouts": 4, "cell": 512, "type": "cur", "chance": 100, "intro": 1990, "extra": ("build_time: 12000", "passengers: 50"),
      "note": "店と石の門の低層部の上に事務所の塔と住宅の塔が立ち、広場を持つ再開発の塔"},
-    {"key": "slab_flats", "dims": (3, 1), "cell": 512, "type": "com", "chance": 60, "intro": 1970, "extra": ("level: 2",),
+    {"key": "slab_flats", "dims": (3, 1), "layouts": 4, "cell": 512, "type": "com", "chance": 60, "intro": 1970, "height_clearance": 4, "extra": ("level: 2",),
      "note": "1 階に店を持つ 7〜9 階の長い集合住宅"},
 )
 
-# (名前の後ろ, dat の配置 0・1 が使うシートの配置)。1 つだけの物は後ろの名前を付けない
-DIRECTIONS = {"twin_towers": (("", (0, 1)),),
-              "slab_flats": (("", (0, 1)),)}
+# (名前の後ろ, dat の配置が使うシートの配置)。1 つだけの物は後ろの名前を付けない
+DIRECTIONS = {"twin_towers": (("", (0, 1, 2, 3)),),
+              "slab_flats": (("", (0, 1, 2, 3)),)}
 
 
 def table(b, suffix, order):
@@ -41,11 +41,12 @@ def table(b, suffix, order):
         *b["extra"],
         f"chance: {b['chance'] // len(DIRECTIONS[b['key']])}",
         f"intro_year: {b['intro']}",
+        *T.clearance_lines(b),
         "# 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）",
         "needs_ground: 1",
         f"cell_size: {b['cell']}",
-        f"dims: {w},{h},{T.LAYOUTS}",
-        "backimage:        # backimage[配置 0・1][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]",
+        f"dims: {w},{h},{T.layouts(b)}",
+        f"backimage:        # backimage[配置 {T.layout_note(b)}][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]",
         *T.images(b, order),
         "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ",
         *T.images(b, order, front=True)]) + "\n"

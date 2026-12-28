@@ -7,10 +7,11 @@ type: com
 level: 2
 chance: 100
 intro_year: 1900
+height_clearance: 1
 # 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）
 needs_ground: 1
-dims: 3,1,2
-backimage:        # backimage[配置 0・1][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]
+dims: 3,1,4
+backimage:        # backimage[配置 0〜3][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]
   0:
     0:
       0: {0: {0: {0: "row_shops.0.0", 1: "row_shops.1.0"}}}
@@ -23,16 +24,40 @@ backimage:        # backimage[配置 0・1][y][x][高さ][コマ][季節 0 = 夏
       0: {0: {0: {0: "row_shops.2.1", 1: "row_shops.3.1"}}}
     2:
       0: {0: {0: {0: "row_shops.2.2", 1: "row_shops.3.2"}}}
-frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
-  0:
+  2:
     0:
       0: {0: {0: {0: "row_shops.4.0", 1: "row_shops.5.0"}}}
       1: {0: {0: {0: "row_shops.4.1", 1: "row_shops.5.1"}}}
       2: {0: {0: {0: "row_shops.4.2", 1: "row_shops.5.2"}}}
-  1:
+  3:
     0:
       0: {0: {0: {0: "row_shops.6.0", 1: "row_shops.7.0"}}}
     1:
       0: {0: {0: {0: "row_shops.6.1", 1: "row_shops.7.1"}}}
     2:
       0: {0: {0: {0: "row_shops.6.2", 1: "row_shops.7.2"}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
+  0:
+    0:
+      0: {0: {0: {0: "row_shops.8.0", 1: "row_shops.9.0"}}}
+      1: {0: {0: {0: "row_shops.8.1", 1: "row_shops.9.1"}}}
+      2: {0: {0: {0: "row_shops.8.2", 1: "row_shops.9.2"}}}
+  1:
+    0:
+      0: {0: {0: {0: "row_shops.10.0", 1: "row_shops.11.0"}}}
+    1:
+      0: {0: {0: {0: "row_shops.10.1", 1: "row_shops.11.1"}}}
+    2:
+      0: {0: {0: {0: "row_shops.10.2", 1: "row_shops.11.2"}}}
+  2:
+    0:
+      0: {0: {0: {0: "row_shops.12.0", 1: "row_shops.13.0"}}}
+      1: {0: {0: {0: "row_shops.12.1", 1: "row_shops.13.1"}}}
+      2: {0: {0: {0: "row_shops.12.2", 1: "row_shops.13.2"}}}
+  3:
+    0:
+      0: {0: {0: {0: "row_shops.14.0", 1: "row_shops.15.0"}}}
+    1:
+      0: {0: {0: {0: "row_shops.14.1", 1: "row_shops.15.1"}}}
+    2:
+      0: {0: {0: {0: "row_shops.14.2", 1: "row_shops.15.2"}}}
