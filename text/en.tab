@@ -267,6 +267,8 @@ pak256_rail_elev
 Elevated Railway
 pak256_rail_bridge
 Railway Bridge
+pak256_rail_bridge_trestle
+Railway Bridge (Trestle)
 pak256_rail_tunnel
 Railway Tunnel
 pak256_rail_depot
@@ -359,6 +361,8 @@ pak256_narrow_rail_elev
 Narrow Gauge Elevated Track
 pak256_narrow_rail_bridge
 Narrow Gauge Bridge
+pak256_narrow_rail_bridge_trestle
+Narrow Gauge Bridge (Trestle)
 pak256_narrow_rail_tunnel
 Narrow Gauge Tunnel
 pak256_narrow_rail_depot

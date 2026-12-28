@@ -429,6 +429,8 @@ pak256_rail_elev
 高架線路
 pak256_rail_bridge
 鉄道橋
+pak256_rail_bridge_trestle
+鉄道橋（トレッスル）
 pak256_rail_tunnel
 鉄道トンネル
 pak256_rail_depot
@@ -521,6 +523,8 @@ pak256_narrow_rail_elev
 狭軌の高架線路
 pak256_narrow_rail_bridge
 狭軌の鉄道橋
+pak256_narrow_rail_bridge_trestle
+狭軌の鉄道橋（トレッスル）
 pak256_narrow_rail_tunnel
 狭軌の鉄道トンネル
 pak256_narrow_rail_depot
