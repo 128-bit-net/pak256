@@ -10,7 +10,9 @@ SEASONS = ("summer", "snow")   # 表の季節 0・1
 LAYOUTS = 4
 
 # 名前 → 建物の長さに沿う升の数
-THINGS = {"air_terminal": 2, "air_terminal_wing": 1}
+THINGS = {"air_terminal": 2, "air_terminal_wing": 1, "air_terminal_pier": 1}
+# 名前 → 向きの数（搭乗棟は両側が同じなので、伸ばす向きの 2 通り。0 = 南北、1 = 東西）
+LAYOUT_COUNT = {"air_terminal": 4, "air_terminal_wing": 4, "air_terminal_pier": 2}
 
 
 def size(key, layout):

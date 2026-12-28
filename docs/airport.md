@@ -36,6 +36,7 @@
 | `pak256_hangar_3x3_bay` | `building` | `type: depot` | 3×3 の格納庫（車庫） / 3x3 Hangar (depot) | — | — | — | — | 1900 |
 | `pak256_airport_terminal` | `building` | `type: extension`・2×1 升・`level` 4（下の「ターミナル」） | 空港のターミナル（本館） / Airport Terminal (Main Hall) | — | — | — | — | 1960 |
 | `pak256_airport_terminal_wing` | `building` | `type: extension`・1×1 升・`level` 4 | 空港のターミナル（ウイング） / Airport Terminal (Wing) | — | — | — | — | 1960 |
+| `pak256_airport_terminal_pier` | `building` | `type: extension`・1×1 升・`level` 4・向き 2 通り | 空港のターミナル（両側の搭乗棟） / Airport Terminal (Pier) | — | — | — | — | 1960 |
 | `pak256_taxiway_oneway` | `roadsign` | `waytype: air`・`single_way: 1`（路面の矢印） | 誘導路の一方通行の標識 / Taxiway One-way Marking | 500 | 500 | — | — | 1900 |
 
 - 単位は道の `cost`・`maintenance` が 1/100（標識は下）、`topspeed` は km/h、`max_weight` は t。駅と格納庫の建設費は `config/simuconf.tab` の `cost_multiply_airterminal`（× `level`）と `cost_depot_air`。付属の建物のターミナル（`type: extension`）は `cost_multiply_post` × `level`。
@@ -194,14 +195,15 @@
 
 ### ターミナル
 
-空港の建物の本館（2×1 升）とウイング（1×1 升）（[#1450](https://github.com/128-bit-net/pak256/issues/1450)。精細化と確かめは[記録](records/2026-12-28_airport-terminal.md)）。空港の駅の扱いの付属の建物なので、駅（駐機場など）に接して置くと同じ駅になり、旅客と郵便を受ける。
+空港の建物の本館（2×1 升）・ウイング（1×1 升）（[#1450](https://github.com/128-bit-net/pak256/issues/1450)。精細化と確かめは[記録](records/2026-12-28_airport-terminal.md)）と、両側が駐機場の側の搭乗棟（1×1 升。[#1468](https://github.com/128-bit-net/pak256/issues/1468)、[記録](records/2026-12-28_terminal-pier.md)）。空港の駅の扱いの付属の建物なので、駅（駐機場など）に接して置くと同じ駅になり、旅客と郵便を受ける。
 
 - **並べ方**: 本館を真ん中に、ウイングを左右へ好きな数だけ並べる。L 字やコの字にもできる（折れる所の専用の部品は無い。腕の裏が外を向く向きにする）。建物は升の駐機場の側の端に寄せてあり、道の側が車寄せと歩道になる。
+- **搭乗棟**: 本館の裏やウイングの列から直角に、一直線に突き出して使う（勧める置き方。両側が駐機場になる）。向きは南北と東西の 2 通りで、延ばす向きに並べれば自動でそろう。十字や T 字に枝分かれさせると、枝の先と横切る棟の間が約 7.7m 空く。ウイングの列の端に列の向きのまま付けると、幅（14m と 11m）の違いで段が付く。
 - **向き**: 本館とウイングは、向きの窓（Ctrl）で道の側を選んで置く。自動の向きは隣の駅の側で決まるので、並べるとそろわないことがある。本館が横を向くと、隣に置くウイングが駅に接しなくなって建てられない。
 - **置く順**（ゲームで確かめた。全部が 1 つの駅になる）: ① 大型の駐機場を 1 つ置く。停留所の升は真ん中の 1 升だけで周りはエプロンなので、ターミナルの側の角の 1 升はエプロンを敷かずに空ける → ② 空けた角の升に付属の建物（舗装の升や照明塔。[#1449](https://github.com/128-bit-net/pak256/issues/1449)）を置く → ③ そこから本館とウイングを接する順に並べる → ④ ほかの大型の駐機場を、角の升がターミナルに接する形で足す（角の升には ② と同じく付属の建物を置く） → ⑤ 最後にバス停。空港の駅（`pak256_airport`）は、本館かウイングに接して置けば同じ駅になる。
-- **777 級を建物へ向けて停める**とき（南から入る駐機場の北にターミナルがある形）は、機首の先が本館の壁に少し重なる。建物との間を 1 升空けて舗装の升でつなぐと重ならない（2026-12-28 にゲームで見た。西・東から入る向きは重ならない）。
+- **777 級を建物へ向けて停める**とき（南から入る駐機場の北に本館・ウイングがある形）は、機首の先が本館の壁に少し重なる。建物との間を 1 升空けて舗装の升でつなぐと重ならない（2026-12-28 にゲームで見た。西・東から入る向きは重ならない）。搭乗棟は、西・東の駐機場から機首を向けて停めても重ならない（同日）。
 - **道の停留所**: バス停は最後に、建物に接して置くと同じ駅になる。先に置くと、そのバス停に（斜めでも）接する升の建物は、バス停の停留所に入る。
-- 置き場は `objects/airport/terminal/`。表は `draw_terminal.py`、寸法は `terminal_layout.py`、PNG は `blender/render_terminal.py`。モデルは `blender/air_terminal.py`・`air_terminal_wing.py`、形は `build_term.py`・`term_a.py`・`parts_term.py`・`parts_finish.py`。
+- 置き場は `objects/airport/terminal/`。表は `draw_terminal.py`、寸法は `terminal_layout.py`、PNG は `blender/render_terminal.py`。モデルは `blender/air_terminal.py`・`air_terminal_wing.py`・`air_terminal_pier.py`、形は `build_term.py`・`term_a.py`・`term_pier.py`・`parts_term.py`・`parts_finish.py`。
 
 ## 空港の作り方
 

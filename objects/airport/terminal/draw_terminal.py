@@ -14,12 +14,13 @@ LEVEL, INTRO = 4, 1960
 NOTES = {
     "air_terminal": "空港のターミナルの本館（2×1）。中央が吹き抜けのホール（高さ 13m）、両脇は 2 階建て",
     "air_terminal_wing": "空港のターミナルのウイング（1×1）。本館の横へ続けて、好きな形に並べる",
+    "air_terminal_pier": "空港のターミナルの両側の搭乗棟（1×1）。両側が駐機場の側。駐機場の列の間へ突き出して並べる",
 }
 
 
 def images(key, row):
     out = []
-    for i in range(D.LAYOUTS):
+    for i in range(D.LAYOUT_COUNT[key]):
         nx, ny = D.size(key, i)
         out.append(f"  {i}:")
         for y in range(ny):
@@ -43,7 +44,7 @@ def table(key):
         f"intro_year: {INTRO}",
         "needs_ground: 1",
         "noinfo: 1",
-        f"dims: {D.THINGS[key]},1,{D.LAYOUTS}",
+        f"dims: {D.THINGS[key]},1,{D.LAYOUT_COUNT[key]}",
         f"icon: \"> {key}.{ICON}.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは表（道の側）の向き（0 北・1 西・2 南・3 東）",
