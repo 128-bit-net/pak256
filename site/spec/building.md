@@ -217,6 +217,8 @@ backimage[0][0][0][0][0][1]=townhall.0.1
 
 ## 変更履歴
 
+- v0.24.0
+  - 店・事務所・工場・倉庫・役場・店の列・長い集合住宅・再開発の塔を 4 向きにしました（[#1432](https://github.com/128-bit-net/pak256/issues/1432)・[#1433](https://github.com/128-bit-net/pak256/issues/1433)）。街の成長の決まりを作り直しました（[#1419](https://github.com/128-bit-net/pak256/issues/1419)）。
 - v0.22.0
   - 温帯の冬の月に、街の建物・観光地・本社だけが雪の絵になるのをやめました。雪の気候と雪線の上では、今までどおり雪の絵です（[#1286](https://github.com/128-bit-net/pak256/issues/1286)）。
 - v0.19.0

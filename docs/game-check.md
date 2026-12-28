@@ -259,7 +259,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **長い台本もそのまま `Game.sq` に渡せる**（#1312）。`game.py` はコードを一時ファイルに書き、`tools/mcp_utf8.py` が読んで本体へ送る。コマンドの引数に直に載せると、Windows では全部で 32767 字を超えた所で起動できない。残る上限は、本体の MCP サーバーが 1 件を受け取る 1 MiB（`network/mcp_server.cc`。2026-12-27 にソースを読んだ）。1 回の `run_squirrel` はそのたびに新しい VM で動くので（`network/mcp_tools.cc`）、定義を何回かに分けて送ることはできない。
 - **`grid_lower` で地下水位まで掘っても水にならない。** 掘った後に `command_x(tool_change_water_height).work(pl, coord3d, "1")` で水を入れ、`is_water()` で確かめる。海が無い地図では川も引かれない（2026-11-27、#158）。
 - **向きを選ぶ窓は、道具を Ctrl を押しながら選ぶと開く。** `gui.click(x, y, false, true)`（4 番目の `true` が Ctrl）で道具のアイコンを押す。
-- **車庫の窓の「取扱い貨物のみ」は、地図に貨物が無いと貨物の車両を隠す。** 車両が一覧に無いときは、この絞り込みを見る。
+- **車庫の窓の「取扱い貨物のみ」は、地図の産業が扱わない貨物の車両を隠す（旅客と郵便の車両は隠れない）。** 車両が一覧に無いときは、この絞り込みを見る。
 - **窓の位置は開くたびに違うことがあるので、`gui.click` の座標を決め打ちしない。** `gui.get_windows()` と `gui.get_window_components(id)` の `screen_bounds` から部品を探して押す（2026-11-27、#158）。地図の拡大の窓（`gui.open_dialog_tool(24)`）はこの形で操作でき、拡大で川を引かせられる（例は `tools/vehicle_check/river_enlarge.nut`・`river_run.py`）。
 - **窓の位置は起動ごとに違う。窓の枠を読んで、左上からの差で押す。** `gui.get_windows()` の `w.bounds`（`x`・`y`・`w`・`h`）で撮りたい窓の枠を取り、窓の左上に差を足した座標を `gui.click` に渡す。サブメニューの窓は、閉じると選んでいた道具が解除されるので、撮り終わるまで閉じない（2026-12-02、#236・#237・#248。例は [記録](records/2026-12-02_wood-chain-screens/shoot.py) の `window_box`）。産業のつながりの線は、産業の窓を開いたまま地図の窓を開くと出る（同じ記録）。
 - **川は `tool_build_way` で way を直に敷ける。** `command_x(tool_build_way).work(pl, 座標1, 座標2, "pak256_river_30")` が成功し（戻りは `null`）、`has_way(wt_water)` が真になった（公共のプレーヤー。#247。`way_desc_x.get_available_ways(wt_water, st_flat)` の一覧に川は出ない）。地図の拡大で川を引かせる手（上の窓の節）より手早い。

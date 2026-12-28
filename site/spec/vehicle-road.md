@@ -171,7 +171,7 @@ freightimage[nw]=truck.1.7
 
 ## 変更履歴
 
-- 次の版
+- v0.24.0
   - 1900 年の乗合馬車と荷馬車を足しました（[#1410](https://github.com/128-bit-net/pak256/issues/1410)）。
 - v0.23.0
   - 1930 年の形の「ボンネットバス」を足しました。今の「バス」は 1947 年から買えます（[#1290](https://github.com/128-bit-net/pak256/issues/1290)）。
