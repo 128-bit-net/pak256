@@ -8,7 +8,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   色は、隣に並ぶ長屋（薄い橙の壁・濃い灰の瓦）と店（赤れんが）から離した。
 - 窓は縦長の上げ下げ窓（tall）。2 つ 1 組か 1 つで、石のまぐさと窓台にまとめ、日よけとカーテンの掛け方を種で選ぶ。
 - 正面の 2 か所に、2〜4 階を通す箱の張り出し窓（oriel）。壁の端の面には、屋上の縁を越える煙突（breast）。
-- 屋上は階段の小屋・煙突・天窓・木の水の樽・換気の筒だけ。冷房の室外機や太陽光の板は載せない（town_blocks と同じ決まり）。
+- 屋上は低い階段の小屋・煙突・平らな天窓・換気の筒だけで、屋上の面になじむ灰色（番号 0〜7 で同じ扱い。並ぶと目立った木の水の樽は外した。#1475）。冷房の室外機や太陽光の板は載せない（town_blocks と同じ決まり）。
 - 冬は、屋上の面・笠木・屋上の物・張り出し窓の屋根・玄関の庇に雪。壁と窓は夏と同じ。
 - 裏（-y）と裏側の妻（-x）は、番号 1〜3 だけに作る（番号 0 では見えない）: 台所と浴室の窓、張り出す階段室と勝手口。
 - 番号 4〜7 は角の形（corner_block）: 角を 45° に落とした L 字。+y の道の側は 5 階、+x の道の側は 4 階で屋上へ出られる。
@@ -23,7 +23,7 @@ import bpy
 
 import turns
 from common import G, box
-from parts import bmat, decal_mat, flat_shade_caps, light_inside, mesh_obj, prism, shrub, snow_cap, snow_mat, wbox
+from parts import bmat, decal_mat, flat_shade_caps, light_inside, mesh_obj, shrub, snow_cap, snow_mat, wbox
 from parts_apartment_2 import side_door, snowy_leaves, tree
 from parts_corner import clip, outset, place, poly, ring
 from parts_town_a import glass_doors
@@ -108,8 +108,7 @@ def all_materials(P):
         lead=b("lead", (0.20, 0.215, 0.225), rough=0.6, spec=0.3, noise=(1.2, 0.05)),
         gut=b("gutter", (0.17, 0.155, 0.135), rough=0.6, spec=0.3),
         wood=b("wood", (0.150, 0.075, 0.036), rough=0.6, spec=0.3),
-        cask=b("cask", (0.34, 0.195, 0.095), rough=0.75, spec=0.2, noise=(2.2, 0.09)),
-        terra=b("terra", (0.46, 0.20, 0.115), rough=0.85),
+        terra=b("terra", (0.27, 0.205, 0.155), rough=0.9),
         leaf=b("leaf", (0.07, 0.15, 0.045), rough=0.9, noise=(8, 0.25), bump=(25, 0.6)),
         stain=decal_mat("a_stain", (0.17, 0.115, 0.065), 0.34, 0.0, streaky=0.55),
     )
@@ -286,8 +285,8 @@ def porch(P, m, side, p, a, w, winter, name="porch"):
         wbox(P, side, p, a - h - 0.08, a + h + 0.08, 0.18, 1.06, 2.87, 3.02, snow_mat(P), name="snowPorch")
 
 
-def stair_bay(P, m, side, p, a, nf, winter, lit, top=0.9):
-    """裏の階段室: 壁から張り出し、屋上の縁より高い箱。踊り場の窓は住戸の窓と半階ずれ、足元が勝手口"""
+def stair_bay(P, m, side, p, a, nf, winter, lit, top=PAR + 0.04):
+    """裏の階段室: 壁から張り出す箱。頭は屋上の縁より笠木の分だけ高い（高いと、屋上で大きな小屋に見える。#1475）。踊り場の窓は住戸の窓と半階ずれ、足元が勝手口"""
     w, h = STAIR_W / 2, FL * nf + top
     wbox(P, side, p, a - w - 0.13, a + w + 0.13, 0.0, STAIR_D + 0.13, 0.0, 0.38, m["conc"], name="bplinth")
     wbox(P, side, p, a - w - SKIN, a + w + SKIN, 0.0, STAIR_D + SKIN, 0.38, FL - 0.1, m["base"], name="bbase")
@@ -304,16 +303,24 @@ def stair_bay(P, m, side, p, a, nf, winter, lit, top=0.9):
 
 
 # ---------- 屋上の物 ----------
-def stair_hut(P, m, x0, x1, y0, y1, z, door, a, winter):
-    """屋上へ出る階段の小屋（れんが・笠木・木の戸・小窓）"""
-    box("hut", x0, x1, y0, y1, z - 0.02, z + 2.25, m["wall"], parent=P)
-    box("hutcap", x0 - 0.14, x1 + 0.14, y0 - 0.14, y1 + 0.14, z + 2.25, z + 2.43, m["cap"], parent=P)
-    box("hutroof", x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1, z + 2.4, z + 2.46, m["roof"], parent=P)
+# 並んでも同じ物のくり返しが目に付かないよう、小さく低く、屋上の面になじむ灰色にする（#1475）
+def roof_mats(m, P):
+    """屋上の物だけの、彩度と明るさを抑えた材質"""
+    felt = dict(rough=0.9, noise=(1.5, 0.08), bump=(40, 0.15))
+    return dict(m, wall=bmat("a_qwall", (0.205, 0.180, 0.150), P, **felt), cap=bmat("a_qcap", (0.225, 0.213, 0.195), P, **felt),
+                trim=bmat("a_qtrim", (0.195, 0.187, 0.175), P, **felt), sash=bmat("a_qsash", (0.175, 0.178, 0.178), P, rough=0.6),
+                g_hi=bmat("a_qglass", (0.105, 0.125, 0.145), P, rough=0.3, spec=0.3), wood=bmat("a_qwood", (0.115, 0.095, 0.078), P, rough=0.8),
+                terra=bmat("a_qterra", (0.25, 0.165, 0.125), P, rough=0.9), lead=bmat("a_qlead", (0.175, 0.178, 0.178), P, rough=0.7))
+
+
+def stair_hut(P, q, x0, x1, y0, y1, z, door, a, winter):
+    """屋上へ出る階段の低い小屋（笠木・木の戸）"""
+    box("hut", x0, x1, y0, y1, z - 0.02, z + 1.75, q["wall"], parent=P)
+    box("hutcap", x0 - 0.1, x1 + 0.1, y0 - 0.1, y1 + 0.1, z + 1.75, z + 1.87, q["cap"], parent=P)
     p = {"+y": y1, "-y": y0, "+x": x1, "-x": x0}[door]
-    wbox(P, door, p, a - 0.58, a + 0.58, -0.02, 0.05, z, z + 2.06, m["trim"], name="hutframe")
-    wbox(P, door, p, a - 0.45, a + 0.45, -0.01, 0.08, z + 0.01, z + 1.94, m["wood"], name="hutdoor")
+    wbox(P, door, p, a - 0.45, a + 0.45, -0.01, 0.06, z + 0.01, z + 1.6, q["wood"], name="hutdoor")
     if winter:
-        snow_cap("snowHut", P, x0 - 0.14, x1 + 0.14, y0 - 0.14, y1 + 0.14, z + 2.43, 0.15, snow_mat(P), inset=0.05)
+        snow_cap("snowHut", P, x0 - 0.1, x1 + 0.1, y0 - 0.1, y1 + 0.1, z + 1.87, 0.15, snow_mat(P), inset=0.05)
 
 
 def chimney(P, m, x0, x1, y0, y1, z, h, winter):
@@ -321,36 +328,19 @@ def chimney(P, m, x0, x1, y0, y1, z, h, winter):
     stack_top(P, m, x0, x1, y0, y1, z + h, winter)
 
 
-def skylight(P, m, x0, x1, y0, y1, z, winter):
-    """切妻の天窓（棟が x の向き）: 立ち上がり・ガラス・太い桟"""
-    zb, zr = z + 0.45, z + 1.2
-    box("skycurb", x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, z - 0.02, zb, m["trim"], parent=P)
-    prism("skyglass", x0, x1, y0, y1, zb - 0.01, zr, m["g_hi"], P)
-    n = max(2, round((x1 - x0) / 1.0))
-    for i in range(n + 1):
-        c = x0 + (x1 - x0) * i / n
-        prism("skybar", c - 0.08, c + 0.08, y0 - 0.05, y1 + 0.05, zb - 0.02, zr + 0.06, m["sash"], P)
-    ym = (y0 + y1) / 2
-    box("skyridge", x0 - 0.09, x1 + 0.09, ym - 0.1, ym + 0.1, zr - 0.05, zr + 0.12, m["sash"], parent=P)
-    if winter:
-        box("snowSky", x0 - 0.07, x1 + 0.07, ym - 0.22, ym + 0.22, zr - 0.12, zr + 0.2, snow_mat(P), bevel=0.06, parent=P)
+def skylight(P, q, x0, x1, y0, y1, z):
+    """低い平らな天窓（立ち上がり・ガラス・桟 2 本）"""
+    box("skycurb", x0, x1, y0, y1, z - 0.02, z + 0.32, q["trim"], parent=P)
+    box("skyglass", x0 + 0.18, x1 - 0.18, y0 + 0.18, y1 - 0.18, z + 0.30, z + 0.37, q["g_hi"], parent=P)
+    for i in (1, 2):
+        x = x0 + 0.18 + (x1 - x0 - 0.36) * i / 3
+        box("skybar", x - 0.05, x + 0.05, y0 + 0.18, y1 - 0.18, z + 0.36, z + 0.41, q["sash"], parent=P)
 
 
-def barrel(P, m, x, y, z, winter):
-    """木の水の樽（台・鉄のたが・円錐の蓋）"""
-    for i in (-1, 1):
-        box("bleg", x + i * 0.6 - 0.14, x + i * 0.6 + 0.14, y - 0.9, y + 0.9, z - 0.02, z + 0.5, m["wood"], parent=P)
-    rod(P, x, y, z + 0.48, z + 0.62, 1.12, 1.12, m["wood"], 18)
-    rod(P, x, y, z + 0.6, z + 2.1, 1.02, 0.96, m["cask"], 18)
-    for f in (0.95, 1.6):
-        rod(P, x, y, z + f, z + f + 0.13, 1.05, 1.04, m["gut"], 18)
-    rod(P, x, y, z + 2.1, z + 2.65, 1.14, 0.05, m["snow"] if winter else m["lead"], 18)
-
-
-def vent(P, m, x, y, z):
-    """換気の筒（円い笠）"""
-    rod(P, x, y, z - 0.02, z + 1.0, 0.26, 0.26, m["lead"], 12)
-    rod(P, x, y, z + 1.0, z + 1.32, 0.5, 0.06, m["snow"] if "snow" in m else m["lead"], 12)
+def vent(P, q, x, y, z):
+    """低い換気の筒（円い笠）"""
+    rod(P, x, y, z - 0.02, z + 0.55, 0.22, 0.22, q["lead"], 12)
+    rod(P, x, y, z + 0.55, z + 0.78, 0.38, 0.06, q["snow"] if "snow" in q else q["lead"], 12)
 
 
 # ---------- 番号 0〜3 ----------
@@ -376,12 +366,12 @@ def straight_block(P, m, winter, layout):
     breast(P, m, "-x", x0, END_STACK, H, winter)
 
     z = H + 0.08
-    stair_hut(P, m, -8.0, -4.9, -3.6, -0.7, z, "+y", -6.4, winter)
-    chimney(P, m, -3.1, -2.3, 1.2, 3.2, z, 1.6, winter)
-    skylight(P, m, -0.6, 3.4, -1.7, 0.7, z, winter)
-    barrel(P, m, 7.0, -2.4, z, winter)
-    for x, y in ((-8.4, 2.9), (5.4, 2.7), (-1.8, -3.9)):
-        vent(P, m, x, y, z)
+    q = roof_mats(m, P)
+    stair_hut(P, q, -7.6, -5.2, -4.6, -2.4, z, "+y", -6.4, winter)
+    chimney(P, q, -2.9, -2.2, -3.9, -2.5, z, 1.0, winter)
+    skylight(P, q, 1.0, 3.6, -2.9, -1.3, z)
+    for x, y in ((-8.4, 2.9), (6.6, -3.4), (4.9, 2.7)):
+        vent(P, q, x, y, z)
     for i in range(6):                  # 1 階の窓の前の植え込み
         if i != 3:
             for k, (da, r, h) in enumerate(((-0.6, 0.5, 0.8), (0.6, 0.45, 0.75))):
@@ -477,13 +467,13 @@ def road_stair(P, m, winter):
 
 
 def corner_roof(P, m, winter, h5, h4):
-    """屋上: 5 階の面に階段の小屋・煙突・天窓、4 階の面は角の棟からの戸・水の樽・換気の筒"""
+    """屋上: 5 階の面に低い階段の小屋・煙突・天窓、4 階の面は角の棟からの戸と換気の筒"""
     z5, z4 = h5 + 0.08, h4 + 0.08
-    stair_hut(P, m, 1.6, 4.6, 2.6, 5.4, z5, "-x", 4.0, winter)
-    chimney(P, m, -3.4, -1.4, 4.4, 5.2, z5, 1.5, winter)
-    skylight(P, m, -9.0, -5.6, 3.8, 6.2, z5, winter)
-    for x, y, z in ((-1.2, 7.4, z5), (6.4, 3.0, z5), (2.8, -3.4, z4), (6.8, -1.6, z4)):
-        vent(P, m, x, y, z)
+    q = roof_mats(m, P)
+    stair_hut(P, q, 1.9, 4.3, 2.7, 4.9, z5, "-x", 3.8, winter)
+    chimney(P, q, -3.1, -1.7, 4.5, 5.2, z5, 1.0, winter)
+    skylight(P, q, -8.6, -6.0, 4.0, 5.6, z5)
+    for x, y, z in ((-1.2, 7.4, z5), (6.4, 3.0, z5), (2.8, -3.4, z4), (6.8, -6.8, z4)):
+        vent(P, q, x, y, z)
     wbox(P, "-y", CN, 2.5, 3.7, -0.02, 0.06, z4, z4 + 2.2, m["trim"], name="rdframe")   # 4 階の屋上へ出る戸
     wbox(P, "-y", CN, 2.64, 3.56, -0.01, 0.09, z4 + 0.01, z4 + 2.06, m["wood"], name="rdoor")
-    barrel(P, m, 5.4, -7.6, z4, winter)

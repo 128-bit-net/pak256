@@ -124,6 +124,38 @@ BUILDINGS = {
         dat={"type": "res", "level": 1, "chance": 100},
         note="やや大きな戸建て。2 階建て、棟高 9m",
     ),
+    "house_porch": dict(
+        name="pak256_house_porch",
+        layouts=8,
+        years=(1900, 1950),   # 色違いの仲間は戦前だけ。後の年代の形の割合を変えない（#1475）
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="玄関ポーチのある小さな戸建て。青灰の壁に焦げ茶の屋根",
+    ),
+    "house_annex": dict(
+        name="pak256_house_annex",
+        layouts=8,
+        years=(1900, 1950),   # 色違いの仲間は戦前だけ。後の年代の形の割合を変えない（#1475）
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="脇に下屋のある小さな戸建て。黄土の壁に灰緑の屋根",
+    ),
+    "house_veranda": dict(
+        name="pak256_house_veranda",
+        layouts=8,
+        years=(1900, 1950),   # 色違いの仲間は戦前だけ。後の年代の形の割合を変えない（#1475）
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="ベランダと縁側のある大きな戸建て。薄い灰緑の壁",
+    ),
+    "house_hip": dict(
+        name="pak256_house_hip",
+        layouts=8,
+        years=(1900, 1950),   # 色違いの仲間は戦前だけ。後の年代の形の割合を変えない（#1475）
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 100},
+        note="寄棟の大きな戸建て。淡い黄の壁",
+    ),
     "house_bungalow": dict(
         name="pak256_house_bungalow",
         layouts=8,
