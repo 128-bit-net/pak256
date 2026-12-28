@@ -2,12 +2,11 @@
 
 リポジトリの直下で、先に tools/build.py を流してから:
     python -X utf8 docs/records/2026-12-28_iron-wood-directions-screens/shoot.py <検証環境> <ポート> <出力フォルダ> [night]
-行 = 産業、列 = 置いた向き。夏と雪の 2 組を建てて 1 枚ずつ撮り、昼の実行では道のある街の中の場面と、製鉄所の煙の動く絵も撮る。
+行 = 産業、列 = 置いた向き。夏と雪の 2 組を建てて 1 枚ずつ撮り、昼の実行では道のある街の中の場面も撮る。製鉄所の煙は smoke.py。
 night を付けると夜の絵（夏の組だけ）。
 """
 import os
 import sys
-import time
 
 from PIL import Image
 
@@ -18,13 +17,13 @@ env, port, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 night = len(sys.argv) > 4
 tag = "night" if night else "day"
 os.makedirs(out, exist_ok=True)
-# (名前, 一辺のタイル, 撮る範囲)
-OBJECTS = (("steel_mill", 4, (1100, 760)), ("iron_mine", 3, (860, 600)), ("builders_yard", 2, (600, 460)),
-           ("builders_yard_1880", 2, (600, 460)), ("forest_plantation", 3, (860, 600)), ("furniture_factory", 2, (600, 460)),
-           ("furniture_store", 2, (600, 460)), ("furniture_store_1900", 2, (600, 460)))
+# (名前, 一辺のタイル, 撮る範囲の高さ, 範囲の中の足元の位置)
+OBJECTS = (("steel_mill", 4, 900, 0.68), ("iron_mine", 3, 640, 0.6), ("builders_yard", 2, 500, 0.6),
+           ("builders_yard_1880", 2, 500, 0.6), ("forest_plantation", 3, 640, 0.6), ("furniture_factory", 2, 500, 0.6),
+           ("furniture_store", 2, 500, 0.6), ("furniture_store_1900", 2, 500, 0.6))
 X0, Y0, GAP = 40, 60, 8
 SNOW_DX = 40
-CELL = (860, 600)       # 図の 1 升（どの産業も中央に置き、同じ倍率で並べる）
+WIDTH = 1100      # 図の 1 升の幅（どの産業も同じ倍率で並べる）
 PL = "player_x(0)"
 
 
@@ -46,38 +45,42 @@ def build(g):
     g.sq(f"return command_x(tool_add_city).work(player_x(1), {at(200, 200)})", player_nr=1)
     g.climate(X0 + SNOW_DX - 3, Y0 - 3, X0 + SNOW_DX + 4 * GAP, Y0 + len(OBJECTS) * GAP, "arctic")
     for snow in ((False,) if night else (False, True)):
-        for row, (name, _, _) in enumerate(OBJECTS):
+        for row, (name, _, _, _) in enumerate(OBJECTS):
             for col in range(4):
                 factory(g, *pos(row, col, snow), col, name)
 
 
-def shot(g, x, y, w, box, path):
-    """一辺 w の産業の真ん中を撮って box に切り出す"""
+def shot(g, x, y, w, size, ratio, path):
+    """一辺 w の産業の真ん中を撮って size に切り出す（ratio は切り出しの中の足元の高さ）"""
     cx, cy = g.capture_at(path, x + w // 2, y + w // 2, 3)
+    top = cy - int(size[1] * ratio)
     with Image.open(path) as img:
-        cell = img.convert("RGB").crop((cx - box[0] // 2, cy - box[1] * 3 // 5, cx + box[0] // 2, cy + box[1] * 2 // 5))
-    return cell
+        return img.convert("RGB").crop((cx - size[0] // 2, top, cx + size[0] // 2, top + size[1]))
 
 
 def town(g, full):
-    """道のある街の中: 店 3 種を、向きごとに道の脇へ置く"""
-    names = ("builders_yard", "builders_yard_1880", "furniture_store", "furniture_store_1900")
-    tx, ty = 40, 140
-    for row, name in enumerate(names):
-        for col in range(4):
-            x, y = tx + col * 5, ty + row * 5
-            g.city_road(x - 1, y - 1, x + 2, y - 1) if col == 2 else None
-            g.city_road(x - 1, y + 2, x + 2, y + 2) if col == 0 else None
-            g.city_road(x + 2, y - 1, x + 2, y + 2) if col == 1 else None
-            g.city_road(x - 1, y - 1, x - 1, y + 2) if col == 3 else None
-            factory(g, x, y, col, name)
+    """街の中の十字路: 同じ店を四つ角に、道を向く 4 通りで置き、まわりに街の建物を建てる"""
+    pages = []
+    for i, name in enumerate(("builders_yard", "builders_yard_1880", "furniture_store", "furniture_store_1900")):
+        cx, cy = 50 + i * 20, 150
+        g.city_road(cx - 6, cy, cx + 6, cy)
+        g.city_road(cx, cy - 6, cx, cy + 6)
+        # (左上の升, 向き)。向き 0 は +y、1 は +x、2 は -y、3 は -x の道を向く
+        for dx, dy, n in ((-2, -2, 0), (-2, 1, 1), (1, 1, 2), (1, -2, 3)):
+            factory(g, cx + dx, cy + dy, n, name)
+        houses = ("shop", "store", "office", "warehouse", "shop", "store_round")
+        spots = [(cx + d, cy + e) for d in (-5, -4, -3, 3, 4, 5) for e in (-1, 1)]
+        spots += [(cx + e, cy + d) for d in (-5, -4, -3, 3, 4, 5) for e in (-1, 1)]
+        for k, (x, y) in enumerate(spots):
+            g.sq(f'return command_x(tool_build_house).work(player_x(1), {at(x, y)}, "1Apak256_{houses[k % len(houses)]}")', player_nr=1)
+        pages.append((cx, cy))
     g.settle(5)
-    sheet = Image.new("RGB", (700 * 4, 500 * len(names)), (255, 255, 255))
-    for row in range(len(names)):
-        for col in range(4):
-            sheet.paste(shot(g, tx + col * 5, ty + row * 5, 2, (700, 500), full), (700 * col, 500 * row))
-    sheet.thumbnail((2000, 2000))
-    sheet.save(os.path.join(out, "town.png"))
+    sheet = Image.new("RGB", (1400 * 2, 720 * 2), (255, 255, 255))
+    for i, (cx, cy) in enumerate(pages):
+        px, py = g.capture_at(full, cx, cy, 3)
+        with Image.open(full) as img:
+            sheet.paste(img.convert("RGB").crop((px - 700, py - 420, px + 700, py + 300)), (1400 * (i % 2), 720 * (i // 2)))
+    sheet.resize((2000, 1029), Image.LANCZOS).save(os.path.join(out, "town.png"))
 
 
 with game.Game(env, "flat_1024_left_3", port, night=night, simuconf_extra=["show_names = 0"]) as g:
@@ -87,24 +90,17 @@ with game.Game(env, "flat_1024_left_3", port, night=night, simuconf_extra=["show
         g.pause_at_night()
     full = os.path.join(out, f"full-{port}.png")
     for snow in ((False,) if night else (False, True)):
-        sheet = Image.new("RGB", (CELL[0] * 4, CELL[1] * len(OBJECTS)), (255, 255, 255))
-        for row, (name, w, box) in enumerate(OBJECTS):
+        season = 'snow' if snow else 'summer'
+        sheet = Image.new("RGB", (WIDTH * 4, sum(o[2] for o in OBJECTS)), (255, 255, 255))
+        top = 0
+        for row, (name, w, height, ratio) in enumerate(OBJECTS):
             for col in range(4):
-                cell = shot(g, *pos(row, col, snow), w, box, full)
-                cell.save(os.path.join(out, f"{tag}-{'snow' if snow else 'summer'}-{name}-{col}.png"))
-                sheet.paste(cell, (CELL[0] * col + (CELL[0] - box[0]) // 2, CELL[1] * row + (CELL[1] - box[1]) // 2))
-        sheet.resize((sheet.width // 2, sheet.height // 2), Image.LANCZOS).save(os.path.join(out, f"{tag}-{'snow' if snow else 'summer'}.png"))
+                cell = shot(g, *pos(row, col, snow), w, (WIDTH, height), ratio, full)
+                cell.save(os.path.join(out, f"{tag}-{season}-{name}-{col}.png"))
+                sheet.paste(cell, (WIDTH * col, top))
+            top += height
+        sheet = sheet.resize((sheet.width // 2, sheet.height // 2), Image.LANCZOS)
+        sheet.crop((0, 55, sheet.width, sheet.height)).save(os.path.join(out, f"{tag}-{season}.png"))   # 上端は道具バー
     if not night:
         town(g, full)
-        for col in range(4):                  # 製鉄所の煙（向きごと）
-            x, y = pos(0, col, False)
-            g.jump(x + 2, y + 2, 3)
-            cx, cy = g.jump(x + 2, y + 2, 3)
-            frames = []
-            for _ in range(12):
-                time.sleep(0.3)
-                g.capture(full)
-                with Image.open(full) as img:
-                    frames.append(img.convert("RGB").crop((cx - 500, cy - 460, cx + 500, cy + 300)))
-            frames[0].save(os.path.join(out, f"smoke-{col}.gif"), save_all=True, append_images=frames[1:], duration=300, loop=0)
     os.remove(full)
