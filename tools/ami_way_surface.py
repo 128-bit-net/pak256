@@ -59,8 +59,8 @@ DIRTS = {
 # 路面電車の軌道。sett はレールの外の敷石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、edge は軌道の縁の石（同じ並びで、明るさの倍率）
 TRAMS = {
     "setts": dict(sett=(0.115, 0.625, 0.14, 0.34), edge=1.25),
-    # 石畳の街の道路の上に敷く軌道（#1464）。石は石畳の道（SETTS）と同じ物。lip は両側の端の石の列の始まり（経路の中心から m）
-    "cobble": dict(cobble="setts", lip=2.25),
+    # 石畳の街の道路の上に敷く軌道（#1464）。石は石畳の道（SETTS）と同じ物
+    "cobble": dict(cobble="setts"),
 }
 # 運河。water は水面の色、ripple は波の明るさの幅、shoal は岸の近くの水の色・幅・強さ、stone は笠石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、
 # wet は笠石の水に面した側の色の倍率、bank は岸の道の色、paved は笠石の外に並ぶ敷石の（幅 m, 明るさ, 目地のずれ（石の長さが 1）, 石ごとの差, 目地の暗さ）、
@@ -750,21 +750,11 @@ def tram_image(look, paths, k):
 
 
 def tram_cobble_image(look, paths, k, snow):
-    """石の軌道の床の平面の絵（引数は tram_image と同じで、snow は雪の行）。石の並びは、下に敷く石畳の道と同じになるように、
-    升の口の向きから決める。丁字・十字は道の列の分け方、ほかはいちばん長い経路の向き。両側の端は、むらの無い石の列にして縁をまっすぐにする"""
-    stones = SETTS[look["cobble"]]
+    """石の軌道の床の平面の絵（引数は tram_image と同じで、snow は雪の行。床の幅 k は使わない。床の外は部品の形で切れる）。
+    石の並びは、下に敷く石畳の道と同じになるように、升の口の向きから決める。丁字・十字は道の列の分け方、ほかはいちばん長い経路の向き"""
     ends = exits(paths)
-    through = len(ends) == 2 and (-ends[0][0], -ends[0][1]) == ends[1]
-    laid = paths if len(ends) > 2 and not through else [max(paths, key=lambda p: math.hypot(p[-1][0] - p[0][0], p[-1][1] - p[0][1]))]
-    rgb = paving_setts(stones, laid, ends, np.zeros_like(X), snow)
-    edge = Edge([[tuple(p[:2]) for p in path] for path in paths], np.ones_like(X, bool), 0.625)
-    u = edge.into / (k * M)
-    gap, _ = edge.blocks(954)
-    g = stones["base"] * 0.86 * (1 - 0.30 * ramp(gap * 0.625, 0.08, 0.03))
-    lip = tint(g + 0 * X, WARM)
-    if snow:
-        lip = blend(tint(0.80 * stones["base"] * 0.90 + 0 * X, WARM), SNOW_LO, 0.20 + 0 * X)
-    return blend(rgb, lip, ramp(u, look["lip"] - 0.03, look["lip"] + 0.03))
+    laid = paths if len(ends) > 2 else [max(paths, key=lambda p: math.hypot(p[-1][0] - p[0][0], p[-1][1] - p[0][1]))]
+    return paving_setts(SETTS[look["cobble"]], laid, ends, np.zeros_like(X), snow)
 
 
 def install_tram(R, name):
@@ -795,7 +785,8 @@ def install_tram(R, name):
     scope["assemble"] = dressed
 
     def check():
-        if hits != set(floor) or len(keys) < 15:  # 直線・行き止まり・斜め・曲がり・丁字・十字
+        snowless = "cobble" in look and not any(key[2] for key in keys)  # 石の軌道は、雪の行が夏の石のままだと当たりの外れ
+        if hits != set(floor) or len(keys) < 15 or snowless:  # 直線・行き止まり・斜め・曲がり・丁字・十字
             raise SystemExit(f"[ami_way] 軌道の敷石の差し替えが当たらない（AMI の軌道の部品が変わった）: {sorted(hits)}・{len(keys)}")
     return check
 

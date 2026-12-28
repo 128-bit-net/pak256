@@ -1,5 +1,6 @@
 """道路・軌道・運河の質感（ami_way_surface.py。#988）の検査。Blender は使わない。MIT License。"""
 import json
+import math
 import os
 import sys
 import types
@@ -234,15 +235,16 @@ class WaySurfaceTest(unittest.TestCase):
         self.assertLess(np.abs(band(straight, "s") - band(curve, "n"))[mid].mean(), 3 * STEP)
 
     def test_cobble_tram_has_the_road_stones(self):
-        """石の軌道（#1464）のレールの間は、下に敷く石畳の道と同じ石（直線は夏も雪も）。端の列は、むらの無い石"""
+        """石の軌道（#1464）の床は、下に敷く石畳の道と同じ石だけ（直線も丁字も、夏も雪も）"""
         look, stones = surface.TRAMS["cobble"], surface.SETTS["setts"]
-        mid = (np.abs(surface.X) < 2.0 * surface.M) & (np.abs(surface.Y) <= surface.HALF)  # 升の中の、レールの間
-        ends = surface.exits([NS])
-        for snow in (False, True):
-            tram = surface.tram_cobble_image(look, [NS], 1.0, snow)
-            road = surface.paving_setts(stones, [NS], ends, np.zeros_like(surface.X), snow)
-            self.assertLess(np.abs(tram - road)[mid].max(), 1e-6, snow)
-        summer, winter = (surface.tram_cobble_image(look, [NS], 1.0, snow)[mid].mean() for snow in (False, True))
+        arc = [(-5 + 5 * math.cos(t), -5 + 5 * math.sin(t), 0) for t in np.linspace(0, math.pi / 2, 24)]
+        east = [(0, 0, 0), (5, 0, 0)]
+        for paths, laid in (([NS], [NS]), ([NS, east], [NS, east]), ([arc], [arc])):
+            for snow in (False, True):
+                tram = surface.tram_cobble_image(look, paths, 1.0, snow)
+                road = surface.paving_setts(stones, laid, surface.exits(paths), np.zeros_like(surface.X), snow)
+                self.assertLess(np.abs(tram - road).max(), 1e-6, (len(paths), snow))
+        summer, winter = (surface.tram_cobble_image(look, [NS], 1.0, snow).mean() for snow in (False, True))
         self.assertNotAlmostEqual(summer, winter, places=3)
 
     def test_level_pavement(self):

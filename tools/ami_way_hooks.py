@@ -322,7 +322,7 @@ DIRT_LOOKS = ("dirt",)  # 土の道の look（ami_way_surface.DIRTS）
 
 
 def road_level(kind, look):
-    """路面の色ぞろえを選ぶ（None は土の道で、灰色をそろえない）。路面軌道の look にも "setts"（敷石）があるので、道路の look だけを石畳と読む（#1408）"""
+    """路面の色ぞろえを選ぶ（None は土の道で、灰色をそろえない）。路面軌道の look の "setts" はレールの外だけの敷石なので石畳と読まず、道路の石畳（#1408）と石の軌道（#1464）だけを読む"""
     if kind == "road" and look in DIRT_LOOKS:
         return None
     setts = (kind == "road" and look in SETT_LOOKS) or (kind == "tram" and look in TRAM_SETT_LOOKS)
