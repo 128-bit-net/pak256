@@ -24,28 +24,35 @@ sys.path[:0] = [HERE, os.path.join(HERE, "blender"),
 import cells  # noqa: E402
 import draw_town_blocks as D  # noqa: E402
 import draw_town_towers as W  # noqa: E402
+import kept  # noqa: E402
 import lights  # noqa: E402
 import render_town_blocks as R  # noqa: E402
 import render_town_towers as V  # noqa: E402
 from specialcolors import SPECIAL, TRANSPARENT  # noqa: E402
 
 # 種別・段（観光地は None）・chance（向きごと）・登場年・配置 0 の dims
-VALUES = {"row_shops": ("com", 2, 100, 1900, "3,1,2"),
+VALUES = {"row_shops": ("com", 2, 100, 1900, "3,1,4"),
           "corner_l_s": ("com", 4, 50, 1920, "2,2,2"), "corner_l_e": ("com", 4, 50, 1920, "2,2,2"),
-          "twin_towers": ("cur", None, 100, 1990, "3,3,2"),
-          "slab_flats": ("com", 2, 60, 1970, "3,1,2")}
-MIN_LIT = {"row_shops": 900, "corner_l": 1500, "twin_towers": 7000, "slab_flats": 2000}   # 1 つの配置・季節の front の画素の下限
+          "twin_towers": ("cur", None, 100, 1990, "3,3,4"),
+          "slab_flats": ("com", 2, 60, 1970, "3,1,4")}
+MIN_LIT = {"row_shops": 900, "corner_l": 1500, "twin_towers": 5500, "slab_flats": 1500}   # 1 つの配置・季節の front の画素の下限（配置 2・3 は裏の面で少ない。#1433）
 LAMP = (0xC9, 0xC9, 0xC9)                        # 街灯の灯り（本体が夜に光らせる色）
 WARM = {lights._rgb(c) for c in lights._WARM}
 # dat の配置 0・1 が使うシートの配置（表を書くスクリプトとは別に、ここにも書く）
-ORDERS = {"row_shops": (0, 1), "corner_l_s": (0, 1), "corner_l_e": (1, 0),
-          "twin_towers": (0, 1), "slab_flats": (0, 1)}
+ORDERS = {"row_shops": (0, 1, 2, 3), "corner_l_s": (0, 1), "corner_l_e": (1, 0),
+          "twin_towers": (0, 1, 2, 3), "slab_flats": (0, 1, 2, 3)}
+# 上に空ける段数（書かない物は None）。回して段が増える物は、2 向きのときの段を表に書く（#1433）
+CLEARANCE = {"row_shops": 1, "slab_flats": 4}
 MODULES = {"town_blocks": D, "town_towers": W}
 BUILDINGS = [b for m in MODULES.values() for b in m.BUILDINGS]
 FOLDER_OF = {b["key"]: f for f, m in MODULES.items() for b in m.BUILDINGS}
 TABLE_OF = {b["key"]: m for m in MODULES.values() for b in m.BUILDINGS}
 ITEMS = [(b, suffix, order) for m in MODULES.values() for b in m.BUILDINGS for suffix, order in m.DIRECTIONS[b["key"]]]
-VIEWS = [(d, w) for d in range(D.LAYOUTS) for w in (0, 1)]
+
+
+def view_list(b):
+    """(配置, 冬) の全部。向きの数は物ごと"""
+    return [(d, w) for d in range(D.layouts(b)) for w in (0, 1)]
 
 
 def path_of(name, ext="yaml"):
@@ -102,7 +109,7 @@ def site(key, art, winter, front=False):
     out, count = Image.new("RGBA", (frame, frame)), np.zeros((frame, frame), int)
     for y in range(ny):
         for x in range(nx):
-            cell = cell_of(b, D.row(art, int(winter), front), y * nx + x)
+            cell = cell_of(b, D.row(b, art, int(winter), front), y * nx + x)
             alone = Image.new("RGBA", out.size)
             alone.paste(cell, cells.window(x, y, nx, ny, centre, b["cell"], origin))
             seen = np.asarray(alone)[..., 3] > 0
@@ -135,20 +142,36 @@ class TownBlocksTableTest(unittest.TestCase):
             self.assertFalse({"retire_year", "climates"} & set(d))
 
     def test_every_tile_layout_and_season(self):
-        """back と front の全部の参照が、シートの決まった行と列を指す。行 = 配置 × 2 + 冬、front は back の 4 行の下。"""
+        """back と front の全部の参照が、シートの決まった行と列を指す。行 = 配置 × 2 + 冬、front は back の行（配置の数 × 2）の下。"""
         self.assertEqual(set(ORDERS), set(VALUES))
         for b, suffix, order in ITEMS:
             name = D.name_of(b, suffix)
-            self.assertEqual(sheet(b["key"]).size, (b["cell"] * b["dims"][0] * b["dims"][1], b["cell"] * 8), b["key"])
-            for image, base in (("backimage", 0), ("frontimage", 4)):
+            self.assertEqual(sheet(b["key"]).size, (b["cell"] * b["dims"][0] * b["dims"][1], b["cell"] * D.layouts(b) * 4), b["key"])
+            for image, base in (("backimage", 0), ("frontimage", D.layouts(b) * 2)):
                 want = {}
                 for d, art in enumerate(ORDERS[name]):
-                    w, h = b["dims"] if art == 0 else b["dims"][::-1]
+                    w, h = D.size(b, art)
                     for y in range(h):
                         for x in range(w):
                             for s in range(2):
                                 want[(d, y, x, s)] = (base + art * 2 + (s == 1), y * w + x)
                 self.assertEqual(refs(name, image), want, (name, image))
+
+    def test_height_clearance(self):
+        """上に空ける段数は、2 向きのとき（配置 0・1）の絵の段と同じ。指定の無い物は、どの向きも配置 0・1 の段を超えない（#1433）。"""
+        for b, suffix, order in ITEMS:
+            name = D.name_of(b, suffix)
+            levels = []
+            for d in range(len(order)):
+                tops = [cell_of(b, r, c).getchannel("A").getbbox()[1]
+                        for (layout, _, _, _), (r, c) in refs(name, "backimage").items() if layout == d]
+                levels.append(max(0, b["cell"] // 2 - min(tops)) // 32)
+            want = CLEARANCE.get(name)
+            self.assertEqual(load(name).get("height_clearance"), want, (name, levels))
+            if want is None:
+                self.assertEqual(max(levels), max(levels[:2]), (name, levels))
+            else:
+                self.assertEqual(want, max(levels[:2]), (name, levels))
 
     def test_no_tall_footprint(self):
         """長方形の建物の配置 0 は横長。縦長の dat は、建て替えで敷地の外の升まで使うことがある。"""
@@ -167,7 +190,7 @@ class TownBlocksTableTest(unittest.TestCase):
 class TownBlocksPictureTest(unittest.TestCase):
     def views(self):
         for b in BUILDINGS:
-            for d, w in VIEWS:
+            for d, w in view_list(b):
                 with self.subTest(b["key"], art=d, winter=bool(w)):
                     yield b["key"], d, w
 
@@ -183,7 +206,7 @@ class TownBlocksPictureTest(unittest.TestCase):
 
     def test_views_differ(self):
         for b in BUILDINGS:
-            self.assertEqual(len({site(b["key"], d, w)[0].tobytes() for d, w in VIEWS}), len(VIEWS), b["key"])
+            self.assertEqual(len({site(b["key"], d, w)[0].tobytes() for d, w in view_list(b)}), len(view_list(b)), b["key"])
 
     def test_back_is_opaque_and_plain(self):
         """back は不透明で、街灯のほかに会社の色・光る色が無い。どの画素も 1 つの升だけが持つ。"""
@@ -193,7 +216,12 @@ class TownBlocksPictureTest(unittest.TestCase):
             self.assertEqual(int(count.max()), 1)
             rgb = back[back[..., 3] > 0].astype(int)
             packed = set(np.unique(rgb[:, 0] << 16 | rgb[:, 1] << 8 | rgb[:, 2]).tolist())
-            self.assertEqual(packed & (set(SPECIAL) | {TRANSPARENT}), {LAMP[0] << 16 | LAMP[1] << 8 | LAMP[2]})
+            lamp = {LAMP[0] << 16 | LAMP[1] << 8 | LAMP[2]}
+            found = packed & (set(SPECIAL) | {TRANSPARENT})
+            if d < kept.OLD_LAYOUTS:
+                self.assertEqual(found, lamp)
+            else:
+                self.assertLessEqual(found, lamp)   # 裏の面が手前の向きは、街灯が写らないことがある
 
     def test_footprint_and_holes(self):
         """敷地の菱形の下の 2 辺より外に絵が無く、辺の画素は全部塗ってあり、中に透明な穴（升の境の継ぎ目）が無い。"""
@@ -225,6 +253,17 @@ class TownBlocksPictureTest(unittest.TestCase):
             self.assertTrue((back[lit][:, 3] == 255).all())
             for lv in {lights.level(int(a)) for a in np.unique(front[lit][:, 3])}:
                 self.assertFalse(lights.fast_path(lv), lv)
+
+
+class KeptTest(unittest.TestCase):
+    def test_keeps_old_rows_unless_they_differ(self):
+        # 描くたびの揺れは今の PNG の画素に戻し、形が変わったら止める（#1433）
+        old = Image.new("RGBA", (32, 32), (100, 100, 100, 255))
+        out = Image.new("RGBA", (32, 32), (101, 100, 100, 255))
+        kept.restore(out, old, 32, 0, 0, "test")
+        self.assertEqual(out.tobytes(), old.tobytes())
+        with self.assertRaises(SystemExit):
+            kept.restore(Image.new("RGBA", (32, 32), (200, 100, 100, 255)), old, 32, 0, 0, "test")
 
 
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
     python -X utf8 objects/city/town_blocks/draw_town_blocks.py
 
 シートの並び: 1 行 = 配置 1 つ × 季節 1 つ、列 = 敷地の中の升の順（y の行ごとに x。配置 1 は 90 度回った敷地の升）。
-上の 4 行（配置 0 の夏・雪、配置 1 の夏・雪）が back、下の 4 行が同じ並びの front（夜の灯り。tools/lights.py）。
+上の半分が back（配置の順に夏・雪。配置の数は物ごとで、角地は 2、ほかは 4）、下の半分が同じ並びの front（夜の灯り。tools/lights.py）。
 
 L 字の角地は、1 枚のシートから配置の順を入れ替えた dat を 2 つ作る（DIRECTIONS。#1092）。正方形の建物は道の向きで配置が決まり、
 実測ではほぼ 1 つの配置に偏るので、配置 0 の絵が違う物を 2 つ持つと、描く絵を増やさずに街に 2 つの向きが出る。
@@ -27,7 +27,7 @@ BUILDINGS = (
 )
 
 
-# (名前の後ろ, dat の配置 0・1 が使うシートの配置)。後ろの名前は、配置 0 の広場の角が向く画面の方角（1 つだけの物は付けない）
+# (名前の後ろ, dat の配置が使うシートの配置)。後ろの名前は、配置 0 の広場の角が向く画面の方角（1 つだけの物は付けない）
 DIRECTIONS = {"row_shops": (("", (0, 1, 2, 3)),),
               "corner_l": (("s", (0, 1)), ("e", (1, 0)))}
 
@@ -68,7 +68,7 @@ def ref(b, art, y, x, winter, front=False):
 
 
 def images(b, order, front=False):
-    """backimage か frontimage の中身の行。order は dat の配置 0・1 が使うシートの配置"""
+    """backimage か frontimage の中身の行。order は dat の配置が使うシートの配置"""
     out = []
     for d, art in enumerate(order):
         w, h = size(b, art)
