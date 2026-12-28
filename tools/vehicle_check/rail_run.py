@@ -57,7 +57,7 @@ def main():
             time.sleep(0.3)
             game.capture(os.path.join(args.out, f"shot_{i:02d}_{x}_{y}.png"))
         game.sq("gui.close_all_windows(); return 1")
-        game.sq("gui.click(216, 24); return 1")  # ツールバーの線路の道具（1600x900。左から 5 つ目）
+        game.sq("gui.click(264, 24); return 1")  # ツールバーの線路の道具（1600x900。左から 6 つ目）
         time.sleep(1)
         game.capture(os.path.join(args.out, "toolbar_rail.png"))
         game.sq("gui.close_all_windows(); return 1")

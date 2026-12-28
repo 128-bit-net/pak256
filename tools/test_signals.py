@@ -559,8 +559,8 @@ class SignalTest(unittest.TestCase):
         with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8") as f:
             text = f.read()
         self.assertRegex(text, r"(?m)^general_tool\[46\]\s*=")
-        self.assertRegex(text, r"(?m)^toolbar\[3\]\[\d+\]=general_tool\[46\],\d+,,2\s*$")
-        self.assertRegex(text, r"(?m)^toolbar\[3\]\[\d+\]=signs\(2\)\s*$")
+        self.assertRegex(text, r"(?m)^toolbar\[4\]\[\d+\]=general_tool\[46\],\d+,,2\s*$")
+        self.assertRegex(text, r"(?m)^toolbar\[4\]\[\d+\]=signs\(2\)\s*$")
         # 路面電車（信号は線路の waytype で並ぶ）とモノレールにも、信号と撤去がある（#482）
         for bar, signs, param in ((5, 2, 2), (8, 5, 5)):
             self.assertRegex(text, r"(?m)^toolbar\[%d\]\[\d+\]=signs\(%d\)\s*$" % (bar, signs))
