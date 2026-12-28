@@ -16,7 +16,7 @@ UNTRANSLATED = {"None"}
 # 物の名前ではない、本体の画面の文言の上書き。{名前: 並べる種類}
 # 既定の ja の訳は「モノレール/リニア…」だが、pak256 にリニアは無い（#483・#507）。
 # monorail vehicle は en の既定の訳が無く（キーがそのまま出る）、ja.tab と名前をそろえるため、キーと違う文にする
-OVERRIDES = {"MONORAILTOOLS": "gui", "NARROWGAUGETOOLS": "gui", "monorail vehicle": "gui"}
+OVERRIDES = {"SCENERYTOOLS": "gui", "MONORAILTOOLS": "gui", "NARROWGAUGETOOLS": "gui", "monorail vehicle": "gui"}
 # 広軌（maglev の枠）・狭軌（narrowgauge の枠）の表示名の上書き。本体の訳の「リニア」「ナロー」を含む名前（#367。tools/check_gauge_names.py）。
 OVERRIDES.update({
     'Maglevhalt muss auf\\nMaglevschiene liegen!\\n': "gui",

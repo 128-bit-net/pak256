@@ -175,6 +175,8 @@ pak256_citycar_electric_2015
 街の車（電気自動車）
 MONORAILTOOLS
 モノレールツール
+SCENERYTOOLS
+景観ツール
 NARROWGAUGETOOLS
 狭軌ツール
 monorail vehicle
@@ -569,6 +571,10 @@ pak256_acacia
 アカシア
 pak256_spruce
 トウヒ
+pak256_field_greens_rise
+畑（葉物・右上がりの畝）
+pak256_field_greens_fall
+畑（葉物・右下がりの畝）
 pak256_rail_signal
 閉塞信号（色灯式）
 pak256_rail_presignal
