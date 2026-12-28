@@ -441,6 +441,8 @@ pak256_builders_yard
 建材店
 pak256_rail
 線路
+pak256_rail_fast
+高速線路
 pak256_rail_elev
 高架線路
 pak256_rail_bridge
@@ -925,6 +927,12 @@ pak256_express_emu_middle
 高速の電車の中間車
 pak256_express_emu_tail
 高速の電車の後ろの先頭車
+pak256_super_express_emu_lead
+超高速の電車の先頭車
+pak256_super_express_emu_middle
+超高速の電車の中間車
+pak256_super_express_emu_tail
+超高速の電車の後ろの先頭車
 pak256_bus
 バス
 pak256_horse_omnibus
