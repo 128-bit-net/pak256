@@ -79,7 +79,7 @@ def paint(o, sub=False, shift=0, only=None):
 
 
 class Stop(R.RailScene):
-    """1 つの変種の場面。terminal なら行き止まりの駅の向き（0〜3 = 南・東・北・西につながる）、でなければ片側の駅の 0〜7。icon は道具の絵の向き。"""
+    """1 つの変種の場面。terminal なら行き止まりの駅の向き（0〜3 = 南・東・北・西につながる）、でなければ片側の駅の 0〜15（8〜15 は side_far = 1 つだけのホームが線路の奥。#1505）。icon は道具の絵の向き。"""
 
     def __init__(self, variant, terminal=False, icon=6):
         variant, self.snow = SN.split(variant)
@@ -91,8 +91,9 @@ class Stop(R.RailScene):
             self.south, self.north = False, False
             self.head = -1 if self.i < 2 else 1        # 線路の終わりの側（a の符号）。-1 = 画面の奥、1 = 手前
         else:
-            self.axis, self.south, self.north = PS.LAYOUT[self.i]
+            self.axis, self.south, self.north = PS.LAYOUT[self.i % 8]
             self.head = 0
+        self.side_far = not terminal and self.i >= 8
         self.P = bpy.data.objects.new("station", None)
         bpy.context.scene.collection.objects.link(self.P)
         self.M = R.rail_materials()
