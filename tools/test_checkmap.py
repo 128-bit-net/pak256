@@ -97,6 +97,14 @@ class LayoutTest(unittest.TestCase):
                 self.assertTrue(all(f < checkmap.layouts(i) for f in facings), (i["name"], facings))
         self.assertGreater(seen, 0)
 
+    def test_extension_is_placed_only_in_its_own_facings(self):
+        for n, ribis in ((1, [4]), (2, [4, 2])):
+            items = base_items() + [item("wing", "building", "", type="extension", dims=f"1,1,{n}")]
+            fig = figure(items[-1], items)
+            self.assertEqual([c[4] for c in fig.cmds if c[0] == "ST" and c[3] == "wing"], ribis)
+            items += [item("wing_bay", "building", "", type="depot")]  # 口の升に車庫を置く格納庫の形
+            self.assertEqual(len(checkmap.plan_item(items[-2], items)), n)
+
     def test_unknown_building_type_is_reported(self):
         items = base_items() + [item("odd", "building", "", type="zzz")]
         rows = checkmap.layout(checkmap.sections(items, {}), items)
