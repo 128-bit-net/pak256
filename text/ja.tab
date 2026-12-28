@@ -739,12 +739,16 @@ pak256_train_station_wait_both
 両側に待合室のあるホームの駅
 pak256_train_station_bridge
 跨線橋のある駅
+pak256_train_station_bridge_side
+跨線橋のある駅（片側ホーム）
 pak256_narrow_train_station_terminus
 狭軌の行き止まりの駅
 pak256_narrow_train_station_both
 狭軌の両側にホームのある駅
 pak256_narrow_train_station_bridge
 狭軌の跨線橋のある駅
+pak256_narrow_train_station_bridge_side
+狭軌の跨線橋のある駅（片側ホーム）
 pak256_narrow_train_station_open
 狭軌の屋根の無いホームの駅
 pak256_narrow_train_station_open_both
@@ -759,6 +763,8 @@ pak256_wide_train_station_both
 広軌の両側にホームのある駅
 pak256_wide_train_station_bridge
 広軌の跨線橋のある駅
+pak256_wide_train_station_bridge_side
+広軌の跨線橋のある駅（片側ホーム）
 pak256_wide_train_station_open
 広軌の屋根の無いホームの駅
 pak256_wide_train_station_open_both

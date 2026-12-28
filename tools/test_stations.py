@@ -123,7 +123,7 @@ SNOW_ROW = 3  # シートの雪の絵の最初の行（draw_stops.py）
 # 雪が載らず、雪の季節も夏の絵を指す後ろの絵の向き（モノレールは柱の脚だけ、高架の旅客の駅はホームの床だけ）
 SUMMER_BACK = {"monorail_station": range(8), "monorail_station_elev": range(8), "train_station_elev": (0, 1)}
 # 街灯の下の床の光（#1288）の絵を持つ停留所。ここに無い物の表に光の絵があれば落ちる
-_GAUGE_GLOW = ("train_station", "freight_station", "train_station_terminus", "train_station_both", "train_station_bridge")
+_GAUGE_GLOW = ("train_station", "freight_station", "train_station_terminus", "train_station_both", "train_station_bridge", "train_station_bridge_side")
 GLOW_STOPS = {"bus_stop", "bus_stop_both", "tram_stop", "tram_stop_both", "monorail_station", "monorail_station_elev", "monorail_freight_station", *_GAUGE_GLOW, *PLATFORMS,
               *(f"{g}_{k}" for g in ("narrow", "wide") for k in (*_GAUGE_GLOW, *PLATFORMS))}
 
@@ -205,7 +205,8 @@ class StationTest(unittest.TestCase):
                         if i >= 8 and stem not in NEAR_STOP_LAYOUTS:  # 線路の奥のホーム: 全部が後ろの絵（車の下）。前の絵は空
                             # 貨物の駅の奥のクレーンだけは、桁の手前に脚が出るので前の絵がある（脚が列車の通る所に入らないことは test_monorail_freight.py）
                             crane_front = stem == "monorail_freight_station" and col in (4, 5)
-                            self.assertEqual(has_art(row, col), row == 0 or crane_front, f"{sheet}: {row} 行 {col} 列")
+                            bridge_front = stem.endswith("train_station_bridge_side")   # 跨線橋は車両の上なので前の絵（#1505）
+                            self.assertEqual(has_art(row, col), row == 0 or crane_front or bridge_front, f"{sheet}: {row} 行 {col} 列")
                         elif key == "frontimage" and i < 8 and stem == "tram_stop":  # 反対の側には何も置かない（#1461）
                             self.assertFalse(has_art(row, col), f"{sheet}: {row} 行 {col} 列")
                         else:
@@ -785,6 +786,9 @@ NIGHT_CELLS = {
     # 跨線橋の奥の階段の窓は、奥の絵にある（手前の絵に入れると、隣の升の屋根に突き抜ける。#1160）
     **{f"{d}_stops/{p}train_station_bridge": [["Cw"] * 8, ["Cw"] * 8, _NONE8]
        for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
+    # 片側ホームの跨線橋の駅（#1505）。後ろの 0〜7 はホームだけ、8〜15 は奥の階段の窓。前の 8〜15 は橋の窓だけ
+    **{f"{d}_stops/{p}train_station_bridge_side": [["."] * 8 + ["Cw"] * 8, ["Cw"] * 8 + ["w"] * 8, ["."] * 16]
+       for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))},
 }
 
 
@@ -923,6 +927,7 @@ class LevelTest(unittest.TestCase):
               "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "quay_plain": 6, "quay_moor": 6, "quay_crane": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               **{p + k: 4 if k in PLATFORM_BOTH else 2 for p in ("", "narrow_", "wide_") for k in PLATFORMS},  # #1303・#1381
+              **{p + "train_station_bridge_side": 2 for p in ("", "narrow_", "wide_")},  # 片側ホームの跨線橋の駅（#1505）
               "station_house_small": 2, "station_house_large": 8, "station_shelter": 1,
               **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")},
               **{"cargo_yard" + k: 1 for k in CARGO_YARDS},

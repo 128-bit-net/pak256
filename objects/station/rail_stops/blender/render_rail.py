@@ -27,15 +27,16 @@ ICON_RAIL = (84, 104, 134)
 ICON_NARROW = (96, 124, 84)   # 狭軌の信号の道具の絵と同じ地の色
 ICON_WIDE = (140, 74, 84)     # 広軌の信号の道具の絵と同じ地の色
 BOTH_SIDES = {"train_station_terminus": 4, "train_station_both": 8, "train_station_bridge": 8}   # 1 枚の升に両側のホームがある駅の向きの数（#1086。draw_stops.py の VARIANTS と同じ）
+SIDE_BRIDGE = "train_station_bridge_side"   # 片側ホームの跨線橋の駅（#1505）。橋は線路の上なので、16 の向き全部に前の絵がある
 PLATFORMS = ("train_station_open", "train_station_open_both", "train_station_wait", "train_station_wait_both")   # 屋根の無い・待合室のあるホーム（#1303。狭軌・広軌は #1381）
 _MONO = os.path.join(STATION, "monorail_stops", "blender")
 # 名前 → (モデル, 書く置き場, 道具の絵の地の色)
 STOPS = {
     **{k: (os.path.join(HERE, f"{k}.py"), "rail_stops", ICON_RAIL)
-       for k in ("train_station", "freight_station", "train_station_elev", "freight_station_elev", *BOTH_SIDES, *PLATFORMS)},
+       for k in ("train_station", "freight_station", "train_station_elev", "freight_station_elev", *BOTH_SIDES, *PLATFORMS, SIDE_BRIDGE)},
     **{f"{g}_{k}": (os.path.join(HERE, f"{k}.py"), f"{g}_stops", bg)
        for g, bg in (("narrow", ICON_NARROW), ("wide", ICON_WIDE))
-       for k in ("train_station", "freight_station", *BOTH_SIDES, *PLATFORMS)},
+       for k in ("train_station", "freight_station", *BOTH_SIDES, *PLATFORMS, SIDE_BRIDGE)},
     **{k: (os.path.join(_MONO, f"{k}.py"), "monorail_stops", ICON_RAIL)
        for k in ("monorail_station", "monorail_station_elev")},
 }
@@ -48,7 +49,9 @@ def layouts(key):
     n = next((n for k, n in BOTH_SIDES.items() if key.endswith(k)), None)
     if key.endswith(PLATFORMS) and key.endswith("_both"):
         n = 8
-    return (n, n) if n else (LAYOUTS, 8)
+    if n:
+        return n, n
+    return LAYOUTS, LAYOUTS if key.endswith(SIDE_BRIDGE) else 8
 
 
 def places(key="train_station"):

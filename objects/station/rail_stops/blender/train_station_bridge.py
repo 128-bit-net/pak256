@@ -19,8 +19,8 @@ SC, FOOT_A = D.STAIR_C, D.STAIR_FOOT_A
 STEPS = 14
 
 
-def deck(s):
-    """橋（全部手前の絵）。"""
+def deck(s, sides=(-1, 1), barge=False):
+    """橋（全部手前の絵）。sides は階段の口を開ける側（c の符号。片側ホームの駅は片方だけ。#1505）。barge は手前の端に破風板と端の梁を付ける（隣に橋が続くと隠れる）。"""
     M, B, T = s.M, s.B, V.T
     s.at(False, "f", 0.3)
     for a in (-HALF, HALF - 0.3):                                   # 橋げた（板げたと、縦の補剛材）
@@ -34,7 +34,7 @@ def deck(s):
         op = SC if side > 0 else None
         for k in range(n):
             c0, c1 = max(-T + 0.02, -T + k * step), min(T - 0.02, -T + (k + 1) * step)      # 端の面は方立だけにする（同じ平面で重ねない）
-            if op and (op[0] - 0.1 < (c0 + c1) / 2 < op[1] + 0.1 or op[0] - 0.1 < -(c0 + c1) / 2 < op[1] + 0.1):
+            if op and any(op[0] - 0.1 < q * (c0 + c1) / 2 < op[1] + 0.1 for q in sides):
                 B(w0 + 0.02, w1 - 0.02, c0, c1, FLOOR + 2.15, EAVE, M["trim"], name="lintel")    # 階段の口の上
                 lo, hi = op if c0 > 0 else (-op[1], -op[0])
                 for q0, q1 in ((c0, min(c1, lo)), (max(c0, hi), c1)):                              # 階段の幅より広い口の残りを、壁で閉じる
@@ -47,12 +47,14 @@ def deck(s):
             B(w0 + 0.01, w1 - 0.01, c0, c1, EAVE - 0.3, EAVE, M["trim"], name="head")
         for k in range(n + 1):                                       # 方立
             c = min(T - 0.09, max(-T + 0.09, -T + k * step))
-            if op and op[0] + 0.3 < abs(c) < op[1] - 0.3:      # 階段の口の中には立てない
+            if op and any(op[0] + 0.3 < q * c < op[1] - 0.3 for q in sides):      # 階段の口の中には立てない
                 continue
             e0, e1 = sorted((side * (HALF - 0.18), side * (HALF + 0.05)))
             B(e0, e1, c - 0.09, c + 0.09, FLOOR + 0.01, EAVE - 0.01, M["trim"], name="mullion")
         e0, e1 = sorted((side * (HALF - 0.17), side * (HALF + 0.09)))
-        for q0, q1 in ((-T, -SC[1]), (-SC[0], SC[0]), (SC[1], T)) if op else ((-T, T),):
+        cuts = [q for k in sorted(sides) for q in sorted((k * SC[0], k * SC[1]))] if op else []      # 窓台は階段の口で切る
+        ends = [-T, *cuts, T]
+        for q0, q1 in zip(ends[::2], ends[1::2]):
             B(e0, e1, q0, q1, FLOOR + 0.88, FLOOR + 1.02, M["trim"], name="sill")
     # 屋根（浅い切妻。棟は橋に沿う）と、軒の帯（会社の色1）
     ov = 0.42
@@ -81,17 +83,45 @@ def deck(s):
     for a in (-0.62, 0.62):
         B(a - 0.09, a + 0.09, T - 0.2, T - 0.02, FLOOR + 0.95, EAVE - 0.3, M["trim"], name="endmull")
     B(-h, h, T - 0.2, T - 0.01, FLOOR + 0.88, FLOOR + 1.02, M["trim"], name="endsill")
+    if barge:
+        b, slope = D.BRIDGE_BARGE, (RIDGE - EAVE - 0.1) / (e - 0.28)
+        lo = RIDGE + 0.02 - slope * (e - 0.02)                       # 屋根の勾配に沿わせ、軒の帯の端に突き当てる
+        for side in (-1, 1):
+            s.paint(s.ext_c([(0.0, RIDGE + 0.02), (side * (e - 0.02), lo), (side * (e - 0.02), lo - b), (0.0, RIDGE + 0.02 - b)], te - 0.12, te + 0.02, "roof", "barge"))
+        B(-HALF - 0.09, HALF + 0.09, T - 0.14, T - 0.005, UNDER, UNDER + 0.12, M["girder_lt"], name="endflange")
 
 
-def columns(s, far):
-    """橋の柱（ホームの上。線路の側は車両から 2.2m 離す）と、頭をつなぐ梁。"""
+def columns(s, far, rows=D.BRIDGE_COLUMN_C, ground=False):
+    """橋の柱（ホームの上。線路の側は車両から 2.2m 離す）と、頭をつなぐ梁。ground はホームの無い側: 地面から立て、土台を大きくし、中ほどにも梁を渡す（#1505）。"""
     M = s.M
     s.at(far, "b" if far else "f", 0.0)
-    for c in D.BRIDGE_COLUMN_C:
+    z = 0.0 if ground else V.Z
+    r, h = D.BRIDGE_FOOTING if ground else (0.36, 0.22)
+    w = D.BRIDGE_GROUND_POST if ground else 0.2
+    for c in rows:
         for a in (-1.55, 1.55):
-            s.B(a - 0.2, a + 0.2, c - 0.2, c + 0.2, V.Z, UNDER, M["girder_lt"], name="column")
-            s.B(a - 0.36, a + 0.36, c - 0.36, c + 0.36, V.Z, V.Z + 0.22, M["coping"], name="columnbase")
+            s.B(a - w, a + w, c - w, c + w, z, UNDER, M["girder_lt"], name="column")
+            s.B(a - r, a + r, c - r, c + r, z, z + h, M["coping"], name="columnbase")
+            if ground:
+                s.cap(a - r, a + r, c - r, c + r, z + h)
         s.B(-1.35, 1.35, c - 0.14, c + 0.14, UNDER - 0.36, UNDER, M["girder"], name="crossbeam")
+        if ground:
+            portal(s, c, r)
+
+
+def portal(s, c, r):
+    """地面の柱 2 本を門形に組む物: 中ほどの梁・土台をつなぐ地中梁・橋げたを受ける方杖（橋の向き。#1505）。"""
+    M = s.M
+    s.B(-1.35, 1.35, c - 0.17, c + 0.17, *D.BRIDGE_TIE_Z, M["girder_lt"], name="tiebeam")
+    q, h = D.BRIDGE_STRIP
+    s.B(-1.55 + r, 1.55 - r, c - q, c + q, 0.0, h, M["coping"], name="footbeam")
+    s.cap(-1.55 + r, 1.55 - r, c - q, c + q, h)
+    out, z, d = D.BRIDGE_BRACE
+    for a in (-1.55, 1.55):
+        for k in (-1, 1):
+            c0, c1 = c + k * (D.BRIDGE_GROUND_POST - 0.05), c + k * out
+            top = D.BRIDGE_UNDER + 0.02
+            s.ext_a([(c0, z), (c0, z + d), (c1 - k * d, top), (c1, top)], a - 0.15, a + 0.15, "girder_lt", "brace")
 
 
 def stairs(s, far):
