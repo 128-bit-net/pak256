@@ -26,6 +26,8 @@
 ## 作り方
 
 - 坂の形・光・影・坂ごとの明るさは [`objects/scenery/decor/ground_decor.py`](../objects/scenery/decor/ground_decor.py) が持つ。物の側は、1 升ぶんの模様（色と高さ m。両方向に 1 周期）を返す関数を書き、`sheet()` で夏と雪の 15 の形のシート、`table()` で表（YAML）を出す。畑は [`objects/scenery/fields/`](../objects/scenery/fields/) の 2 本（`field_art.py` が模様、`draw_fields.py` が書き出し）が例。茂みや岩も同じ部品で作る。
+- 地面が透ける飾り（茂み・下草・岩のように、升を塗りつぶさない物）は、面の模様と高さでなく、葉や石の小さな塊（点）を 3D の位置に置いて `open_sheet()` で描く。点の位置・高さ・根元・半径・色の形は `ground_decor.stand()` の説明にある。株は根元の地面の高さに立つので、坂で引き伸ばされない。影は木と同じ半透明の黒で、升の中だけに落とす。出る PNG は RGBA。
+- 地面の飾りの升に木も植える物は、`table(..., trees_on_top=1)` にする。木は飾りの後に描かれるので、木がいつも手前になる。飾りは 1 升に 1 つで、木の上限（`max_no_of_trees_on_square`）は飾りも数えるので、飾りのある升は木が 1 本少なくなる（OTRP で、木を 3 回植えて 3 回目が断られた。2026-12-29）。
 - 色は [`objects/scenery/decor/palette.py`](../objects/scenery/decor/palette.py) にまとめる。土・葉・雪の色は、食品の農場を作るときも同じ物を使う。
 - 畑の精細化で選んだ案と値は[記録](records/2026-12-28_scenery-field.md)の表。ほかの地面の飾りを描くときは先に読む。
 - 一面に敷く物は `sheet(..., fray=True)` にする。草の地面と接する手前の 2 辺を不ぞろいにし、同じ物を並べた中では 1 画素も変わらない。

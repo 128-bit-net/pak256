@@ -110,5 +110,33 @@ class SceneryTest(unittest.TestCase):
                         self.assertLessEqual(np.abs(bottom - spans[:, 1])[inner].max(), G.REACH)
 
 
+class OpenDecorTest(unittest.TestCase):
+    """地面が透ける飾り（茂み・下草・岩）の部品 ground_decor.open_cell。"""
+
+    def cell(self, slope):
+        # 升の中央に、半径 6px・根元から 0m の塊を 1 つ立てる。影は置かない
+        points = {"u": np.array([0.5]), "v": np.array([0.5]), "z": np.array([0.0]), "root": np.array([[0.5, 0.5]]),
+                  "r": np.array([6.0]), "colour": np.array([[60.0, 120.0, 40.0]])}
+        return np.asarray(G.open_cell(points, np.zeros((8, 8)), slope))
+
+    def test_only_the_point_is_painted(self):
+        img = self.cell(0)
+        opaque = img[..., 3] == 255
+        self.assertTrue(opaque.any())
+        self.assertLess(int(opaque.sum()), 140)          # 半径 6px の円の面積ほど。菱形は塗らない
+        self.assertTrue((img[~opaque][:, 3] == 0).all())
+        self.assertTrue((img[~opaque][:, :3] == np.array(G.CLEAR)).all())
+
+    def test_slope_moves_the_point_up_without_stretching(self):
+        flat, high = self.cell(0), self.cell(1 + 3 + 9)  # sw・se・ne が 1 段高い
+        rows = [np.nonzero((c[..., 3] == 255).any(1))[0] for c in (flat, high)]
+        self.assertLess(rows[1].min(), rows[0].min())
+        self.assertLessEqual(abs(len(rows[1]) - len(rows[0])), 1)
+
+    def test_table_can_allow_trees(self):
+        self.assertIn("trees_on_top: 1", G.table("x", "x", 1, "temperate", "#", trees_on_top=1))
+        self.assertIn("trees_on_top: 0", G.table("x", "x", 1, "temperate", "#"))
+
+
 if __name__ == "__main__":
     unittest.main()
