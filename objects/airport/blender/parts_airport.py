@@ -177,6 +177,7 @@ def _materials(P):
         glass=mat("glass", (0.05, 0.085, 0.12), rough=0.1, spec=0.5),
         glass_hi=mat("glass_hi", (0.15, 0.21, 0.27), rough=0.1, spec=0.5),
         sky=mat("sky", (0.44, 0.52, 0.56), rough=0.35, spec=0.4),
+        skyhi=mat("skyhi", (0.54, 0.70, 0.90), rough=0.35, spec=0.4),
         dark=mat("dark", (0.022, 0.022, 0.025), rough=0.8),
         tyre=mat("tyre", (0.035, 0.035, 0.037), rough=0.9),
         door=mat("door", (0.24, 0.27, 0.29), rough=0.6),
@@ -289,14 +290,14 @@ def ring(sc, name, y0, y1, outer, inner, m):
     return extrude_xz(sc, name, arc(*outer) + list(reversed(arc(*inner))), y0, y1, m)
 
 
-def skylight(sc, y0, y1, hw, zs, rise, a0, a1, up, frame, da):
+def skylight(sc, y0, y1, hw, zs, rise, a0, a1, up, frame, da, glass="sky"):
     """かまぼこ屋根の明かり取り。厚みのある枠（屋根の中まで入る）と、その上のガラスの板。up は屋根の面からの高さ。"""
     def slab(name, ya, yb, t0, t1, lo, hi, m):
         o = extrude_xz(sc, name, arc(hw, zs, rise + hi, 12, t0, t1) + list(reversed(arc(hw, zs, rise + lo, 12, t0, t1))), ya, yb, m)
         for p in o.data.polygons:
             p.use_smooth = False
     slab("skyframe", y0, y1, a0, a1, -0.2, up, "coping")
-    slab("skylight", y0 + frame, y1 - frame, a0 + da, a1 - da, 0.0, up + 0.06, "sky")
+    slab("skylight", y0 + frame, y1 - frame, a0 + da, a1 - da, 0.0, up + 0.06, glass)
 
 
 PLANE = [(0, 1.0), (0.10, 0.86), (0.12, 0.34), (0.98, -0.12), (0.98, -0.34), (0.12, -0.12), (0.09, -0.62),

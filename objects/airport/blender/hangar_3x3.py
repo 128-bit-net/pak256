@@ -58,7 +58,7 @@ def build(variant):
         ring(sc, "roofband", y - 0.45, y + 0.45, (W + 0.2, ZS + 0.01, RISE + 0.42), (W - 0.2, ZS + 0.01, RISE - 0.1), "coping")
     for y in (-25.5, 0.0, 25.0):               # 明かり取り（継ぎ目の間に 1 つずつ）
         for a0, a1 in ((0.66, 0.98), (1.06, 1.38)):
-            skylight(sc, y - 3.2, y + 3.2, W, ZS, RISE, a0, a1, 0.55, 0.45, 0.014)
+            skylight(sc, y - 3.2, y + 3.2, W, ZS, RISE, a0, a1, 0.55, 0.45, 0.014, glass="skyhi")
     for k in range(6):                         # 棟の換気の箱（継ぎ目の間に 2 つずつ）
         y = -W + 0.5 + (YF + W - 1.6) * (k + 0.5) / 6
         B(-1.5, 1.5, y - 3.6, y + 3.6, ZS + RISE - 0.1, ZS + RISE + 1.0, "steel_lt", name="ridgebase")
