@@ -32,13 +32,25 @@ def cell(color, h, rot):
     return im
 
 
+def flood_cell(pole=True):
+    """照明塔の仮の絵: 床は駐機場に近い灰色の舗装、真ん中に柱と灯。向きは無い。pole=False は舗装だけ。"""
+    im = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.polygon([(128, 128), (255, 192), (128, 255), (0, 192)], fill=(140, 140, 136, 255))
+    if not pole:
+        return im
+    d.line([(128, 192), (128, 60)], fill=(60, 60, 60, 255), width=5)
+    d.rectangle([112, 48, 144, 62], fill=(250, 230, 120, 255), outline=(40, 40, 40, 255))
+    return im
+
+
 def main():
     out, makeobj = sys.argv[1], sys.argv[2]
     os.makedirs(out, exist_ok=True)
-    for name, color, h in BOXES:
+    for name, color, h in BOXES + [("zz_box_flood", None, 0), ("zz_box_pave", None, 0)]:
         sheet = Image.new("RGBA", (1024, 256), (0, 0, 0, 0))
         for r in range(4):
-            sheet.paste(cell(color, h, r), (r * 256, 0))
+            sheet.paste(cell(color, h, r) if color else flood_cell(name == "zz_box_flood"), (r * 256, 0))
         sheet.save(os.path.join(out, name + ".png"))
         lines = ["obj=building", f"name={name}", "type=extension", "waytype=air", "level=1", "dims=1,1,4",
                  "needs_ground=1", "enables_pax=1", "enables_post=1", "intro_year=1900",

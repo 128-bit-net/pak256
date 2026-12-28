@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-F = ImageFont.truetype("C:/Windows/Fonts/meiryob.ttc", 28)
+F = ImageFont.truetype("C:/Windows/Fonts/meiryob.ttc", 21)
 
 
 def pose(folder):
@@ -19,7 +19,7 @@ def pose(folder):
     for r, (k, label) in enumerate(rows):
         for c, (s, cl) in enumerate(cols):
             im = Image.open(folder / f"pose-day-{k}-{s}.png").convert("RGB")
-            cx, cy = 1190, 1020
+            cx, cy = 1190, 955
             half = (640, 480) if k not in ("ju52", "dc3") else (450, 338)
             crop = im.crop((cx - half[0], cy - half[1] - 40, cx + half[0], cy + half[1] - 40)).resize((W, H), Image.LANCZOS)
             y = r * (H + 36)
@@ -35,7 +35,7 @@ def layout(folder):
     d = ImageDraw.Draw(sheet)
     for i, (k, label) in enumerate(names):
         im = Image.open(folder / f"layout-day-{k}.png").convert("RGB")
-        cx, cy = 1408, 832
+        cx, cy = (1300 if k == "c" else 1408), 832  # コの字は左へ寄せないと腕が切れる
         crop = im.crop((cx - 600, cy - 420, cx + 600, cy + 420)).resize((W, H), Image.LANCZOS)
         x, y = (i % 3) * W, (i // 3) * (H + 44)
         sheet.paste(crop, (x, y + 44))

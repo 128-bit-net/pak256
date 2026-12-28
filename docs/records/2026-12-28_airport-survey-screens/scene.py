@@ -2,7 +2,7 @@
 
 先に `python -X utf8 tools/build.py` で pak を組み、リポジトリの直下で流す。
 
-    python -X utf8 docs/records/2026-12-28_airport-survey-screens/scene.py <検証環境> <ポート> --scene small|big|pose [--night] [--views all:3]
+    python -X utf8 docs/records/2026-12-28_airport-survey-screens/scene.py <検証環境> <ポート> --scene small|big|pose|layout|pick|corner|gap [--night] [--views all:3]
 
 座標は原点からの相対。x は画面の右下、y は画面の左下へ増える。
 """
@@ -240,9 +240,46 @@ def pick(c):
         c.run(f"rot {r}", f'command_x(tool_build_station).work(player_x(0), {c.c(x + 1, 0)}, "zz_box_main,{r}")')
 
 
+def corner(c):
+    """大型の駐機場 → 空けた角の照明塔 → その横に本館と翼の列。置く順は、前の升の隣へ続ける順。"""
+    c.large_stand(3, 4, "S", skip=((-1, -1),), hangar=False)
+    c.street((-1, 1), (9, 1))
+    tiles = [(2, 3, "zz_box_flood"), (2, 2, "zz_box_annex"), (3, 2, "zz_box_main"), (4, 2, "zz_box_main"),
+             (5, 2, "zz_box_annex"), (6, 2, "zz_box_annex")]
+    for x, y, name in tiles:
+        c.stop(x, y, name)
+    c.stop(3, 1, "pak256_bus_stop")
+    halt = c.halt_of(3, 4)
+    names = [c.halt_of(x, y) for x, y, _ in tiles] + [c.halt_of(3, 1)]
+    c.log.append(f"駐機場={halt} 箱 {len(tiles)} とバス停のうち同じ停留所 {names.count(halt)}")
+
+
+def gap(c):
+    """駐機場と列の間に 1 升ある形。間をエプロンの道で埋め、列が停留所につながるかを見る。"""
+    c.large_stand(3, 4, "S", skip=((-1, -1),), hangar=False)
+    c.way((3, 2), (6, 2), "pak256_apron")
+    for x in (3, 4):
+        c.way((x, 2), (x, 3), "pak256_apron")
+    c.street((-1, 0), (9, 0))
+    c.stop(2, 3, "zz_box_flood")
+    c.stop(3, 1, "zz_box_main")  # 舗装の道だけを挟むと建たないはず
+    c.log.append(f"道だけを挟んだ本館: {c.halt_of(3, 1)}")
+    c.stop(2, 2, "zz_box_pave")
+    tiles = [(2, 1, "zz_box_annex"), (3, 1, "zz_box_main"), (4, 1, "zz_box_main"), (5, 1, "zz_box_annex"),
+             (6, 1, "zz_box_annex")]
+    for x, y, name in tiles:
+        c.stop(x, y, name)
+    c.stop(3, 0, "pak256_bus_stop")
+    halt = c.halt_of(3, 4)
+    names = [c.halt_of(x, y) for x, y, _ in tiles] + [c.halt_of(2, 2), c.halt_of(2, 3), c.halt_of(3, 0)]
+    c.log.append(f"舗装だけの升を 1 つ足す: 駐機場={halt} 8 升のうち同じ停留所 {names.count(halt)}")
+
+
 # (建てる関数, 原点, 全体のカメラ)
 SCENES = {"small": (small, (100, 100), (7, 4)), "big": (big, (200, 200), (8, 6)), "pose": (pose, (100, 320), (20, 24)),
-          "layout": (layout, (100, 420), (20, 1)), "pick": (pick, (100, 440), (5, 0))}
+          "layout": (layout, (100, 420), (20, 1)), "pick": (pick, (100, 440), (5, 0)),
+          "corner": (corner, (100, 460), (3, 3)),
+          "gap": (gap, (100, 480), (3, 3))}
 
 # 記録の画像を撮った見る位置（sheets.py が使う名前）
 VIEWS = {

@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 FONT = "C:/Windows/Fonts/meiryob.ttc"
 # 道具の列と下の帯を除く
-TOP, BOTTOM = 48, 1418
+TOP, BOTTOM = 48, 1396
 LABELS = {
     1: "ターミナルの建物（今は線路の駅舎）",
     2: "待合と搭乗橋（大型の駐機場と建物が離れている）",
