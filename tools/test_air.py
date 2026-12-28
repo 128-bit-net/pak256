@@ -18,6 +18,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "objects")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import lights  # noqa: E402
 import vehicles as V  # noqa: E402
 from specialcolors import PLAYER1, PLAYER2, SPECIAL  # noqa: E402
 from vehicle_testlib import HEAD_LIGHT, NIGHT_LIGHTS, TAIL_LIGHT, assert_even_windows, lit_windows  # noqa: E402
@@ -455,13 +456,30 @@ class AirportTest(unittest.TestCase):
 class BuildingGreyTest(unittest.TestCase):
     def test_grey_faces_do_not_turn_pink_in_16_bit(self):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
-        緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
-        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "heliport_through/heliport_through", "air_stop_large/air_stop_large", "air_stop_large_busy/air_stop_large_busy", "air_depot/air_depot",
+        緑が青より 2 段上にならない（黄緑のまだら。#901）。夜の灯りの層に覆われた画素は、下の絵が昼の打ち消し（lights.compensate）
+        で色を変えてあるので、重ねた後の画面の色で見る（#1449）。"""
+        for name in ("air_floodlight/air_floodlight", "air_paving/air_paving", "air_stop/air_stop", "heliport_stop/heliport_stop", "heliport_through/heliport_through", "air_stop_large/air_stop_large", "air_stop_large_busy/air_stop_large_busy", "air_depot/air_depot",
                      "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights"):
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
-                pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)
-                        if max(r, g, b) - min(r, g, b) <= 16 and abs(r - g) <= 5
-                        and (r >> 3 > g >> 3 or (g >> 3) - (b >> 3) >= 2)]
+                sheet = im.convert("RGBA")
+            lit = sheet.height > 256 * 4     # 行 3・4 が夜の灯りの層のシート（render_airport.py）
+            px = sheet.load()
+            pink = []
+            for y in range(256 * 2 if lit else sheet.height):
+                for x in range(sheet.width):
+                    r, g, b, a = px[x, y]
+                    if not a:
+                        continue
+                    over = px[x, y + 256 * 3] if lit else (0, 0, 0, 0)
+                    grey = lambda c: max(c) - min(c) <= 16 and abs(c[0] - c[1]) <= 5
+                    if not over[3]:
+                        if grey((r, g, b)) and (r >> 3 > g >> 3 or (g >> 3) - (b >> 3) >= 2):
+                            pink.append((r, g, b))
+                        continue
+                    under, light = lights._screen((r, g, b)), lights._screen_light(over[0] << 16 | over[1] << 8 | over[2])
+                    r5, g6, b5 = (lights._blend(under[c], light[c], lights.level(over[3])) for c in range(3))
+                    if grey((r5 << 3, g6 << 2, b5 << 3)) and (2 * r5 - g6 >= 3 or g6 - 2 * b5 >= 5):    # 打ち消しのずれ（1 段・緑は 2）より大きい色の寄り
+                        pink.append((r, g, b))
             self.assertEqual(pink[:5], [], name)
 
     def test_level_greys(self):

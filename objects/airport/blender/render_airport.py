@@ -124,16 +124,14 @@ def lit(work, name, px=CELL, front=True, thin=(), source=full, floor=False):
     """灯りのある絵の (灯りを入れた絵, その上に重ねる灯りだけの絵)。front=False は、画素を不透明の光る色に置き換えるだけ（重ねる絵は None）。
     灰色の段は、昼の打ち消しを崩さないように、灯りを置く前にそろえる。"""
     img = level_greys(source(work, name, px))
-    path = os.path.join(work, f"{name}_light.png")
-    if os.path.isfile(path):
-        mask = Image.open(path).convert("RGBA").getchannel("R")
+    if os.path.isfile(os.path.join(work, f"{name}_light.png")):
+        mask = Image.open(os.path.join(work, f"{name}_light.png")).convert("RGBA").getchannel("R")
     else:                                    # 灯りの無い物（舗装の升）
         mask = Image.new("L", (px * 3, px * 3), 0)
     ss = mask.width // px
     back, light = lights.apply(img, inner(mask, ss, thin), ss, front=front)
-    glow = os.path.join(work, f"{name}_glow.png")
-    if floor and os.path.isfile(glow):   # 駐機場の床の淡い光（#1449）。灯りと同じ、後ろの絵のすぐ上の層に置く
-        with Image.open(glow) as im:
+    if floor and os.path.isfile(os.path.join(work, f"{name}_glow.png")):   # 駐機場の床の淡い光（#1449）。灯りと同じ、後ろの絵のすぐ上の層に置く
+        with Image.open(os.path.join(work, f"{name}_glow.png")) as im:
             g = im.convert("RGBA").getchannel("R")
         lights.ground_glow(back, light, g, g.width // px)
     return back, light
