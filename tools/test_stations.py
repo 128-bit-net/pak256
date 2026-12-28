@@ -923,7 +923,7 @@ class LevelTest(unittest.TestCase):
               "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "quay_plain": 6, "quay_moor": 6, "quay_crane": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               **{p + k: 4 if k in PLATFORM_BOTH else 2 for p in ("", "narrow_", "wide_") for k in PLATFORMS},  # #1303・#1381
-              "station_house_small": 2, "station_house_large": 8,
+              "station_house_small": 2, "station_house_large": 8, "station_shelter": 1,
               **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")},
               **{"cargo_yard" + k: 1 for k in CARGO_YARDS},
               **{"seawall" + k: 1 for k in SEAWALLS}}
@@ -963,6 +963,24 @@ class StationHouseTest(unittest.TestCase):
                                 if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
                     self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
 
+    def test_ground_shadow(self):
+        """shadow の物（舗装の無い待合）は、建物の行（0・1 行）の全部の向きに、地面の影（半透明の黒）がある。"""
+        import numpy as np
+        from PIL import Image
+        spec = importlib.util.spec_from_file_location("ground_shadow", os.path.join(ROOT, "tools", "blender", "shadow.py"))
+        shadow = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(shadow)
+        for D, base, key, _ in self.load():
+            if not D.HOUSES[key].get("shadow"):
+                continue
+            n = D.HOUSES[key]["tiles"]
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                a = np.asarray(im.convert("RGBA"))
+            dark = (a[..., :3] == 0).all(-1) & (a[..., 3] > 0) & (a[..., 3] <= shadow.MAX_ALPHA)
+            for row in (0, 1):
+                for i in range(4):
+                    self.assertGreater(int(dark[row * 256:(row + 1) * 256, i * n * 256:(i + 1) * n * 256].sum()), 0, f"{key} 向き {i} 行 {row} に影が無い")
+
     def test_tables_and_sheets(self):
         from PIL import Image
         seen = []
@@ -990,7 +1008,7 @@ class StationHouseTest(unittest.TestCase):
                     self.assertGreater(len(cells[0]), 1, f"{key} {col} 列の建物が空")
                     self.assertNotEqual(cells[0], cells[1], f"{key} {col} 列の雪の絵が夏と同じ")
                     self.assertTrue(len(cells[2]) > 1 and len(cells[3]) > 1, f"{key} {col} 列の夜の灯りが無い")
-        self.assertEqual(seen, ["station_house_small", "station_house_large"])
+        self.assertEqual(seen, ["station_house_small", "station_house_large", "station_shelter"])
 
     def test_listed_in_docs(self):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
