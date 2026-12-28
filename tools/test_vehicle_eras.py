@@ -24,7 +24,7 @@ RAIL_LIKE = ("track", "narrowgauge_track", "maglev_track")
 RAIL_ROLES = ("railcar", "railcar_trailer", "loco", "mailvan", "coach", "wagon", "emu", "emu_trailer",
               "express_lead", "express_middle", "express_tail")  # 高速の電車（#1089。並びの決まった編成）
 WAYTYPES = RAIL_LIKE + ("road", "water", "tram_track", "monorail_track", "air")
-# 後継が無いまま引退する車両（docs/vehicle-eras.md の 2.3 の 2）。値は引退年
+# 引退年が後継の 5〜10 年後の決まりに合わない車両（docs/vehicle-eras.md の 2.3 の 2）。値は引退年
 NO_SUCCESSOR = {
     "pak256_railcar_2": 1985,  # 収支の上限。役は電車と機関車 + 客車が受ける（#751）
     "pak256_railcar_trailer_2": 1985,  # 同上
@@ -227,6 +227,14 @@ class VehicleErasTest(unittest.TestCase):
         for way, freights in (("track", ("Passagiere", "Post", "Kohle", "Holz", "Moebel", "Stahl")), ("water", ("Passagiere", "Kohle"))):
             have = {v["freight"] for v in on_sale([v for v in self.vehicles if v["waytype"] == way], 1900)}
             self.assertEqual([f for f in freights if f not in have], [], way)
+
+    def test_1920s_road_vehicles(self):
+        """1920〜1929 年の道路で、旅客・郵便と主な貨物を運べる（石油は産業の始まる 1921 年から。#1446）。"""
+        road = [v for v in self.vehicles if v["waytype"] == "road"]
+        for year in range(1920, 1930):
+            have = {v["freight"] for v in on_sale(road, year)}
+            want = ["Passagiere", "Post", "Kohle", "Holz", "Moebel", "Stahl"] + (["Oel"] if year >= 1921 else [])
+            self.assertEqual([f for f in want if f not in have], [], year)
 
     def test_exceptions_are_used(self):
         by = {v["name"]: v for v in self.vehicles}

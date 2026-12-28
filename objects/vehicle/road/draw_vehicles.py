@@ -103,7 +103,7 @@ MIX_ROWS = (
     (MIX_CHASSIS, MIX_CAB, MIX_DECK),
     (MIX_CHASSIS, MIX_CAB, MIX_DECK) + MIX_LOAD,
 )
-# --- ボンネット型の貨物のトラック（#1290。1930 年。形は tools/blender/bonnet_parts.py）の箱。長さ・倍率は、同じ荷の今のトラックと同じ ---
+# --- ボンネット型の貨物のトラック（#1290。1920 年から。#1446。形は tools/blender/bonnet_parts.py）の箱。長さ・倍率は、同じ荷の今のトラックと同じ ---
 # 低い鼻（"cab"。前の端から運転台の後ろまで）・運転台の屋根（"roof"）・荷台
 NOSE_CAB_M = 2.84 * _L / 7.6  # 運転台の後ろの端（鼻の先から。タンクローリーと同じ）
 
@@ -210,7 +210,7 @@ VEHICLES = [
         "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
     },
     {
-        # 戦前のボンネット型のバス（#1290）。1930 年の初代。pak256_bus（1947 年〜）の前の形で、値は pak128 の RVg-KS_4510-45
+        # 戦前のボンネット型のバス（#1290）。1920 年の初代（#1446）。pak256_bus（1947 年〜）の前の形で、値は pak128 の RVg-KS_4510-45
         "name": "pak256_bus_1930", "dir": "bus_1930", "stem": "bus_1930", "title": "bus_1930", "style": "panel",
         "real_length_m": 12.0, "width_m": 2.5, "standards": "バス",  # 大きさは pak256_bus と同じ行
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
@@ -286,7 +286,7 @@ VEHICLES = [
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
-        # 戦前のボンネット型の石炭のトラック（#1290）。1930 年の初代。pak256_coal_truck（1947 年〜）の前の形
+        # 戦前のボンネット型の石炭のトラック（#1290）。1920 年の初代（#1446）。pak256_coal_truck（1947 年〜）の前の形
         "name": "pak256_coal_truck_1930", "dir": "coal_truck_1930", "stem": "coal_truck_1930", "title": "ボンネット型の石炭のトラック", "style": "boxes",
         "real_length_m": COAL_REAL_LENGTH_M, "width_m": COAL_WIDTH_M, "standards": "石炭のトラック",  # 大きさは pak256_coal_truck と同じ行
         "target_px": (86, 22, 28), "length": COAL_LENGTH, "scale": COAL_SCALE,
@@ -327,7 +327,7 @@ VEHICLES = [
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
-        # 戦前のボンネット型の長物用のトラック（#1290）。1930 年の初代。pak256_log_truck（1947 年〜）の前の形
+        # 戦前のボンネット型の長物用のトラック（#1290）。1920 年の初代（#1446）。pak256_log_truck（1947 年〜）の前の形
         "name": "pak256_log_truck_1930", "dir": "log_truck_1930", "stem": "log_truck_1930", "title": "ボンネット型の長物用のトラック", "style": "boxes",
         "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "長物用のトラック",  # 大きさは pak256_log_truck と同じ行
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
@@ -353,7 +353,7 @@ VEHICLES = [
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
     },
     {
-        # 戦前のボンネット型の鋼材のトラック（#1290）。1930 年の初代。pak256_steel_truck（1947 年〜）の前の形
+        # 戦前のボンネット型の鋼材のトラック（#1290）。1920 年の初代（#1446）。pak256_steel_truck（1947 年〜）の前の形
         "name": "pak256_steel_truck_1930", "dir": "steel_truck_1930", "stem": "steel_truck_1930", "title": "ボンネット型の鋼材のトラック", "style": "boxes",
         "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "鋼材のトラック",  # 大きさは pak256_steel_truck と同じ行
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
@@ -379,7 +379,7 @@ VEHICLES = [
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
     },
     {
-        # 戦前のボンネット型の混載用のトラック（#1290）。1930 年の初代。pak256_furniture_truck（1947 年〜）の前の形
+        # 戦前のボンネット型の混載用のトラック（#1290）。1920 年の初代（#1446）。pak256_furniture_truck（1947 年〜）の前の形
         "name": "pak256_furniture_truck_1930", "dir": "furniture_truck_1930", "stem": "furniture_truck_1930", "title": "ボンネット型の混載用のトラック", "style": "boxes",
         "real_length_m": MIX_REAL_LENGTH_M, "width_m": 2.5, "standards": "混載用のトラック（ボンネット型）",
         "target_px": (94, 24, 26), "length": MIX_LENGTH, "scale": (1.40, 1.87),  # 高さの倍率は、ほかのボンネット型と運転台をそろえる
