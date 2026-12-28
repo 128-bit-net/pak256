@@ -219,6 +219,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_cells.py` | `tools/blender/cells.py`（大きい物の 1 枚の絵をタイルごとのセルに切る。#831）の検査（切ったセルを戻すと元の絵と同じ・窓の外の画素で止まる。Blender 無し） |
 | `test_coplanar.py` | `tools/blender/coplanar.py`（モデルの別々の部品の面が同じ平面で重なる所を探す。#799）の、Blender を使わない部分（面の平面・重なりの面積・組の探し方）の検査 |
 | `test_blender_art.py`・`test_wagon_parts.py` | `tools/blender/` の検査（縮め方・特別な色・会社の色のマスク・Blender を起動するコマンド・モデルの決まり）と、Blender で描く街の建物とコミットした絵の形（[blender-art.md](blender-art.md)。Blender は使わない。Pillow だけで動く） |
+| `grain_check.py`・`test_grain_check.py` | 濃淡の無い広い面（のっぺりした面）があるシートを挙げる道具と、その検査。変えたシートだけ（`--base`）と全部（`--all`）。警告だけで、超えても終了コードは 0。CI の `build` ジョブが PR で変えたシートを測って注記を出す（[blender-art.md](blender-art.md) の「のっぺりした面の検査」） |
 | `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていること（blender/ の下は置き場から出す）と、`--infra` の行の順で読まれる物が先に描かれることも、`--blender` が 1 本ずつ流して差を挙げることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
 | `shot_compare.py` | 直す前と後の pak で同じ場面を撮り、左右に並べてラベルを焼き込む（[game-check.md](game-check.md) の「前と後を撮って並べる」） |

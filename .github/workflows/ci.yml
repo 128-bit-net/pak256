@@ -44,6 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2  # PR では HEAD^1 が基点（のっぺりした面の検査が、変えたシートを選ぶ）
           # docs/records の画像（大きい）は取らない。どのジョブも読まない
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -70,6 +71,13 @@ jobs:
           echo "$RUNNER_TEMP/ci-tools" >> "$GITHUB_PATH"
 
       - run: pip install -r tools/requirements.txt
+
+      # 警告だけの検査。超えても、道具が失敗しても、CI は落とさない（docs/blender-art.md の「のっぺりした面の検査」）
+      - name: 変えたシートののっぺりした面を調べる
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python -X utf8 tools/grain_check.py --base HEAD^1
 
       # menuconf.tab などは、書き方を誤っても本体が警告を出さない。ここで止める
       - name: 設定ファイルの書き方を検査する
