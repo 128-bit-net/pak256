@@ -343,8 +343,9 @@ class TownBuildingEraTest(unittest.TestCase):
     def test_hand_placed_buildings_have_four_direction_tools(self):
         """手で置く建物は、道具の欄に向き 0〜3 の行がある（#1488）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "menuconf.tab"), encoding="utf-8") as f:
-            rows = [ln.rsplit(",", 1)[-1] for ln in f.read().splitlines() if "=general_tool[22]," in ln and not ln.startswith("#")]
-        self.assertEqual(rows, [f"0{d}pak256_{k}" for k in ("farmhouse", "barn") for d in range(4)])
+            rows = [(ln.split(",")[1], ln.rsplit(",", 1)[-1]) for ln in f.read().splitlines() if "=general_tool[22]," in ln and not ln.startswith("#")]
+        names = [f"0{d}pak256_{k}" for k in ("farmhouse", "barn") for d in range(4)]
+        self.assertEqual(rows, [(str(68 + i), name) for i, name in enumerate(names)])   # アイコンの矢印の向きと番号の対応
 
     def test_one_kind_per_year(self):
         self.assertEqual(single_problems([d for _, d in buildings()]), [])
@@ -357,6 +358,7 @@ class TownBuildingEraTest(unittest.TestCase):
         self.assertEqual(single_problems([row, res(3, 1900, 1951), res(3, 1950)]), [("res", 3, 1950, 2)])
         self.assertEqual(single_problems([row, res(3, 1900, 1949), res(3, 1950)]), [("res", 3, 1949, 0)])
         self.assertEqual(single_problems([row, res(2, 1980), res(3, 1900)]), [("res", 2, 1980, 2)])
+        self.assertEqual(single_problems([row, res(3, 1900), dict(res(3, 1900), chance=0)]), [])   # 街が建てない物は数えない
 
     def test_no_year_without_a_building(self):
         tables = [d for _, d in buildings()]
