@@ -238,7 +238,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_seawall_curb` | 貨物 | 護岸（縁石） / Seawall Curb | 水の側に縁石と係船柱のある舗装 |
 | `pak256_seawall_curb_corner` | 貨物 | 護岸（縁石・角） / Seawall Curb Corner | 2 辺が水の角 |
 | `pak256_seawall_fence` | 旅客 | 護岸（柵の散歩道） / Seawall Promenade | 水の側に柵と灯のある散歩道 |
-| `pak256_seawall_fence_corner` | 旅客 | 護岸（柵の散歩道・角） / Seawall Promenade Corner | 2 辺が水の角。柵の代わりにベンチ |
+| `pak256_seawall_fence_corner` | 旅客 | 護岸（柵の散歩道・角） / Seawall Promenade Corner | 2 辺が水の角。灯の代わりにベンチ |
 | `pak256_seawall_paving` | 旅客 | 護岸（散歩道の舗装） / Seawall Promenade Paving | 柵の無い舗装。散歩道の幅を広げる・凹んだ角に使う |
 
 - どれも 1900 年から。`level` 1（値は荷さばき場の舗装と同じ）。`type: extension`・`waytype: water`（船の道具の並びに出る。停留所の隣か、舗装の隣から続けて置く）。名前は main に入れた後は変えない（置いた物が消える）。

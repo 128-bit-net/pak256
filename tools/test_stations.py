@@ -1149,6 +1149,59 @@ class SeawallTest(unittest.TestCase):
                 self.assertNotEqual(cells[0], cells[1], f"{key} {i} 列の雪の絵が夏と同じ")
 
 
+    def test_water_side_follows_layout(self):
+        """縁の形（水の側の辺）は、向き（列）と合う。床が同じ舗装と比べ、違う画素が水の辺の中ほどにだけ出る。"""
+        import numpy as np
+        from PIL import Image
+        mids = ((64, 224), (192, 224), (192, 160), (64, 160))  # 南・東・北・西の辺の中ほど
+        yy, xx = np.mgrid[0:256, 0:256]
+
+        def cell(path, row, col):
+            with Image.open(path) as im:
+                return np.asarray(im.convert("RGBA").crop((col * 256, row * 256, (col + 1) * 256, (row + 1) * 256))).astype(int)
+
+        for D, base, key, _ in self.load():
+            corner = D.SEAWALLS[key]["corner"]
+            if corner is None:
+                continue
+            if D.SEAWALLS[key]["kind"] == "quay":
+                ref = os.path.join(os.path.dirname(base), "cargo_yard", "cargo_yard.png")
+            else:
+                ref = os.path.join(base, "seawall_paving.png")
+            back = D.rows(key)[0]
+            for season, row in enumerate((back, back + 1)):
+                for i in range(4):
+                    a, b = cell(os.path.join(base, key + ".png"), row, i), cell(ref, season, 0)
+                    differ = (np.abs(a[..., :3] - b[..., :3]).max(axis=2) > 20) & (a[..., 3] == 255) & (b[..., 3] == 255)
+                    for edge, (x, y) in enumerate(mids):
+                        count = int((differ & ((xx - x) ** 2 + (yy - y) ** 2 < 28 ** 2)).sum())
+                        where = f"{key} 向き {i} 行 {row} の辺 {edge}: {count} 画素"
+                        if edge in D.sides(key, i):
+                            self.assertGreater(count, 40, where)
+                        else:
+                            self.assertLess(count, 20, where)
+
+    def test_lamp_glow(self):
+        """灯のある部品は、4 つの向き × 夏・雪の front に、足元の淡い光がある。"""
+        from PIL import Image
+        import lights
+        lit = []
+        for D, base, key, _ in self.load():
+            front = D.rows(key)[1]
+            if front is None:
+                continue
+            lit.append(key)
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGBA")
+            for row in (front, front + 1):
+                for i in range(4):
+                    part = im.crop((i * 256, row * 256, (i + 1) * 256, (row + 1) * 256))
+                    faint = sum(1 for p in part.get_flattened_data()
+                                if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
+                    self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
+        self.assertEqual(lit, ["seawall_fence"])
+
+
 class PlazaTest(unittest.TestCase):
     """駅前広場の部品（#1302）の表とシート。物の一覧とシートの行は station_plaza/plaza_layout.py。"""
 
