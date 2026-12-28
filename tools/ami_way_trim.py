@@ -85,6 +85,11 @@ def _back_patch(piece, line, straight, turns):
     return piece in turns and ("nw" in turns or line in straight)
 
 
+def has_apron(spec):
+    """way.json の中身 spec の線路が、路肩の土を持つか。"""
+    return spec.get("look") == "branch"
+
+
 def _earth(p):
     """路肩の土の色か（砂利の灰色より、赤と青の差が大きい）。"""
     return p != CLEAR and p[0] - p[2] >= EARTH_DIFF

@@ -687,7 +687,7 @@ class TrimEndsTest(unittest.TestCase):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
             again = sheet.copy()
-            ami_way_trim.trim(again, self.rail_only(name))  # 切り替えの絵（10〜14 列）も含めて変わらない
+            ami_way_trim.trim(again, self.rail_only(name), ami_way_trim.has_apron(ami_way.load_spec(ami_way.specs()[name])))  # 切り替えの絵（10〜14 列）も含めて変わらない
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
             if self.rail_only(name):
                 continue
@@ -798,6 +798,19 @@ class TrimEndsTest(unittest.TestCase):
             sheet.putpixel((col * size + x, row * size + y), color)
             ami_way_trim.trim(sheet, rail_only)
             self.assertEqual(sheet.getpixel((col * size + x, row * size + y)), want, rail_only)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_turns_gravel_over_the_apron_into_earth(self):
+        """路肩のある線路は、形のコマが土だけの所の砂利を土の色にする。路肩の無い線路は変えない（#1511）。"""
+        size, clear, gravel, earth = ami_way.CELL_SIZE, ami_way_trim.CLEAR, (110, 110, 100), (130, 100, 75)
+        (row, col), x, y = ami_way_trim.JUNCTIONS["sew"][0], 170, 221
+        for apron, want in ((False, gravel), (True, earth)):
+            sheet = Image.new("RGB", (15 * size, 8 * size), clear)
+            sheet.putpixel((col * size + x, row * size + y), gravel)
+            line_row, line_col = ami_way_trim.LINE_CELL["we"]
+            sheet.putpixel((line_col * size + x, line_row * size + y), earth)
+            ami_way_trim.trim(sheet, apron=apron)
+            self.assertEqual(sheet.getpixel((col * size + x, row * size + y)), want, apron)
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_committed_elevated_sheet_has_clean_back_corners(self):
@@ -1701,6 +1714,8 @@ class HooksTest(unittest.TestCase):
         light = dims(os.path.join("rail", "pak256_rail_light"))
         width = ("rail.ballast_top_half", "rail.ballast_bottom_half")
         self.assertEqual({k: v for k, v in light.items() if k not in width}, {k: v for k, v in rail.items() if k not in width})
+        for key in width:
+            self.assertLess(light[key], rail[key], key)
 
     def test_crossing_values_match_the_standard(self):
         """踏切の寸法（site/spec/rail.md の「踏切」。#436）。変えるときは規格の表も直す。"""
@@ -2690,11 +2705,13 @@ class RenderTest(IconFixture):
     def finishing(self, name):
         """name を描いて、灰色そろえと角の切り取りの呼び出しを記録する。返すのは rail_leveler の偽物と、その返り値。"""
         leveled = object()
+        self.aprons = []
 
         def level(stage, mask=None, level=None, outside=None):
             self.calls.append(("level", mask and os.path.basename(mask), level, outside))
 
-        def trim(stage, kind, rail_only=False):
+        def trim(stage, kind, rail_only=False, apron=False):
+            self.aprons.append(apron)
             self.calls.append(("trim", kind, rail_only))
 
         with mock.patch.object(ami_way, "level_sheet", level), mock.patch.object(ami_way.ami_way_trim, "trim_file", trim), \
@@ -2712,6 +2729,10 @@ class RenderTest(IconFixture):
             self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "level", "trim", "way_icons"], name)
             self.assertEqual(self.calls[2][1:], (None, ami_way_hooks.level_track, None), name)
             self.assertEqual(self.calls[3][1:], ("track", rail_only), name)
+            self.assertEqual(self.aprons, [False], name)
+        self.thing("pak256_rail_branch_x", {"kind": "track", "trim_ends": True, "look": "branch"})
+        self.finishing("pak256_rail_branch_x")
+        self.assertEqual(self.aprons, [True])
 
     def test_floor_track_is_levelled_outside_the_deck_parts(self):
         self.thing("pak256_rail_elev_x", {"kind": "elevated"})
