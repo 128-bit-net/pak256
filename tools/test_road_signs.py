@@ -136,7 +136,7 @@ class RoadSignTest(unittest.TestCase):
     def test_toolbar_and_document(self):
         """道路のツールバーに信号と標識が並び、docs/signals.md の表の値が yaml と合う。"""
         with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8") as f:
-            self.assertIn("toolbar[4][9]=signs(1)", f.read().split())
+            self.assertIn("toolbar[3][9]=signs(1)", f.read().split())
         with open(os.path.join(ROOT, "docs", "signals.md"), encoding="utf-8") as f:
             rows = [line for line in f.read().splitlines() if line.startswith("| `pak256_road_")]
         found = {r.split("`")[1]: [c.strip() for c in r.strip("|").split("|")][-2:] for r in rows}
