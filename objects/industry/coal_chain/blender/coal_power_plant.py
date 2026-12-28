@@ -9,6 +9,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 作り: 街の工場（factory.py）とそろえた煉瓦のボイラー棟とタービン棟に、電気集じん器と煙道・石炭のコンベヤーの覆い・配管の橋・梯子・
   換気筒・油のタンク 2 基を足した（案 B）。案 A・C との比べは docs/records/2026-12-21_industry-ideas/。
 - 磨き直し（#1242）: 屋根の色違いの板・越屋根・点検台と手すり・配管・屋上の設備・舗装の継ぎ目・重機などを足した（refine と wear）。
+- 4 向き（#1430）: 配置 1〜3 で見える -x と -y の面の作り込みは back_sides。配置 0 では置かない。
 - 夜の灯り（tools/lights.py。#975）: 建屋の窓の一部（LIT_*）、構内の作業灯（暖色。work_lights）、煙突の頭と中ほどの赤い灯（beacons）。
 """
 import math
@@ -22,7 +23,8 @@ from mathutils import Vector, noise
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
 from parts_coal import coal_heap, coal_materials, coal_snow, face_points, foot_points, pile_lumps, snowy  # noqa: E402
 from parts_industry import (G, beam, bmat, box, cyl, decal_mat, dust_mat, fence, gantry, ground_mat, ladder, lit_window,  # noqa: E402
-                         mat, ruts, seg_cyl, site, snow_ground_mat, snow_mat, tank, transformer, wbox, weather, work_lamp_mat)
+                         mat, ruts, seg_cyl, site, snow_ground_mat, snow_mat, tank, transformer, wbox, weather, work_lamp_mat,
+                         split_layout, turn_site, turned_variants)
 from parts_industrial import gable, plate, roller_shutter, roof_sheet, steel_door, wall_sheet  # noqa: E402
 from parts_town_a import cone, ventilator  # noqa: E402
 from parts_town_b import parapet_ring  # noqa: E402
@@ -32,7 +34,7 @@ from parts_ground import F  # noqa: E402
 
 CELL = 768
 ORIGIN_Y = 320
-VARIANTS = ("summer", "winter")   # 夏と雪。雪の変種は、夏の経路を変えない（地面の材質を替え、雪の物を足し、棟の笠を置かない）
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3。夏と雪。雪の変種は、夏の経路を変えない（地面の材質を替え、雪の物を足し、棟の笠を置かない）
 TILES = (79.2 / 2, 79.2 / 2, 3, 3)   # run.py がタイル番号の絵も描く（tools/blender/cells.py）
 
 S = 79.2
@@ -55,6 +57,7 @@ LIT_OFFICE = {("+y", 1, 2): "warm_dim", ("+y", 1, 3): "warm", ("+y", 1, 4): "war
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     winter = variant == "winter"
     worn = False   # 案 c（汚れ）は採らなかった
     extra = True   # 案 B（設備を足した作り）
@@ -129,14 +132,18 @@ def build(variant):
         equipment(P, steel, clad, conc, dark, rail, trgreen)
     wear(P, ground, asphalt, roofm, flat, winter)
     vent_soft = bmat("p_vent_soft", (0.19, 0.20, 0.21), P, rough=0.7, spec=0.2)
-    refine(P, {"steel": steel, "clad": clad, "conc": conc, "rail": rail, "panel": panel, "coal": coal["coal"], "vent_soft": vent_soft}, winter)
+    m = {"steel": steel, "clad": clad, "conc": conc, "rail": rail, "panel": panel, "coal": coal["coal"], "vent_soft": vent_soft}
+    refine(P, m, winter)
+    m.update(brick=brick, coping=coping, sash=sash, g_lo=g_lo, g_hi=g_hi, shut=shut, dark=dark, leaf=leaf, plaster=plaster)
+    if layout:                                 # 配置 0 では見えないので置かない（今の絵と画素まで同じにする）
+        back_sides(P, m, snow_mat(P, "p_snow", drift=True) if winter else None)
     beacons(P)
     work_lights(P)
     if worn:
         grime_marks(P)
     if winter:
         add_snow(P, snow_mat(P, "p_snow", drift=True))
-    return P
+    return turn_site(P, layout)
 
 
 def boiler_house(P, brick, conc, coping, flat, sash, g_lo, g_hi):
@@ -727,6 +734,307 @@ def bulldozer(P, m, snow):
     x, y = DOZER[0] + 3.65, DOZER[1]
     coal_heap(P, "dz_coal", lambda a, b: 1.05 * (1.0 - math.hypot((a - x) / 1.25, (b - y) / 1.9)) + 0.18 * noise.noise(Vector((a * 1.6, b * 1.6, 9.0))),
               x - 1.05, x + 1.6, y - 2.2, y + 2.2, 0.2, 0.2, m["coal"])
+
+
+# ---------- 裏の面（#1430） ----------
+# 配置 0 で陰に入る条件: 壁から d m 出た所は、壁の面に沿って d m 先・0.82d m 上の所が、建物の中に収まっていること
+def back_window(P, m, side, p, a, z, w, h, nx, ny, lit=None):
+    lit_window(P, lit, side, p, a, z, w, h, nx, ny, m["sash"], m["g_lo"], m["g_hi"], m["coping"])
+
+
+def back_lamp(P, side, p, a, z):
+    """壁の作業灯（戸の上）"""
+    wbox(P, side, p, a - 0.09, a + 0.09, 0.0, 0.24, z, z + 0.16, work_lamp_mat(), name="worklamp")
+
+
+def back_door(P, m, side, p, a, z=0.2, w=1.0, h=2.2):
+    """通用口（床の高さ z を選べる）。枠・扉・小窓・小庇"""
+    for name, half, d, z0, z1, key in (("dframe", w / 2 + 0.14, 0.08, z, z + h + 0.14, "coping"), ("door", w / 2, 0.11, z, z + h, "leaf"),
+                                       ("dglass", w * 0.27, 0.13, z + h - 0.85, z + h - 0.25, "g_hi"), ("dhood", w / 2 + 0.3, 0.55, z + h + 0.25, z + h + 0.40, "steel")):
+        wbox(P, side, p, a - half, a + half, -0.02, d, z0, z1, m[key], name=name)
+
+
+def back_louver(P, m, side, p, a0, a1, z0, z1):
+    """換気のよろい窓（枠・暗い奥・横の羽根）"""
+    wbox(P, side, p, a0 - 0.18, a1 + 0.18, 0.0, 0.14, z0 - 0.18, z1 + 0.18, m["steel"], name="lv_frame")
+    wbox(P, side, p, a0, a1, 0.05, 0.16, z0, z1, m["vent"], name="lv_dark")
+    n = max(2, round((z1 - z0) / 0.6))
+    for k in range(n):
+        z = z0 + (z1 - z0) * (k + 0.5) / n
+        wbox(P, side, p, a0, a1, 0.10, 0.24, z - 0.12, z + 0.12, m["pipe"], name="lv_slat")
+
+
+def back_pipe(P, m, side, p, a, z0, z1, r=0.2, key="pipe"):
+    """壁に沿って立つ管と、留め具"""
+    d = r + 0.12
+    x, y = {"-x": (p - d, a), "-y": (a, p - d)}[side]
+    cyl("bk_pipe", x, y, (z0 + z1) / 2, r, z1 - z0, "z", m[key], verts=14, parent=P)
+    n = max(2, round((z1 - z0) / 4.5))
+    for k in range(n):
+        z = z0 + (z1 - z0) * (k + 0.5) / n
+        wbox(P, side, p, a - r - 0.1, a + r + 0.1, 0.0, d + r + 0.06, z - 0.1, z + 0.1, m["steel"], name="bk_clamp")
+
+
+def back_unit(P, m, snow, x0, x1, y0, y1, h, side, base=0.2):
+    """地面に置く冷却・空調の箱（前の面の格子・上のファン）"""
+    box("bu_foot", x0 + 0.1, x1 - 0.1, y0 + 0.1, y1 - 0.1, base - 0.02, base + 0.2, m["iron"], parent=P)
+    z = base + h
+    box("bu_body", x0, x1, y0, y1, base + 0.18, z, m["unit"], bevel=0.04, parent=P)
+    a0, a1, p = (y0, y1, x0) if side == "-x" else (x0, x1, y0)
+    wbox(P, side, p, a0 + 0.25, a1 - 0.25, -0.02, 0.04, base + 0.5, z - 0.3, m["vent"], name="bu_grille")
+    if snow:
+        snow_cap("sn_bu", P, x0, x1, y0, y1, z - 0.02, 0.15, snow, inset=0.05)
+    else:
+        cyl("bu_fan", (x0 + x1) / 2, (y0 + y1) / 2, z + 0.03, min(x1 - x0, y1 - y0) * 0.34, 0.12, "z", m["vent"], verts=20, parent=P)
+
+
+def back_frame(P, m, side, p, posts, half, z0, z1, bands, key):
+    """裏の壁の付け柱と帯。端の柱は、配置 0 の輪郭に出ないよう、呼ぶ側で手前の角から離す"""
+    for a in posts:
+        wbox(P, side, p, a - half, a + half, 0.0, 0.14, z0, z1, m[key], name="bk_pil")
+    for z in bands:
+        wbox(P, side, p, posts[0] - half, posts[-1] + half, 0.0, 0.1, z, z + 0.3, m["coping"], name="bk_band")
+
+
+def back_sides(P, m, snow):
+    """配置 1〜3 で見える裏の面（-x・-y）の物をまとめて置く。どの配置でも同じ形にする（配置 0 では陰に入る）"""
+    boiler_back_y(P, m, snow)
+    boiler_back_x(P, m, snow)
+    turbine_back_x(P, m, snow)
+    turbine_back_y(P, m)
+    coal_house_back(P, m, snow)
+    office_back(P, m, snow)
+    precipitator_back(P, m)
+    chimney_back(P, m)
+
+
+def boiler_back_y(P, m, snow):
+    """ボイラー棟の -y の面: 押し込みの送風機と太い風道、灰のサイロ、灰の搬出口、通用口"""
+    x0, x1, y0, _, H = BOILER
+    back_frame(P, m, "-y", y0, (8.35, 12.0, 16.0, 20.0, 24.0, 28.0, 31.4), 0.35, 0.7, H - 1.02, (9.2, 15.6), "brick")
+    lit = {(1, 0): "warm", (1, 2): "warm", (1, 3): "warm", (0, 3): "warm_dim", (2, 4): "warm_dim", (2, 5): "warm"}
+    for k in range(6):
+        a = x0 + 4 * k + 2.0
+        if k == 3:
+            back_window(P, m, "-y", y0, a, 2.6, 2.0, 5.6, 2, 4, lit.get((0, k)))
+        if k in (0, 2, 3, 5):
+            back_window(P, m, "-y", y0, a, 10.2, 2.0, 4.6, 2, 3, lit.get((1, k)))
+        back_window(P, m, "-y", y0, a, 16.3, 2.0, 1.8, 2, 1, lit.get((2, k)))
+    # 灰の搬出口と、その上のよろい窓
+    roller_shutter(P, "-y", y0, 10.1, 2.9, 4.2, m["shut"], m["rail"], m["rail"], m["dark"], period=0.55, amp=0.05)
+    back_lamp(P, "-y", y0, 10.1, 5.1)
+    back_louver(P, m, "-y", y0, 8.9, 11.3, 6.4, 8.2)
+    # 送風機の小屋（丸い吸い込み口 2 つ）と、壁へ入る太い風道
+    box("fd_house", 12.7, 19.3, 4.8, y0, 0.2, 4.0, m["clad"], parent=P)
+    box("fd_roof", 12.55, 19.45, 4.65, y0, 4.0, 4.25, m["steel"], parent=P)
+    for x in (14.4, 17.6):
+        cyl("fd_ring", x, 4.72, 2.15, 1.25, 0.30, "y", m["pipe"], verts=28, parent=P)
+        cyl("fd_mouth", x, 4.66, 2.15, 0.98, 0.30, "y", m["vent"], verts=28, parent=P)
+        cyl("fd_hub", x, 4.60, 2.15, 0.30, 0.30, "y", m["pipe"], verts=16, parent=P)
+    box("fd_duct", 12.9, 15.1, 5.9, 7.8, 4.2, 14.6, m["clad"], parent=P)
+    box("fd_elbow", 12.9, 15.1, 7.7, y0 + 0.05, 12.3, 14.6, m["clad"], parent=P)
+    for z in (6.4, 9.0, 11.6, 14.45):
+        box("fd_joint", 12.75, 15.25, 5.75, 7.95, z, z + 0.3, m["steel"], parent=P)
+    # 灰のサイロ（脚の上の円筒と下の漏斗）と、壁からの管
+    sx, sy, sr = 25.9, 5.7, 1.65
+    for dx in (-1.2, 1.2):
+        for dy in (-1.2, 1.2):
+            box("ash_leg", sx + dx - 0.15, sx + dx + 0.15, sy + dy - 0.15, sy + dy + 0.15, 0.2, 5.2, m["steel"], parent=P)
+    cone("ash_hopper", P, sx, sy, 2.9, 5.0, 0.4, sr, m["steel"], verts=28)
+    cyl("ash_body", sx, sy, 7.6, sr, 5.2, "z", m["pipe"], verts=32, parent=P)
+    for z in (5.1, 7.6, 10.05):
+        cyl("ash_ring", sx, sy, z, sr + 0.07, 0.24, "z", m["steel"], verts=32, parent=P)
+    cone("ash_top", P, sx, sy, 10.2, 10.8, sr + 0.05, 0.4, snow or m["steel"], verts=32)
+    seg_cyl("ash_pipe", P, (sx, sy, 11.7), (sx, y0 + 0.1, 11.7), 0.27, m["pipe"])
+    cyl("ash_drop", sx, sy, 11.2, 0.27, 1.3, "z", m["pipe"], verts=16, parent=P)
+    # 通用口と制御の箱
+    back_door(P, m, "-y", y0, 29.9)
+    back_lamp(P, "-y", y0, 29.9, 3.3)
+    back_louver(P, m, "-y", y0, 28.9, 30.8, 5.6, 7.6)
+    back_pipe(P, m, "-y", y0, 20.0, 0.7, H - 1.2)
+    if snow:
+        snow_cap("sn_fd", P, 12.55, 19.45, 4.65, y0, 4.25, 0.15, snow, inset=0.05)
+
+
+def boiler_back_x(P, m, snow):
+    """ボイラー棟の -x の面: 折り返しの避難階段と各階の戸、縦の窓、蒸気の管、灰の箱、空気だめ"""
+    x0, _, y0, y1, H = BOILER
+    back_frame(P, m, "-x", x0, (8.35, 12.0, 16.0, 20.0, 24.0, 27.4), 0.35, 0.7, H - 1.02, (9.2, 15.6), "brick")
+    lit = {(0, 1): "warm", (1, 0): "warm", (1, 1): "warm_dim", (2, 2): "warm", (2, 3): "warm"}
+    for k in range(4):
+        a = y0 + 4 * k + 2.0
+        if k < 2:
+            back_window(P, m, "-x", x0, a, 2.6, 2.0, 5.6, 2, 4, lit.get((0, k)))
+            back_window(P, m, "-x", x0, a, 10.2, 2.0, 4.6, 2, 3, lit.get((1, k)))
+        if k != 3:
+            back_window(P, m, "-x", x0, a, 16.3, 2.0, 1.8, 2, 1, lit.get((2, k)))
+    for z, h, name in ((2.6, 5.6, "warm_dim"), (10.2, 4.6, None)):
+        back_window(P, m, "-x", x0, 26.45, z, 1.1, h, 1, 3, name)
+    # 避難階段。踊り場は左右で交互、4.7m ずつ上がる
+    lo, hi, d0, d1 = (16.0, 18.3), (23.3, 25.7), 0.15, 1.55
+    levels = ((4.9, hi), (9.6, lo), (14.3, hi))
+    xa, xb = x0 - d1, x0 - d0
+    xm = (xa + xb) / 2
+    start = (lo[1], 0.25)
+    for z, (a0, a1) in levels:
+        near = a0 if a0 > 20 else a1
+        beam("es_flight", P, (xm, start[0], start[1] - 0.25), (xm, near, z - 0.25), d1 - d0 - 0.1, 0.28, m["steel"])
+        for dz in (0.55, 1.0):
+            beam("es_rail", P, (xa + 0.07, start[0], start[1] + dz), (xa + 0.07, near, z + dz), 0.13, 0.14, m["yellow"])
+        box("es_deck", xa, xb, a0, a1, z - 0.25, z, m["steel"], parent=P)
+        box("es_drail", xa, xa + 0.14, a0, a1, z + 1.0, z + 1.14, m["yellow"], parent=P)
+        far = a1 if near == a0 else a0
+        box("es_drail_end", xa + 0.14, xb, far - 0.07, far + 0.07, z + 1.0, z + 1.14, m["yellow"], parent=P)
+        for a in (a0 + 0.07, a1 - 0.07):
+            box("es_post", xa + 0.01, xa + 0.13, a - 0.06, a + 0.06, z, z + 1.0, m["yellow"], parent=P)
+        ad = 24.95 if near == a0 else 17.1
+        back_door(P, m, "-x", x0, ad, z, 0.95, 2.1)
+        back_lamp(P, "-x", x0, ad + (0.0 if near == a0 else 0.1), z + 2.65)
+        start = (near, z)
+    for a, top in ((lo[0] + 0.1, 9.4), (lo[1] - 0.1, 9.4), (hi[0] + 0.1, 14.1), (hi[1] - 0.1, 14.1)):
+        box("es_leg", xa + 0.02, xa + 0.2, a - 0.1, a + 0.1, 0.2, top, m["steel"], parent=P)
+    # 縦の管 2 本（付け柱の横）
+    for a in (11.75, 12.35):
+        back_pipe(P, m, "-x", x0 - 0.14, a, 0.6, H - 1.3, 0.2)
+    # 灰の箱（炭がらの入れ物）と、横置きの空気だめ
+    box("skip", 4.9, 7.0, 8.8, 11.4, 0.35, 1.75, m["leaf"], bevel=0.05, parent=P)
+    box("skip_rim", 4.78, 7.12, 8.68, 11.52, 1.62, 1.82, m["steel"], parent=P)
+    box("skip_fill", 5.0, 6.9, 8.9, 11.3, 1.75, 1.92, snow or m["coal"], parent=P)
+    for a in (13.3, 15.1):
+        box("air_saddle", 5.5, 7.1, a - 0.18, a + 0.18, 0.2, 1.0, m["conc"], parent=P)
+    cyl("air_tank", 6.3, 14.2, 1.55, 0.85, 3.2, "y", m["pipe"], verts=28, parent=P)
+    for a in (13.3, 15.1):
+        cyl("air_band", 6.3, a, 1.55, 0.90, 0.2, "y", m["steel"], verts=28, parent=P)
+
+
+def turbine_back_x(P, m, snow):
+    """タービン棟の -x の妻: 上の大きな窓の列、発電機の搬出口、通用口、油冷却器 3 台"""
+    x0, _, y0, y1, H = TURBINE
+    back_frame(P, m, "-x", x0, (31.32, 36.0, 41.0, 46.0, 50.5), 0.3, 0.7, H - 0.02, (5.6,), "panel")
+    for k, name in enumerate((None, "warm", "warm", "warm_dim")):
+        back_window(P, m, "-x", x0, y0 + 5 * k + 2.5, 7.4, 3.7, 4.8, 4, 2, name)
+    back_louver(P, m, "-x", x0, 32.1, 35.0, 3.3, 5.0)
+    roller_shutter(P, "-x", x0, 38.5, 3.8, 4.6, m["shut"], m["rail"], m["rail"], m["dark"], period=0.55, amp=0.05)
+    back_lamp(P, "-x", x0, 38.5, 6.05)
+    back_window(P, m, "-x", x0, 43.5, 2.2, 2.6, 2.2, 2, 2, "warm_dim")
+    back_door(P, m, "-x", x0, 48.2)
+    back_lamp(P, "-x", x0, 48.2, 3.3)
+    for a in (31.6, 33.7):
+        back_unit(P, m, snow, 5.4, 7.2, a, a + 1.8, 2.0, "-x")
+    back_pipe(P, m, "-x", x0 - 0.14, 46.0, 0.6, H - 0.4)
+
+
+def turbine_back_y(P, m):
+    """タービン棟の -y の長い壁（ボイラー棟の陰に入らない x 30〜52）: 窓の列、復水器の冷却水の太い管 2 本とポンプ、戸"""
+    x0, x1, y0, _, H = TURBINE
+    back_frame(P, m, "-y", y0, (30.3, 35.5, 41.0, 46.5, 51.5), 0.3, 0.7, H - 0.12, (5.6,), "panel")
+    for k, name in enumerate(("warm_dim", "warm", "warm", None)):
+        back_window(P, m, "-y", y0, 32.75 + 5.5 * k, 7.4, 4.2, 4.8, 4, 2, name)
+    back_window(P, m, "-y", y0, 33.0, 2.2, 2.6, 2.2, 2, 2)
+    back_door(P, m, "-y", y0, 37.3)
+    back_lamp(P, "-y", y0, 37.3, 3.3)
+    back_window(P, m, "-y", y0, 49.0, 2.2, 2.6, 2.2, 2, 2, "warm")
+    for x in (42.3, 44.6):
+        seg_cyl("cw_pipe", P, (x, y0 + 0.1, 3.3), (x, 29.3, 3.3), 0.55, m["pipe"])
+        cyl("cw_drop", x, 29.3, 1.8, 0.55, 3.2, "z", m["pipe"], verts=20, parent=P)
+        cyl("cw_elbow", x, 29.3, 3.3, 0.57, 1.12, "x", m["pipe"], verts=20, parent=P)
+        cyl("cw_flange", x, 29.3, 1.7, 0.74, 0.26, "z", m["steel"], verts=20, parent=P)
+        cyl("cw_wheel", x, 28.66, 2.3, 0.42, 0.18, "y", m["valve"], verts=16, parent=P)
+    box("cw_base", 41.3, 45.6, 28.4, 30.2, 0.2, 0.75, m["conc"], parent=P)
+    back_pipe(P, m, "-y", y0 - 0.14, 46.5, 0.6, H - 0.5)
+
+
+def coal_house_back(P, m, snow):
+    """石炭の搬入棟の裏: 波板、高い窓の帯、-y に搬出口と集じん機、-x に戸とよろい窓"""
+    x0, x1, y0, y1, H = COALHOUSE
+    sheet = wall_sheet("h_sheetYb", P, "-y", y0, x0 + 0.1, x1 - 0.2, 0.9, H - 0.05, 0.01, 0.6, 0.07, m["clad"])
+    for v in sheet.data.vertices:     # 戸の幅の波板は、下の端を巻き取りの箱の中まで上げる（coal_house と同じ）
+        if v.co.z < 1.0 and abs(v.co.x - 59.4) < 1.9:
+            v.co.z = 4.5
+    wall_sheet("h_sheetXb", P, "-x", x0, y0 + 0.1, y1 - 0.2, 0.9, H - 0.05, 0.01, 0.6, 0.07, m["clad"])
+    for side, p, a in (("-y", y0, x0 + 0.2), ("-y", y0, x1 - 0.4), ("-x", x0, y0 + 0.2), ("-x", x0, y1 - 0.4)):
+        wbox(P, side, p, a - 0.18, a + 0.18, 0.0, 0.16, 0.7, H - 0.1, m["steel"], name="corner")
+    # -y: 搬出口・集じん機（箱と漏斗と、壁へ入る風道）・高窓
+    roller_shutter(P, "-y", y0, 59.4, 3.6, 4.2, m["shut"], m["rail"], m["rail"], m["dark"], period=0.55, amp=0.05)
+    back_lamp(P, "-y", y0 - 0.08, 59.4, 5.2)
+    for x, name in ((64.2, "warm_dim"), (69.6, None)):
+        back_window(P, m, "-y", y0 - 0.08, x, 5.3, 2.8, 1.5, 3, 1, name)
+    for x in (65.0, 67.4):
+        for y in (5.7, 7.1):
+            box("dc_leg", x - 0.13, x + 0.13, y - 0.13, y + 0.13, 0.2, 2.2, m["steel"], parent=P)
+    box("dc_body", 64.8, 67.6, 5.5, 7.3, 2.0, 4.6, m["pipe"], parent=P)
+    box("dc_band", 64.7, 67.7, 5.4, 7.4, 3.1, 3.35, m["steel"], parent=P)
+    box("dc_roof", 64.7, 67.7, 5.4, 7.4, 4.6, 4.8, m["steel"], parent=P)
+    cone("dc_hopper", P, 66.2, 6.4, 0.9, 2.05, 0.25, 0.85, m["steel"], verts=20)
+    seg_cyl("dc_duct", P, (66.9, 7.2, 4.0), (66.9, y0 + 0.1, 4.0), 0.4, m["pipe"])
+    back_door(P, m, "-y", y0 - 0.06, 69.9)
+    # -x: 戸・よろい窓・高窓
+    back_door(P, m, "-x", x0 - 0.06, 10.4)
+    back_lamp(P, "-x", x0 - 0.08, 10.4, 3.3)
+    back_window(P, m, "-x", x0 - 0.08, 13.6, 5.0, 2.8, 1.6, 3, 1, "warm")
+    back_louver(P, m, "-x", x0 - 0.06, 21.6, 24.4, 4.8, 6.3)
+    back_unit(P, m, snow, 53.6, 55.4, 12.6, 14.4, 1.9, "-x")
+    if snow:
+        snow_cap("sn_dc", P, 64.7, 67.7, 5.4, 7.4, 4.8, 0.14, snow, inset=0.05)
+
+
+def office_back(P, m, snow):
+    """事務所の裏: -x に窓 2 段と通用口、-y に窓と外階段、室外機、雨どい"""
+    x0, x1, y0, y1, H = OFFICE
+    lit = {("x", 1, 1): "warm", ("x", 1, 2): "warm_dim", ("x", 0, 3): "warm_dim", ("y", 1, 0): "warm_dim", ("y", 1, 4): "warm", ("y", 0, 5): "warm_dim"}
+    for row, z in enumerate((1.3, 4.3)):
+        for k in range(4):
+            if (row, k) != (0, 1):
+                back_window(P, m, "-x", x0, y0 + 1.6 + k * 2.2, z, 1.4, 1.5, 2, 1, lit.get(("x", row, k)))
+        for k in range(6):
+            if (row, k) not in ((0, 1), (0, 2), (1, 3)):
+                back_window(P, m, "-y", y0, x0 + 1.5 + k * 2.2, z, 1.4, 1.5, 2, 1, lit.get(("y", row, k)))
+    back_door(P, m, "-x", x0, y0 + 3.8)
+    back_lamp(P, "-x", x0, y0 + 3.8, 3.25)
+    # 2 階の戸へ上がる外階段
+    top, ya, yb = 3.6, y0 - 1.25, y0 - 0.1
+    ym = (ya + yb) / 2
+    beam("os_flight", P, (13.0, ym, 0.0), (17.6, ym, top - 0.25), 1.05, 0.28, m["steel"])
+    beam("os_rail", P, (13.0, ya + 0.07, 1.2), (17.6, ya + 0.07, top + 0.95), 0.13, 0.14, m["yellow"])
+    box("os_deck", 17.6, 19.9, ya, yb, top - 0.25, top, m["steel"], parent=P)
+    box("os_drail", 17.6, 19.9, ya, ya + 0.14, top + 0.95, top + 1.09, m["yellow"], parent=P)
+    box("os_drail_end", 19.76, 19.9, ya + 0.14, yb, top + 0.95, top + 1.09, m["yellow"], parent=P)
+    for x in (13.1, 15.3, 17.7, 19.83):
+        z = max(0.0, min(top, (x - 13.0) / 4.6 * top))
+        box("os_post", x - 0.06, x + 0.06, ya + 0.01, ya + 0.13, z, z + 0.97, m["yellow"], parent=P)
+    for x in (17.75, 19.75):
+        box("os_leg", x - 0.1, x + 0.1, ya + 0.02, ya + 0.22, 0.2, top - 0.25, m["steel"], parent=P)
+    back_door(P, m, "-y", y0, 18.9, top, 0.95, 2.1)
+    back_unit(P, m, snow, 20.6, 22.0, 59.3, 60.5, 1.3, "-y")
+    back_unit(P, m, snow, 10.3, 11.5, 67.2, 68.6, 1.3, "-x")
+    back_pipe(P, m, "-x", x0, y1 - 0.75, 0.5, H - 0.7, 0.14)
+
+
+def precipitator_back(P, m):
+    """集じん器の -y の面: 補強の縦筋と帯、黄の手すりの点検台、点検口"""
+    y0 = 8.6
+    for x in (33.3, 34.7, 36.1, 37.5, 38.25):
+        wbox(P, "-y", y0, x - 0.15, x + 0.15, -0.02, 0.14, 5.02, 12.98, m["steel"], name="esp_ribB")
+    wbox(P, "-y", y0, 33.1, 38.3, 0.1, 1.05, 8.7, 8.9, m["steel"], name="esp_deck")
+    wbox(P, "-y", y0, 33.1, 37.5, 0.92, 1.05, 9.85, 10.0, m["yellow"], name="esp_drail")
+    for x in (33.2, 35.3, 37.4):
+        wbox(P, "-y", y0, x - 0.06, x + 0.06, 0.92, 1.05, 8.9, 9.9, m["yellow"], name="esp_dpost")
+    for x in (34.0, 36.8):
+        wbox(P, "-y", y0, x - 0.4, x + 0.4, 0.0, 0.18, 9.1, 10.9, m["leaf"], name="esp_hatch")
+
+
+def chimney_back(P, m):
+    """煙突の基部の裏の点検口と制御の箱、裏から見える赤い灯（beacons と同じ高さと大きさ。配置 0 では口の縁の陰）"""
+    cx, cy, r0, r1, top = CHIM
+    back_door(P, m, "-y", cy - 3.0, cx - 1.3)
+    back_lamp(P, "-y", cy - 3.0, cx - 1.3, 3.2)
+    wbox(P, "-y", cy - 3.0, cx + 0.5, cx + 2.0, 0.0, 0.7, 0.4, 2.3, m["unit"], name="ch_cabinet")
+    wbox(P, "-y", cy - 3.0, cx + 0.7, cx + 1.8, 0.6, 0.75, 1.3, 2.0, m["vent"], name="ch_grille")
+    red = light_mat(mat("p_beacon_b", (0.75, 0.02, 0.015), rough=0.4), "tail")
+    for z, r, angles in ((top - 0.54, r1 + 0.15, (172, 278)), (20.36, 1.70, (225,))):
+        for q in angles:
+            x, y = cx + r * math.cos(math.radians(q)), cy + r * math.sin(math.radians(q))
+            box("beacon", x - 0.15, x + 0.15, y - 0.15, y + 0.15, z, z + 0.26, red, parent=P)
 
 
 def grime_marks(P):

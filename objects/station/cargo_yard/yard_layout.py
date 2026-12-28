@@ -19,8 +19,19 @@ YARDS = {
     "cargo_yard_containers_low": dict(item="containers_low", intro_year=1957, lit=False, note="港の荷さばき場のコンテナ置き場（低い積み。向きをそろえた列と通路）"),
     "cargo_yard_tanks": dict(item="tanks", intro_year=1900, lit=False, note="港の荷さばき場のタンク置き場（小〜中の円筒 2〜3 基）"),
     "cargo_yard_bulk": dict(item="bulk", intro_year=1900, lit=False, note="港の荷さばき場のばら積みの山（石炭と、砂か鉱石）"),
+    "cargo_yard_crane": dict(item="crane", intro_year=1900, lit=True, tall=True, note="港の荷さばき場の荷役クレーン（門形の台の上で旋回する腕のクレーン。腕は停留所の側へ向く）"),
 }
 LEVEL = 1
+
+
+# 背の高い物（tall）は絵がセル 1 つに収まらないので、上の段（backimage の高さ 1。256px 上）の絵も持つ。夏の行は道具の絵の次の行、雪はその次
+TALL_UPPER = (0, 1)             # 上の段に絵のある向き（腕が奥を向く）。ほかの向きは下の段に収まる
+TALL_CLEARANCE = 2                # 上に空けておく段数（本体が 1 段の絵から決める値の数え方。腕の先は升の奥の角から上へ約 160px で、64px ごとに 1 段。指定しないと本体は 2 枚目の絵の分まで数える）
+
+
+def upper_row(key):
+    """上の段の夏の行。高い物でなければ None。"""
+    return rows(key)[2] + 1 if YARDS[key].get("tall") else None
 
 
 def rows(key):

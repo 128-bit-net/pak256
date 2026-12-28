@@ -33,6 +33,11 @@ import yard_layout as D  # noqa: E402
 CELL = 256
 ICON_BG = RP.ICON_BG
 VARIANTS = tuple(f"r{i}{w}" for w in ("", "_snow") for i in range(D.LAYOUTS)) + ("icon",)
+UPPER = tuple(f"r{i}_up{w}" for w in ("", "_snow") for i in range(D.LAYOUTS))      # 背の高い物（tall）の上の段（セルの真上の 256px）
+
+
+def variants(key):
+    return VARIANTS + (UPPER if D.upper_row(key) is not None else ())
 
 
 def picture(key, work, v):
@@ -61,10 +66,20 @@ def picture(key, work, v):
     return back, front
 
 
+def upper_picture(work, v):
+    """上の段の絵（RGBA）。地面が写らないので切り抜きと床の色そろえは無く、灯りは不透明の物だけ。特別な色は downsample がよける。"""
+    art, _ = post.downsample(Image.open(os.path.join(work, f"{v}_raw.png")), CELL, rgba=True)
+    mask = Image.open(os.path.join(work, f"{v}_light.png")).convert("RGBA").getchannel("R")
+    return lights.apply(art, mask, mask.width // CELL, front=False)[0]
+
+
 def sheet(key, work):
     """途中の絵から、物 key のシート（RGBA。透明は α 0）を組む。"""
     back_row, front_row, icon_row = D.rows(key)
-    out = Image.new("RGBA", (CELL * D.LAYOUTS, CELL * (icon_row + 1)), (0, 0, 0, 0))
+    up = D.upper_row(key)
+    out = Image.new("RGBA", (CELL * D.LAYOUTS, CELL * (icon_row + 1 if up is None else up + 2)), (0, 0, 0, 0))
+    for v in UPPER if up is not None else ():
+        out.paste(upper_picture(work, v), (int(v[1]) * CELL, (up + v.endswith("_snow")) * CELL))
     for v in VARIANTS[:-1]:
         i, season = int(v[1]), int(v.endswith("_snow"))
         back, front = picture(key, work, v)
@@ -82,7 +97,7 @@ def main(argv=None):
     ap.add_argument("keys", nargs="*", help=f"描く物（既定は全部: {' '.join(D.YARDS)}）")
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "cargo_yard"), help="途中の絵とログの置き場")
-    ap.add_argument("--only", nargs="+", choices=VARIANTS, help="描く変種。途中の絵だけを描く")
+    ap.add_argument("--only", nargs="+", choices=VARIANTS + UPPER, help="描く変種（_up は背の高い物の上の段）。途中の絵だけを描く")
     ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（全部の変種）からシートを組む")
     a = ap.parse_args(argv)
     unknown = [k for k in a.keys if k not in D.YARDS]
@@ -94,7 +109,7 @@ def main(argv=None):
         work = os.path.join(os.path.abspath(a.work), key)
         os.makedirs(work, exist_ok=True)
         if not a.assemble:
-            render.run_blender(render.command(render.find_blender(a.blender), os.path.join(HERE, f"{key}.py"), work, a.only or VARIANTS),
+            render.run_blender(render.command(render.find_blender(a.blender), os.path.join(HERE, f"{key}.py"), work, a.only or variants(key)),
                                os.path.join(work, "blender.log"))
         if a.only:
             print(f"[cargo_yard] {key} の {' '.join(a.only)} を {work} に描いた（PNG は --assemble で組む）", flush=True)

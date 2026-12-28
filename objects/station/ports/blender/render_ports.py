@@ -1,10 +1,10 @@
-"""港 9 種の絵（PNG）を Blender で描いて、シートに組む（docs/stations.md の「港」・#849）。MIT License。
+"""港 10 種の絵（PNG）を Blender で描いて、シートに組む（docs/stations.md の「港」・#849）。MIT License。
 
 `<物>.py`（このフォルダ）を描かせ、`objects/station/ports/<物>.png` に書く。表（.yaml）は draw_ports.py が書く（このスクリプトは書かない）。
 シートの並びは draw_ports.py の先頭に書いた。道具の絵は `icon` の変種から作る。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
-    python -X utf8 objects/station/ports/blender/render_ports.py                 # 9 種
+    python -X utf8 objects/station/ports/blender/render_ports.py                 # 10 種
     python -X utf8 objects/station/ports/blender/render_ports.py pier quay       # 名前を絞る
     python -X utf8 objects/station/ports/blender/render_ports.py quay --variants 0 0_snow   # 試し（シートは書かず、--work に <変種>.png を書く）
     python -X utf8 objects/station/ports/blender/render_ports.py quay_busy --icons-only      # 道具の絵だけを描き、今の PNG のその行だけを替える（地図に置く絵は 1 画素も変えない）
@@ -27,7 +27,7 @@ import render  # noqa: E402
 import tool_art  # noqa: E402
 from greys import level_art  # noqa: E402
 from stop_sheet import SNOW, glow_sheet, lit_sheet  # noqa: E402
-from draw_ports import PORTS, icon_row  # noqa: E402
+from draw_ports import PORTS, icon_row, upper_row  # noqa: E402
 
 CELL = 256
 CLEAR = tool_art.CLEAR
@@ -61,8 +61,8 @@ def sheet(key, cells):
     o = PORTS[key]
     n = o["layouts"]
     rows = icon_row(o)
-    out = Image.new("RGB", (CELL * n, CELL * (rows + 1 + rows)), CLEAR)
-    for name, (col, row) in places(key).items():
+    out = Image.new("RGB", (CELL * n, CELL * (upper_row(o) + 2 if o.get("tall") else rows + 1 + rows)), CLEAR)
+    for name, (col, row) in {**places(key), **upper_places(key)}.items():
         out.paste(cells[name], (col * CELL, row * CELL))
     out.paste(tool_art.tool_icon(icon_art(key, cells), ICON_BG, key), (0, CELL * rows))
     return out
@@ -85,6 +85,14 @@ def places(key):
     return out
 
 
+def upper_places(key):
+    """背の高い港（tall）の、上の段（セルの真上の 256px）の変種を置く升。床の光は掛からないので places と分ける。"""
+    o = PORTS[key]
+    if not o.get("tall"):
+        return {}
+    return {f"{i}_up{suffix}": (i, upper_row(o) + k) for k, suffix in enumerate(("", SNOW)) for i in range(o["layouts"])}
+
+
 def replace_icon(key, cells):
     """今の <物>.png の、道具の絵のセルだけを描き直した物に替える。全部を描き直すと、GPU の描画の揺れで地図に置く絵の画素も変わる。"""
     path = os.path.join(PORTS_DIR, f"{key}.png")
@@ -97,7 +105,7 @@ def replace_icon(key, cells):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("keys", nargs="*", choices=list(PORTS), help="描く物（既定は 9 種）")
+    ap.add_argument("keys", nargs="*", choices=list(PORTS), help="描く物（既定は 10 種）")
     ap.add_argument("--blender", help="Blender の実行ファイル")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "ports"), help="途中の絵とログの置き場")
     ap.add_argument("--variants", nargs="+", help="試し: この変種だけを描き、シートは書かない")
@@ -108,7 +116,7 @@ def main(argv=None):
     for key in a.keys or PORTS:
         work = os.path.join(os.path.abspath(a.work), key)
         icons = [f"icon_{k}" for k in range(PORTS[key]["tiles"])] if key == "large_jetty" else ["icon"]
-        cells = render.cells(os.path.join(HERE, f"{key}.py"), work, a.variants or (icons if a.icons_only else [*places(key), *icons]), a.blender)
+        cells = render.cells(os.path.join(HERE, f"{key}.py"), work, a.variants or (icons if a.icons_only else [*places(key), *upper_places(key), *icons]), a.blender)
         if a.variants:
             for name, im in cells.items():
                 im.save(os.path.join(work, f"{name}.png"))
@@ -119,7 +127,7 @@ def main(argv=None):
             print(f"[ports] {key}.png の道具の絵を替えた", flush=True)
             continue
         out = level_art(sheet(key, cells), f"station/ports/{key}")
-        out = lit_sheet(out, work, places(key), key in SIGN_KEYS)
+        out = lit_sheet(out, work, {**places(key), **upper_places(key)}, key in SIGN_KEYS)
         if PORTS[key].get("glow"):
             out, glow = glow_sheet(out, work, places(key))
             glow.save(os.path.join(PORTS_DIR, f"{key}_glow.png"))

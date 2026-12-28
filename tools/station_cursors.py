@@ -54,6 +54,8 @@ def layout_of(path, obj):
     layouts = int(str(obj["dims"]).split(",")[2])
     if obj.get("type") == "stop" and layouts >= 8:
         return ALONE
+    if name_of(path) == "cargo_yard_crane":  # 腕が奥を向く 0・1 は上の段にはみ出し、カーソルのセルに収まらない。手前を向く 2 を使う
+        return 2
     return ALONE_HARBOUR if obj.get("type") == "habour" and layouts == 16 else 0
 
 

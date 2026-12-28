@@ -655,6 +655,8 @@ pak256_quay_plain
 岸壁（舗装）
 pak256_quay_moor
 岸壁（係船具）
+pak256_quay_crane
+岸壁（荷役クレーン）
 pak256_canal_wharf
 運河の船着き場
 pak256_large_berth
@@ -751,6 +753,8 @@ pak256_cargo_yard_containers_low
 コンテナ置き場（低い積み）
 pak256_cargo_yard_tanks
 タンク置き場
+pak256_cargo_yard_crane
+荷役クレーン
 pak256_cargo_yard_bulk
 ばら積みの山
 pak256_airliner

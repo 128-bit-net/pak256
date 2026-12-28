@@ -14,7 +14,7 @@ import industry_art as art  # noqa: E402
 
 
 OIL_FIELD = dict(
-    key="oil_field", name="pak256_oil_field", w=2, h=2, seasons=2,
+    key="oil_field", name="pak256_oil_field", w=2, h=2, seasons=2, layouts=4,
     lit=True,
     # ポンプの首振り。8 コマで 1 往復（2 秒）。ポンプの腕と頭が 4 つのタイルすべてに掛かる
     anim={"phases": 8, "time": 250, "tiles": [(0, 0), (1, 0), (0, 1), (1, 1)]},
@@ -33,7 +33,7 @@ OIL_FIELD = dict(
 STACK = (42.45, 44.75, 11.45, 13.75, 29.0)  # 煙突の x0, x1, y0, y1（m）と上端の高さ
 
 REFINERY = dict(
-    key="refinery", name="pak256_refinery", w=3, h=3, seasons=2,
+    key="refinery", name="pak256_refinery", w=3, h=3, seasons=2, layouts=4,
     lit=True, png_by="blender/render_refinery.py",
     chimney=STACK,
     dat={
@@ -45,7 +45,7 @@ REFINERY = dict(
         "mail_demand": 10, "mail_boost": 200, "passenger_demand": 100, "passenger_boost": 500,
         "needs_ground": 1, "intro_year": 1921,
         "smoke": "pak256_smoke_chimney",
-        "smoketile": {0: art.smoke_place(STACK)[0]}, "smokeoffset": {0: art.smoke_place(STACK)[1]},
+        "smoketile": art.smoke_places(STACK, 3, 4)[0], "smokeoffset": art.smoke_places(STACK, 3, 4)[1],
         "smokeuplift": 14, "smokelifetime": 6000,
     },
     note="製油所。3x3 タイル。値は pak128 の Raffinerie に合わせた（出力はガソリンだけ）",
@@ -63,7 +63,7 @@ def station(key, name, intro, retire, note):
     }
     if retire:
         dat["retire_year"] = retire
-    return dict(key=key, name=name, w=1, h=1, seasons=2, lit=True, png_by=f"blender/render_{key}.py", dat=dat, note=note)
+    return dict(key=key, name=name, w=1, h=1, seasons=2, layouts=4, lit=True, png_by=f"blender/render_{key}.py", dat=dat, note=note)
 
 
 GAS_A = station("gas_station_a", "pak256_gas_station_1930", 1921, 1970,

@@ -29,7 +29,9 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 ## 4 向きにした物
 
-見本の 3 種（[#1418](https://github.com/128-bit-net/pak256/issues/1418)）: 製材所（`pak256_sawmill`。煙の位置を 4 つ持つ）、炭鉱（`pak256_coal_mine`。滑車が動く。滑車の写るタイルは向きごとに違い、`draw_industry.py` に書く）、商店（`pak256_shop`。道を向く 4 通りで、角の形は持たない）。配置 0 の絵は前のまま。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。
+見本の 3 種（[#1418](https://github.com/128-bit-net/pak256/issues/1418)）: 製材所（`pak256_sawmill`。煙の位置を 4 つ持つ）、炭鉱（`pak256_coal_mine`。滑車が動く。滑車の写るタイルは向きごとに違い、`draw_industry.py` に書く）、商店（`pak256_shop`。道を向く 4 通りで、角の形は持たない）。配置 0 の絵は前のまま。
+
+石炭と石油の 5 種（[#1430](https://github.com/128-bit-net/pak256/issues/1430)）: 発電所（`pak256_coal_kraftwerk`。煙）、油田（`pak256_oil_field`。ポンプが動く。作業灯は配置 1・3 だけ電動機の後ろへ離す）、製油所（`pak256_refinery`。煙）、給油所 2 種（`pak256_gas_station_1930`・`pak256_gas_station`）。裏の面の部品（`back_sides`）は**配置 0 では置かない**。置くと、今の絵に影や端が写り込み、動くコマの多い油田では `keep=` の上限（200 画素）を超える。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。この 5 種も、v0.23.0 より後の main（0db8f612）の pak で建てた保存データを読み、名前・在庫・上限が同じで配置 0 のままだった（2026-12-28）。
 
 街の建物 9 件（[#1432](https://github.com/128-bit-net/pak256/issues/1432)）: 事務所（`pak256_office`・`pak256_office_brick`・`pak256_office_stone`）、店（`pak256_store`・`pak256_store_round`・`pak256_store_terrace`）、工場（`pak256_factory`）、倉庫（`pak256_warehouse`）、市役所（`pak256_townhall`）。-x と -y の面に、通用口・搬入口・外階段・配管と夜の灯りを足し、敷地の裏に荷捌き場や庭を置く。配置 0 の行は前の PNG の画素のまま。石の事務所は `height_clearance` が 3。冷却塔の羽根が回る `pak256_office` は、front の行がコマごとに配置の 4 行ずつ並ぶ。
 
@@ -48,7 +50,7 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 7. **煙**: `draw_*.py` の `smoketile`・`smokeoffset` を `art.smoke_places(煙突の寸法, w, 4)` にする（添字 i は配置 `(4 - i) % 4`。上の決まり）。
 8. **上に空ける段数**: 回すと高い物が奥の升へ行き、1 段増えることがある。増える物は `height_clearance` に配置 0 の段数を書く（産業は `tools/test_industry.py`、1×1 の街の建物は `tools/test_town_buildings.py` が見る。市役所は 1×1 なので `test_town_buildings.py` が 4 向きの段を比べる。前の版で 1 段の高さに通せた道や線路の条件を変えないため）。
 9. **テストと表**: `tools/test_industry.py`・`test_smoke.py`・`test_town_buildings.py`（灯りの画素数、道が画面の奥の向きの `ROADSIDE_LAYOUTS`）、この文書の表（`test_layouts.py`）。
-10. **ゲームで撮る**: [撮る台本](records/2026-12-28_four-directions-screens/shoot.py)（4 向きと地図の回転・雪・煙・滑車・商店の道の 9 通り）。見る順は、向きと地図の回転、商店の道、雪、夜、煙、滑車、前の版の保存データ（前の版の pak で建てて保存し、今の pak で読んで名前・在庫・向きを比べる）。
+10. **ゲームで撮る**: [撮る台本](records/2026-12-28_four-directions-screens/shoot.py)（4 向きと地図の回転・雪・煙・滑車・商店の道の 9 通り）。見る順は、向きと地図の回転、商店の道、雪、夜、煙、滑車、前の版の保存データ（前の版の pak で建てて保存し、今の pak で読んで名前・在庫・向きを比べる）。煙は昇りながら流れるので、口から出ているかは粒の一番下で見る。回した直後の画面には、回す前の位置の粒が残る。製油所は出荷先へ運ぶ手段が無いと出力の上限がすぐ満ちて止まり、煙が出ない（位置は `smoke_places` の値を絵に重ねて見る）。
 
 かかる時間の目安（4 向き、GPU）: 2×2 の動かない産業は約 3 分、動く部品があると約 8 分、1×1 の街の建物は約 1 分。裏の面の作り込みは別（見本は 1 件 5〜8 分をサブエージェントで）。pak は見本の 2×2 の産業が 1 件 +0.9MB、商店が +0.15MB。
 
@@ -56,11 +58,6 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 | 名前 | 違う絵 | 足すか | 理由 |
 |---|---|---|---|
-| `pak256_coal_kraftwerk` | 1 | 足す | 非対称。煙 |
-| `pak256_gas_station_1930` | 1 | 足す | 非対称（ひさしと事務所） |
-| `pak256_gas_station` | 1 | 足す | 非対称 |
-| `pak256_oil_field` | 1 | 足す | 非対称。ポンプが動く |
-| `pak256_refinery` | 1 | 足す | 非対称。球のタンクもあるが、敷地全体は非対称 |
 | `pak256_row_shops` | 2 | 後で | 3×1 の形。2 配置で道の両向きには合う。裏側の 2 向きは後の issue |
 | `pak256_slab_flats` | 2 | 後で | 同上 |
 | `pak256_corner_l_e` | 2 | 後で | 向き違いの 2 つの dat で街に 2 つの形が出る |
