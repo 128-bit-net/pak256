@@ -196,6 +196,9 @@ def icon(s, key, M):
     """
     o = D.SEAWALLS[key]
     quay, water = o["kind"] == "quay", D.sides(key, 0)
+    if not water:                                        # 無地の舗装: 水の辺が無いので床だけ
+        V.fast_box("paving", -8.0, 8.0, -8.0, 8.0, -0.4, Z, Y.paving_mat(False, 40, (), 2.4) if quay else PZ.paving_mat(False, False, 48))
+        return
     corner = len(water) == 2
     BACK, LAND, OUT, WZ = 8.0, 4.2, 3.8, -0.12          # 陸の奥の端・岸の線・水面の幅・水面の高さ（m）
     M["kerb"] = mat("ic_kerb", (0.70, 0.69, 0.65), rough=0.9, spec=0.2)
