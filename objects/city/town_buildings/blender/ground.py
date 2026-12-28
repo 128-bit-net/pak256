@@ -1,4 +1,4 @@
-"""街の建物 28 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
+"""街の建物 30 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
 
 render_buildings.py が、建物の絵とは別に描かせて、建物の後ろに重ねる（建物の画素は変わらない）。変種は次の 3 つ。
 - ref: 何も無い灰色の地面。
@@ -13,6 +13,7 @@ import os
 import bpy
 
 import site_house_era
+import site_old
 import site_shop_era
 import turns
 from common import box, mat
@@ -553,6 +554,7 @@ SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, 
 ERAS = {name: site for site, names in ((site_house_era, ("house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar")),
                                        (site_shop_era, ("shop_roadside", "shop_convenience", "workshop_vault"))) for name in names}
 SITES.update({name: getattr(site, name) for name, site in ERAS.items()})
+SITES.update(farmhouse=site_old.farmhouse, barn=site_old.barn)
 # 向きの番号（0〜7）のある建物: {名前: (番号 1〜3 で足す裏の敷地, 番号 4〜7 の敷地)}
 TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house_small_yard, house_small_corner),
           "apartment_tile": (apartment_tile_yard, apartment_tile_corner),
@@ -568,6 +570,7 @@ TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house
           "factory": (factory_yard, factory),   # 4 向きだけ
           "warehouse": (warehouse_yard, warehouse),   # 4 向きだけ
           "townhall": (townhall_yard, townhall),   # 4 向きだけ
+          "farmhouse": (_no_yard, site_old.farmhouse), "barn": (_no_yard, site_old.barn),   # 4 向きだけ。裏の物はモデルの側
           "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner),
           **{name: (_no_yard, getattr(site, name + "_corner")) for name, site in ERAS.items()}}
 VARIANTS = ("ref",) + tuple(f"{k}_{what}_{season}" for k in (*SITES, *(f"{t}_{n}" for t in TURNED for n in range(turns.LAYOUTS)))

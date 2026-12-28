@@ -1,6 +1,6 @@
 # 街の建物の描き方（役場・住宅・商業・工業・本社）
 
-役場 1 種・住宅 4 種（[#8](https://github.com/128-bit-net/pak256/issues/8)）と、商業 3 種・工業 3 種・全部の冬の絵（[#103](https://github.com/128-bit-net/pak256/issues/103)）の決め事（`objects/city/town_buildings/`。[#1025](https://github.com/128-bit-net/pak256/issues/1025) で 6 種を足して 17 種、[#1052](https://github.com/128-bit-net/pak256/issues/1052) で 1×1 の高い事務所 2 種を足して 19 種、[#1045](https://github.com/128-bit-net/pak256/issues/1045)・[#1046](https://github.com/128-bit-net/pak256/issues/1046) で戸建て 6・商店 2・町工場 1 を足して 28 種。2×2 の百貨店と高層の事務所 6 種は `objects/city/large_buildings/`）。絵は Blender で描いた物（下の「絵の形」。最初は箱と屋根を数式で描いた PIL の仮の絵で、#681・#691 で差し替えた）。pak128・pak128.Japan の絵は使っていない。ゲームでの確かめは [記録 #8](records/2026-11-25_town-buildings.md)・[記録 #103](records/2026-11-26_town-commerce.md)。
+役場 1 種・住宅 4 種（[#8](https://github.com/128-bit-net/pak256/issues/8)）と、商業 3 種・工業 3 種・全部の冬の絵（[#103](https://github.com/128-bit-net/pak256/issues/103)）の決め事（`objects/city/town_buildings/`。[#1025](https://github.com/128-bit-net/pak256/issues/1025) で 6 種を足して 17 種、[#1052](https://github.com/128-bit-net/pak256/issues/1052) で 1×1 の高い事務所 2 種を足して 19 種、[#1045](https://github.com/128-bit-net/pak256/issues/1045)・[#1046](https://github.com/128-bit-net/pak256/issues/1046) で戸建て 6・商店 2・町工場 1 を足して 28 種、[#1488](https://github.com/128-bit-net/pak256/issues/1488) で手で置く古い農家と納屋を足して 30 種。2×2 の百貨店と高層の事務所 6 種は `objects/city/large_buildings/`）。絵は Blender で描いた物（下の「絵の形」。最初は箱と屋根を数式で描いた PIL の仮の絵で、#681・#691 で差し替えた）。pak128・pak128.Japan の絵は使っていない。ゲームでの確かめは [記録 #8](records/2026-11-25_town-buildings.md)・[記録 #103](records/2026-11-26_town-commerce.md)。
 
 ## 本体が街を作るのに要る建物（OTRP の fork のコードで確かめた）
 
@@ -34,6 +34,7 @@
 - 商店（`shop`）と事務所 3 種（`office`・`office_brick`・`office_stone`）
 - 量販店 3 種（`store`・`store_round`・`store_terrace`）
 - 工場・倉庫・市役所（`factory`・`warehouse`・`townhall`）
+- 手で置く古い農家と納屋（`farmhouse`・`barn`。下の「手で置く古い農家と納屋」）
 
 敷地の大きい物の向きは、それぞれの節。
 
@@ -65,8 +66,20 @@
 | `pak256_shop_roadside` | `com` | 1 | 1950〜 | 沿道の商店。バタフライ屋根と星の看板の柱 | 12m × 7m | 約 8.6m |
 | `pak256_shop_convenience` | `com` | 1 | 1980〜 | 駐車場のある平屋の商店。ガラス張りの店先と帯の看板 | 14m × 8m | 約 7.8m |
 | `pak256_workshop_vault` | `ind` | 1 | 1950〜 | かまぼこ屋根の町工場と事務所、鉄の煙突 | 14m × 11m | 煙突 約 11.3m |
+| `pak256_farmhouse` | `res` | 1 | 1900〜（手で置く） | 古い農家。大きい瓦の切妻と下屋、石の煙突。井戸・薪・小さな菜園、轍の道 | 14m × 8.6m | 約 7.7m |
+| `pak256_barn` | `res` | 1 | 1900〜（手で置く） | 古い納屋。さびの混じる波板の切妻と差し掛け、筋交いの大戸。干し草と水槽 | 12.4m × 10m | 約 7.6m |
 
-全部 `chance=100`（2×2 の百貨店 3 種は下の節のとおり 50）、`climates` は書かない（水を除く全気候。`building_writer.cc` の既定）。高さと足跡は日本の街の代表値（出典のある値ではない）で、階高は住宅 3m・役場 4m・商業 3.2〜3.4m。商業・工業も 1×1 にした（3×3 まで置けるが、1×1 なら回転で絵が崩れない。2×2 の大きな建物は下の「段 4 と 2×2 の建物」と「2×2 の建物の作り方」）。
+手で置く 2 物（`chance=0`）を除いて `chance=100`（2×2 の百貨店 3 種は下の節のとおり 50）、`climates` は書かない（水を除く全気候。`building_writer.cc` の既定）。高さと足跡は日本の街の代表値（出典のある値ではない）で、階高は住宅 3m・役場 4m・商業 3.2〜3.4m。商業・工業も 1×1 にした（3×3 まで置けるが、1×1 なら回転で絵が崩れない。2×2 の大きな建物は下の「段 4 と 2×2 の建物」と「2×2 の建物の作り方」）。
+
+### 手で置く古い農家と納屋（#1488）
+
+景色を作るための住宅。街は建てず、道具の欄の「景観ツール」から向きを選んで置く（[scenery.md](scenery.md)。作り方の経緯は[記録](records/2026-12-28_old-farmhouse.md)）。
+
+- `chance=0`: 街の新築と建て替えのくじに出ない。割合の数え（下の節）は変わらない。`era_gaps`・`single_problems` の検査は `chance=0` を数えない。
+- `preservation_year=1`: 年代設定が有効な地図では、街が建て替えない。無効な地図では効かず、建て替わる（下の節の `renovate_city_building`。コードの読みと実測）。
+- 年代設定が有効でも、隣の建物がもっと大きい建物に建て替わるときに、巻き込まれて消えることがある（`renovate_city_building` は、隣の 1×1 の建物を敷地に含めるときに、その保存の年を見ない。コードの読みと実測）。
+- 普通の会社が置けて撤去できる。維持費はない。街の無い地図には置けない。
+- 向きは入口の向き。0 = 画面の左下、1 = 右下、2 = 右上、3 = 左上（地図を回していないとき）。
 
 ### 同じ段の種類は年代で入れ替える（#1025・#1032）
 
@@ -319,7 +332,7 @@
 
 ## 影と敷地
 
-街の建物 28 種は、back の行（夏・冬）の建物の後ろに、影と敷地を重ねてある（[#1010](https://github.com/128-bit-net/pak256/issues/1010)。経緯と画面は[記録](records/2026-12-23_town-tree-ground.md)）。影の決まり（色・濃さの上限・升の端での消し方）は [blender-art.md](blender-art.md) の「地面の影」。
+街の建物 30 種は、back の行（夏・冬）の建物の後ろに、影と敷地を重ねてある（[#1010](https://github.com/128-bit-net/pak256/issues/1010)。経緯と画面は[記録](records/2026-12-23_town-tree-ground.md)）。影の決まり（色・濃さの上限・升の端での消し方）は [blender-art.md](blender-art.md) の「地面の影」。
 
 - 敷地のモデルは `objects/city/town_buildings/blender/ground.py`（建物ごとの関数。年代の 9 種は `site_house_era.py`・`site_shop_era.py`）、部品は同じフォルダの `parts_ground.py`。`render_buildings.py` が建物と別に描いて重ねるので、建物と夜の灯りの画素は変わらない。敷地だけを直すときは `render_buildings.py <名前> --ground-only`（建物は `build/blender/town_buildings/<名前>/building.png` を使う）。
 - 敷地の物は、升の端から 0.9m 内側（±12.3m）まで。玄関・搬入口から道への道だけ、升の端（±13.2m）まで伸ばす。升の外へは出さない（隣の道・線路・建物に重なる）。端まで伸ばした所は、下の辺の画素を全部塗る（歩道との間に芝の点線を残さない。`render_buildings.py` が `shadow.fill_edge` で埋める）。それ以外の、縁石の外の芝の帯は残す。
@@ -355,8 +368,9 @@
 | 沿道の商店 | 色違いの舗石の前庭、丸い植え込み、ベンチ |
 | 駐車場のある商店 | アスファルトの駐車場、白線、車止め、道沿いの低い植え込み |
 | かまぼこ屋根の町工場 | 搬入口の前のコンクリート、砂利、鋼管の山、ドラム缶、木箱 |
+| 古い農家・納屋 | 土の庭と、升の端まで伸びる轍の道（門の柱つき）。柵。敷地は `blender/site_old.py`、農家の菜園と木・納屋の干し草と荷車は `farmhouse.py`・`barn.py` |
 
-`tools/test_town_buildings.py` が、影が升からはみ出さないこと、敷地が下の辺から出ないこと、敷地があること、入口の舗装のある 26 種（`ROADSIDE`。道が画面の奥になる向きを見ない物は `ROADSIDE_LAYOUTS`）が道の側の下の辺まで届くこと、影の濃さの上限、夜の灯りの画素の数（`LIGHT_PIXELS`。灯りを変えたら直す）を確かめる。奥の 2 辺のはみ出しは、建物の画素と区別できないので検査していない。
+`tools/test_town_buildings.py` が、影が升からはみ出さないこと、敷地が下の辺から出ないこと、敷地があること、入口の舗装（土の道）のある 28 種（`ROADSIDE`。道が画面の奥になる向きを見ない物は `ROADSIDE_LAYOUTS`）が道の側の下の辺まで届くこと、影の濃さの上限、夜の灯りの画素の数（`LIGHT_PIXELS`。灯りを変えたら直す）を確かめる。奥の 2 辺のはみ出しは、建物の画素と区別できないので検査していない。
 
 ## 街の成長との合わせ
 

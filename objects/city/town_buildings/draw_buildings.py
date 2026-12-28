@@ -327,6 +327,20 @@ BUILDINGS = {
         dat={"type": "ind", "level": 4, "chance": 100},
         note="工場。高さ 9m、のこぎり屋根、煙突 19m",
     ),
+    "farmhouse": dict(
+        name="pak256_farmhouse",
+        layouts=4,   # 向きを道具で選んで置く（#1488）
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 0, "preservation_year": 1},
+        note="手で置く古い農家。街は建てない（chance=0）。建て替えない（preservation_year=1。年代設定が有効のとき）",
+    ),
+    "barn": dict(
+        name="pak256_barn",
+        layouts=4,
+        lit=True,
+        dat={"type": "res", "level": 1, "chance": 0, "preservation_year": 1},
+        note="手で置く古い納屋。街は建てない（chance=0）。建て替えない（preservation_year=1。年代設定が有効のとき）",
+    ),
 }
 
 

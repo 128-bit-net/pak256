@@ -65,6 +65,8 @@ ALLOWED = {
     "objects/city/town_buildings/factory.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/workshop.png": (0x57656F,),
     "objects/city/town_buildings/warehouse.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/farmhouse.png": (0x57656F, 0x4D4D4D),  # 夜の窓・軒の灯り（#1488）
+    "objects/city/town_buildings/barn.png": (0x57656F, 0x4D4D4D),  # 夜の窓・軒の灯り（#1488）
     "objects/city/large_buildings/department_store_arcade.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口・ガラスの屋根（#1052）
     "objects/city/large_buildings/office_tower_white.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
     "objects/city/large_buildings/department_store_rooftop.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
