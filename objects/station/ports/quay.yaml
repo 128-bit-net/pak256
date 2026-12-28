@@ -3,7 +3,7 @@
 obj: building
 name: pak256_quay
 copyright: pak256.LongScale チーム
-# 岸壁。水に面した平らな土地に建てる。高さ 1m の敷き面と上屋・係船柱
+# 岸壁。水に面した平らな土地に建てる。地面の高さの舗装と、水の側の縁石・上屋・係船柱
 type: dock
 height_clearance: 0  # 上に空けておく段数。床の灯りの絵を足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする。#1288）
 enables_pax: 1

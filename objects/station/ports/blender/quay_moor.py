@@ -56,7 +56,7 @@ def icon():
 def build(variant):
     if variant == "icon":
         return icon()
-    P = quay_plain.build(variant, narrow=0.39)   # 雪の波を舗装の岸壁より浅くする（同じ波が升ごとに続かない）
+    P = quay_plain.build(variant)
     name, on = SN.split(variant)
     water = quay.WATER[0 if name == "icon" else int(name)]
     snow = Snow(water, on, P)
