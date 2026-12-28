@@ -122,7 +122,7 @@ class Category(unittest.TestCase):
 
     def test_limits_match_the_document(self):
         with open(os.path.join(os.path.dirname(HERE), "docs", "blender-art.md"), encoding="utf-8") as f:
-            section = f.read().split("## のっぺりした面の検査")[1]
+            section = f.read().split("## のっぺりした面の検査")[1].split("\n## ")[0]
         rows = re.findall(r"^\| ([^|]+?) \|[^|]*\| ([0-9.]+|無し（値だけ）) \|", section, re.M)
         documented = {kind: None if value.startswith("無し") else float(value) for kind, value in rows}
         self.assertEqual(documented, grain_check.LIMITS)
@@ -148,7 +148,8 @@ class Report(unittest.TestCase):
     def test_snow_value_is_shown(self):
         rows = [("objects/city/a/flat.png", 0.9, 0.5)]
         self.assertIn("雪 0.50", "\n".join(grain_check.report(rows)))
-        self.assertIn("種類ごとの雪の値", "\n".join(grain_check.report(rows, distribution=True)))
+        text = "\n".join(grain_check.report(rows, distribution=True))
+        self.assertIn("街: 1 枚 / 0.50 / 0.50 / 0.50", text.split("種類ごとの雪の値")[1])
 
     def test_annotation(self):
         text = "\n".join(grain_check.report(self.ROWS, annotate=True))
