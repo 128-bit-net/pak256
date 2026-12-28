@@ -26,9 +26,13 @@
 ## 作り方
 
 - 坂の形・光・影・坂ごとの明るさは [`objects/scenery/decor/ground_decor.py`](../objects/scenery/decor/ground_decor.py) が持つ。物の側は、1 升ぶんの模様（色と高さ m。両方向に 1 周期）を返す関数を書き、`sheet()` で夏と雪の 15 の形のシート、`table()` で表（YAML）を出す。畑は [`objects/scenery/fields/`](../objects/scenery/fields/) の 2 本（`field_art.py` が模様、`draw_fields.py` が書き出し）が例。茂みや岩も同じ部品で作る。
+- 地面が透ける飾り（茂み・下草・岩のように、升を塗りつぶさない物）は、面の模様と高さでなく、葉や石の小さな塊（点）を 3D の位置に置いて `open_sheet()` で描く。点の位置・高さ・根元・半径・色の形は `ground_decor.stand()` の説明にある。株は根元の地面の高さに立つので、坂で引き伸ばされない。影は木と同じ半透明の黒で、升の中だけに落とす。出る PNG は RGBA。
+- 茂みと丈の高い草は [`objects/scenery/shrubs/`](../objects/scenery/shrubs/) の 2 本（`shrub_art.py` が形、`draw_shrubs.py` が書き出し）。本体は坂と季節だけで絵を選び、升ごとに絵を変えられないので、くり返しは、密とまばら（`_sparse`）の 2 つを作って混ぜて置くことと、株を升の辺をまたがせることで弱める。
+- 地面の飾りの升に木も植える物は、`table(..., trees_on_top=1)` にする。木は飾りの後に描かれるので、木がいつも手前になる。飾りは 1 升に 1 つで、木の上限（`max_no_of_trees_on_square`）は飾りも数えるので、飾りのある升は木が 1 本少なくなる（OTRP で、木を 3 回植えて 3 回目が断られた。2026-12-29）。
 - 色は [`objects/scenery/decor/palette.py`](../objects/scenery/decor/palette.py) にまとめる。土・葉・雪の色は、食品の農場を作るときも同じ物を使う。
 - 畑の精細化で選んだ案と値は[記録](records/2026-12-28_scenery-field.md)の表。ほかの地面の飾りを描くときは先に読む。
 - 一面に敷く物は `sheet(..., fray=True)` にする。草の地面と接する手前の 2 辺を不ぞろいにし、同じ物を並べた中では 1 画素も変わらない。
+- 茂みと草の名前は `pak256_bush_<種類>`・`pak256_undergrowth_<種類>` で、まばらは末尾に `_sparse`。
 - 名前は、`pak256_field_<作物>_rise`（右上がりの畝）と `pak256_field_<作物>_fall`（右下がりの畝）。作物を足すときは `<作物>` を替える。向きの名前は画面の向きで、地図の方位（北南・東西）は使わない（地図を回しても絵が変わらないため）。
 
 ## 置く・消える
@@ -42,7 +46,7 @@
 [`config/menuconf.tab`](../config/menuconf.tab) に `general_tool[44],<アイコンの番号>,,00,<名前>` を書く。
 
 - 物 1 つにアイコンが 1 つ要る。アイコンの番号が無い行と、pak にアイコンが無い番号の行は欄に出ない。
-- 置き場は、特殊の段（`toolbar[11]`）の中の「景観ツール」（`toolbar[14]`）。畑のアイコンは 66・67 番、段の入口は 65 番。
+- 置き場は、特殊の段（`toolbar[11]`）の中の「景観ツール」（`toolbar[14]`）。畑のアイコンは 66・67 番、茂みと草は 76〜79 番、段の入口は 65 番。
 - 手で置く建物は `general_tool[22],<アイコンの番号>,,0<向き><名前>`（`0` は気候を見る指定、次の字は向き 0〜3。`A` は向きを道に合わせる自動で、ここでは使わない）。向きごとに行とアイコンを 1 つずつ作る（農家は 68〜71 番、納屋は 72〜75 番。アイコンの角の矢印が入口の向き）。
 - 地面の飾りの欄の名前が表にあることと引数の書き方は [`tools/test_scenery.py`](../tools/test_scenery.py)、建物の向きの行とアイコンの番号は [`tools/test_town_buildings.py`](../tools/test_town_buildings.py) が見る。
 - 段（`toolbar[N]`）の番号の付け方は [config.md](config.md) の「`menuconf.tab`」。

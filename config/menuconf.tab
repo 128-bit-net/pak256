@@ -392,3 +392,8 @@ toolbar[14][6]=general_tool[22],72,,00pak256_barn
 toolbar[14][7]=general_tool[22],73,,01pak256_barn
 toolbar[14][8]=general_tool[22],74,,02pak256_barn
 toolbar[14][9]=general_tool[22],75,,03pak256_barn
+# 茂みと丈の高い草（#1486）。密とまばら
+toolbar[14][10]=general_tool[44],76,,00,pak256_bush_broadleaf
+toolbar[14][11]=general_tool[44],77,,00,pak256_bush_broadleaf_sparse
+toolbar[14][12]=general_tool[44],78,,00,pak256_undergrowth_grass
+toolbar[14][13]=general_tool[44],79,,00,pak256_undergrowth_grass_sparse
