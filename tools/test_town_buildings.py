@@ -157,6 +157,7 @@ def ground_problems(img):
 ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "townhall", "warehouse", "workshop",
             "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick",
             "office_campanile", "office_slant",
+            "house_porch", "house_annex", "house_veranda",   # 戦前の仲間は角地の踏み石だけが道に届く。寄棟は角の 1 点で接するので見ない（#1475）
             "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
             "shop_roadside", "shop_convenience", "workshop_vault", "farmhouse", "barn")
 # 道の側が画面の奥を向く配置では、舗装が下の辺に届かない物: {名前: 届くはずの配置}。高い事務所（#1052）と年代の 9 種（#1045・#1046）の正面の舗装は、0（左下）・1（右下）・4（下の角）で見える
@@ -165,6 +166,7 @@ ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_sla
                                                  "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")}
 ROADSIDE_LAYOUTS.update({name: (0, 1) for name in ("shop", "office", "office_brick", "office_stone", "store", "store_round", "store_terrace")})   # 2・3 は道が画面の奥（#1418・#1432）
 ROADSIDE_LAYOUTS.update({name: (0, 1) for name in ("farmhouse", "barn")})   # 2・3 は入口の土の道が画面の奥（#1488）
+ROADSIDE_LAYOUTS.update({name: (4, 5, 7) for name in ("house_porch", "house_annex", "house_veranda")})
 ROADSIDE_LAYOUTS["house_wide"] = (0, 1, 4, 5, 7)   # 2・3・6 は道が画面の奥
 ROADSIDE_LAYOUTS["workshop"] = (0, 1, 4, 5, 7)     # 角の 5・7 は道が片側だけ下の辺に来る
 
@@ -226,6 +228,11 @@ LIGHT_PIXELS = {
     "office_campanile": ((2226, 2226), (2119, 2119), (1851, 1851), (2020, 2020), (2333, 2333), (2116, 2116), (1851, 1851), (1972, 1972)),
     # 冬は、斜めのガラス屋根に雪が載るので、屋根が見える配置（0・1・4・5）は夏より少ない（#1052）
     "office_slant": ((3476, 1923), (3286, 1733), (2214, 2214), (2531, 2531), (3625, 2072), (3344, 1791), (2214, 2214), (2515, 2515)),
+    # 戦前の戸建ての仲間（#1475）
+    "house_porch": ((52, 51), (51, 51), (69, 69), (57, 57), (91, 91), (60, 60), (73, 73), (76, 76)),
+    "house_annex": ((56, 56), (72, 72), (73, 73), (50, 50), (106, 106), (103, 103), (94, 94), (81, 81)),
+    "house_veranda": ((120, 120), (105, 104), (114, 114), (112, 112), (127, 127), (95, 95), (119, 119), (112, 112)),
+    "house_hip": ((77, 77), (80, 80), (99, 99), (89, 89), (138, 138), (111, 111), (127, 127), (129, 129)),
     # 年代の建物（#1045・#1046）
     "house_bungalow": ((107, 107), (99, 99), (81, 81), (90, 90), (126, 126), (78, 78), (56, 56), (57, 57)),
     "house_dormer": ((58, 58), (64, 64), (37, 37), (37, 37), (76, 76), (52, 52), (58, 58), (48, 48)),
@@ -320,6 +327,8 @@ ERAS = {
     "pak256_office": ("com", 4, 100, 1950, None),
     "pak256_office_campanile": ("com", 4, 100, 1900, None), "pak256_office_slant": ("com", 4, 100, 1970, None), "pak256_workshop": ("ind", 1, 100, 1900, None),
     "pak256_warehouse": ("ind", 2, 100, 1900, None), "pak256_factory": ("ind", 4, 100, 1900, None),
+    "pak256_house_porch": ("res", 1, 100, 1900, 1950), "pak256_house_annex": ("res", 1, 100, 1900, 1950),
+    "pak256_house_veranda": ("res", 1, 100, 1900, 1950), "pak256_house_hip": ("res", 1, 100, 1900, 1950),
     "pak256_house_bungalow": ("res", 1, 100, 1950, None), "pak256_house_dormer": ("res", 1, 100, 1950, None),
     "pak256_house_garage": ("res", 1, 100, 1980, None), "pak256_house_split_roof": ("res", 1, 100, 1980, None),
     "pak256_house_flat_roof": ("res", 1, 100, 2010, None), "pak256_house_solar": ("res", 1, 100, 2010, None),
@@ -405,10 +414,11 @@ class TownBuildingSeasonTest(unittest.TestCase):
 
     def test_height_clearance_of_turned_buildings(self):
         """1 向きから 8 向きにした物は、本体が絵から決めていた段を表に書く（消えると、冬の絵で段が変わる向きがある。#1051）。
-        初めから 8 向きの物（高い事務所 2 種〔#1052〕と年代の 9 種）は、前の値が無いので書かない。"""
+        初めから 8 向きの物（高い事務所 2 種〔#1052〕・戦前の戸建て 4 種〔#1475〕・年代の 9 種）は、前の値が無いので書かない。"""
         got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
         new = ("office_campanile", "office_slant", "house_bungalow", "house_dormer", "house_garage", "house_split_roof",
-               "house_flat_roof", "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")
+               "house_flat_roof", "house_solar", "shop_roadside", "shop_convenience", "workshop_vault",
+               "house_porch", "house_annex", "house_veranda", "house_hip")
         self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, "workshop": 0, "house_wide": 0, **dict.fromkeys(new)})
 
     def test_season_indices_and_sheets(self):
