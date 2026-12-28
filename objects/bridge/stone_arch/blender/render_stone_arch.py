@@ -97,10 +97,17 @@ def pave(work, name, rgb, mask, cobble):
     r, c = PAVING[f"{part}_{way}"]
     r += 4 if season == "snow" else 0
     tile = cobble[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL].astype(float)
+    # 石畳の道が覆うのに床の絵に無い、床の隣の画素（升の端の 1px）。埋めないと、2 倍の表示で道との境に下の草が点線で透ける
+    near = floor.copy()
+    for ax, d in ((1, 1), (1, -1), (0, 1), (0, -1)):
+        near |= np.roll(floor, d, ax)
+    seam = near & opaque(tile) & ~mask
     tile = spread(tile, opaque(tile))
     light = rgb.mean(2)
     ratio = (light / np.percentile(light[floor], 80)).clip(.5, 1)[..., None]
     ratio[ratio > .94] = 1                                       # 影の無い所は、道の画素のまま
+    ratio[seam] = 1
+    floor = floor | seam
     return floor, np.where(ratio < 1, level(tile * ratio), tile)[floor]
 
 
@@ -112,6 +119,7 @@ def art(work, name, cobble):
     if "_back_" in name and not name.startswith("pier"):
         floor, color = pave(work, name, rgb, mask, cobble)
         out[floor] = color
+        mask = mask | floor
     out = np.array(post.avoid_special(Image.fromarray(out.astype(np.uint8))))
     out[~mask] = CLEAR
     return out
