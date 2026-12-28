@@ -12,7 +12,7 @@ sound: pak256_truck.wav  # 停留所から発車するときの音（docs/sound.
 power: 38
 speed: 42
 gear: 90
-intro_year: 1930
+intro_year: 1920
 retire_year: 1955
 cost: 114000
 runningcost: 9

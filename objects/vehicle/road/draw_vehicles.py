@@ -215,7 +215,7 @@ VEHICLES = [
         "real_length_m": 12.0, "width_m": 2.5, "standards": "バス",  # 大きさは pak256_bus と同じ行
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
         "engine_type": "diesel", "freight": "Passagiere", "payload": 49, "power": 58, "speed": 43, "gear": 70,
-        "weight": 8, "sound": "pak256_bus.wav", "cost": 914000, "runningcost": 74, "intro_year": 1930, "retire_year": 1955,
+        "weight": 8, "sound": "pak256_bus.wav", "cost": 914000, "runningcost": 74, "intro_year": 1920, "retire_year": 1955,
         "parts": [
             (0.0, 0.204, 1.5, (214, 196, 150), (52, 112, 84), "nose"),  # 低い鼻
             (0.204, 1.0, 3.0, (214, 196, 150), (52, 112, 84), "bus"),  # 客室
@@ -244,7 +244,7 @@ VEHICLES = [
         # 手本は pak128 の Mail_Truck_2（34,12,11）の 2 倍
         "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
         "engine_type": "diesel", "freight": "Post", "payload": 30, "power": 55, "speed": 45, "gear": 50,
-        "weight": 3, "sound": "pak256_truck.wav", "cost": 573000, "runningcost": 41, "intro_year": 1930, "retire_year": 1965,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 573000, "runningcost": 41, "intro_year": 1920, "retire_year": 1965,
         "parts": [
             (0.0, 0.3, 2.3, (190, 52, 44), None, "cab"),  # 運転席
             (0.3, 1.0, 3.0, (200, 62, 52), (236, 220, 120), "van"),  # 荷台の箱
@@ -291,7 +291,7 @@ VEHICLES = [
         "real_length_m": COAL_REAL_LENGTH_M, "width_m": COAL_WIDTH_M, "standards": "石炭のトラック",  # 大きさは pak256_coal_truck と同じ行
         "target_px": (86, 22, 28), "length": COAL_LENGTH, "scale": COAL_SCALE,
         "engine_type": "diesel", "freight": "Kohle", "payload": 4, "power": 28, "speed": 30, "gear": 40,
-        "weight": 2, "sound": "pak256_truck.wav", "cost": 72000, "runningcost": 8, "intro_year": 1930, "retire_year": 1955,
+        "weight": 2, "sound": "pak256_truck.wav", "cost": 72000, "runningcost": 8, "intro_year": 1920, "retire_year": 1955,
         "note": "値は pak128 の Kord_TT_bulk に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": NOSE_COAL_ROWS,
         "freight_types": vehicle_art.BULK_TYPES,
@@ -305,7 +305,7 @@ VEHICLES = [
         # 手本は pak128 の Praga_N_Cistern。大きさは石炭のトラックにそろえる
         "target_px": (86, 22, 26), "length": 8, "scale": OIL_SCALE,
         "engine_type": "diesel", "freight": "Oel", "payload": 6, "power": 30, "speed": 40, "gear": 90,
-        "weight": 4, "sound": "pak256_truck.wav", "cost": 154000, "runningcost": 13, "intro_year": 1930,
+        "weight": 4, "sound": "pak256_truck.wav", "cost": 154000, "runningcost": 13, "intro_year": 1921,
         "note": "値は pak128 の Praga_N_Cistern に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": (PARTS_OIL, PARTS_OIL),  # 積み荷はタンクの中で見えないので、空と積んだ絵は同じ形
         "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
@@ -332,7 +332,7 @@ VEHICLES = [
         "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "長物用のトラック",  # 大きさは pak256_log_truck と同じ行
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
         "engine_type": "diesel", "freight": "Holz", "payload": 7, "power": 37, "speed": 40, "gear": 90,
-        "weight": 2, "sound": "pak256_truck.wav", "cost": 237000, "runningcost": 18, "intro_year": 1930, "retire_year": 1955,
+        "weight": 2, "sound": "pak256_truck.wav", "cost": 237000, "runningcost": 18, "intro_year": 1920, "retire_year": 1955,
         "note": "値は pak128 の RVg-LK_Plank_Truck に合わせた（docs/vehicles.md の表）。木材（Holz）と板（Bretter）は同じ分類。",
         "boxes_rows": NOSE_LOG_ROWS,
         "freight_types": ("Holz", "Bretter"),  # 1 行目から、積み荷ごとの絵（freightimagetype の順）
@@ -358,7 +358,7 @@ VEHICLES = [
         "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "鋼材のトラック",  # 大きさは pak256_steel_truck と同じ行
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,
         "engine_type": "diesel", "freight": "Stahl", "payload": 6, "power": 38, "speed": 42, "gear": 90,
-        "weight": 3, "sound": "pak256_truck.wav", "cost": 114000, "runningcost": 9, "intro_year": 1930, "retire_year": 1955,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 114000, "runningcost": 9, "intro_year": 1920, "retire_year": 1955,
         "note": "値は pak128 の RVg-LK_Steel_Truck に合わせた（docs/vehicles.md の表）。鋼材（Stahl）は分類 0 で、この車両のような専用の車両だけが運べる。",
         "boxes_rows": NOSE_STEEL_ROWS,
         "player_body": True,  # 運転台と鼻を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
@@ -384,7 +384,7 @@ VEHICLES = [
         "real_length_m": MIX_REAL_LENGTH_M, "width_m": 2.5, "standards": "混載用のトラック（ボンネット型）",
         "target_px": (94, 24, 26), "length": MIX_LENGTH, "scale": (1.40, 1.87),  # 高さの倍率は、ほかのボンネット型と運転台をそろえる
         "engine_type": "diesel", "freight": "Moebel", "payload": 5, "power": 34, "speed": 34, "gear": 60,
-        "weight": 4, "sound": "pak256_truck.wav", "cost": 133000, "runningcost": 13, "intro_year": 1930, "retire_year": 1955,
+        "weight": 4, "sound": "pak256_truck.wav", "cost": 133000, "runningcost": 13, "intro_year": 1920, "retire_year": 1955,
         "note": "値は pak128 の RVg-LK_Goods_Truck に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": NOSE_MIX_ROWS,
         "player_body": True,  # 運転台と鼻を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
@@ -408,7 +408,7 @@ VEHICLES = [
         "real_length_m": 6.67, "width_m": 2.0, "standards": "荷馬車",
         "target_px": (56, 18, 17), "length": 5, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Kohle", "payload": 2, "power": 6, "speed": 10, "gear": 100,
-        "weight": 1, "cost": 12000, "runningcost": 6, "intro_year": 1900, "retire_year": 1920,
+        "weight": 1, "cost": 12000, "runningcost": 6, "intro_year": 1900, "retire_year": 1925,
         "boxes_rows": WAGON_ROWS,
         "freight_types": vehicle_art.BULK_TYPES,
         "player_body": True,  # 荷台の左右と後ろの板を会社の色1 にする

@@ -45,18 +45,18 @@
 | 線路（`track`） | `passenger_coach_2` | 1951 | なし | — |
 | 線路（`track`） | `mail_van`・`coal_wagon`・`log_wagon`・`steel_wagon`（#1185）・`mixed_wagon`（#1406 で 1900 年） | 1900 | なし | — |
 | 線路（`track`） | `oil_wagon`（#1407 で 1921 年。石油の産業の登場年） | 1921 | なし | — |
-| 道路（`road`） | `horse_omnibus`（#1410。乗合馬車） | 1900 | 1920 | `bus_1930`（1930） |
-| 道路（`road`） | `horse_wagon`（#1410。荷馬車） | 1900 | 1920 | `coal_truck_1930`（1930） |
-| 道路（`road`） | `bus_1930`（#1290。ボンネット型） | 1930 | 1955 | `bus` |
+| 道路（`road`） | `horse_omnibus`（#1410。乗合馬車） | 1900 | 1920 | `bus_1930`（1920。#1446） |
+| 道路（`road`） | `horse_wagon`（#1410。荷馬車） | 1900 | 1925 | `coal_truck_1930`（1920。#1446） |
+| 道路（`road`） | `bus_1930`（#1290。ボンネット型） | 1920 | 1955 | `bus` |
 | 道路（`road`） | `bus` | 1947 | 1963 | `city_bus` |
 | 道路（`road`） | `city_bus` | 1958 | なし | — |
-| 道路（`road`） | `mail_truck` | 1930 | 1965 | `post_truck` |
+| 道路（`road`） | `mail_truck` | 1920 | 1965 | `post_truck` |
 | 道路（`road`） | `post_truck` | 1957 | なし | — |
-| 道路（`road`） | `coal_truck_1930`・`log_truck_1930`・`furniture_truck_1930`・`steel_truck_1930`（#1290。ボンネット型） | 1930 | 1955 | `coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` |
+| 道路（`road`） | `coal_truck_1930`・`log_truck_1930`・`furniture_truck_1930`・`steel_truck_1930`（#1290。ボンネット型） | 1920 | 1955 | `coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` |
 | 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1947 | 1968 | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` |
 | 道路（`road`） | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` | 1960 | なし | — |
 | 道路（`road`） | `steel_truck`（#1185） | 1947 | なし | — |
-| 道路（`road`） | `oil_truck` | 1930 | なし | — |
+| 道路（`road`） | `oil_truck` | 1921 | なし | — |
 | 路面電車（`tram_track`） | `tram_1900` | 1900 | 1935 | `tram` |
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
 | 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
@@ -276,8 +276,8 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `railcar_2`・`railcar_trailer_2` | 同じ気動車の後継は無い（電車 2 形と機関車 + 客車が受ける） | 1985 年（収支の上限。#751） |
 | `electric_loco` | 線路の順 2（`electric_loco_2`、1956。済。#734） | 順 2 の登場 + 8 年 = 1964 年（#734） |
 | `coal_wagon`・`log_wagon`・`steel_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
-| `horse_omnibus` | 無い（次の道路の旅客は 1930 年） | 荷馬車と同じ 1920 年（#1410）。引退年は後継の 5〜10 年後の決まりの例外 |
-| `horse_wagon` | 無い（次の道路のばら荷は 1930 年） | 1920 年（issue の指定。#1410）。同じ例外 |
+| `horse_omnibus` | `bus_1930`（1920。#1446） | 1920 年（#1410）。後継と同じ年で、引退年は後継の 5〜10 年後の決まりの例外（重ねると基準の速さが上がって赤字になる） |
+| `horse_wagon` | `coal_truck_1930`（1920。#1446） | 後継の登場 + 5 年 = 1925 年（#1446） |
 | `bus_1930` | `bus`（1947。#1290） | 後継の登場 + 8 年 = 1955 年（#1290） |
 | `coal_truck_1930`・`log_truck_1930`・`furniture_truck_1930`・`steel_truck_1930` | `coal_truck`・`log_truck`・`furniture_truck`・`steel_truck`（1947。#1290） | 後継の登場 + 8 年 = 1955 年（#1290） |
 | `bus`・`mail_truck` | 道路の順 1・2（`city_bus`・`post_truck`。済） | `bus` は 1963 年（#721）、`mail_truck` は 1965 年（#677） |
