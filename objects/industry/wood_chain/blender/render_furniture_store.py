@@ -30,9 +30,11 @@ def main(argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "furniture_store"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
-    sheet = lit.render_seasons(os.path.join(HERE, "furniture_store.py"), a.work, 2, SITE_ORIGIN, a.blender, anim=FURNITURE_STORE["anim"])
-    sheet_edge.fill_sheet_edge(sheet, SITE_ORIGIN)  # 手前の 2 辺の透ける画素を塞ぐ（#1332）
-    sheet.save(os.path.join(OUT, "furniture_store.png"), optimize=True)  # 夏・雪の back の下に、夏・雪の front
+    png = os.path.join(OUT, "furniture_store.png")
+    sheet = lit.render_layouts(os.path.join(HERE, "furniture_store.py"), a.work, 2, SITE_ORIGIN, a.blender, anim=FURNITURE_STORE["anim"],
+                               layouts=FURNITURE_STORE["layouts"], keep=png,
+                               after=lambda block: sheet_edge.fill_sheet_edge(block, SITE_ORIGIN))  # 手前の 2 辺の透ける画素を塞ぐ（#1332）
+    sheet.save(png, optimize=True)  # 夏・雪の back の下に、夏・雪の front
     print("[furniture_store] furniture_store.png を書いた", flush=True)
 
 

@@ -35,6 +35,8 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 街の建物 9 件（[#1432](https://github.com/128-bit-net/pak256/issues/1432)）: 事務所（`pak256_office`・`pak256_office_brick`・`pak256_office_stone`）、店（`pak256_store`・`pak256_store_round`・`pak256_store_terrace`）、工場（`pak256_factory`）、倉庫（`pak256_warehouse`）、市役所（`pak256_townhall`）。-x と -y の面に、通用口・搬入口・外階段・配管と夜の灯りを足し、敷地の裏に荷捌き場や庭を置く。配置 0 の行は前の PNG の画素のまま。石の事務所は `height_clearance` が 3。冷却塔の羽根が回る `pak256_office` は、front の行がコマごとに配置の 4 行ずつ並ぶ。
 
+鉄と木の産業 8 件（[#1431](https://github.com/128-bit-net/pak256/issues/1431)）: 鉄鉱山（`pak256_iron_mine`）、製鉄所（`pak256_steel_mill`。煙の位置を 4 つ持つ）、建材店 2 種（`pak256_builders_yard`・`pak256_builders_yard_1880`）、植林地（`pak256_forest_plantation`）、家具工場（`pak256_furniture_factory`）、家具店 2 種（`pak256_furniture_store`・`pak256_furniture_store_1900`）。裏の面に足す部品は、配置 1〜3 だけで作る（`if layout:`）。配置 0 には影や端が写り込むため。製鉄所は回すと高炉と煙突が 256 のセルの上へはみ出すので、`cell_size: 512`（位置合わせ `-128,-128`。表の参照は引用符で囲む）にし、`height_clearance` は配置 0 の 3 段を書く。
+
 ## 4 向きを足す手順
 
 順に進める。見本の 3 種の差分（#1418 の PR）が手本。
@@ -56,14 +58,6 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 | 名前 | 違う絵 | 足すか | 理由 |
 |---|---|---|---|
-| `pak256_builders_yard` | 1 | 足す | 非対称 |
-| `pak256_builders_yard_1880` | 1 | 足す | 非対称 |
-| `pak256_iron_mine` | 1 | 足す | 非対称 |
-| `pak256_steel_mill` | 1 | 足す | 非対称。煙 |
-| `pak256_forest_plantation` | 1 | 足す | 非対称 |
-| `pak256_furniture_factory` | 1 | 足す | 非対称 |
-| `pak256_furniture_store` | 1 | 足す | 非対称 |
-| `pak256_furniture_store_1900` | 1 | 足す | 非対称 |
 | `pak256_row_shops` | 2 | 後で | 3×1 の形。2 配置で道の両向きには合う。裏側の 2 向きは後の issue |
 | `pak256_slab_flats` | 2 | 後で | 同上 |
 | `pak256_corner_l_e` | 2 | 後で | 向き違いの 2 つの dat で街に 2 つの形が出る |

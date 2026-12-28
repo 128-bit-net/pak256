@@ -19,14 +19,38 @@ passenger_demand: 40
 passenger_boost: 500
 needs_ground: 1
 intro_year: 1600
-dims: 3,3
+dims: 3,3,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_steel_chain.py が書く
   0:
     0: {0: {0: {0: {0: iron_mine.0.0, 1: iron_mine.3.0}}}, 1: {0: {0: {0: iron_mine.0.1, 1: iron_mine.3.1}}}, 2: {0: {0: {0: iron_mine.0.2, 1: iron_mine.3.2}}}}
     1: {0: {0: {0: {0: iron_mine.1.0, 1: iron_mine.4.0}}}, 1: {0: {0: {0: iron_mine.1.1, 1: iron_mine.4.1}}}, 2: {0: {0: {0: iron_mine.1.2, 1: iron_mine.4.2}}}}
     2: {0: {0: {0: {0: iron_mine.2.0, 1: iron_mine.5.0}}}, 1: {0: {0: {0: iron_mine.2.1, 1: iron_mine.5.1}}}, 2: {0: {0: {0: iron_mine.2.2, 1: iron_mine.5.2}}}}
+  1:
+    0: {0: {0: {0: {0: iron_mine.12.0, 1: iron_mine.15.0}}}, 1: {0: {0: {0: iron_mine.12.1, 1: iron_mine.15.1}}}, 2: {0: {0: {0: iron_mine.12.2, 1: iron_mine.15.2}}}}
+    1: {0: {0: {0: {0: iron_mine.13.0, 1: iron_mine.16.0}}}, 1: {0: {0: {0: iron_mine.13.1, 1: iron_mine.16.1}}}, 2: {0: {0: {0: iron_mine.13.2, 1: iron_mine.16.2}}}}
+    2: {0: {0: {0: {0: iron_mine.14.0, 1: iron_mine.17.0}}}, 1: {0: {0: {0: iron_mine.14.1, 1: iron_mine.17.1}}}, 2: {0: {0: {0: iron_mine.14.2, 1: iron_mine.17.2}}}}
+  2:
+    0: {0: {0: {0: {0: iron_mine.24.0, 1: iron_mine.27.0}}}, 1: {0: {0: {0: iron_mine.24.1, 1: iron_mine.27.1}}}, 2: {0: {0: {0: iron_mine.24.2, 1: iron_mine.27.2}}}}
+    1: {0: {0: {0: {0: iron_mine.25.0, 1: iron_mine.28.0}}}, 1: {0: {0: {0: iron_mine.25.1, 1: iron_mine.28.1}}}, 2: {0: {0: {0: iron_mine.25.2, 1: iron_mine.28.2}}}}
+    2: {0: {0: {0: {0: iron_mine.26.0, 1: iron_mine.29.0}}}, 1: {0: {0: {0: iron_mine.26.1, 1: iron_mine.29.1}}}, 2: {0: {0: {0: iron_mine.26.2, 1: iron_mine.29.2}}}}
+  3:
+    0: {0: {0: {0: {0: iron_mine.36.0, 1: iron_mine.39.0}}}, 1: {0: {0: {0: iron_mine.36.1, 1: iron_mine.39.1}}}, 2: {0: {0: {0: iron_mine.36.2, 1: iron_mine.39.2}}}}
+    1: {0: {0: {0: {0: iron_mine.37.0, 1: iron_mine.40.0}}}, 1: {0: {0: {0: iron_mine.37.1, 1: iron_mine.40.1}}}, 2: {0: {0: {0: iron_mine.37.2, 1: iron_mine.40.2}}}}
+    2: {0: {0: {0: {0: iron_mine.38.0, 1: iron_mine.41.0}}}, 1: {0: {0: {0: iron_mine.38.1, 1: iron_mine.41.1}}}, 2: {0: {0: {0: iron_mine.38.2, 1: iron_mine.41.2}}}}
 frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
   0:
     0: {0: {0: {0: {0: iron_mine.6.0, 1: iron_mine.9.0}}}, 1: {0: {0: {0: iron_mine.6.1, 1: iron_mine.9.1}}}, 2: {0: {0: {0: iron_mine.6.2, 1: iron_mine.9.2}}}}
     1: {0: {0: {0: {0: iron_mine.7.0, 1: iron_mine.10.0}}}, 1: {0: {0: {0: iron_mine.7.1, 1: iron_mine.10.1}}}, 2: {0: {0: {0: iron_mine.7.2, 1: iron_mine.10.2}}}}
     2: {0: {0: {0: {0: iron_mine.8.0, 1: iron_mine.11.0}}}, 1: {0: {0: {0: iron_mine.8.1, 1: iron_mine.11.1}}}, 2: {0: {0: {0: iron_mine.8.2, 1: iron_mine.11.2}}}}
+  1:
+    0: {0: {0: {0: {0: iron_mine.18.0, 1: iron_mine.21.0}}}, 1: {0: {0: {0: iron_mine.18.1, 1: iron_mine.21.1}}}, 2: {0: {0: {0: iron_mine.18.2, 1: iron_mine.21.2}}}}
+    1: {0: {0: {0: {0: iron_mine.19.0, 1: iron_mine.22.0}}}, 1: {0: {0: {0: iron_mine.19.1, 1: iron_mine.22.1}}}, 2: {0: {0: {0: iron_mine.19.2, 1: iron_mine.22.2}}}}
+    2: {0: {0: {0: {0: iron_mine.20.0, 1: iron_mine.23.0}}}, 1: {0: {0: {0: iron_mine.20.1, 1: iron_mine.23.1}}}, 2: {0: {0: {0: iron_mine.20.2, 1: iron_mine.23.2}}}}
+  2:
+    0: {0: {0: {0: {0: iron_mine.30.0, 1: iron_mine.33.0}}}, 1: {0: {0: {0: iron_mine.30.1, 1: iron_mine.33.1}}}, 2: {0: {0: {0: iron_mine.30.2, 1: iron_mine.33.2}}}}
+    1: {0: {0: {0: {0: iron_mine.31.0, 1: iron_mine.34.0}}}, 1: {0: {0: {0: iron_mine.31.1, 1: iron_mine.34.1}}}, 2: {0: {0: {0: iron_mine.31.2, 1: iron_mine.34.2}}}}
+    2: {0: {0: {0: {0: iron_mine.32.0, 1: iron_mine.35.0}}}, 1: {0: {0: {0: iron_mine.32.1, 1: iron_mine.35.1}}}, 2: {0: {0: {0: iron_mine.32.2, 1: iron_mine.35.2}}}}
+  3:
+    0: {0: {0: {0: {0: iron_mine.42.0, 1: iron_mine.45.0}}}, 1: {0: {0: {0: iron_mine.42.1, 1: iron_mine.45.1}}}, 2: {0: {0: {0: iron_mine.42.2, 1: iron_mine.45.2}}}}
+    1: {0: {0: {0: {0: iron_mine.43.0, 1: iron_mine.46.0}}}, 1: {0: {0: {0: iron_mine.43.1, 1: iron_mine.46.1}}}, 2: {0: {0: {0: iron_mine.43.2, 1: iron_mine.46.2}}}}
+    2: {0: {0: {0: {0: iron_mine.44.0, 1: iron_mine.47.0}}}, 1: {0: {0: {0: iron_mine.44.1, 1: iron_mine.47.1}}}, 2: {0: {0: {0: iron_mine.44.2, 1: iron_mine.47.2}}}}

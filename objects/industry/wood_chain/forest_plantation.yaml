@@ -19,14 +19,38 @@ passenger_demand: 2
 passenger_boost: 500
 needs_ground: 1
 intro_year: 1600
-dims: 3,3
+dims: 3,3,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_wood_chain.py が書く
   0:
     0: {0: {0: {0: {0: forest_plantation.0.0, 1: forest_plantation.3.0}}}, 1: {0: {0: {0: forest_plantation.0.1, 1: forest_plantation.3.1}}}, 2: {0: {0: {0: forest_plantation.0.2, 1: forest_plantation.3.2}}}}
     1: {0: {0: {0: {0: forest_plantation.1.0, 1: forest_plantation.4.0}}}, 1: {0: {0: {0: forest_plantation.1.1, 1: forest_plantation.4.1}}}, 2: {0: {0: {0: forest_plantation.1.2, 1: forest_plantation.4.2}}}}
     2: {0: {0: {0: {0: forest_plantation.2.0, 1: forest_plantation.5.0}}}, 1: {0: {0: {0: forest_plantation.2.1, 1: forest_plantation.5.1}}}, 2: {0: {0: {0: forest_plantation.2.2, 1: forest_plantation.5.2}}}}
+  1:
+    0: {0: {0: {0: {0: forest_plantation.12.0, 1: forest_plantation.15.0}}}, 1: {0: {0: {0: forest_plantation.12.1, 1: forest_plantation.15.1}}}, 2: {0: {0: {0: forest_plantation.12.2, 1: forest_plantation.15.2}}}}
+    1: {0: {0: {0: {0: forest_plantation.13.0, 1: forest_plantation.16.0}}}, 1: {0: {0: {0: forest_plantation.13.1, 1: forest_plantation.16.1}}}, 2: {0: {0: {0: forest_plantation.13.2, 1: forest_plantation.16.2}}}}
+    2: {0: {0: {0: {0: forest_plantation.14.0, 1: forest_plantation.17.0}}}, 1: {0: {0: {0: forest_plantation.14.1, 1: forest_plantation.17.1}}}, 2: {0: {0: {0: forest_plantation.14.2, 1: forest_plantation.17.2}}}}
+  2:
+    0: {0: {0: {0: {0: forest_plantation.24.0, 1: forest_plantation.27.0}}}, 1: {0: {0: {0: forest_plantation.24.1, 1: forest_plantation.27.1}}}, 2: {0: {0: {0: forest_plantation.24.2, 1: forest_plantation.27.2}}}}
+    1: {0: {0: {0: {0: forest_plantation.25.0, 1: forest_plantation.28.0}}}, 1: {0: {0: {0: forest_plantation.25.1, 1: forest_plantation.28.1}}}, 2: {0: {0: {0: forest_plantation.25.2, 1: forest_plantation.28.2}}}}
+    2: {0: {0: {0: {0: forest_plantation.26.0, 1: forest_plantation.29.0}}}, 1: {0: {0: {0: forest_plantation.26.1, 1: forest_plantation.29.1}}}, 2: {0: {0: {0: forest_plantation.26.2, 1: forest_plantation.29.2}}}}
+  3:
+    0: {0: {0: {0: {0: forest_plantation.36.0, 1: forest_plantation.39.0}}}, 1: {0: {0: {0: forest_plantation.36.1, 1: forest_plantation.39.1}}}, 2: {0: {0: {0: forest_plantation.36.2, 1: forest_plantation.39.2}}}}
+    1: {0: {0: {0: {0: forest_plantation.37.0, 1: forest_plantation.40.0}}}, 1: {0: {0: {0: forest_plantation.37.1, 1: forest_plantation.40.1}}}, 2: {0: {0: {0: forest_plantation.37.2, 1: forest_plantation.40.2}}}}
+    2: {0: {0: {0: {0: forest_plantation.38.0, 1: forest_plantation.41.0}}}, 1: {0: {0: {0: forest_plantation.38.1, 1: forest_plantation.41.1}}}, 2: {0: {0: {0: forest_plantation.38.2, 1: forest_plantation.41.2}}}}
 frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
   0:
     0: {0: {0: {0: {0: forest_plantation.6.0, 1: forest_plantation.9.0}}}, 1: {0: {0: {0: forest_plantation.6.1, 1: forest_plantation.9.1}}}, 2: {0: {0: {0: forest_plantation.6.2, 1: forest_plantation.9.2}}}}
     1: {0: {0: {0: {0: forest_plantation.7.0, 1: forest_plantation.10.0}}}, 1: {0: {0: {0: forest_plantation.7.1, 1: forest_plantation.10.1}}}, 2: {0: {0: {0: forest_plantation.7.2, 1: forest_plantation.10.2}}}}
     2: {0: {0: {0: {0: forest_plantation.8.0, 1: forest_plantation.11.0}}}, 1: {0: {0: {0: forest_plantation.8.1, 1: forest_plantation.11.1}}}, 2: {0: {0: {0: forest_plantation.8.2, 1: forest_plantation.11.2}}}}
+  1:
+    0: {0: {0: {0: {0: forest_plantation.18.0, 1: forest_plantation.21.0}}}, 1: {0: {0: {0: forest_plantation.18.1, 1: forest_plantation.21.1}}}, 2: {0: {0: {0: forest_plantation.18.2, 1: forest_plantation.21.2}}}}
+    1: {0: {0: {0: {0: forest_plantation.19.0, 1: forest_plantation.22.0}}}, 1: {0: {0: {0: forest_plantation.19.1, 1: forest_plantation.22.1}}}, 2: {0: {0: {0: forest_plantation.19.2, 1: forest_plantation.22.2}}}}
+    2: {0: {0: {0: {0: forest_plantation.20.0, 1: forest_plantation.23.0}}}, 1: {0: {0: {0: forest_plantation.20.1, 1: forest_plantation.23.1}}}, 2: {0: {0: {0: forest_plantation.20.2, 1: forest_plantation.23.2}}}}
+  2:
+    0: {0: {0: {0: {0: forest_plantation.30.0, 1: forest_plantation.33.0}}}, 1: {0: {0: {0: forest_plantation.30.1, 1: forest_plantation.33.1}}}, 2: {0: {0: {0: forest_plantation.30.2, 1: forest_plantation.33.2}}}}
+    1: {0: {0: {0: {0: forest_plantation.31.0, 1: forest_plantation.34.0}}}, 1: {0: {0: {0: forest_plantation.31.1, 1: forest_plantation.34.1}}}, 2: {0: {0: {0: forest_plantation.31.2, 1: forest_plantation.34.2}}}}
+    2: {0: {0: {0: {0: forest_plantation.32.0, 1: forest_plantation.35.0}}}, 1: {0: {0: {0: forest_plantation.32.1, 1: forest_plantation.35.1}}}, 2: {0: {0: {0: forest_plantation.32.2, 1: forest_plantation.35.2}}}}
+  3:
+    0: {0: {0: {0: {0: forest_plantation.42.0, 1: forest_plantation.45.0}}}, 1: {0: {0: {0: forest_plantation.42.1, 1: forest_plantation.45.1}}}, 2: {0: {0: {0: forest_plantation.42.2, 1: forest_plantation.45.2}}}}
+    1: {0: {0: {0: {0: forest_plantation.43.0, 1: forest_plantation.46.0}}}, 1: {0: {0: {0: forest_plantation.43.1, 1: forest_plantation.46.1}}}, 2: {0: {0: {0: forest_plantation.43.2, 1: forest_plantation.46.2}}}}
+    2: {0: {0: {0: {0: forest_plantation.44.0, 1: forest_plantation.47.0}}}, 1: {0: {0: {0: forest_plantation.44.1, 1: forest_plantation.47.1}}}, 2: {0: {0: {0: forest_plantation.44.2, 1: forest_plantation.47.2}}}}

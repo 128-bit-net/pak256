@@ -110,6 +110,8 @@ def table(o, script):
     assert layouts == 1 or (o["w"] == o["h"] and layouts == 4), f"{o['name']}: 向きは正方形の 4 通りだけ"
     if "height_clearance" in o:   # 上に空ける段数。本体は全部の向きの一番高い所で決めるので、向きを足して段が変わる物は前の値を書く
         lines.append(f"height_clearance: {o['height_clearance']}  # 上に空けておく段数。向きを足す前に本体が絵から決めていた値（高架・橋の下に建つ条件を変えない）")
+    if o.get("cell"):   # 256 のセルの上へはみ出す高さの物（引く所は位置合わせを付ける）
+        lines.append(f"cell_size: {o['cell']}")
     lines += [
         f"dims: {o['w']},{o['h']}" + (f",{layouts}" if layouts > 1 else ""),
         f"backimage:        # backimage[配置][y][x][高さ][コマ]{'[季節 0 = 夏、1 = 雪]' if seasons > 1 else ''}。表は {script} が書く",
@@ -125,10 +127,17 @@ def table(o, script):
     return "\n".join(lines) + "\n"
 
 
+def quoted(ref):
+    """位置合わせの付いた参照は、カンマが YAML の区切りにならないように引用符で囲む。"""
+    return f'"{ref}"' if "," in ref else ref
+
+
 def images(o, front=False, layout=0):
     """backimage か frontimage の [配置] の中身の行。front の行は、back の全部の季節の下にある。配置の塊は block_rows の順に縦に並ぶ"""
     seasons = o.get("seasons", 1)
     top = sum(block_rows(o, n) for n in range(layout))
+    shift = (o.get("cell", 256) - 256) // 2
+    offset = f",{-shift},{-shift}" if shift else ""
     lines = []
     for y in range(o["h"]):
         cells = []
@@ -139,10 +148,10 @@ def images(o, front=False, layout=0):
                 leaves = []
                 anim = o.get("anim")
                 for p in range(anim["phases"] if front and anim and (x, y) in anim_tiles(o, layout) else 1):
-                    refs = [f"{o['key']}.{top + (seasons * (front + p) + s) * o['h'] + y}.{x}" for s in range(seasons)]
+                    refs = [quoted(f"{o['key']}.{top + (seasons * (front + p) + s) * o['h'] + y}.{x}{offset}") for s in range(seasons)]
                     leaves.append("{" + ", ".join(f"{s}: {ref}" for s, ref in enumerate(refs)) + "}")
             else:
-                leaves = [f"{o['key']}.{top + front * o['h'] + y}.{x}"]
+                leaves = [quoted(f"{o['key']}.{top + front * o['h'] + y}.{x}{offset}")]
             phase = ", ".join(f"{p}: {leaf}" for p, leaf in enumerate(leaves))
             cells.append(f"{x}: {{0: {{{phase}}}}}")
         lines.append(f"    {y}: {{{', '.join(cells)}}}")

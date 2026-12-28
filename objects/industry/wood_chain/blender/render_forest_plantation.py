@@ -26,8 +26,9 @@ def main(argv=None):
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "forest_plantation"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
-    sheet = lit.render_seasons(os.path.join(HERE, "forest_plantation.py"), a.work, 3, SITE_ORIGIN, a.blender)
-    sheet.save(os.path.join(OUT, "forest_plantation.png"), optimize=True)  # 夏・雪の back の下に、夏・雪の front
+    png = os.path.join(OUT, "forest_plantation.png")
+    sheet = lit.render_layouts(os.path.join(HERE, "forest_plantation.py"), a.work, 3, SITE_ORIGIN, a.blender, layouts=4, keep=png)
+    sheet.save(png, optimize=True)  # 配置ごとの塊（夏・雪の back の下に、夏・雪の front）
     print("[forest_plantation] forest_plantation.png を書いた", flush=True)
 
 
