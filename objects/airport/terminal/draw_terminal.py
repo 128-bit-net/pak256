@@ -1,4 +1,4 @@
-"""空港のターミナル（本館 2×1・ウイング 1×1。#1450）の表（.yaml）を書き出す（docs/airport.md）。MIT License。
+"""空港のターミナル（本館 2×1・ウイング 1×1。#1450。両側の搭乗棟 1×1。#1468）の表（.yaml）を書き出す（docs/airport.md）。MIT License。
 
 PNG は blender/render_terminal.py（Blender）が描く。大きさ・向き・升の並びは terminal_layout.py を両方が読む。
     python -X utf8 objects/airport/terminal/draw_terminal.py
@@ -14,12 +14,13 @@ LEVEL, INTRO = 4, 1960
 NOTES = {
     "air_terminal": "空港のターミナルの本館（2×1）。中央が吹き抜けのホール（高さ 13m）、両脇は 2 階建て",
     "air_terminal_wing": "空港のターミナルのウイング（1×1）。本館の横へ続けて、好きな形に並べる",
+    "air_terminal_pier": "空港のターミナルの両側の搭乗棟（1×1）。両側が駐機場の側。駐機場の列の間へ突き出して並べる",
 }
 
 
 def images(key, row):
     out = []
-    for i in range(D.LAYOUTS):
+    for i in range(D.LAYOUT_COUNT[key]):
         nx, ny = D.size(key, i)
         out.append(f"  {i}:")
         for y in range(ny):
@@ -43,10 +44,10 @@ def table(key):
         f"intro_year: {INTRO}",
         "needs_ground: 1",
         "noinfo: 1",
-        f"dims: {D.THINGS[key]},1,{D.LAYOUTS}",
+        f"dims: {D.THINGS[key]},1,{D.LAYOUT_COUNT[key]}",
         f"icon: \"> {key}.{ICON}.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",
-        "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは表（道の側）の向き（0 北・1 西・2 南・3 東）",
+        "backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは" + ("棟の長さの向き（0 南北・1 東西）" if D.LAYOUT_COUNT[key] == 2 else "表（道の側）の向き（0 北・1 西・2 南・3 東）"),
         *images(key, BACK),
         "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ",
         *images(key, FRONT),

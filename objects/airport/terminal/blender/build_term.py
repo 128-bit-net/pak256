@@ -2,6 +2,7 @@
 import parts_term as P  # parts_finish が読む部品の置き場を sys.path に足すので、先に読む
 import parts_finish as O
 import term_a as m
+import term_pier
 
 D = P.D
 VARIANTS = P.VARIANTS + ("icon",)   # 道具の絵の元は向き 2（夏。車寄せの庇がある表を手前にする）
@@ -16,6 +17,14 @@ def wing(variant):
     m.wing(s, -P.T, P.T, (-1, 1), KINDS, (-1.65,), NIGHT_WING)
     m.wing_roof(s, -P.T)
     s.ghost(P.FY, P.BY, 0.0, P.HW)
+    return s.finish()
+
+
+def pier(variant):
+    """両側の搭乗棟。向き 0（南北）はモデルを 90 度回した物、向き 1（東西）はそのまま。"""
+    rot = {"r0": "r1", "r1": "r0"}.get(variant.split("_")[0], "r1")
+    s = P.Term(rot + ("_snow" if variant.endswith("_snow") else ""), P.T)
+    term_pier.pier(s)
     return s.finish()
 
 
