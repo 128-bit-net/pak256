@@ -2,36 +2,46 @@
 
 - config/menuconf.tab の地面の飾りの道具（general_tool[44]）の名前が、objects/ の表に全部あること。
   無い名前の行を押すと本体が落ちうるので、欄に書いた名前は pak にある物にする。
-- 地面の飾りの表が、地図に散らばらず（distributionweight 0）、1 段の坂 14 種と平地の 15 の絵を持つこと。
+- 地面の飾りの表が、地図に散らばらず（distributionweight 0）、木が生えず（trees_on_top 0）、夏と雪の両方で
+  1 段の坂 14 種と平地の 15 の絵を持つこと。
+- 表が指す絵の上下の端が、その坂の形の地面に合うこと（行と列の取り違えを見つける）。
 """
 import glob
 import os
 import re
+import sys
 import unittest
 
+import numpy as np
 import yaml
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # general_tool[44],<アイコン>,<説明>,<引数>,<名前>。引数の 2 文字（気候・向き）の後が名前
 TOOL_LINE = re.compile(r"^\s*toolbar\[\d+\]\[\d+\]\s*=\s*general_tool\[44\]((?:,[^,#]*)*)")
+sys.path.insert(0, os.path.join(ROOT, "objects", "scenery", "decor"))
+import ground_decor as G  # noqa: E402
+
+# 本体は引数の 1 文字目を 0 か 1 と読み、4 文字目からを名前にする
+PARAM = re.compile(r"^[01]\d,(.+)$")
 # 絵のある坂の番号（sw + 3*se + 9*ne + 27*nw。全部の角が上がる形は使わない）
 SLOPES = {sw + 3 * se + 9 * ne + 27 * nw
           for sw in (0, 1) for se in (0, 1) for ne in (0, 1) for nw in (0, 1) if not (sw and se and ne and nw)}
 
 
 def tool_names(menuconf):
-    """menuconf.tab の地面の飾りの欄の名前。引数の無い行（地面の飾りの一覧の道具）は数えない。"""
+    """menuconf.tab の地面の飾りの欄の名前。引数の無い行（地面の飾りの一覧の道具）は数えない。
+    引数の書き方が違う行はボタンが効かないので、「引数の書き方: …」を返して「名前が無い」に数える。"""
     names = []
     for line in menuconf.splitlines():
         m = TOOL_LINE.match(line)
         if not m:
             continue
         parts = m.group(1).split(",")[1:]
-        if len(parts) >= 3:
-            param = ",".join(parts[2:]).strip()
-            name = re.sub(r"^\d{2},|^\d{3}", "", param)
-            if name:
-                names.append(name)
+        param = ",".join(parts[2:]).strip()
+        if param:
+            ok = PARAM.match(param)
+            names.append(ok.group(1) if ok else f"引数の書き方: {param}")
     return names
 
 
@@ -62,16 +72,42 @@ class SceneryTest(unittest.TestCase):
         line = "toolbar[11][0]=general_tool[44],10,,00,pak256_no_such_field"
         self.assertEqual(missing(line, ground_objects()), ["pak256_no_such_field"])
 
+    def test_broken_param_is_found(self):
+        line = "toolbar[11][0]=general_tool[44],10,,pak256_field_greens_rise"
+        self.assertEqual(missing(line, ground_objects()), ["引数の書き方: pak256_field_greens_rise"])
+
     def test_tables(self):
         objects = ground_objects()
         self.assertTrue(objects)
         for name, d in objects.items():
             with self.subTest(name=name):
                 self.assertEqual(d["distributionweight"], 0)
+                self.assertEqual(d["trees_on_top"], 0)
+                self.assertEqual(d["seasons"], 2)
                 images = d["image"]
                 self.assertEqual(sorted(images), list(range(max(SLOPES) + 1)))
-                have = {n for n, v in images.items() if v[0] != "-"}
-                self.assertEqual(have, SLOPES)
+                for season in (0, 1):
+                    self.assertEqual({n for n, v in images.items() if v[season] != "-"}, SLOPES)
+
+    def test_images_fit_their_slope(self):
+        for path in glob.glob(os.path.join(ROOT, "objects", "scenery", "fields", "*.yaml")):
+            with open(path, encoding="utf-8") as f:
+                d = yaml.safe_load(f)
+            sheet = np.asarray(Image.open(path[:-len("yaml")] + "png").convert("RGB"))
+            for slope in SLOPES:
+                for season in (0, 1):
+                    with self.subTest(name=d["name"], slope=slope, season=season):
+                        _, row, col = d["image"][slope][season].rsplit(".", 2)
+                        cell = sheet[int(row) * G.CELL:, int(col) * G.CELL:][:G.CELL, :G.CELL]
+                        opaque = (cell != np.array(G.CLEAR)).any(-1)
+                        spans = np.ceil(G.draw_ground.column_span(*G.corners(slope))).astype(int)
+                        top = opaque.argmax(0)
+                        bottom = G.CELL - opaque[::-1].argmax(0)
+                        # 上は葉が少し出て、下は手前の辺を抜くので、REACH px までのずれは許す。
+                        # 菱形の左右の端は地面が数 px しか無く全部抜けることがあるので、見ない
+                        inner = slice(16, G.CELL - 16)
+                        self.assertLessEqual(np.abs(top - spans[:, 0])[inner].max(), G.REACH)
+                        self.assertLessEqual(np.abs(bottom - spans[:, 1])[inner].max(), G.REACH)
 
 
 if __name__ == "__main__":

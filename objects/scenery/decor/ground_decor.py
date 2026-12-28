@@ -37,12 +37,6 @@ COLUMNS = 5                   # シートの横のマスの数
 SLOPE_ROWS = 3                # 季節 1 つの行の数（15 の形）
 
 
-def coords():
-    """模様の面の升目の中心の (u, v)。"""
-    t = (np.arange(N) + 0.5) / N
-    return np.meshgrid(t, t)
-
-
 def corners(slope):
     return slope % 3, slope // 3 % 3, slope // 9 % 3, slope // 27 % 3   # sw, se, ne, nw
 
@@ -167,11 +161,6 @@ def finish(rgb, opaque):
     img = F.to_bytes(rgb, mask)
     img[~opaque] = CLEAR
     return Image.fromarray(img, "RGB")
-
-
-def cell(colour, height, slope):
-    """1 マスの絵（RGB）。"""
-    return finish(*layers(colour, height, slope)[:2])
 
 
 REACH = 6                     # 辺から出る葉を見る高さ（px）

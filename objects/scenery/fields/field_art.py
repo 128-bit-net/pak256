@@ -27,6 +27,8 @@ TILE_M = 26.4
 BEDS = 8
 DEFAULTS = {"light": 0, "join": 0, "edge": 0, "vary": 0, "snow": 0, "leaf": 0, "soil": 0}
 mix, smooth = F.mix, F.smooth
+# soil 0（最初の絵）の土の色。本番は palette.py の EARTH_*
+SOIL_DARK, SOIL, SOIL_LIGHT = (92, 76, 57), (117, 98, 73), (136, 116, 88)
 
 
 def waves(shape=(N, N)):
@@ -104,8 +106,8 @@ def soil(base, seed, style):
     clod = noise(seed, 0.35, 1.2)
     height = base * 0.8
     if not style:
-        c = mix(P.SOIL_DARK, P.SOIL, 0.25 + 0.75 * height + 0.10 * clod)
-        return mix_to(c, P.SOIL_LIGHT, 0.55 * smooth(0.55, 1.0, height + 0.08 * clod)), clod
+        c = mix(SOIL_DARK, SOIL, 0.25 + 0.75 * height + 0.10 * clod)
+        return mix_to(c, SOIL_LIGHT, 0.55 * smooth(0.55, 1.0, height + 0.08 * clod)), clod
     c = mix(P.EARTH_DARK, P.EARTH, 0.22 + 0.80 * height + 0.16 * clod)
     c = mix_to(c, P.EARTH_LIGHT, 0.55 * smooth(0.50, 1.0, height + 0.12 * clod))
     if style == 2:
