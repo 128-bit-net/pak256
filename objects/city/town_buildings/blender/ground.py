@@ -1,4 +1,4 @@
-"""街の建物 30 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
+"""街の建物 34 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
 
 render_buildings.py が、建物の絵とは別に描かせて、建物の後ろに重ねる（建物の画素は変わらない）。変種は次の 3 つ。
 - ref: 何も無い灰色の地面。
@@ -13,6 +13,7 @@ import os
 import bpy
 
 import site_house_era
+import site_house_prewar
 import site_old
 import site_shop_era
 import turns
@@ -33,14 +34,14 @@ IN = EDGE - 0.02   # 縁石の内側の舗装の端。縁石の側面と同じ�
 
 # ---------- 住宅 ----------
 def house_small(s):
-    """小さな戸建て: 花と踏み石の庭。奥にだけ低い生け垣"""
+    """小さな戸建て: 玄関の前の踏み石 1 枚と、脇の短い花の列（#1475。升の端まで伸ばすと、並んだときに同じ線がくり返す）。奥にだけ低い生け垣"""
     r, dx = (-4.5, 4.5, -2.972, 4.028), -2.7
     s.ring("conc", r, 0.75, 0.05)                                        # 犬走り
     s.box("soil", dx + 1.25, r[1] + 1.2, r[3], r[3] + 1.25, 0.07)        # 正面の窓の下と妻の、植え込みの土
     s.box("soil", r[1], r[1] + 1.2, r[2] + 2.6, r[3], 0.07)
     s.box("slab", dx - 1.05, dx + 1.05, r[3], r[3] + 1.35, 0.06)
-    s.steps(dx, r[3] + 1.6, H)
-    s.flowers(dx - 2.4, dx - 1.1, 6.6, 12.0, 3)
+    s.steps(dx, r[3] + 1.6, r[3] + 2.7)
+    s.flowers(dx - 2.4, dx - 1.1, r[3] + 0.8, r[3] + 3.6, 3)
     s.box("gravel", dx + 0.95, 1.6, r[3] + 1.25, 7.6, 0.04)              # 庭先
     s.bench(0.6, 6.7)
     s.hedge(-6.0, 7.0, -EDGE, -EDGE + 1.1, 0.7)
@@ -102,13 +103,13 @@ def house_small_corner(s):
 
 
 def house_wide(s):
-    """やや大きな戸建て: 右の脇に砂利の駐車場所、玄関へコンクリートの道、低い木の植え込み"""
+    """やや大きな戸建て: 右の脇に砂利の駐車場所、玄関の前に短いコンクリートの道、低い木の植え込み"""
     r = (-6.0, 6.0, -4.5, 4.5)
     s.ring("conc", r, 0.75, 0.05)
     for x0, x1 in ((r[0], -1.3), (1.3, r[1] + 1.1)):
         s.box("soil", x0, x1, r[3], r[3] + 1.2, 0.07)
     s.box("soil", r[1], r[1] + 1.1, 1.0, r[3], 0.07)
-    s.box("conc", -1.0, 1.0, r[3], H, 0.06)                              # 玄関の道
+    s.box("conc", -1.0, 1.0, r[3], r[3] + 2.7, 0.06)                     # 玄関の前だけの道（#1475）
     s.box("gravel", 7.7, 11.5, -1.6, H, 0.05)                            # 駐車場所（車 1 台と、道への出入り）
     s.kerb((7.4, 11.8, -1.9, H), 0.32, 0.12, gaps=(("+y", 7.0, 12.0),))
     s.box("slab", 8.3, 10.9, -0.7, -0.35, 0.16)                          # 車止め
@@ -119,13 +120,13 @@ def house_wide(s):
 
 
 def row_house(s):
-    """長屋: 玄関ごとの短い踏み石と、窓の下の細い植え込み"""
+    """長屋: 玄関ごとの踏み石 1 枚と、窓の下の細い植え込み"""
     r = (-10.0, 10.0, -4.5, 4.5)
     s.ring("conc", r, 0.7, 0.05)
     for k in range(3):
         ad = r[0] + 20.0 / 6 * (2 * k + 0.5)
         s.box("slab", ad - 1.0, ad + 1.0, r[3], r[3] + 1.4, 0.06)
-        s.steps(ad, r[3] + 1.7, 9.6, w=1.4)
+        s.steps(ad, r[3] + 1.7, r[3] + 2.8, w=1.4)
         s.box("soil", ad + 1.2, min(ad + 5.45, r[1] + 0.3), r[3] + 0.05, r[3] + 1.3, 0.07)
         s.box("kerb", ad + 1.2, min(ad + 5.45, r[1] + 0.3), r[3] + 1.3, r[3] + 1.6, 0.13)
     s.box("soil", r[1], r[1] + 1.15, -4.2, 1.0, 0.07)
@@ -550,8 +551,9 @@ def _no_yard(s):
 SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, shop, store, office, townhall, workshop, warehouse, factory,
                              apartment_tile, apartment_gable, store_terrace, store_round, office_stone, office_brick,
                              office_campanile, office_slant)}
-# 年代別の建物（敷地は site_house_era.py・site_shop_era.py。<名前> と <名前>_corner）
+# 年代別の建物（敷地は site_house_era.py・site_house_prewar.py・site_shop_era.py。<名前> と <名前>_corner）
 ERAS = {name: site for site, names in ((site_house_era, ("house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar")),
+                                       (site_house_prewar, ("house_porch", "house_annex", "house_veranda", "house_hip")),
                                        (site_shop_era, ("shop_roadside", "shop_convenience", "workshop_vault"))) for name in names}
 SITES.update({name: getattr(site, name) for name, site in ERAS.items()})
 SITES.update(farmhouse=site_old.farmhouse, barn=site_old.barn)

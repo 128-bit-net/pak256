@@ -41,6 +41,7 @@ LIT_ART = ("station/ports/quay_busy",   # 床の光（#1288）の昼の打ち消
            "station/station_houses/station_shelter",
            "city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
            "city/town_buildings/house_small", "city/town_buildings/row_house",
+           "city/town_buildings/house_porch", "city/town_buildings/house_annex",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",
            "city/town_buildings/store_round", "city/town_buildings/office_stone", "city/town_buildings/office_brick",
            "city/town_buildings/house_garage", "city/town_buildings/house_split_roof", "city/town_buildings/shop_roadside",
