@@ -2,8 +2,8 @@
 
 - config/menuconf.tab の地面の飾りの道具（general_tool[44]）の名前が、objects/ の表に全部あること。
   無い名前の行を押すと本体が落ちうるので、欄に書いた名前は pak にある物にする。
-- 地面の飾りの表が、地図に散らばらず（distributionweight 0）、木が生えず（trees_on_top 0）、夏と雪の両方で
-  1 段の坂 14 種と平地の 15 の絵を持つこと。
+- 地面の飾りの表が、地図に散らばらず（distributionweight 0）、夏と雪の両方で 1 段の坂 14 種と平地の 15 の絵を持つこと。
+  畑（pak256_field_*）は木が生えないこと（trees_on_top 0）。茂みや岩は 1 でもよい。
 - 表が指す絵の上下の端が、その坂の形の地面に合うこと（行と列の取り違えを見つける）。
 """
 import glob
@@ -82,7 +82,9 @@ class SceneryTest(unittest.TestCase):
         for name, d in objects.items():
             with self.subTest(name=name):
                 self.assertEqual(d["distributionweight"], 0)
-                self.assertEqual(d["trees_on_top"], 0)
+                self.assertIn(d["trees_on_top"], (0, 1))
+                if name.startswith("pak256_field_"):
+                    self.assertEqual(d["trees_on_top"], 0)
                 self.assertEqual(d["seasons"], 2)
                 images = d["image"]
                 self.assertEqual(sorted(images), list(range(max(SLOPES) + 1)))
@@ -111,27 +113,88 @@ class SceneryTest(unittest.TestCase):
 
 
 class OpenDecorTest(unittest.TestCase):
-    """地面が透ける飾り（茂み・下草・岩）の部品 ground_decor.open_cell。"""
+    """地面が透ける飾り（茂み・下草・岩）の部品 ground_decor.open_cell・open_sheet。"""
 
-    def cell(self, slope):
-        # 升の中央に、半径 6px・根元から 0m の塊を 1 つ立てる。影は置かない
-        points = {"u": np.array([0.5]), "v": np.array([0.5]), "z": np.array([0.0]), "root": np.array([[0.5, 0.5]]),
-                  "r": np.array([6.0]), "colour": np.array([[60.0, 120.0, 40.0]])}
-        return np.asarray(G.open_cell(points, np.zeros((8, 8)), slope))
+    RED, GREEN = (200.0, 40.0, 40.0), (40.0, 200.0, 40.0)
+
+    def points(self, *items):
+        """items は (u, v, z, 根元, 半径, 色)。"""
+        u, v, z, root, r, colour = zip(*items)
+        return {"u": np.array(u), "v": np.array(v), "z": np.array(z), "root": np.array(root), "r": np.array(r),
+                "colour": np.array(colour)}
+
+    def centre(self, img):
+        """不透明な画素の中心 (x, y)。"""
+        y, x = np.nonzero(img[..., 3] == 255)
+        return x.mean(), y.mean()
+
+    def cell(self, items, slope=0, dark=None):
+        dark = np.zeros((8, 8)) if dark is None else dark
+        return np.asarray(G.open_cell(self.points(*items), dark, slope))
 
     def test_only_the_point_is_painted(self):
-        img = self.cell(0)
+        img = self.cell([(0.5, 0.5, 0.0, (0.5, 0.5), 6.0, self.GREEN)])
         opaque = img[..., 3] == 255
         self.assertTrue(opaque.any())
         self.assertLess(int(opaque.sum()), 140)          # 半径 6px の円の面積ほど。菱形は塗らない
         self.assertTrue((img[~opaque][:, 3] == 0).all())
         self.assertTrue((img[~opaque][:, :3] == np.array(G.CLEAR)).all())
 
-    def test_slope_moves_the_point_up_without_stretching(self):
-        flat, high = self.cell(0), self.cell(1 + 3 + 9)  # sw・se・ne が 1 段高い
-        rows = [np.nonzero((c[..., 3] == 255).any(1))[0] for c in (flat, high)]
-        self.assertLess(rows[1].min(), rows[0].min())
-        self.assertLessEqual(abs(len(rows[1]) - len(rows[0])), 1)
+    def test_u_goes_down_right_and_v_goes_down_left(self):
+        x, y = self.centre(self.cell([(0.8, 0.3, 0.0, (0.8, 0.3), 5.0, self.GREEN)]))
+        self.assertAlmostEqual(x, 128 + 128 * 0.5, delta=2)
+        self.assertAlmostEqual(y, 128 + 64 * 1.1, delta=2)
+
+    def test_height_comes_from_the_root_not_from_the_point(self):
+        # 点 (0.5, 0.5) の根元は (0.9, 0.9)。sw・se・ne が高い坂 13 で、根元と点の地面の高さが違う
+        root, at = (0.9, 0.9), (0.5, 0.5)
+        flat = self.centre(self.cell([(*at, 0.0, root, 5.0, self.GREEN)]))
+        high = self.centre(self.cell([(*at, 0.0, root, 5.0, self.GREEN)], 13))
+        g = float(G.faces(13, np.array(root[0]), np.array(root[1]))[0])
+        self.assertAlmostEqual(flat[1] - high[1], G.STEP * g, delta=2)
+
+    def test_nearer_point_is_on_top_whatever_the_order(self):
+        far = (0.45, 0.45, 0.0, (0.45, 0.45), 8.0, self.RED)
+        near = (0.5, 0.5, 0.0, (0.5, 0.5), 8.0, self.GREEN)
+        for items in ([far, near], [near, far]):
+            img = self.cell(items)
+            x, y = self.centre(self.cell([near]))
+            self.assertGreater(int(img[int(y), int(x), 1]), int(img[int(y), int(x), 0]))
+
+    def test_shadow_follows_u_and_v_and_stays_in_the_tile(self):
+        dark = np.zeros((8, 8))
+        dark[:, 6:] = 0.4                                  # u の大きい側（画面の右下）だけ
+        img = self.cell([(0.1, 0.1, 0.0, (0.1, 0.1), 3.0, self.GREEN)], dark=dark)
+        shade = (img[..., 3] > 0) & (img[..., 3] < 255)
+        y, x = np.nonzero(shade)
+        self.assertGreater(x.mean(), 128 + 32)
+        inside = ~np.isnan(G.ground_points(0)[0])
+        self.assertFalse((shade & ~inside).any())
+
+    def test_no_points_and_slope_light(self):
+        empty = {"u": np.array([]), "v": np.array([]), "z": np.array([]), "root": np.zeros((0, 2)), "r": np.array([]),
+                 "colour": np.zeros((0, 3))}
+        self.assertFalse(G.stand(empty, 0)[1].any())
+        point = self.points((0.5, 0.5, 0.0, (0.5, 0.5), 5.0, self.GREEN))
+        flat, lit = (G.stand(point, s) for s in (0, 9 + 27))   # ne・nw が高い坂は、平地と明るさが違う
+        self.assertNotAlmostEqual(float(flat[0][flat[1]].mean()), float(lit[0][lit[1]].mean()), delta=1)
+
+    def test_sheet_places_summer_over_snow_in_slope_order(self):
+        def pattern(snow):
+            colour = self.RED if snow else self.GREEN
+            return self.points((0.5, 0.5, 0.0, (0.5, 0.5), 6.0, colour)), np.zeros((8, 8))
+
+        sheet = np.asarray(G.open_sheet(pattern))
+        for season, snow in enumerate((False, True)):
+            for i, slope in enumerate(G.SLOPES):
+                row, col = divmod(i, G.COLUMNS)
+                top, left = (season * G.SLOPE_ROWS + row) * G.CELL, col * G.CELL
+                expected = np.asarray(G.open_cell(*pattern(snow), slope))
+                self.assertTrue((sheet[top:top + G.CELL, left:left + G.CELL] == expected).all(), (season, slope))
+        self.assertGreater(int(sheet[..., 0][sheet[..., 3] == 255].max()), 100)
+        summer = sheet[: G.SLOPE_ROWS * G.CELL]
+        opaque = summer[summer[..., 3] == 255]
+        self.assertGreater(float(opaque[:, 1].mean()), float(opaque[:, 0].mean()))
 
     def test_table_can_allow_trees(self):
         self.assertIn("trees_on_top: 1", G.table("x", "x", 1, "temperate", "#", trees_on_top=1))

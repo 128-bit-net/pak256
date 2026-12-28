@@ -8,8 +8,9 @@
 
 地面が透ける物（茂み・下草）は、面でなく葉の小さな塊（点）の並びで渡す（open_sheet）。
 
-この部品が、太陽の向きの光と影（地面・建物と同じ向き）を付け、坂の形に投影し、地面の光の絵（LightTexture）と同じ
-明るさを面ごとに掛ける。坂の面の割り方は objects/ground/temperate/draw_ground.py の lightmap と同じ。
+面で渡す物は、この部品が太陽の向きの光と影（地面・建物と同じ向き）を付け、坂の形に投影し、地面の光の絵（LightTexture）と
+同じ明るさを面ごとに掛ける。点で渡す物は、呼ぶ側が光を付けた色と地面の影を作る（坂の向きの明るさは stand が掛けるので、
+呼ぶ側は掛けない）。坂の面の割り方は objects/ground/temperate/draw_ground.py の lightmap と同じ。
 """
 import os
 import sys
@@ -233,8 +234,14 @@ def stand(points, slope, solid=0.5):
 
     points は点ごとの配列の辞書。u, v: 位置（升。株の一部は 0〜1 の外へ出てよい）、z: 根元からの高さ（m）、
     root: 株の根元 (u, v)（0〜1。株は根元の地面の高さにそのまま立ち、坂で引き伸ばさない）、r: 半径（画面の px）、
-    colour: 光を付けた色。solid は、画素のどれだけが埋まれば塗るか（細い葉は小さくする）。
+    colour: 光を付けた色（坂の向きの明るさは、ここで根元の面に合わせて掛ける）。
+    solid は、画素のどれだけが埋まれば塗るか（0 より大きく 1 以下。細い葉は小さくする）。
+
+    z が負の点は、地面に隠れず下にずれて描かれる（半分埋まった石は、埋まる部分の点を入れない）。
+    256px のマスの外に出る点は、知らせずに切れる（u・v を大きく出すと 1 画素も出ないことがある）。
     """
+    if not len(points["u"]):
+        return np.zeros((CELL, CELL, 3)), np.zeros((CELL, CELL), bool)
     g, gu, gv = faces(slope, points["root"][:, 0], points["root"][:, 1])
     u, v, z = points["u"], points["v"], points["z"]
     x = (128 + 128 * (u - v)) * SS
@@ -263,7 +270,8 @@ def stand(points, slope, solid=0.5):
 
 
 def open_cell(points, dark, slope, solid=0.5):
-    """地面が透ける 1 マス（RGBA）。dark は 1 升の地面に落ちる影の濃さ（行が v、列が u。0〜1）。影は木と同じ半透明の黒で、升の中だけ。"""
+    """地面が透ける 1 マス（RGBA）。dark は 1 升の地面に落ちる影の濃さ（行が v、列が u。0.05 未満は影なし、shadow.CAP で頭打ち）。
+    影は木と同じ半透明の黒で、升の中だけ。"""
     rgb, opaque = stand(points, slope, solid)
     u, v = ground_points(slope)
     inside = ~np.isnan(u)
