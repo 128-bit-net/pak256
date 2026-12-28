@@ -397,3 +397,6 @@ toolbar[14][10]=general_tool[44],76,,00,pak256_bush_broadleaf
 toolbar[14][11]=general_tool[44],77,,00,pak256_bush_broadleaf_sparse
 toolbar[14][12]=general_tool[44],78,,00,pak256_undergrowth_grass
 toolbar[14][13]=general_tool[44],79,,00,pak256_undergrowth_grass_sparse
+toolbar[14][14]=general_tool[44],80,,00,pak256_rock_boulders
+toolbar[14][15]=general_tool[44],81,,00,pak256_rock_boulders_scattered
+toolbar[14][16]=general_tool[44],82,,00,pak256_rock_outcrop

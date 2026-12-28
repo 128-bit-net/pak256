@@ -587,6 +587,12 @@ pak256_undergrowth_grass
 丈の高い草
 pak256_undergrowth_grass_sparse
 丈の高い草（まばら）
+pak256_rock_boulders
+転石
+pak256_rock_boulders_scattered
+転石（散らばり）
+pak256_rock_outcrop
+露岩
 pak256_rail_signal
 閉塞信号（色灯式）
 pak256_rail_presignal
