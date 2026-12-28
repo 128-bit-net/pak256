@@ -1,4 +1,4 @@
-"""空港のターミナル（本館 1×2・ウイング 1×1。#1450）の表（.yaml）を書き出す（docs/airport.md）。MIT License。
+"""空港のターミナル（本館 2×1・ウイング 1×1。#1450）の表（.yaml）を書き出す（docs/airport.md）。MIT License。
 
 PNG は blender/render_terminal.py（Blender）が描く。大きさ・向き・升の並びは terminal_layout.py を両方が読む。
     python -X utf8 objects/airport/terminal/draw_terminal.py
@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BACK, FRONT, ICON = 0, 2, 4
 LEVEL, INTRO = 4, 1960
 NOTES = {
-    "air_terminal": "空港のターミナルの本館（1×2）。中央が吹き抜けのホール（高さ 13m）、両脇は 2 階建て",
+    "air_terminal": "空港のターミナルの本館（2×1）。中央が吹き抜けのホール（高さ 13m）、両脇は 2 階建て",
     "air_terminal_wing": "空港のターミナルのウイング（1×1）。本館の横へ続けて、好きな形に並べる",
 }
 

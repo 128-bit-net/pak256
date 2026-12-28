@@ -2,7 +2,7 @@
 obj: building
 name: pak256_airport_terminal
 copyright: pak256.LongScale チーム
-# 空港のターミナルの本館（1×2）。中央が吹き抜けのホール（高さ 13m）、両脇は 2 階建て
+# 空港のターミナルの本館（2×1）。中央が吹き抜けのホール（高さ 13m）、両脇は 2 階建て
 type: extension
 waytype: air
 enables_pax: 1
