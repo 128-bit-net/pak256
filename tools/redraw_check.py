@@ -205,8 +205,8 @@ LIBRARIES += _MODELS
 # スクリプトが書く場所
 OUTPUT_DIRS = ("objects", "sound")
 # 描くスクリプトが物のフォルダの外に書く置き場のうち、redraw_select.OUTPUTS（絵を選ぶのに使う）に無い物。並べて流すときの差の振り分けに使う
-OUTSIDE = {"objects/station/depots/blender/render_depots.py": ("infra",)}
-BLENDER_OUTPUT_DIRS = ("objects", "infra")  # --blender で流すスクリプトが書く場所（infra/ は車庫。#956）
+OUTSIDE = {"objects/station/depots/blender/render_depots.py": ("infra",), "objects/bridge/trestle/blender/render_trestle.py": ("infra",)}
+BLENDER_OUTPUT_DIRS = ("objects", "infra")  # --blender で流すスクリプトが書く場所（infra/ は車庫と谷を渡る鉄橋。#956・#1445）
 TIMEOUT = 600
 # 名前を引数に取り、物ごとに分けて流すスクリプト。{スクリプト: 物の一覧の変数名}。「<スクリプト>:<物>」を 1 本と数える（#1096）
 SPLIT = {"objects/city/town_buildings/blender/render_buildings.py": "KEYS"}

@@ -166,6 +166,10 @@ KNOWN_CALLS = {
     "objects/station/blender/stop_sheet.py": {
         'Image.open(path)',
     },
+    "objects/bridge/trestle/blender/render_trestle.py": {   # 今の橋のシートと dat（INPUTS）
+        'Image.open(sheet_path(source))',
+        "open(os.path.join(ROOT, source, old + '.dat'), encoding='utf-8')",
+    },
     "objects/station/depots/blender/check_depots.py": {
         "importlib.util.spec_from_file_location('m_' + key, os.path.join(HERE, key + '.py'))",
     },
@@ -283,6 +287,8 @@ KNOWN_CALLS = {
 
 # 組み立てた名前・外の道具で読む、リポジトリのファイル。{読む .py: (ファイルの型（fnmatch。* は / もまたぐ）, ...)}
 INPUTS = {
+    # 谷を渡る鉄橋は、今の橋の dat とシートに部材を重ねる（#1445）
+    "objects/bridge/trestle/blender/render_trestle.py": ("infra/rail/pak256_rail_bridge/*", "infra/narrow/pak256_narrow_rail_bridge/*"),
     # Blender を使わない側: Blender の描くスクリプトが書いた PNG を、組み立てた名前で読む（#1376）
     "objects/power/draw_power.py": ("objects/power/blender/*.png",),
     "objects/signal/rail_signal/draw_signal.py": ("objects/signal/*/*.png",),
@@ -303,6 +309,8 @@ INPUTS = {
 
 # 描くスクリプトが、自分の物のフォルダの外に書く絵の置き場
 OUTPUTS = {
+    "objects/bridge/trestle/blender/render_trestle.py": (
+        "infra/narrow/pak256_narrow_rail_bridge_trestle", "infra/rail/pak256_rail_bridge_trestle"),
     "objects/station/rail_stops/blender/render_rail.py": (
         "objects/station/monorail_stops", "objects/station/narrow_stops", "objects/station/wide_stops"),
 }

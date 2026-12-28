@@ -60,6 +60,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 |---|---|---|---|
 | `rail` | `Rail_120_Tracks` | 24000 | 480 |
 | `rail_bridge` | `Rail_120_Bridge` | 70000 | 1500 |
+| `rail_bridge_trestle`（谷を渡る鉄橋。#1445） | `rail_bridge` と同じ（見た目違いの橋で、損得を付けない） | 70000 | 1500 |
 | `rail_elev` | `Rail_120_Elevated` | 70000 | 1500 |
 | `rail_tunnel` | `Rail_120_Tunnel` | 110000 | 1700 |
 | `rail_catenary` | `wood_gantry_catenary` | 1500 | 60 |
