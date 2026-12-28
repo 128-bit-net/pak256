@@ -3,7 +3,7 @@
 
 建物の dat に `cursor=` が無いと、その道具を選んでも地図にカーソルの絵が出ない（#1162）。
 カーソルは、表（.yaml）の夏の絵（backimage・frontimage）の、向き 1 つ（layout_of）を、置く絵と同じ順に重ね、
-2 升以上の物は全部の升を置いた並びで重ねてから、敷地の菱形が 1 升の菱形になる大きさに縮める（#1503）。
+2 升以上の物は全部の升を置いた並びで重ねてから、敷地を囲む四角の幅と底が 1 升の菱形を囲む四角に合う大きさに縮める（#1503）。
 置き場の表には `cursor: <物>_cursor.0.0,0,-16`（値は cursor_value） と書き、道具のカーソルが下へ 16px ずれる分を位置指定で打ち消す（site/spec/gui.md の「カーソル」）。Blender は使わない。
 シート（描き直した PNG）や表を直したら流し直す（流し忘れは tools/test_station_cursors.py が落ちる）。
 
@@ -28,6 +28,9 @@ import specialcolors  # noqa: E402
 CELL = 256
 CLEAR = (231, 255, 255)  # makeobj の透明の色
 DOWN = 16  # 道具のカーソルは地面の位置より 16px 下に描かれる
+# 細い物だけでできていて、縮めると灯が地面に紛れる物（#1503）。灯を LIGHT px 四方の点に打ち直し、ほかの部分も濃くする
+THIN = ("approach_lights",)
+LIGHT = 3
 TYPES = ("stop", "extension", "depot", "dock", "habour")  # 道具で建てる建物の type
 DIRS = ("objects/station", "objects/airport")
 # 向き。まわりに何も無い所に建てた形にする。向きが 8 通り以上の停留所・駅（道路・線路など。貨物の駅も）は 6（両端）、
@@ -121,8 +124,8 @@ def _put(out, stem, cell, dx, dy):
 
 
 def _whole(path, obj, tiles):
-    """2 升以上の物。全部の升を置いた並びで重ね、敷地の菱形（升の下半分の 2:1 の菱形を並べた物）が、
-    押した升の菱形の幅と底に合うように縮める。"""
+    """2 升以上の物。全部の升を置いた並びで重ね、敷地（升の下半分の 2:1 の菱形を並べた形）を囲む四角が、
+    押した升の菱形を囲む四角（256×128px）と同じ幅・底になるように縮める。正方形でない敷地は、角が菱形の外へ少し出る。"""
     placed, base = [], None
     for x, y in tiles:
         layers, first = _layers(path, obj, (x, y))
@@ -134,7 +137,7 @@ def _whole(path, obj, tiles):
     ys = [y for _, y in tiles]
     width, depth = max(xs) + 1, max(ys) + 1
     left = -(depth - 1) * CELL // 2  # 敷地の菱形の左の端（升 (0,0) のセルの左上が原点）
-    scale = 2 / (width + depth)  # 敷地の菱形の幅 (width + depth) * CELL/2 を CELL にする
+    scale = 2 / (width + depth)  # 敷地の幅 (width + depth) * CELL/2 を CELL にする
     x0 = min([left] + [x for _, _, x, _ in placed])
     y0 = min([0] + [y for _, _, _, y in placed])
     x1 = max([x + CELL for _, _, x, _ in placed])
@@ -143,10 +146,44 @@ def _whole(path, obj, tiles):
     for stem, cell, x, y in placed:
         _put(big, stem, cell, x - x0, y - y0)
     # 敷地の左の端を出力の x=0、奥の角（原点の升の菱形の上の端 y=CELL/2）を y=CELL/2 に合わせる。底は y=CELL になる
-    out = _shrink(big, scale, (x0 - left) * scale, CELL / 2 + (y0 - CELL / 2) * scale)
+    ox, oy = (x0 - left) * scale, CELL / 2 + (y0 - CELL / 2) * scale
+    out = _shrink(big, scale, ox, oy)
+    if out is not None and name_of(path) in THIN:
+        _bold_lights(out, big, scale, ox, oy)
     if out is None:
         raise ValueError(f"{path}: 縮めた絵がカーソルのセル {CELL}px からはみ出す")
     return out, base or (0, 0)
+
+
+def _bold_lights(out, big, scale, ox, oy):
+    """細い物の絵 out を読めるようにする。薄く残った画素を不透明にし、元の絵 big の黄色い灯のかたまりを、
+    その中心に LIGHT px 四方の不透明な点として打ち直す。"""
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a >= 64:
+                px[x, y] = (r, g, b, 255)
+    src = np.asarray(big).astype(np.int16)
+    r, g, b, a = (src[..., i] for i in range(4))
+    yellow = (a > 128) & (r > 180) & (g > 130) & (b < 120) & (r - b > 90)
+    special = {(v >> 16, v >> 8 & 255, v & 255) for v in specialcolors.SPECIAL_COLORS}
+    left = set(zip(*(i.tolist() for i in np.nonzero(yellow))))
+    while left:
+        group, todo = [], [left.pop()]
+        while todo:
+            y, x = todo.pop()
+            group.append((y, x))
+            near = {(y + i, x + j) for i in (-1, 0, 1) for j in (-1, 0, 1)} & left
+            left -= near
+            todo.extend(near)
+        colour = tuple(int(np.median([src[y, x, i] for y, x in group])) for i in range(3))
+        if colour in special:
+            colour = (colour[0], colour[1], colour[2] - 1 if colour[2] else 1)
+        cx = (sum(x for _, x in group) / len(group) + 0.5) * scale + ox
+        cy = (sum(y for y, _ in group) / len(group) + 0.5) * scale + oy
+        x, y = int(round(cx - LIGHT / 2)), int(round(cy - LIGHT / 2))
+        out.paste(colour + (255,), (x, y, x + LIGHT, y + LIGHT))
 
 
 def _weights(size, scale, origin):
@@ -189,7 +226,7 @@ def _shrink(big, scale, ox, oy):
         rgb[take] = c
         alpha[take] = 255
     rgb[alpha == 0] = 0
-    return Image.fromarray(np.dstack([rgb, alpha]), "RGBA")
+    return Image.fromarray(np.dstack([rgb, alpha]), "RGBA").copy()
 
 
 def _keep_plain(im, before):
