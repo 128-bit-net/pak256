@@ -1,5 +1,6 @@
 """tools/ami_way_blender.py の、Blender なしで試せる部分（Blender の中の Python からも読むので、標準ライブラリだけ）。MIT License。"""
 import collections
+import dataclasses
 import functools
 import json
 import os
@@ -603,6 +604,30 @@ def switch_bed_on_rails(source):
             raise ValueError(f"分岐の絵の {old!r} が {count} か所（AMI の _track_sheet の作りが変わった）")
         source = source.replace(old, new)
     return source
+
+
+def tram_dead_ends(parts, tram):
+    """路面軌道の行き止まりの床と縁の帯を、レールの終点の少し先で止める（pak256 #1460）。parts は AMI の TRAM_TRACK_PARTS、tram は
+    tram_parts.py のモジュール。AMI はタイルの端まで床を敷くので、レールの無い黒い四辺形が端の先に残り、土や草の上では板が浮いて見えた。
+    床はレールの終点から縁の帯の幅（TRAM_END_BAND）だけ先まで、縁の帯はさらにその幅だけ先まで（閉じた端にも帯が回る）。"""
+    band = tram.TRAM_END_BAND
+
+    def stop_after(u, z1, over):
+        slab = tram._slab_shape(u, tram.TRAM_BED_Z0, z1)
+
+        def shape(path, k):
+            end = tram._edge_reach(path)
+            if end is not None:
+                path = [path[0] - end[1] * over] + list(path)
+            return slab(path, k)
+        return shape
+
+    shapes = {"tram_edge": stop_after(tram.TRAM_BED_U, tram.TRAM_EDGE_Z1, band * 2),
+              "tram_bed": stop_after(tram.TRAM_EDGE_U0, tram.TRAM_BED_Z1, band)}
+    missing = sorted(set(shapes) - {p.name for p in parts})
+    if missing:
+        raise ValueError(f"行き止まりの床の差し替えが当たらない: {missing}")
+    return tuple(dataclasses.replace(p, shape=shapes[p.name]) if p.name in shapes else p for p in parts)
 
 
 def missing_tram_parts(source):

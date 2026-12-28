@@ -43,9 +43,9 @@ def tram_back(cv, axis, s, n):
 
 STOPS = {
     "tram_stop": dict(
-        name="pak256_tram_stop", back=tram_back, front=rs.near_walk, layouts=16, glow=True,
+        name="pak256_tram_stop", back=tram_back, layouts=16, glow=True,
         dat={"waytype": "tram_track", "enables_pax": 1, "level": 2, "intro_year": 1900},
-        note="路面電車の停留所。旅客。道の片側に会社の色の屋根の待合（高さ 2.9m）2 つのある乗り場（間は停留所の標識）、反対の側に低い歩道。向き 0〜7 は待合が奥、8〜15 は手前",
+        note="路面電車の停留所。旅客。道の片側に会社の色の屋根の待合（高さ 2.9m）2 つのある乗り場（間は停留所の標識）、反対の側には何も置かない。向き 0〜7 は待合が奥、8〜15 は手前",
     ),
 }
 
