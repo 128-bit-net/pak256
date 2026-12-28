@@ -119,8 +119,8 @@ def table(key, o):
     ]
     glow = o.get("glow")
     if glow:
-        lines.insert(lines.index("noinfo: 1"), f"height_clearance: {stop.get('clearance', 0)}  # 上に空けておく段数。"
-                     + ("絵の上の端から数えた値（本体の式。32px で 1 段。#1463）" if stop.get("clearance") else "床の灯りの絵を足す前に本体が絵から決めていた値")
+        lines.insert(lines.index("noinfo: 1"), f"height_clearance: {o.get('clearance', 0)}  # 上に空けておく段数。"
+                     + ("絵の上の端から数えた値（本体の式。32px で 1 段。#1463）" if o.get("clearance") else "床の灯りの絵を足す前に本体が絵から決めていた値")
                      + "（2 枚目の絵があると本体は数え直して高くする。#1288）")
     columns = o.get("columns", range(layouts))  # 向きごとのシートの列（同じ絵を 2 つ以上の向きで使う駅は、列が向きより少ない）
     for i in range(layouts):
