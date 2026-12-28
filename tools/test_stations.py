@@ -642,24 +642,25 @@ class StationTest(unittest.TestCase):
         pole_c = 0.5 - dims["tram_catenary.pole_u"] / tile
         half_w = dims["catenary.pole_w"] / tile
         near, far = pole_a - pole_c - half_w, pole_a - pole_c + half_w
-        sheet = os.path.join(ROOT, "objects", "station", "tram_stops", "tram_stop.png")
-        with Image.open(sheet) as im:
-            px = im.convert("RGB").load()
-        for row in (0, 1, SNOW_ROW, SNOW_ROW + 1):
-            for col in range(NEAR_STOP_LAYOUTS["tram_stop"]):
-                side = -1 if col % 2 == 0 else 1
-                bad = []
-                for x in range(256):
-                    k = (x + 0.5 - 128) / 128 * side
-                    if not near <= k <= far:
-                        continue
-                    top = 128 + abs(k) * 64 - 3  # この列の歩道（高さ 0.15m）の奥の端の画面の y。少し上まで許す
-                    bad += [(x, y) for y in range(int(top)) if px[col * 256 + x, row * 256 + y] != (231, 255, 255)]
-                self.assertEqual(bad[:5], [], f"{sheet}: {row} 行 {col} 列が架線の柱の列に掛かる（{len(bad)} 画素）")
-        # 屋根を消して通ることが無いように、後ろの絵には屋根の会社の色の面がある（#846。屋根は Blender で描く）
-        for col in range(LAYOUTS):
-            n = sum(1 for x in range(256) for y in range(256) if px[col * 256 + x, y] in PLAYER1_RGB)
-            self.assertGreater(n, 500, f"{sheet}: {col} 列に屋根が無い（会社の色 {n} 画素）")
+        for stem in ("tram_stop", "tram_stop_wood"):
+            sheet = os.path.join(ROOT, "objects", "station", "tram_stops", stem + ".png")
+            with Image.open(sheet) as im:
+                px = im.convert("RGB").load()
+            for row in (0, 1, SNOW_ROW, SNOW_ROW + 1):
+                for col in range(NEAR_STOP_LAYOUTS[stem]):
+                    side = -1 if col % 2 == 0 else 1
+                    bad = []
+                    for x in range(256):
+                        k = (x + 0.5 - 128) / 128 * side
+                        if not near <= k <= far:
+                            continue
+                        top = 128 + abs(k) * 64 - 3  # この列の歩道（高さ 0.15m）の奥の端の画面の y。少し上まで許す
+                        bad += [(x, y) for y in range(int(top)) if px[col * 256 + x, row * 256 + y] != (231, 255, 255)]
+                    self.assertEqual(bad[:5], [], f"{sheet}: {row} 行 {col} 列が架線の柱の列に掛かる（{len(bad)} 画素）")
+            # 屋根を消して通ることが無いように、後ろの絵には屋根の会社の色の面がある（#846。屋根は Blender で描く）
+            for col in range(LAYOUTS):
+                n = sum(1 for x in range(256) for y in range(256) if px[col * 256 + x, y] in PLAYER1_RGB)
+                self.assertGreater(n, 500 if stem == "tram_stop" else 150, f"{sheet}: {col} 列に屋根が無い（会社の色 {n} 画素）")  # 古い姿は小屋が小さい
 
     def test_bus_stop_back_edge(self):
         """バス停の後ろの絵の歩道は、タイルの端（c = 0）の近くまである（#139）。
@@ -668,16 +669,17 @@ class StationTest(unittest.TestCase):
         タイルの端から c = 0.02 の所に画素があり、タイルの外（c = −0.01）には無いことを見る（#846 で、描く道具が Blender になり、歩道の色で調べられなくなった）。
         """
         from PIL import Image
-        sheet = os.path.join(ROOT, "objects", "station", "road_stops", "bus_stop.png")
-        with Image.open(sheet) as im:
-            px = im.convert("RGB").load()
-        for col in range(NEAR_STOP_LAYOUTS["bus_stop"]):
-            for c, want in ((0.02, True), (-0.01, False)):
-                a = 0.12
-                u, v = (c, a) if col % 2 == 0 else (a, c)
-                x = col * 256 + int(128 + (u - v) * 128)
-                y = int(128 + (u + v) * 64 - 0.15 * 5.94)
-                self.assertEqual(px[x, y] != (231, 255, 255), want, f"{sheet}: {col} 列 c = {c}")
+        for stem in ("bus_stop", "bus_stop_wood"):
+            sheet = os.path.join(ROOT, "objects", "station", "road_stops", stem + ".png")
+            with Image.open(sheet) as im:
+                px = im.convert("RGB").load()
+            for col in range(NEAR_STOP_LAYOUTS[stem]):
+                for c, want in ((0.02, True), (-0.01, False)):
+                    a = 0.12
+                    u, v = (c, a) if col % 2 == 0 else (a, c)
+                    x = col * 256 + int(128 + (u - v) * 128)
+                    y = int(128 + (u + v) * 64 - 0.15 * 5.94)
+                    self.assertEqual(px[x, y] != (231, 255, 255), want, f"{sheet}: {col} 列 c = {c}")
 
     def test_stop_roof_player_color(self):
         """バス停・トラックの荷役所・路面電車の停留所の屋根の縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵には無い。バス停・路面電車の停留所の向き 8〜15 は手前の待合室なので、前の絵にあり後ろの絵には無い。道具の絵の屋根にもある（#1162）。"""
@@ -1471,8 +1473,9 @@ class PortTest(unittest.TestCase):
             d = yaml.safe_load(open(os.path.join(self.DIR, key + ".yaml"), encoding="utf-8"))
             self.assertEqual((d["name"], d["intro_year"]), ("pak256_" + key, 1900))
             self.assertEqual({k: v for k, v in d.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip}, key)
-        crane = yaml.safe_load(open(os.path.join(self.DIR, "quay_crane.yaml"), encoding="utf-8"))   # 登場年も値も岸壁と同じ（#1393）
+        crane = yaml.safe_load(open(os.path.join(self.DIR, "quay_crane.yaml"), encoding="utf-8"))   # 値は岸壁と同じで、登場年は 1900（#1393・#1476）
         self.assertEqual({k: v for k, v in crane.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip})
+        self.assertEqual(crane["intro_year"], 1900)
 
     def test_old_stops_have_the_same_values(self):
         """1900〜1949 年の古い姿は、名前・建てられる年・絵の参照のほか今の物と同じで、今の物は 1950 年から（#1476）。"""
@@ -1506,7 +1509,7 @@ class PortTest(unittest.TestCase):
         foot = tile_art.shape()
         bottom = 255 - np.argmax(foot[::-1], 0)
         cols = [x for x in np.flatnonzero(foot.any(0)) if bottom[x] + 3 < 256]   # 手前の角は升の下端で切れる
-        for key in ("quay", "quay_busy", "quay_crane", "quay_plain", "quay_moor"):
+        for key in ("quay", "quay_brick", "quay_busy", "quay_crane", "quay_plain", "quay_moor"):
             with Image.open(os.path.join(ROOT, "objects", "station", "ports", key + ".png")) as im:
                 px = np.array(im.convert("RGB"))
             for row, color in ((0, (92, 92, 88)), (3, (112, 114, 118))):
