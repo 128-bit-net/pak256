@@ -54,3 +54,25 @@
 ![足りない物の番号つきの全体](2026-12-28_mountain-village-screens/missing-all.jpg)
 
 ![村と駅の等倍](2026-12-28_mountain-village-screens/village-near.jpg)
+
+## 一覧と採否
+
+進捗管理が決めた（2026-12-28）。村の空き地がいちばん目立つので畑を先にする。1〜5 は issue に分け、6〜13 は issue にせず、ここと [#1070](https://github.com/128-bit-net/pak256/issues/1070) に残す。
+
+| 番号 | 足りない物 | 採否 |
+|---|---|---|
+| 1 | 畑（うね・作物） | 作る（[#1485](https://github.com/128-bit-net/pak256/issues/1485)） |
+| 2 | 茂み・下草 | 作る（[#1486](https://github.com/128-bit-net/pak256/issues/1486)） |
+| 3 | 岩・露岩 | 作る（[#1487](https://github.com/128-bit-net/pak256/issues/1487)） |
+| 4 | 農家と納屋（古い家） | 作る（[#1488](https://github.com/128-bit-net/pak256/issues/1488)） |
+| 5 | 小さい無人駅の待合 | 作る（[#1489](https://github.com/128-bit-net/pak256/issues/1489)） |
+| 6 | 柵・低い石積み | 残す |
+| 7 | 丈の高い草・野の花・はげ地 | 残す |
+| 8 | 河原（砂利・水辺の草） | 残す |
+| 9 | 細い山道・踏み跡 | 残す |
+| 10 | 丸太・薪の山 | 残す |
+| 11 | 街の外の一軒家・小屋 | 残す。置くなら地面の飾り（案） |
+| 12 | 木の電柱と電線 | 残す |
+| 13 | 板敷きの簡素な踏切 | 残す。石畳の道と土の道の踏切が舗装の絵になる件と同じ（これらの踏切は作らないと [standards.md](../standards.md) に決めてある） |
+
+地面の飾りを作るときの決まりは [scenery.md](../scenery.md)。
