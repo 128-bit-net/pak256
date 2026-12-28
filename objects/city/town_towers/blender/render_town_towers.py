@@ -8,7 +8,7 @@
     python -X utf8 objects/city/town_towers/blender/render_town_towers.py twin_towers --assemble       # 描かずに、途中の絵から PNG を組む
 
 シートの並び: 1 行 = 配置 1 つ × 季節 1 つ、列 = 敷地の中の升の順（y の行ごとに x。配置 1 は 90 度回った敷地の升）。
-上の半分が back（配置の順に夏・雪。配置の数は物ごとで、角地は 2、ほかは 4）、下の半分が同じ並びの front（夜の灯り。tools/lights.py）。row と columns が決める。
+上の半分が back（配置の順に夏・雪。どちらも配置は 4）、下の半分が同じ並びの front（夜の灯り。tools/lights.py）。row と columns が決める。
 途中の絵とログは build/blender/town_towers/<物>/（git 無視）。全体の 1 枚（back・front）も、そこの full_<配置>_<季節>.png・full_<配置>_<季節>_front.png に書く。
 """
 import argparse

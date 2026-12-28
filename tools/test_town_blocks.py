@@ -35,10 +35,12 @@ VALUES = {"row_shops": ("com", 2, 100, 1900, "3,1,4"),
           "corner_l_s": ("com", 4, 50, 1920, "2,2,2"), "corner_l_e": ("com", 4, 50, 1920, "2,2,2"),
           "twin_towers": ("cur", None, 100, 1990, "3,3,4"),
           "slab_flats": ("com", 2, 60, 1970, "3,1,4")}
-MIN_LIT = {"row_shops": 900, "corner_l": 1500, "twin_towers": 5500, "slab_flats": 1500}   # 1 つの配置・季節の front の画素の下限（配置 2・3 は裏の面で少ない。#1433）
+MIN_LIT = {"row_shops": 900, "corner_l": 1500, "twin_towers": 7000, "slab_flats": 2000}   # 1 つの配置・季節の front の画素の下限
+MIN_LIT_TURNED = {"twin_towers": 5500, "slab_flats": 1500}   # 配置 2・3 は裏の面が手前で少ない物（#1433）
+NO_LAMP = {("slab_flats", 2)}                     # 街灯が写らない向き（駐車場の側が手前）
 LAMP = (0xC9, 0xC9, 0xC9)                        # 街灯の灯り（本体が夜に光らせる色）
 WARM = {lights._rgb(c) for c in lights._WARM}
-# dat の配置 0・1 が使うシートの配置（表を書くスクリプトとは別に、ここにも書く）
+# dat の配置が使うシートの配置（表を書くスクリプトとは別に、ここにも書く）
 ORDERS = {"row_shops": (0, 1, 2, 3), "corner_l_s": (0, 1), "corner_l_e": (1, 0),
           "twin_towers": (0, 1, 2, 3), "slab_flats": (0, 1, 2, 3)}
 # 上に空ける段数（書かない物は None）。回して段が増える物は、2 向きのときの段を表に書く（#1433）
@@ -218,10 +220,7 @@ class TownBlocksPictureTest(unittest.TestCase):
             packed = set(np.unique(rgb[:, 0] << 16 | rgb[:, 1] << 8 | rgb[:, 2]).tolist())
             lamp = {LAMP[0] << 16 | LAMP[1] << 8 | LAMP[2]}
             found = packed & (set(SPECIAL) | {TRANSPARENT})
-            if d < kept.OLD_LAYOUTS:
-                self.assertEqual(found, lamp)
-            else:
-                self.assertLessEqual(found, lamp)   # 裏の面が手前の向きは、街灯が写らないことがある
+            self.assertEqual(found, set() if (key, d) in NO_LAMP else lamp)
 
     def test_footprint_and_holes(self):
         """敷地の菱形の下の 2 辺より外に絵が無く、辺の画素は全部塗ってあり、中に透明な穴（升の境の継ぎ目）が無い。"""
@@ -246,7 +245,8 @@ class TownBlocksPictureTest(unittest.TestCase):
         for key, d, w in self.views():
             back, (front, count) = site(key, d, w)[0], site(key, d, w, True)
             lit = front[..., 3] > 0
-            self.assertGreater(int(lit.sum()), MIN_LIT[key])
+            floor = MIN_LIT_TURNED.get(key, MIN_LIT[key]) if d >= kept.OLD_LAYOUTS else MIN_LIT[key]
+            self.assertGreater(int(lit.sum()), floor)
             self.assertEqual(int(count.max()), 1)
             self.assertEqual({tuple(c) for c in np.unique(front[lit][:, :3], axis=0).tolist()} - WARM, set())
             self.assertLess(int(front[..., 3].max()), 255)
@@ -258,12 +258,15 @@ class TownBlocksPictureTest(unittest.TestCase):
 class KeptTest(unittest.TestCase):
     def test_keeps_old_rows_unless_they_differ(self):
         # 描くたびの揺れは今の PNG の画素に戻し、形が変わったら止める（#1433）
-        old = Image.new("RGBA", (32, 32), (100, 100, 100, 255))
-        out = Image.new("RGBA", (32, 32), (101, 100, 100, 255))
-        kept.restore(out, old, 32, 0, 0, "test")
-        self.assertEqual(out.tobytes(), old.tobytes())
+        # 2 行の古いシートの 1 行目（添字 0）を、新しいシートの 2 行目に戻す
+        old = Image.new("RGBA", (32, 64), (100, 100, 100, 255))
+        old.paste((10, 10, 10, 255), (0, 32, 32, 64))
+        out = Image.new("RGBA", (32, 64), (101, 100, 100, 255))
+        kept.restore(out, old, 32, 1, 0, "test")
+        self.assertEqual(out.getpixel((0, 32)), (100, 100, 100, 255))
+        self.assertEqual(out.getpixel((0, 0)), (101, 100, 100, 255))
         with self.assertRaises(SystemExit):
-            kept.restore(Image.new("RGBA", (32, 32), (200, 100, 100, 255)), old, 32, 0, 0, "test")
+            kept.restore(Image.new("RGBA", (32, 64), (200, 100, 100, 255)), old, 32, 1, 0, "test")
 
 
 if __name__ == "__main__":
