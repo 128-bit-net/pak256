@@ -68,6 +68,7 @@ def land_heap(water, th, wide=0.43, narrow=0.27, edge=1.0, sway=0.25, dip=0.05, 
         x, y = xy(water, v / TILE, t)
         far = min(v - 0.03 * TILE, (narrow + (wide - narrow) * near) * TILE - v)
         k = min(1.0, max(0.0, (far - sway * (0.5 + 0.5 * SN.wave(x, y))) / edge))
+        k = k * k * (3 - 2 * k)
         if ragged:                                                  # 升の中ほどの山は、ふぞろいに欠けて低い塊にする（境の近くは隣とつながる）
             hole = max(0.0, SN.wave(x, y, 2.4) * 0.6 + SN.wave(y, x, 4.1) * 0.4 + 0.25)
             k = max(0.0, k - 3.0 * hole * (1.0 - near * near))

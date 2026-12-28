@@ -104,7 +104,7 @@ def wet(m, water):
     nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"], sep.inputs[0])
     far = None
     for w in water:
-        v = sep.outputs["Y" if w in (0, 2) else "X"]
+        v = sep.outputs["Y" if w == 0 else "X"]
         d = k.math("SUBTRACT" if w == 1 else "ADD", TILE / 2, v)           # Blender の Y は南が負
         far = d if far is None else k.math("MINIMUM", far, d)
     x, y = k.math("ADD", sep.outputs["X"], TILE / 2), k.math("SUBTRACT", TILE / 2, sep.outputs["Y"])
