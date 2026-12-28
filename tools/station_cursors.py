@@ -64,6 +64,17 @@ def layout_of(path, obj):
     return ALONE_HARBOUR if obj.get("type") == "habour" and layouts == 16 else 0
 
 
+def size_of(path, obj):
+    """選んだ向きでの敷地の (幅 x, 奥行き y)。向きが奇数なら dims の 2 つが入れ替わる。"""
+    width, depth = (int(v) for v in str(obj["dims"]).split(",")[:2])
+    return (depth, width) if layout_of(path, obj) & 1 else (width, depth)
+
+
+def tile_of(obj):
+    """1 升の物の絵の升。"""
+    return 0, 0
+
+
 def tiles_of(path, obj):
     """絵のある升 (x, y) を、奥から手前の順（置いた絵が重なる順）に。"""
     layout = layout_of(path, obj)
@@ -79,9 +90,9 @@ def cursor_value(path, obj):
 
 def compose(path, obj):
     """(絵, 元の絵の位置指定)。カーソルの絵（RGBA。透明はアルファ 0）。"""
-    tiles = tiles_of(path, obj)
-    if len(tiles) == 1:
-        layers, base = _layers(path, obj, tiles[0])
+    width, depth = size_of(path, obj)
+    if width * depth == 1:
+        layers, base = _layers(path, obj, tile_of(obj))
         out = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
         for stem, ref, cell, dx, dy in layers:
             box = cell.getbbox(alpha_only=True)
@@ -89,7 +100,7 @@ def compose(path, obj):
                 raise ValueError(f"{path}: {ref} がカーソルのセル {CELL}px からはみ出す（{box}、ずらし {dx},{dy}）")
             _put(out, stem, cell, dx, dy)
         return out, base or (0, 0)
-    return _whole(path, obj, tiles)
+    return _whole(path, obj, width, depth)
 
 
 def _layers(path, obj, tile):
@@ -123,19 +134,16 @@ def _put(out, stem, cell, dx, dy):
         _keep_plain(out, before)
 
 
-def _whole(path, obj, tiles):
+def _whole(path, obj, width, depth):
     """2 升以上の物。全部の升を置いた並びで重ね、敷地（升の下半分の 2:1 の菱形を並べた形）を囲む四角が、
     押した升の菱形を囲む四角（256×128px）と同じ幅・底になるように縮める。正方形でない敷地は、角が菱形の外へ少し出る。"""
     placed, base = [], None
-    for x, y in tiles:
+    for x, y in tiles_of(path, obj):
         layers, first = _layers(path, obj, (x, y))
         base = base or first
         for stem, ref, cell, dx, dy in layers:
             dx, dy = dx + (first[0] - base[0]), dy + (first[1] - base[1])
             placed.append((stem, cell, (x - y) * CELL // 2 + dx, (x + y) * CELL // 4 + dy))
-    xs = [x for x, _ in tiles]
-    ys = [y for _, y in tiles]
-    width, depth = max(xs) + 1, max(ys) + 1
     left = -(depth - 1) * CELL // 2  # 敷地の菱形の左の端（升 (0,0) のセルの左上が原点）
     scale = 2 / (width + depth)  # 敷地の幅 (width + depth) * CELL/2 を CELL にする
     x0 = min([left] + [x for _, _, x, _ in placed])
@@ -167,7 +175,6 @@ def _bold_lights(out, big, scale, ox, oy):
     src = np.asarray(big).astype(np.int16)
     r, g, b, a = (src[..., i] for i in range(4))
     yellow = (a > 128) & (r > 180) & (g > 130) & (b < 120) & (r - b > 90)
-    special = {(v >> 16, v >> 8 & 255, v & 255) for v in specialcolors.SPECIAL_COLORS}
     left = set(zip(*(i.tolist() for i in np.nonzero(yellow))))
     while left:
         group, todo = [], [left.pop()]
@@ -178,8 +185,7 @@ def _bold_lights(out, big, scale, ox, oy):
             left -= near
             todo.extend(near)
         colour = tuple(int(np.median([src[y, x, i] for y, x in group])) for i in range(3))
-        if colour in special:
-            colour = (colour[0], colour[1], colour[2] - 1 if colour[2] else 1)
+        colour = specialcolors.safe(colour)
         cx = (sum(x for _, x in group) / len(group) + 0.5) * scale + ox
         cy = (sum(y for y, _ in group) / len(group) + 0.5) * scale + oy
         x, y = int(round(cx - LIGHT / 2)), int(round(cy - LIGHT / 2))
@@ -196,8 +202,9 @@ def _weights(size, scale, origin):
 def _shrink(big, scale, ox, oy):
     """元の絵の (0, 0) が出力の (ox, oy) に来るように、面積の平均で縮める。はみ出す画素があれば None。
 
-    色は透明度を掛けて平均するので、透ける縁に背景の色が混ざらない。会社の色・光る色（特別な色）は、
-    覆う面積の半分を超える色があればその色をそのまま置き（不透明な画素だけ）、平均でたまたま特別な色になったら 1 ずらす。
+    色は透明度を掛けて平均するので、透ける縁に背景の色が混ざらない。特別な色（不透明な画素だけ）は、覆う面積の半分を
+    超える組があれば、組の中でいちばん広い色をそのまま置く。組は会社の色 1 の 8 段、会社の色 2 の 8 段と、ほかの色 1 つずつ。
+    平均がたまたま特別な色か透明の色になったら 1 ずらす。
     """
     box = big.getbbox(alpha_only=True)
     if box and (box[0] * scale + ox < -0.5 or box[1] * scale + oy < -0.5
@@ -211,19 +218,28 @@ def _shrink(big, scale, ox, oy):
     colour = np.stack([wy @ (src[..., i] * a) @ wx.T for i in range(3)], axis=-1) / np.maximum(cover, 1e-9)[..., None]
     alpha = np.clip(np.rint(cover / area * 255), 0, 255).astype(np.uint8)
     rgb = np.clip(np.rint(colour), 0, 255).astype(np.uint8)
-    special = [(v >> 16, v >> 8 & 255, v & 255) for v in specialcolors.SPECIAL_COLORS]
-    for c in special:  # 平均がたまたま特別な色になった画素をずらす
-        hit = np.all(rgb == c, axis=-1)
-        rgb[hit, 2] = c[2] - 1 if c[2] else 1
+    code = rgb[..., 0].astype(np.int32) << 16 | rgb[..., 1].astype(np.int32) << 8 | rgb[..., 2]
+    for y, x in zip(*np.nonzero(np.isin(code, list(specialcolors.SPECIAL)))):
+        rgb[y, x] = specialcolors.safe(rgb[y, x])
+    source = src[..., 0].astype(np.int32) << 16 | src[..., 1].astype(np.int32) << 8 | src[..., 2].astype(np.int32)
+    groups = [sorted(specialcolors.PLAYER1), sorted(specialcolors.PLAYER2)]
+    groups += [[c] for c in specialcolors.SPECIAL_COLORS if c not in specialcolors.PLAYER1 | specialcolors.PLAYER2]
     best = np.zeros(cover.shape)
-    for c in special:
-        mine = np.all(src[..., :3] == c, axis=-1) & (src[..., 3] == 255)
-        if not mine.any():
-            continue
-        share = wy @ mine.astype(np.float64) @ wx.T
-        take = (share > area / 2) & (share > best)
-        best[take] = share[take]
-        rgb[take] = c
+    for group in groups:
+        total = np.zeros(cover.shape)
+        top, colour = np.zeros(cover.shape), np.zeros(cover.shape + (3,), dtype=np.uint8)
+        for v in group:
+            mine = (source == v) & (src[..., 3] == 255)
+            if not mine.any():
+                continue
+            share = wy @ mine.astype(np.float64) @ wx.T
+            total += share
+            more = share > top
+            top[more] = share[more]
+            colour[more] = (v >> 16, v >> 8 & 255, v & 255)
+        take = (total > area / 2) & (total > best)
+        best[take] = total[take]
+        rgb[take] = colour[take]
         alpha[take] = 255
     rgb[alpha == 0] = 0
     return Image.fromarray(np.dstack([rgb, alpha]), "RGBA").copy()
