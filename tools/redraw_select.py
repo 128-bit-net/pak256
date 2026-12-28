@@ -233,6 +233,15 @@ KNOWN_CALLS = {
     "tools/ami_way_trim.py": {
         'Image.open(path)',
     },
+    "objects/city/town_blocks/blender/render_town_blocks.py": {
+        'kept.load(os.path.join(OUT, f"{b[\'key\']}.png"), cell, columns(b))',   # 自分が書くシートを読み直す
+    },
+    "objects/city/town_towers/blender/render_town_towers.py": {
+        'kept.load(os.path.join(OUT, f"{b[\'key\']}.png"), CELL, columns(b))',   # 自分が書くシートを読み直す
+    },
+    "tools/blender/kept.py": {
+        'Image.open(path)',   # 自分が書くシート（配置 0・1 の行を残す）を読み直す
+    },
     "tools/blender/cells.py": {
         'Image.open(ids_path)',
         'Image.open(raw_path)',

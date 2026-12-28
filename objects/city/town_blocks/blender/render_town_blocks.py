@@ -1,4 +1,4 @@
-"""正方形でない街の建物の絵（配置 0・1 × 夏・雪と、夜の灯り）を Blender で描いて書き出す（#1092）。MIT License。
+"""正方形でない街の建物の絵（配置 × 夏・雪と、夜の灯り）を Blender で描いて書き出す（#1092）。MIT License。
 
 作りは大きな建物（objects/city/large_buildings/blender/render_large_buildings.py）と同じ: 敷地の全体を 1 枚に描き、タイル番号の絵で升ごとのセルに切る。
 使い方（Blender と Pillow が要る。CI では流さない。書き出した PNG は git に入れる）:
@@ -25,11 +25,16 @@ import post  # noqa: E402
 import render  # noqa: E402
 from greys import level_art  # noqa: E402
 from render_headquarters import light_mask  # noqa: E402
-from draw_town_blocks import BUILDINGS, LAYOUTS, SEASONS, columns, row, size  # noqa: E402
+import kept  # noqa: E402
+from draw_town_blocks import BUILDINGS, SEASONS, columns, layouts, row, size  # noqa: E402
 
 FRAME, SITE_ORIGIN = 512, (256, 320)   # 全体の絵の一辺と、敷地の中心の地面
 BRIGHT, SOFT_ALPHA = 120, 40           # 明るい面の灯りの角を薄くする（大きな建物と同じ）
-VARIANTS = tuple(f"{d}_{s}" for d in range(LAYOUTS) for s in SEASONS)
+VARIANTS = tuple(f"{d}_{s}" for d in range(4) for s in SEASONS)
+
+
+def variants(b):
+    return tuple(f"{d}_{s}" for d in range(layouts(b)) for s in SEASONS)
 
 
 def origin(b):
@@ -94,10 +99,11 @@ def soften_corners(back, front):
 
 
 def sheet(b, work):
-    """途中の絵から、物 b のシート（RGBA。上の 4 行が back、下の 4 行が front）を組む"""
+    """途中の絵から、物 b のシート（RGBA。上の半分が back、下の半分が front）を組む"""
     cell = b["cell"]
-    out = post.Image.new("RGBA", (cell * columns(b), cell * LAYOUTS * len(SEASONS) * 2))
-    for v in VARIANTS:
+    old = kept.load(os.path.join(OUT, f"{b['key']}.png"), cell, columns(b)) if layouts(b) > kept.OLD_LAYOUTS else None
+    out = post.Image.new("RGBA", (cell * columns(b), cell * layouts(b) * len(SEASONS) * 2))
+    for v in variants(b):
         d, s = int(v.split("_")[0]), v.split("_")[1]
         nx, ny = size(b, d)
         full, parts, _ = cells.assemble(work, v, nx, ny, SITE_ORIGIN, cell, origin(b))
@@ -115,7 +121,10 @@ def sheet(b, work):
             if join(got, b, nx, ny).tobytes() != layer.tobytes():
                 raise SystemExit(f"{b['key']} {v}{name}: 升に切って戻した絵が、全体の絵と違う")
             for (tx, ty), part in got.items():
-                out.paste(part, ((ty * nx + tx) * cell, row(d, s == "winter", bool(i)) * cell))
+                out.paste(part, ((ty * nx + tx) * cell, row(b, d, s == "winter", bool(i)) * cell))
+        if old and d < kept.OLD_LAYOUTS:
+            for front in (False, True):
+                kept.restore(out, old, cell, row(b, d, s == "winter", front), kept.old_row(old, d, s == "winter", front, cell), f"{b['key']} {v}")
     return out
 
 
@@ -139,7 +148,7 @@ def main(argv=None):
         work = os.path.join(os.path.abspath(a.work), b["key"])
         os.makedirs(work, exist_ok=True)
         if not a.assemble:
-            names = a.only or VARIANTS
+            names = a.only or variants(b)
             render.run_blender(render.command(render.find_blender(a.blender), os.path.join(HERE, f"{b['key']}.py"), work, names),
                                os.path.join(work, f"blender_{names[0]}.log"))
         if a.only:
