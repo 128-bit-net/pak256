@@ -1325,8 +1325,8 @@ def target(name):
         return lambda: R.track_sheet(name)
     if kind == "tram":
         # 路面軌道は道路の路面と同じ高さに描くので、下げない（AMI の基準面のまま）
-        profile = copy_track_profile(name, SPEC["base"])
-        profile["ex_switches"] = False
+        copy_track_profile(name, SPEC["base"])["ex_switches"] = False
+        profile = R.TRACK_PROFILES[name]
         profile["track_parts"] = tram_dead_ends(profile["track_parts"])  # 行き止まりの床をレールの終点で止める（#1460）
         switch_bed_on_rails()
         surface = ami_way_surface.install_tram(R, SPEC["look"]) if "look" in SPEC else lambda: None  # 敷石と舗装の材質（#988）
