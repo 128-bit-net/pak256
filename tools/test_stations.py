@@ -1113,6 +1113,29 @@ class SeawallTest(unittest.TestCase):
             with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
                 yield mod, base, key, yaml.safe_load(f)
 
+    def test_put_icon_keeps_other_cells(self):
+        """render_seawall.py --icons-only の書き換えは、道具の絵の行だけを変える（灯りのある物と無い物）。"""
+        import tempfile
+
+        base = os.path.join(ROOT, "objects", "station", "seawall")
+        sys.path.insert(0, os.path.join(base, "blender"))
+        import render_seawall as R
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as work:
+            raw = Image.new("RGB", (1024, 1024), (231, 255, 255))
+            raw.paste((120, 130, 140), (300, 300, 700, 700))
+            raw.save(os.path.join(work, "icon_raw.png"))
+            for key in ("seawall_fence", "seawall_curb"):
+                row = R.D.rows(key)[2]
+                sheet = Image.open(os.path.join(base, key + ".png")).convert("RGBA")
+                out = sheet.copy()
+                R.put_icon(out, key, work)
+                box = (0, row * 256, 256, (row + 1) * 256)
+                self.assertNotEqual(out.crop(box).tobytes(), sheet.crop(box).tobytes(), key)
+                out.paste(sheet.crop(box), box)
+                self.assertEqual(out.tobytes(), sheet.tobytes(), key)
+
     def test_tables_and_sheets(self):
         seen = []
         for D, base, key, d in self.load():
