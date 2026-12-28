@@ -20,7 +20,8 @@
 表の「棟数」と割合・段の合計は升の数で数える（1×1 の街では棟の数と同じ）。「大きい棟」は複数の升の建物の棟の数、「大きい升」はその升の割合。
 
 条件は、on（年代設定が入で、保存データの年 1930 のまま）・on1990（1990 年に進めてから育てる）・shift（1930 年に中くらいまで育て、
-1990 年に進めて大きくし、保存して読み直す）・shift2（1930 年に中くらいまで育て、1960 年に進めて 3 段、1990 年に進めて残り）・shift3（shift2 の年を 1940・1955・1990 にした物）・late（1990 年に始め、2005 年・2020 年に進めて育て続ける）・off（年代設定が切）。
+1990 年に進めて大きくし、保存して読み直す）・shift2（1930 年に中くらいまで育て、1960 年に進めて 3 段、1990 年に進めて残り）・shift3（shift2 の年を 1940・1955・1990 にした物）・late（1990 年に始め、2005 年・2020 年に進めて育て続ける）・off（年代設定が切）・
+era1900（1900 年に始め、1904 年・1921 年に進めて育てる。#1475）。
 回を省くと 1。回を変えると都市の位置がずれる。同じ結果のファイルがあれば流さないので、やり直すときは消す。
 街は輸送なしで、道路の格子を先に敷き、change_size で人口を足して育てる。8 都市（温帯 4・雪の台地 4）。
 """
@@ -44,7 +45,7 @@ ROOT = os.path.dirname(HERE)
 SAVE = "flat_1024_left_3"
 # 街が建てる建物の dat のフォルダ（build/dat/city の下）。それぞれ city.<名前>.pak に組む（attraction は街の成長で建つ観光地）
 CITY_DIRS = ("town_buildings", "large_buildings", "town_blocks", "town_towers", "attraction")
-MODES = ("on", "on1990", "shift", "shift2", "shift3", "late", "off")
+MODES = ("on", "on1990", "shift", "shift2", "shift3", "late", "off", "era1900")
 # 温帯の 4 都市の位置。雪の台地の 4 都市は x + 512、高さ 8
 BASE = [(120, 120), (300, 120), (120, 300), (300, 300)]
 # 条件ごとの育て方: (段の名前, 育てる前に進める年, 1 都市ごとに足す人口の区切り)。段の終わりごとに数える
@@ -57,6 +58,8 @@ LATE_STAGES = (("small", None, []), ("medium", None, [4000, 3000]), ("mid2005", 
 # shift3 は shift2 より育てる年を細かくする（1940 年・1955 年・1990 年。1930・40 年代に引退する建物を数えるため）
 SHIFT3_STAGES = (("small", None, []), ("medium", 1940, [4000, 3000]), ("mid1960", 1955, [4000] * 3),
                  ("large", 1990, [4000] * 3 + [1000]))
+# era1900 は 1900 年 1 月に始め（game.py の start_year）、1904 年と 1921 年に進めて育てて数える（#1475）
+ERA1900_STAGES = (("small", None, []), ("y1904", 1904, [4000, 3000]), ("y1921", 1921, [4000] * 3))
 KEYS = ("only", "drop", "copies", "reset_years", "years", "preserve", "big")
 BIG_KEYS = ("type", "level", "dims", "chance", "intro_year")
 NAME = re.compile(r"[A-Za-z0-9-]+(_[A-Za-z0-9-]+)*")   # 結果のファイル名を __ で分けるので、_ は続けて使えない
@@ -275,11 +278,14 @@ def count(g, places, types, sizes):
                         if max(abs(int(x) - x0), abs(int(yy) - y0)) <= 6:
                             centre[(int(x), int(yy))] = name
     pairs = same = 0
+    same_names = collections.Counter()
     for (x, y), name in grid.items():
         for other in (grid.get((x + 1, y)), grid.get((x, y + 1))):
             if other:
                 pairs += 1
                 same += other == name
+                if other == name:
+                    same_names[name] += 1
     pop = g.sq('local n = 0; foreach (c in city_list_x()) n += c.get_citizens()[0]; return n', timeout=60)
     by_level = lambda names: dict(collections.Counter(f"{types[n][0]}{types[n][1]}" for n in names))
     names = collections.Counter(grid.values())
@@ -291,13 +297,13 @@ def count(g, places, types, sizes):
     return {"cities": cities, "big": sum(t / sizes[n] for n, t in big.items()), "big_tiles": sum(big.values()),
             "pop": int(pop), "buildings": by_level(grid.values()), "centre": by_level(centre.values()),
             "names": dict(names), "level_sum": sum(types[n][1] for n in grid.values()),
-            "pairs": pairs, "same": same}
+            "pairs": pairs, "same": same, "same_names": dict(same_names)}
 
 
 def run_one(out, name, mode, index, env, port, shots):
     import balance_run
     import game
-    if mode != "off":
+    if mode not in ("off", "era1900"):   # era1900 は start_year が年代設定を有効にする
         balance_run.patch_prepare()
     tag = f"{name}__{mode}__{index}"
     places = cities(index)
@@ -306,7 +312,8 @@ def run_one(out, name, mode, index, env, port, shots):
     texts = read_dats(os.path.join(folder, "dat")).values()
     types, sizes = types_of(texts), sizes_of(texts)
     saved = None
-    with game.Game(env, SAVE, port, pak_dir=pak, step_year=mode in ("on1990", "shift", "shift2", "shift3", "late")) as g:
+    with game.Game(env, SAVE, port, pak_dir=pak, step_year=mode in ("on1990", "shift", "shift2", "shift3", "late", "era1900"),
+                   start_year=1900 if mode == "era1900" else None) as g:
         use = g.sq("return world.use_timeline()")
         if use != ("false" if mode == "off" else "true"):
             raise RuntimeError(f"年代設定が {use}")
@@ -318,7 +325,8 @@ def run_one(out, name, mode, index, env, port, shots):
             step_to(1990)
         grow_roads(g, places)
         result = {}
-        for stage, year, steps in {"shift2": SHIFT2_STAGES, "shift3": SHIFT3_STAGES, "late": LATE_STAGES}.get(mode, STAGES):
+        for stage, year, steps in {"shift2": SHIFT2_STAGES, "shift3": SHIFT3_STAGES, "late": LATE_STAGES,
+                             "era1900": ERA1900_STAGES}.get(mode, STAGES):
             if mode == "shift" and stage == "large":
                 step_to(1990)
                 result["stepped"] = count(g, places, types, sizes)
@@ -414,7 +422,7 @@ def run_all(out, jobs, env, ports, shots):
 
 COLUMNS = (("住1", "res1"), ("住2", "res2"), ("住3", "res3"), ("商1", "com1"), ("商2", "com2"), ("商3", "com3"),
            ("工1", "ind1"), ("工2", "ind2"), ("工3", "ind3"), ("商4", "com4"))
-STAGE_ORDER = ("small", "medium", "mid1960", "stepped", "large")
+STAGE_ORDER = ("small", "y1904", "y1921", "medium", "mid1960", "stepped", "large")
 HEADER = ("組", "条件", "回数", "人口", "棟数", "段の合計", "棟数の幅", "家と長屋", "家と長屋の幅", "隣が同じ絵", "中心の低い建物") + tuple(c for c, _ in COLUMNS) + ("大きい棟", "大きい升")
 
 
