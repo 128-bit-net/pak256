@@ -37,6 +37,7 @@ general_tool[26] = 26,14,11,
 general_tool[27] = ,8,11,h
 general_tool[17] = ,1,11,
 general_tool[18] = ,,11,
+general_tool[19] = ,,11,
 general_tool[20] = ,,11,
 general_tool[28] = 28,7,,
 general_tool[29] = 29,,,
@@ -273,6 +274,8 @@ toolbar[6][6]=buildings(11,3)
 toolbar[6][7]=buildings(36,3)
 toolbar[6][8]=buildings(34,3)
 toolbar[6][9]=buildings(35,3)
+# 駅前広場の舗装（線路の付属の建物）。岸の舗装を広げるのに使う（#1470）
+toolbar[6][10]=general_tool[19],,,pak256_station_plaza
 
 # ---- 飛行機（pak256 の誘導路・滑走路・格納庫・空港の駅・滑走路の端の飾り・一方通行の標識。docs/airport.md）----
 toolbar[7][0]=ways(16,0)

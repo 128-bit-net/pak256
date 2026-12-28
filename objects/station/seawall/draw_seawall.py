@@ -41,7 +41,7 @@ def table(key):
         "needs_ground: 1",
         "noinfo: 1",
         f"dims: 1,1,{D.LAYOUTS}",
-        f"icon: \"> {key}.{icon}.0\"",
+        *([f"icon: \"> {key}.{icon}.0\""] if o.get("tool", True) else []),  # icon の無い物は道具の並びに出ない
         f"cursor: {key}_cursor.0.0,0,-16",
         f"backimage:        # backimage[向き][y][x][高さ][コマ][季節]。{facing}",
         *images(key, back)]
