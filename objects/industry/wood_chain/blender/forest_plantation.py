@@ -18,9 +18,11 @@ import parts_forest as F  # noqa: E402
 from parts_forest import SITE, Z0, Mesh, rgb, tint  # noqa: E402
 from parts_industry import site, snow_mat  # noqa: E402
 
+from parts_industry import split_layout, turn_site, turned_variants  # noqa: E402
+
 CELL = 768
 ORIGIN_Y = 320
-VARIANTS = ("summer", "winter")
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 TILES = (SITE / 2, SITE / 2, 3, 3)
 
 SOIL = rgb(134, 112, 80)
@@ -44,9 +46,10 @@ def verge(rnd, n, x0, x1, y0, y1):
     return [(rnd.uniform(x0, x1), rnd.uniform(y0, y1)) for _ in range(n)]
 
 
-def layout(P, mats, snow):
+def arrange(P, mats, snow, layout=0):
     """敷地の全部を並べる。mats: 材質（leaf 立ち木・下草、lying 寝かせた木と枝の山、vc 丸太など、arm 積み込み機の腕、ground 地面）。
-    snow: 屋根・丸太の山・切り株に載せる雪の材質（夏は None）"""
+    snow: 屋根・丸太の山・切り株に載せる雪の材質（夏は None）。
+    layout: 配置の番号（1〜3 のときだけ、小屋と積み込み機の裏の物を足す）"""
     leaf, lying, vc = mats["leaf"], mats["lying"], mats["vc"]
     trees, grass = F.tree_set(leaf), F.tuft_set(leaf)
     grid = [(i, j, 5.0 + i * 6.6, 5.0 + j * 6.6) for j in range(5) for i in range(5)]
@@ -118,7 +121,7 @@ def layout(P, mats, snow):
     F.brush("brush1", P, lying, 33.4, 57.0, 1.9, 1.7, 1.1, 51)
     F.brush("brush2", P, lying, 26.6, 71.0, 2.8, 1.8, 1.3, 52)
     F.brush("brush3", P, lying, 46.0, 73.6, 2.4, 1.9, 1.2, 53)
-    F.hut(P, 62.0, 70.6, 43.6, 50.0, porch=1.6, snow=snow)
+    hm = F.hut(P, 62.0, 70.6, 43.6, 50.0, porch=1.6, snow=snow)
 
     mc = F.machine_mats(P)
     if snow:
@@ -126,13 +129,65 @@ def layout(P, mats, snow):
             F.snowy(mc[key], P, amt, bare=0.12)
     F.log_truck(P, 39.2, 61.0, math.pi / 2, mc, vc, rows_=2, snow=snow)
     F.loader(P, 49.0, 58.6, math.pi - 0.05, mc, mats["arm"], reach=8.0, tip=4.1, track=math.pi / 2, log_ang=math.pi / 2 + 0.05)
+    if layout:
+        hut_back(P, hm, vc, snow)
+        loader_back(P, mc, snow)
 
     spots = (verge(rnd, 24, 1, 78, 35.6, 36.4) + verge(rnd, 16, 44, 78, 41.6, 42.6) + verge(rnd, 26, 44, 76, 4, 35) + verge(rnd, 26, 21, 36, 44, 78)
              + verge(rnd, 10, 43, 66, 76, 78) + verge(rnd, 10, 74.5, 77.5, 44, 66) + verge(rnd, 10, 18, 35, 14, 35))
     F.tufts(P, grass, spots[::2] if snow else spots, 5, zf=g.height)      # 冬は半分が雪に埋もれる
 
 
+# ---------- 回した向き（配置 1〜3）だけで見える裏の面（#1431）。配置 0 では作らない ----------
+def drum(P, x, y, m, band, snow, h=1.05, r=0.42):
+    """ドラム缶・雨水の樽"""
+    F.cyl("bdrum", x, y, Z0 + h / 2 - 0.05, r, h + 0.1, "z", m, verts=18, parent=P)
+    for z in (0.3, 0.7):
+        F.cyl("bband", x, y, Z0 + h * z, r + 0.03, 0.07, "z", band, verts=18, parent=P)
+    if snow:
+        F.cyl("bsnow", x, y, Z0 + h + 0.05, r - 0.04, 0.12, "z", snow, verts=18, parent=P)
+
+
+def hut_back(P, m, vc, snow):
+    """作業小屋の裏: -y に裏口・窓・薪の山・雨水の樽、-x の妻に窓と長い道具"""
+    x0, x1, y0, yw, ze = 62.0, 70.6, 43.6, 48.4, 2.75
+    ym = (y0 + yw) / 2
+    F.lit_window(P, "warm", "-x", x0, ym, 1.35, 1.7, 1.0, 2, 1, m["frame"], m["g_lo"], m["g_hi"], m["frame"], inset=(0.12, 0.1, 0.12))
+    F.lit_window(P, "warm", "-y", y0, 68.9, 1.2, 1.5, 0.95, 2, 1, m["frame"], m["g_lo"], m["g_hi"], m["frame"], inset=(0.12, 0.1, 0.12))
+    for side, p, ends in (("-x", x0, (y0, yw)), ("-y", y0, (x0, x1))):       # 角の柱
+        for i, a in enumerate(ends):
+            F.wbox(P, side, p, a - (0.2 if i else 0.04), a + (0.04 if i else 0.2), -0.1, 0.05, 0.56, ze - 0.02, m["post"], name="bcorner")
+    F.wbox(P, "-y", y0, 66.0, 67.24, -0.02, 0.15, 0.50, 2.2, m["frame"], name="bdf")
+    F.wbox(P, "-y", y0, 66.12, 67.12, -0.02, 0.18, 0.48, 2.08, m["door"], name="bdoor")
+    F.box("bstep", 65.8, 67.44, y0 - 0.75, y0 - 0.1, 0.05, 0.38, m["stone"], parent=P)
+    # 薪の山（軒の下。木口が -y を向く）
+    M, rnd = Mesh(), random.Random(1431)
+    for lv in range(5):
+        for i in range(10 - lv % 2):
+            x, z = 62.65 + 0.3 * i + 0.15 * (lv % 2), Z0 + 0.22 + 0.26 * lv
+            r = rnd.uniform(0.125, 0.15)
+            M.tube((x, y0 - 0.95 + rnd.uniform(-0.04, 0.04), z), (x, y0 - 0.16, z), r, r, tint(F.BARK, rnd.uniform(0.85, 1.15)), 9, tint(F.CUT, rnd.uniform(0.85, 1.05)))
+    for x in (62.4, 65.55):
+        M.box(x - 0.07, x + 0.07, y0 - 0.9, y0 - 0.75, 0.05, 1.75, tint(WOOD, 0.8))
+    # 妻の壁に掛けた鳶口・のこぎりの柄と、根元の丸太の腰掛け
+    for y, z1 in ((44.25, 2.45), (44.6, 2.3)):
+        M.bar((x0 - 0.30, y, 0.2), (x0 - 0.09, y, z1), 0.09, 0.09, tint(WOOD, 1.25))
+    M.tube((x0 - 0.75, 45.2, Z0 + 0.3), (x0 - 0.75, 47.4, Z0 + 0.3), 0.3, 0.28, tint(F.BARK, 1.05), 12, F.CUT)
+    M.done("bprops", vc, P)
+    if snow:
+        F.box("bwsnow", 62.5, 65.45, y0 - 0.93, y0 - 0.45, Z0 + 1.36, Z0 + 1.50, snow, bevel=0.05, parent=P)
+    drum(P, 70.0, y0 - 0.62, m["post"], m["ridge"], snow, 1.0)
+
+
+def loader_back(P, mc, snow):
+    """積み込み機のそばの燃料: ドラム缶 3 本と受けの箱"""
+    F.box("bpallet", 51.9, 54.3, 60.9, 62.4, 0.05, Z0 + 0.14, mc["track"], parent=P)
+    for x, y, key in ((52.45, 61.9, "cab"), (53.45, 61.9, "cab"), (52.95, 61.3, "steel")):
+        drum(P, x, y, mc[key], mc["dark"], snow, 1.15)
+
+
 def build(variant):
+    variant, layout = split_layout(variant)
     P = site("forest", SITE / 2, SITE / 2)
     winter = variant == "winter"
 
@@ -151,5 +206,6 @@ def build(variant):
         F.snowy(m["arm"], P, 0.55, 0.70, 0.95)      # 動いている腕は薄い雪
     else:
         m["ground"] = F.vc_mat("ground", rough=0.96, spec=0.08, noise=(3.0, 0.08), bump=(9.0, 0.35), P=P)
-    layout(P, m, snow_mat(P, "fp_snow", drift=True) if winter else None)
+    arrange(P, m, snow_mat(P, "fp_snow", drift=True) if winter else None, layout)
+    turn_site(P, layout)
     return P

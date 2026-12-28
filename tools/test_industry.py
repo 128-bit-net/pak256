@@ -192,6 +192,13 @@ def _season_layer_problems(d, layer):
     return problems
 
 
+def ref_parts(ref):
+    """絵の参照 `<名前>.<行>.<列>[,x,y]` を (名前, 行, 列, 位置合わせ) に分ける。"""
+    head, _, offset = str(ref).partition(",")
+    stem, row, col = head.split(".")
+    return stem, int(row), int(col), "," + offset if offset else ""
+
+
 def drawn(img):
     """RGBA の絵に、透明でない点があるか。"""
     return any(a and (r, g, b) != CLEAR for _, (r, g, b, a) in img.getcolors(img.width * img.height))
@@ -279,21 +286,22 @@ class ScriptTest(unittest.TestCase):
                     self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
                     # 配置ごとの塊を縦に並べる。塊は back の下に front の行（動く物はコマの数だけ）で、表が引かない末尾の行は切ってある
                     rows = sum(module.art.block_rows(o, n) for n in range(o.get("layouts", 1)))
-                    self.assertEqual(got.size, (256 * o["w"], 256 * rows), key)
+                    cell = o.get("cell", 256)
+                    self.assertEqual(got.size, (cell * o["w"], cell * rows), key)
                     if o.get("seasons", 1) == 2:  # 雪の行が夏と同じ絵でないこと
-                        block = 256 * o["h"]
+                        block = cell * o["h"]
                         self.assertNotEqual(got.crop((0, 0, got.width, block)).tobytes(),
                                             got.crop((0, block, got.width, 2 * block)).tobytes(), f"{key}: 雪の行が夏と同じ")
         self.assertEqual({p for p, _ in factories()}, keys, "スクリプトが書き出さない産業の表がある")
 
 
-def drawn_levels(path, rows):
+def drawn_levels(path, rows, cell=256):
     """本体が絵から決める、上に空ける段数（building_desc.cc の get_drawn_height）。rows は 1 つの向きが引くシートの行。
-    256px のセル、1 段 32px（config/simuconf.tab の tile_height = 8）。"""
+    256px のタイル、1 段 32px（config/simuconf.tab の tile_height = 8）。大きいセルは位置合わせの分だけ下に菱形がある。"""
     with Image.open(path) as img:
         alpha = img.convert("RGBA").getchannel("A")
-    boxes = [alpha.crop((x, 256 * r, x + 256, 256 * r + 256)).getbbox() for r in rows for x in range(0, alpha.width, 256)]
-    return max(0, 128 - min(b[1] for b in boxes if b)) // 32
+    boxes = [alpha.crop((x, cell * r, x + cell, cell * r + cell)).getbbox() for r in rows for x in range(0, alpha.width, cell)]
+    return max(0, 128 + (cell - 256) // 2 - min(b[1] for b in boxes if b)) // 32
 
 
 class KeepBlockTest(unittest.TestCase):
@@ -323,7 +331,7 @@ class ClearanceTest(unittest.TestCase):
                 levels, top = [], 0
                 for n in range(o["layouts"]):
                     k = module.art.block_rows(o, n)
-                    levels.append(drawn_levels(png, range(top, top + o["h"] * o.get("seasons", 1))))   # back の行
+                    levels.append(drawn_levels(png, range(top, top + o["h"] * o.get("seasons", 1)), o.get("cell", 256)))   # back の行
                     top += k
                 if max(levels) != levels[0]:
                     self.assertEqual(o.get("height_clearance"), levels[0], f"{o['name']}: 段数 {levels}")
@@ -466,7 +474,7 @@ class LightTest(unittest.TestCase):
             h = int(str(d["dims"]).split(",")[1])
             with Image.open(p[:-5] + ".png") as img:
                 rgba = img.convert("RGBA")
-            block = 256 * h  # 行は back の夏・雪、front の夏・雪
+            block = d.get("cell_size", 256) * h  # 行は back の夏・雪、front の夏・雪
             for season in (0, 1):
                 with self.subTest(name=key, season=season):
                     front = rgba.crop((0, (2 + season) * block, rgba.width, (3 + season) * block))
@@ -488,7 +496,7 @@ class LightTest(unittest.TestCase):
         """溶けた鉄は、手前の半透明の黄 FFFF53 の下に、back の不透明な赤 FF211D がある（重ねると昼も夜もオレンジ。#1185）。"""
         with Image.open(os.path.join(ROOT, "objects", "industry", "steel_chain", "steel_mill.png")) as img:
             rgba = img.convert("RGBA")
-        half = 2 * 4 * 256   # back の夏・雪。front はその下
+        half = 2 * 4 * 512   # back の夏・雪。front はその下（製鉄所は cell_size 512）
         back = rgba.crop((0, 0, rgba.width, half)).get_flattened_data()
         front = rgba.crop((0, half, rgba.width, 2 * half)).get_flattened_data()
         molten = [b for b, f in zip(back, front) if f[:3] == (0xFF, 0xFF, 0x53) and f[3]]
@@ -509,9 +517,9 @@ class LightTest(unittest.TestCase):
                         with self.subTest(name=key, tile=(x, y), season=s):
                             tiles = []
                             for f in sorted(phases):
-                                _, row, col = phases[f][s].split(".")
-                                row, col = int(row), int(col)
-                                tiles.append(rgba.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)))
+                                _, row, col, _ = ref_parts(phases[f][s])
+                                cell = d.get("cell_size", 256)
+                                tiles.append(rgba.crop((col * cell, row * cell, col * cell + cell, row * cell + cell)))
                             if "animation_time" not in d:
                                 self.assertEqual(len(tiles), 1)
                                 self.assertNotIn(255, {a for _, a in tiles[0].getchannel("A").getcolors()})
@@ -536,11 +544,11 @@ class LightTest(unittest.TestCase):
                     for x, heights in cols.items():
                         back, front = heights[0][0], d["frontimage"][0][y][x][0][0]
                         for s, ref in back.items():
-                            stem, row, col = ref.split(".")
-                            self.assertEqual(front[s], f"{stem}.{int(row) + 2 * h}.{col}")
+                            stem, row, col, offset = ref_parts(ref)
+                            self.assertEqual(front[s], f"{stem}.{row + 2 * h}.{col}{offset}")
                 with Image.open(p[:-5] + ".png") as img:
                     rgba = img.convert("RGBA")
-                half = 2 * h * 256   # back の夏・雪。front のコマ 0 はその下
+                half = 2 * h * d.get("cell_size", 256)   # back の夏・雪。front のコマ 0 はその下
                 alpha_back = rgba.crop((0, 0, rgba.width, half)).getchannel("A").tobytes()
                 alpha_front = rgba.crop((0, half, rgba.width, 2 * half)).getchannel("A").tobytes()
                 self.assertEqual(sum(1 for b, f in zip(alpha_back, alpha_front) if 0 < f < 255 and not b), 0)
