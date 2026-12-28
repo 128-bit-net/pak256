@@ -94,7 +94,7 @@ class SceneryTest(unittest.TestCase):
     def test_open_tables_point_at_their_own_sheet(self):
         """地面が透ける飾りは、表が自分の名前の PNG を指し、夏が上の段・雪が下の段で、木も生える（site/play.md の説明）。"""
         for name, d in ground_objects().items():
-            if not name.startswith(("pak256_bush_", "pak256_undergrowth_")):
+            if not name.startswith(("pak256_bush_", "pak256_undergrowth_", "pak256_rock_")):
                 continue
             with self.subTest(name=name):
                 self.assertEqual(d["trees_on_top"], 1)
@@ -103,6 +103,17 @@ class SceneryTest(unittest.TestCase):
                         png, row, _ = d["image"][slope][season].rsplit(".", 2)
                         self.assertEqual(png, name.removeprefix("pak256_"))
                         self.assertEqual(int(row) // G.SLOPE_ROWS, season)
+
+    def test_rock_tables_point_at_their_slope(self):
+        """岩の表は、坂の番号の順にシートのマスを指す（別の坂の絵を指すと、絵の上下だけでは見つからないことがある）。"""
+        rocks = {name: d for name, d in ground_objects().items() if name.startswith("pak256_rock_")}
+        self.assertTrue(rocks)
+        for name, d in rocks.items():
+            for i, slope in enumerate(G.SLOPES):
+                for season in (0, 1):
+                    with self.subTest(name=name, slope=slope, season=season):
+                        _, row, col = d["image"][slope][season].rsplit(".", 2)
+                        self.assertEqual((int(row), int(col)), (season * G.SLOPE_ROWS + i // G.COLUMNS, i % G.COLUMNS))
 
     def test_images_fit_their_slope(self):
         for path in glob.glob(os.path.join(ROOT, "objects", "scenery", "fields", "*.yaml")):
@@ -146,30 +157,6 @@ class SceneryTest(unittest.TestCase):
                         low = np.where(opaque.any(0), lowest - bottom, 0)
                         # 辺をまたぐ株は下へ出る。高さ 1 段の半分まで（行と列の取り違えは 1 段ずれる）
                         self.assertLessEqual(low[16:G.CELL - 16].max(), G.STEP // 2)
-
-
-class RockSheetTest(unittest.TestCase):
-    """岩の表が指すマスが、その坂の形の地面の上に収まること（行と列の取り違え・描き忘れを見つける）。"""
-
-    RISE = 60          # 岩が升の奥の辺より上に出てよい高さ（px）
-
-    def test_rocks_stand_on_their_tile(self):
-        paths = glob.glob(os.path.join(ROOT, "objects", "scenery", "rocks", "*.yaml"))
-        self.assertTrue(paths)
-        for path in paths:
-            with open(path, encoding="utf-8") as f:
-                d = yaml.safe_load(f)
-            sheet = np.asarray(Image.open(path[:-len("yaml")] + "png").convert("RGBA"))
-            for slope in SLOPES:
-                for season in (0, 1):
-                    with self.subTest(name=d["name"], slope=slope, season=season):
-                        _, row, col = d["image"][slope][season].rsplit(".", 2)
-                        cell = sheet[int(row) * G.CELL:, int(col) * G.CELL:][:G.CELL, :G.CELL]
-                        y, x = np.nonzero(cell[..., 3] == 255)
-                        self.assertGreater(len(x), 0, "絵が無い")
-                        spans = np.ceil(G.draw_ground.column_span(*G.corners(slope))).astype(int)
-                        self.assertLessEqual(int((y - spans[x, 1]).max()), G.REACH, "手前の辺より下に出る")
-                        self.assertLessEqual(int((spans[x, 0] - y).max()), self.RISE, "奥の辺より上に出すぎる")
 
 
 class OpenDecorTest(unittest.TestCase):

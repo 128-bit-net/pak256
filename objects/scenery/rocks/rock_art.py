@@ -445,6 +445,8 @@ def cell(rocks, slope, snow, shade=None, root=None):
     img = np.zeros((CELL, CELL, 4), np.uint8)
     veil = pixels(veil) / np.maximum(bare, 1)
     img[..., 3] = shadow.alpha(np.where(veil < 0.05, 0, np.minimum(veil, shadow.CAP)))
+    on_tile = ~np.isnan(G.ground_points(slope)[0])
+    img[~on_tile, 3] = 0                                # 影は升の地面の上だけ
     img[img[..., 3] == 0, :3] = G.CLEAR
     opaque = count >= SS * SS / 2
     if snow:

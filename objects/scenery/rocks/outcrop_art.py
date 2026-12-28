@@ -331,6 +331,8 @@ def cell(slope, snow):
     w = pixels(veil.flat[at] * (seen & ~solid)) / np.maximum(open_, SS * SS / 2)
     img = np.zeros((CELL, CELL, 4), np.uint8)
     img[..., 3] = shadow.alpha(np.where(w < 0.05, 0, np.minimum(w, shadow.CAP)))
+    on_tile = ~np.isnan(G.ground_points(slope)[0])
+    img[~on_tile, 3] = 0                                # 影は升の地面の上だけ
     img[img[..., 3] == 0, :3] = G.CLEAR
     opaque = count >= SS * SS / 2
     img[opaque, :3] = to_bytes(rgb, np.tile(dither_mask(), (2, 1)))[opaque]
