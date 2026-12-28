@@ -8,7 +8,7 @@ dat は元の橋の dat の名前と絵の指定だけを替えて書き（値�
     python -X utf8 objects/bridge/trestle/blender/render_trestle.py narrow          # 種類を絞る
     python -X utf8 objects/bridge/trestle/blender/render_trestle.py --assemble      # 描かずに、途中の絵からシートを組む
 
-シート（セルは 512）のうち描き替えるセル: 行 0・8 の列 2・3 = 桁（夏・雪）、行 2 の列 0・1 = 脚。
+シート（セルは 512）のうち描き替えるセル: 行 0・8 の列 2・3 = 桁（夏・雪）、行 2・10 の列 0・1 = 脚（夏・雪）。
 途中の絵とログは build/blender/trestle/（git 無視）。2 回流して同じ画素になるように、いつも CPU で描く（GPU は描くたびに少し違う）。
 CI では流さない（Blender が要る）。
 """
@@ -28,6 +28,7 @@ import render  # noqa: E402
 import way_icons  # noqa: E402
 
 CELL, CLEAR = 512, post.CLEAR
+SNOW_PIER_ROW = 10               # 雪の脚を置く行（元の橋のシートでは空き）
 # 種類 → (元の橋, 書く物)
 THINGS = {
     "rail": ("infra/rail/pak256_rail_bridge", "infra/rail/pak256_rail_bridge_trestle"),
@@ -45,7 +46,7 @@ def sheet_path(folder):
 
 
 def names(rust):
-    return tuple(f"{part}_{ax}_{rust}" for part in ("under", "pier") for ax in AXES)
+    return tuple(f"{part}_{ax}_{rust}{snow}" for part in ("under", "pier") for ax in AXES for snow in ("", "_snow"))
 
 
 def draw(work, rust, blender=None):
@@ -104,24 +105,26 @@ def assemble(source, work, rust=RUST):
     """元の橋のシート（RGB の配列）から、新しい橋のシートを組んで返す。"""
     out = repaint(source, rust)
     for i, ax in enumerate(AXES):
-        for row, col, name, keep in ((0, 2 + i, "under", True), (8, 2 + i, "under", True), (2, i, "pier", False)):
+        for row, col, name, snow in ((0, 2 + i, "under", ""), (8, 2 + i, "under", "_snow"),
+                                     (2, i, "pier", ""), (SNOW_PIER_ROW, i, "pier", "_snow")):
             at = np.s_[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL]
             deck = out[at].copy()
-            rgb, mask = art(work, f"{name}_{ax}_{rust}")
+            rgb, mask = art(work, f"{name}_{ax}_{rust}{snow}")
             new = np.full_like(deck, CLEAR)
             new[mask] = rgb[mask]
-            if keep:                                          # 床の絵は桁の上に重ねる
+            if name == "under":                               # 床の絵は桁の上に重ねる
                 new[opaque(deck)] = deck[opaque(deck)]
             out[at] = new
     return out
 
 
 def write_dat(source, target):
-    """元の橋の dat の名前と絵の指定を新しい名前に替えて書く。"""
+    """元の橋の dat の名前と絵の指定を新しい名前に替え、雪の脚の指定を雪のセルに向けて書く。"""
     old, new = os.path.basename(source), os.path.basename(target)
     with open(os.path.join(ROOT, source, old + ".dat"), encoding="utf-8") as f:
         lines = [ln for ln in f.read().split("\n") if not ln.startswith("#")]
     text = "\n".join(re.sub(re.escape(old) + r"(?=\.\d)", new, ln).replace(f"name={old}", f"name={new}") for ln in lines)
+    text = re.sub(r"(?m)^(backpillar\[[sw]\]\[1\]=.*\.)2(?=\.[01],)", rf"\g<1>{SNOW_PIER_ROW}", text)
     head = f"# {new}: objects/bridge/trestle/blender/render_trestle.py が {old} の dat から書き出す。手で直さない\n"
     with open(os.path.join(ROOT, target, new + ".dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write(head + text)

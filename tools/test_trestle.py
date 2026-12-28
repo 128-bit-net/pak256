@@ -1,7 +1,7 @@
 """谷を渡る鉄橋（pak256_*_rail_bridge_trestle。#1445）の確かめ。MIT License。
 
 シートは今の橋のシートに部材を重ねた物（objects/bridge/trestle/blender/render_trestle.py）。床・レール・枕木の画素と dat の値が今の橋と同じで、
-今の橋の青い鋼が残らないことを見る。
+今の橋の青い鋼が残らないことを見る。雪の脚だけは新しいセル（行 10）に持つ。
 """
 import os
 import re
@@ -19,7 +19,7 @@ import way_icons  # noqa: E402
 CLEAR = (231, 255, 255)
 CELL = 512
 PAIRS = (("rail", "pak256_rail_bridge"), ("narrow", "pak256_narrow_rail_bridge"))
-PILLARS = ((2, 0), (2, 1))  # 橋脚のセル（行, 列）。描き直す
+PILLARS = ((2, 0), (2, 1), (10, 0), (10, 1))  # 橋脚のセル（行, 列。行 10 は雪）。描き直す
 DECKS = ((0, 2), (0, 3), (8, 2), (8, 3))  # 桁を足す平らな区間のセル（夏と雪の南北・東西）
 CURSOR_SIGN = 188  # カーソルのセル（0.1）のこの行より上は道具の印。塗り替えない
 
@@ -47,6 +47,7 @@ class TrestleTest(unittest.TestCase):
         for group, name in PAIRS:
             new = name + "_trestle"
             want = [re.sub(re.escape(name) + r"(?=\.\d)", new, ln).replace(f"name={name}", f"name={new}") for ln in dat_lines(group, name)]
+            want = [re.sub(r"^(backpillar\[[sw]\]\[1\]=.*\.)2(?=\.[01],)", r"\g<1>10", ln) for ln in want]  # 雪の脚
             self.assertEqual(dat_lines(group, new), want, new)
 
     def test_deck_pixels_unchanged_and_no_blue(self):
@@ -65,7 +66,7 @@ class TrestleTest(unittest.TestCase):
                         p, q = old[x, y], got[x, y]
                         if p != CLEAR and (q == CLEAR or (not steel(p) and p != q)):
                             changed.append((x, y))
-                        if q != CLEAR and blue(q):
+                        if p != CLEAR and q != CLEAR and blue(q):  # 足した部材の雪の影は青みがあってよい
                             left.append((x, y))
             self.assertEqual((len(changed), changed[:5]), (0, []), f"{new}: 今の橋の床・レールの画素が変わった")
             self.assertEqual((len(left), left[:5]), (0, []), f"{new}: 青い鋼が残る")
