@@ -1138,7 +1138,10 @@ class SeawallTest(unittest.TestCase):
         with open(os.path.join(ROOT, "objects", "station", "station_plaza", "station_plaza.yaml"), encoding="utf-8") as f:
             self.assertIn("icon", yaml.safe_load(f))  # icon が無いと本体は道具を作らず、並びから黙って消える
         with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8", errors="replace") as f:
-            self.assertRegex(f.read(), r"(?m)^toolbar\[6\]\[\d+\]=general_tool\[19\],,,pak256_station_plaza\s*$")
+            menu = f.read()
+        # 段の番号は並びを替えるとずれるので、SHIPTOOLS の行から読む
+        bar = re.search(r"(?m)^toolbar\[0\]\[\d+\]=toolbar\[(\d+)\],48,,SHIPTOOLS,", menu).group(1)
+        self.assertRegex(menu, r"(?m)^toolbar\[%s\]\[\d+\]=general_tool\[19\],,,pak256_station_plaza\s*$" % bar)
 
     def test_put_icon_keeps_other_cells(self):
         """render_seawall.py --icons-only の書き換えは、道具の絵の行だけを変える（灯りのある物と無い物）。"""
