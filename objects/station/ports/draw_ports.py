@@ -70,10 +70,10 @@ def upper_row(port):
     return (icon_row(port) + 1) * 2 - 1
 
 
-def glow_image(key, i, k=0):
-    """床の灯り（#1288）の絵。夏と雪（光の絵は、夏の升の行の下に雪の行）。backimage の高さ 1 に置き、256px 下げて下の絵に重ねる。"""
+def glow_image(key, i, k=0, height=1):
+    """床の灯り（#1288）の絵。夏と雪（光の絵は、夏の升の行の下に雪の行）。backimage の高さ height に置き、height 段ぶん下げて下の絵に重ねる。"""
     snow = k + PORTS[key].get("tiles", 1)
-    down = 512 if PORTS[key].get("tall") else 256   # 高さ 1 が上の段の絵の物は、光の絵を高さ 2 に置く
+    down = 256 * height
     return f'{{0: "{key}_glow.{k}.{i},0,{down}", 1: "{key}_glow.{snow}.{i},0,{down}"}}'
 
 
@@ -107,12 +107,14 @@ def table(key, o):
     for i in range(o["layouts"]):
         if tiles == 1:
             upper = ""
-            if o.get("tall"):
+            # 本体は空の高さより上を読まないので、光の絵は上の段の絵がある向きだけ高さ 2、ほかは高さ 1 に置く
+            height = 1
+            if i in o.get("tall", ()):
                 up = upper_row(o)
-                seasons = f"0: {key}.{up}.{i}, 1: {key}.{up + 1}.{i}" if i in o["tall"] else "0: \"-\""
-                upper = f", 1: {{0: {{{seasons}}}}}"
+                upper = f", 1: {{0: {{0: {key}.{up}.{i}, 1: {key}.{up + 1}.{i}}}}}"
+                height = 2
             if o.get("glow"):
-                upper += f", {2 if o.get('tall') else 1}: {{0: {glow_image(key, i)}}}"
+                upper += f", {height}: {{0: {glow_image(key, i, height=height)}}}"
             lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 0, i)}}}{upper}}}}}}}")
             continue
         # 長い港は、奇数の向きで本体が縦横を入れ替える。北・西の向きは、坂の升が並びの終わりになる

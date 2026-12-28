@@ -1275,6 +1275,10 @@ class PortTest(unittest.TestCase):
             self.assertEqual((d["obj"], d["type"], str(d["dims"])), ("building", kind, f"1,{tiles},{layouts}"), key)
             self.assertEqual(d.get("waytype"), "water" if kind == "stop" else None, key)
             self.assertEqual(sorted(d["backimage"]), list(range(layouts)), key)
+            for i, ys in d["backimage"].items():   # 本体は空の高さより上を読まない（#1393 の夜の床の灯り）
+                for heights in (h for xs in ys.values() for h in xs.values()):
+                    self.assertEqual(sorted(heights), list(range(len(heights))), (key, i))
+                    self.assertNotIn("'-'", repr([heights[h] for h in range(len(heights) - 1)]), (key, i))
             with Image.open(os.path.join(self.DIR, key + ".png")) as im:
                 rows = tiles if tiles > 1 else 2  # 絵の行（1 升の港は後ろと前）。その下が道具の絵
                 extra = 2 if mod.PORTS[key].get("tall") else 0   # 背の高い物は、上の段の夏と雪の 2 行が付く
