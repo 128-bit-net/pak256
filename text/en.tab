@@ -279,6 +279,8 @@ pak256_rail_overlay
 Standard Gauge Rail (Overlay)
 pak256_tram_track
 Tram Track
+pak256_tram_track_cobble
+Tram Track (Cobblestone)
 pak256_tram_catenary
 Tram Catenary
 pak256_tram_depot
