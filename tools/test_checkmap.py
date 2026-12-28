@@ -79,6 +79,24 @@ class LayoutTest(unittest.TestCase):
         fig = figure(next(i for i in items if i["name"] == "halt"), items)
         self.assertEqual([(c[1], c[2]) for c in fig.cmds if c[0] == "ST"], [(1, 0), (0, 1)])
 
+    def test_extension_never_passes_a_facing_the_building_does_not_have(self):
+        """向きの数を超える指定の build_station は本体が assert で落ちる（#1516）。今ある付属の建物の全部で見る。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            items = checkmap.read_items(checkmap.stage_dats(checkmap.ROOT, tmp))
+        seen = 0
+        for i in (i for i in items if i["obj"] == "building" and i["type"] == "extension"):
+            for _, call, _ in checkmap.plan_item(i, items) or []:
+                if isinstance(call, checkmap.F.Figure):
+                    ribis = [c[4] for c in call.cmds if c[0] == "ST" and c[3] == i["name"]]
+                    facings = [checkmap.EXTENSION_RIBI.index(r) for r in ribis]
+                elif call:
+                    facings = [checkmap.EXTENSION_RIBI.index(int(call.split(",")[5]))]
+                else:
+                    continue
+                seen += len(facings)
+                self.assertTrue(all(f < checkmap.layouts(i) for f in facings), (i["name"], facings))
+        self.assertGreater(seen, 0)
+
     def test_unknown_building_type_is_reported(self):
         items = base_items() + [item("odd", "building", "", type="zzz")]
         rows = checkmap.layout(checkmap.sections(items, {}), items)
