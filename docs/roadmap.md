@@ -53,7 +53,7 @@ v0.24.0（α0.24）は、1900 年の街と港の版（[#1428](https://github.com
 2. 1900 年の街の見た目。
 3. 空港の設備（[#1422](https://github.com/128-bit-net/pak256/issues/1422)。谷を渡る鉄橋と、1920〜1930 年の道路の車両も同じ版）。
 4. 食品の産業。
-5. 線路・道路の新しい世代（[vehicle-eras.md](vehicle-eras.md) の残りを含む）。
+5. 線路・道路の新しい世代（[vehicle-eras.md](vehicle-eras.md) の残りを含む。速さの種類の案は [speed-classes.md](speed-classes.md)）。
 6. 半導体の産業（追加パック）。
 7. 近未来。
 
