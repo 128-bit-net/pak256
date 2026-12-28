@@ -283,6 +283,26 @@ class StationTest(unittest.TestCase):
                                 bad.append((x, y, round(c, 3)))
                     self.assertEqual(bad[:5], [], f"{sheet}: {row} 行 {col} 列が道路に掛かる（{len(bad)} 画素）")
 
+    def test_side_bridge_has_columns_on_the_side_without_platform(self):
+        """片側ホームの跨線橋の駅（#1505）は、ホームの無い側にも地面から立つ柱が 2 本ある。向き 0〜7 は c の負の側を後ろの絵に、8〜15 は正の側を前の絵に描く。"""
+        from PIL import Image
+        layout = rail_layout()
+        for folder, prefix in GAUGES:
+            with Image.open(stop_sheet_path(folder, f"{prefix}train_station_bridge_side")) as im:
+                px = im.convert("RGB").load()
+            for col in range(16):
+                far = col >= 8
+                for row in (int(far), SNOW_ROW + int(far)):
+                    for m in layout.BRIDGE_END_COLUMN_C:
+                        c = 0.5 + (m if far else -m) / layout.TILE
+                        for a_m in (-1.55, 1.55):
+                            a = 0.5 + a_m / layout.TILE
+                            u, v = (c, a) if col % 2 == 0 else (a, c)
+                            x = col * 256 + int(128 + (u - v) * 128)
+                            for z in (1.0, 2.5):
+                                y = row * 256 + int(128 + (u + v) * 64 - z * 5.94)
+                                self.assertNotEqual(px[x, y], (231, 255, 255), f"{prefix}{col} 列 {row} 行: a={a_m}m z={z}m に柱が無い")
+
     def test_rail_platform_spans_from_track_to_tile_edge(self):
         """線路の駅のホームは c = 0.58（車体の脇）からタイルの端 c = 1.0 まで（#334）。ホームの上面（高さ 0.9m）の画素で見る。"""
         from PIL import Image
@@ -530,7 +550,7 @@ class StationTest(unittest.TestCase):
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
                     self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top)
                 plates[g] = sheet.getpixel((96, 512 + 10))
-        for role in (*VARIANT_LAYOUTS, *PLATFORMS):   # 両側にホームのある駅（#1086）と屋根なし・待合室（#1303）は、シートの幅が向きの数だけ
+        for role in (*VARIANT_LAYOUTS, *PLATFORMS, "train_station_bridge_side"):   # 両側にホームのある駅（#1086）と屋根なし・待合室（#1303）は、シートの幅が向きの数だけ
             base = load("rail_stops", role)
             for g in ("narrow", "wide"):
                 sheet = load(f"{g}_stops", f"{g}_{role}")
@@ -538,7 +558,9 @@ class StationTest(unittest.TestCase):
                     box = (0, top * 256, base.width, (top + 2) * 256)
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
                     # 屋根なし・待合室の絵は、描き直すと誤差を超える画素が 1 個出ることがある
-                    self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top, stray=1 if role in PLATFORMS else 0)
+                    # 片側ホームの跨線橋の駅（#1505）は向きが 16 個で細い部材が多く、描画の誤差の画素が列に 1 個ほど散る
+                    stray = 16 if role == "train_station_bridge_side" else 1 if role in PLATFORMS else 0
+                    self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top, stray=stray)
                 if role in PLATFORMS:
                     r, gr, b = sheet.getpixel((96, 512 + 10))
                     ok = gr > r and gr > b if g == "narrow" else r > gr and r > b

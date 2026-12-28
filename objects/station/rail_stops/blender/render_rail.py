@@ -1,8 +1,8 @@
 """線路・モノレール・狭軌・広軌の駅の絵を Blender で書き出す（docs/stations.md・#847・#848）。MIT License。
 
-モデル（このフォルダか、monorail_stops/blender/）を描かせ、16 列（向き。行き止まりの駅は 4、両側ホーム・跨線橋は 8。layouts()）× 5 行のシートを `objects/station/<置き場>/<物>.png` に書く（STOPS）。
+モデル（このフォルダか、monorail_stops/blender/）を描かせ、16 列（向き。行き止まりの駅は 4、両側ホーム・跨線橋は 8、片側ホームの跨線橋は 16。layouts()）× 5 行のシートを `objects/station/<置き場>/<物>.png` に書く（STOPS）。
 狭軌・広軌は線路の駅と同じモデルで、道具の絵の地の色だけが違う。
-0 行 = 後ろ（0〜7 はホーム、8〜15 は奥のホームの全部）、1 行 = 前（0〜7 だけ。16 列でない駅は全部の列）、2 行 0 列 = 道具の絵、3・4 行 = 雪の後ろ・前。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
+0 行 = 後ろ（0〜7 はホーム、8〜15 は奥のホームの全部）、1 行 = 前（0〜7 と、片側ホームの跨線橋の駅の 8〜15 の橋と柱。16 列でない駅は全部の列）、2 行 0 列 = 道具の絵、3・4 行 = 雪の後ろ・前。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
     python -X utf8 objects/station/rail_stops/blender/render_rail.py                    # 全部
