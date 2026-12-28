@@ -10,19 +10,24 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
   +x の面（画面の右）に鋼製の窓 4 つと高窓。屋根の斜面に換気筒 3 つ。
 - 夜の灯り（tools/lights.py）は、通用口の小窓と、その脇の事務所の窓（LIT）だけ。屋根の明かり取りと高窓は消えている。
 - 冬は、屋根の斜面に雪の板と浅い波（町工場と同じ作り）。垂直のガラス面には載せない。煙突の笠・換気筒の笠に薄く。
+- 配置 1〜3 は、配置 0 で見えない裏（-y）と左の横（-x）に back の部品を足して回す（配置 0 には足さない）。
+  -y = 荷捌きの台と搬出口 2 つ（1 つは開いている）・縦型のタンクと配管・排気ダクト・通用口・高窓・妻の換気口・鋼管とドラム缶の置き場、
+  -x = 受電の箱・通用口・換気扇 2 つ・排気ダクト・窓・ガスの瓶。
 """
 import math
 
 import bpy
 
+import turns
 from common import box, cyl, mat
-from parts import bmat, decal_mat, light_inside, light_window, snow_mat, wbox
+from parts import bmat, decal_mat, flat_shade_caps, light_inside, light_window, snow_mat, wbox
 from parts_industrial import downpipe, plate, roller_shutter, roof_sheet, steel_door, steel_window
 from parts_town_a import cone, sheet_span, tri_wall, ventilator
+from store import BackKit
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 W, D, H = 22.0, 16.0, 9.0              # 幅（x）・奥行き（y）・壁の高さ
 NT, RISE = 4, 2.0                       # のこぎりの数・1 つの斜面の上がり（m）
@@ -41,6 +46,7 @@ LIT = {(0, 0): "warm_dim", (0, 1): "warm_dim", (1, 0): "warm"}
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = bpy.data.objects.new("factory", None)
     bpy.context.scene.collection.objects.link(P)
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
@@ -162,9 +168,109 @@ def build(variant):
         vents.append((vx, vy, zs))
         ventilator(P, vx, vy, zs - 0.1, trim, coping, dark)
 
+    if n:
+        back(P, x0, y0, variant == "winter", dict(brick=brick, conc=conc, coping=coping, trim=trim, sash=sash, g_lo=g_lo, g_hi=g_hi,
+                                                  gut=gut, dark=dark, stain=stain))
+
     if variant == "winter":
         add_snow(P, x0, y0, y1, step, vents)
-    return P
+    return turns.turn(P, n)
+
+
+# ---------- 配置 1〜3 の裏（-y）と左の横（-x） ----------
+def back(P, x0, y0, winter, m):
+    """工場の裏: 搬出口と、タンク・配管・ダクトの設備。太さは 2px（0.4m）を目安にする"""
+    accent = bmat("f_accent", (0.055, 0.19, 0.165), P, rough=0.6, noise=(3, 0.08))
+    tank = bmat("f_tank", (0.50, 0.53, 0.52), P, rough=0.45, spec=0.4, noise=(1.5, 0.05), streak=(1.2, 0.16, True))
+    pipe = bmat("f_pipe", (0.56, 0.40, 0.10), P, rough=0.5, noise=(3, 0.06))
+    bars = bmat("f_bars", (0.30, 0.33, 0.35), P, rough=0.45, spec=0.5, noise=(3, 0.08))
+    k = BackKit(P, x0, y0, accent, m["dark"], m["conc"], winter)
+    put, flat = k.put, []
+
+    def tube(name, x, y, z, r, ln, axis, mt, verts=16):
+        flat.append(cyl(name, x, y, z, r, ln, axis, mt, verts=verts, parent=P))
+
+    def windows(side, cols, z, w, h, nx, lit):
+        for i, a in enumerate(cols):
+            before = set(P.children)
+            steel_window(P, side, k.face[side], a, z, w, h, nx, 2, m["sash"], m["g_lo"], m["g_hi"], m["coping"])
+            if i in lit:
+                light_window(P, before, side, a, z, w, h, "open", {m["g_lo"]: lit[i], m["g_hi"]: lit[i], m["sash"]: "floor"})
+            wbox(P, side, k.face[side], a - w / 2, a + w / 2, 0.006, 0.012, max(0.45, z - 0.65), z - 0.22, m["stain"], name="stain")
+
+    # 煉瓦の帯と付け柱（表と同じ出）
+    put("-y", x0 - 0.08, -x0, 0.0, 0.08, 4.75, 5.0, m["brick"], "band")
+    put("-x", y0, -y0, 0.0, 0.08, 4.75, 5.0, m["brick"], "band")
+    for a0, a1 in ((x0 - 0.14, x0 + 0.6), (-0.3, 0.3), (5.2, 5.8), (-x0 - 0.6, -x0)):
+        put("-y", a0, a1, 0.0, 0.14, 0.4, H - 0.02, m["brick"], "pilaster")
+    for c in (y0 + 0.3, 0.35, 3.85, -y0 - 0.3):
+        put("-x", c - 0.3, c + 0.3, 0.0, 0.14, 0.4, H - 0.02, m["brick"], "pilaster")
+
+    # 裏: 高窓（のこぎりの 1 連に 1 つ）と、妻の換気口
+    windows("-y", (-8.25, -2.75, 2.75, 8.25), 5.7, 3.2, 1.9, 4, {1: "warm", 3: "warm_dim"})
+    for i in range(NT):
+        c = x0 + W / NT * i + 3.95
+        put("-y", c - 0.65, c + 0.65, -0.02, 0.12, 9.12, 9.98, m["trim"], "louvframe")
+        put("-y", c - 0.48, c + 0.48, -0.02, 0.15, 9.28, 9.82, m["dark"], "louv")
+    # 裏: 荷捌きの台と搬出口・通用口・排気ダクト
+    k.bay(((3.1, 0.0), (7.9, 1.75)), 3.3, 0.9, 3.85, 1.05, 10.0, 1.5, 4.3)
+    k.service("-y", -2.6)
+    k.riser("-y", -5.5, 0.3, 10.1, w=0.95)
+    # 裏: 縦型のタンク（脚・帯・円錐の頭）と、壁へ渡る配管
+    tx, ty, r = -8.5, y0 - 2.1, 1.35
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box("tankleg", tx + sx * 0.8 - 0.14, tx + sx * 0.8 + 0.14, ty + sy * 0.8 - 0.14, ty + sy * 0.8 + 0.14, 0.0, 1.4, k.steel, parent=P)
+    box("tankbase", tx - 1.5, tx + 1.5, ty - 1.5, ty + 1.5, 0.0, 0.22, m["conc"], parent=P)
+    cone("tankfoot", P, tx, ty, 0.7, 1.4, 0.35, r, tank)
+    tube("tank", tx, ty, 3.75, r, 4.7, "z", tank, 32)
+    for z in (1.5, 3.7, 5.95):
+        tube("tankband", tx, ty, z, r + 0.07, 0.2, "z", k.groove, 32)
+    cone("tanktop", P, tx, ty, 6.1, 6.75, r, 0.3, tank)
+    if k.snow:
+        cone("snowTank", P, tx, ty, 6.2, 6.87, r - 0.02, 0.3, k.snow)
+    tube("tankcap", tx, ty, 6.9, 0.32, 0.35, "z", accent)
+    yp = y0 - 0.42                                      # 壁に沿う管の中心
+    tube("pipe", tx, (ty + 1.2 + yp) / 2, 4.25, 0.2, yp - ty - 1.2 + 0.2, "y", pipe)
+    tube("pipe", (tx - 0.75) / 2, yp, 4.25, 0.2, -0.75 - tx, "x", pipe)
+    tube("pipe", -0.75, yp, 2.75, 0.2, 3.2, "z", pipe)
+    for a in (-7.0, -4.0, -1.7):
+        put("-y", a - 0.13, a + 0.13, 0.0, 0.68, 3.95, 4.55, k.steel, "pipehanger")
+    put("-y", -1.25, -0.25, 0.1, 1.0, 0.0, 1.2, accent, "pump", white=True)
+    # 裏: 鋼管の山とドラム缶
+    for row, cnt in ((0, 3), (1, 2)):
+        for j in range(cnt):
+            tube("bar", -4.7, -11.6 + 0.62 * j + 0.31 * row, 0.42 + 0.54 * row, 0.29, 3.4, "x", bars, 12)
+    for a in (-5.9, -3.5):
+        box("barrest", a - 0.12, a + 0.12, -11.95, -10.0, 0.0, 0.14, m["dark"], parent=P)
+    for j, (dx, dy) in enumerate(((-1.5, -11.5), (-0.6, -11.6), (-1.1, -10.7), (-0.2, -10.8))):
+        tube("drum", dx, dy, 0.5, 0.38, 1.0, "z", (k.crates[2], k.crates[1], k.crates[2], k.crates[0])[j])
+        tube("drumlid", dx, dy, 1.02, 0.32, 0.05, "z", k.snow or k.tread)
+
+    # 左の横: 高窓・1 階の窓・軒の樋と縦樋
+    windows("-x", (-6.0, -1.55, 2.1, 5.8), 5.7, 2.2, 1.9, 3, {0: "warm_dim", 2: "warm"})
+    windows("-x", (-6.0,), 1.9, 1.7, 1.7, 2, {0: "warm"})
+    put("-x", y0, -y0, 0.0, 0.3, H - 0.22, H + 0.06, m["gut"], "gutter")
+    for a in (0.95, 7.3):
+        put("-x", a - 0.12, a + 0.12, 0.03, 0.27, 0.4, H - 0.2, m["gut"], "dsp")
+    # 左の横: 通用口・換気扇・排気ダクト・受電の箱・ガスの瓶
+    k.service("-x", 2.4)
+    k.riser("-x", -3.95, 0.3, 8.5, w=0.9)
+    for a in (-2.3, -0.55):
+        put("-x", a - 0.72, a + 0.72, -0.02, 0.22, 2.85, 4.25, k.frame, "fanframe")
+        tube("fan", x0 - 0.22, a, 3.55, 0.54, 0.06, "x", m["dark"], 24)
+        for z in (3.33, 3.68):
+            put("-x", a - 0.48, a + 0.48, 0.2, 0.28, z, z + 0.12, k.frame, "fanblade")
+        put("-x", a - 0.82, a + 0.82, 0.0, 0.55, 4.25, 4.4, accent, "fanhood", white=True)
+    for j in range(4):
+        tube("gas", x0 - 0.45, -2.55 + 0.52 * j, 0.8, 0.22, 1.6, "z", (accent, k.crates[1])[j // 2], 12)
+    put("-x", -2.85, -0.7, 0.1, 0.2, 0.95, 1.1, k.steel, "gasrail")
+    put("-x", 4.4, 7.0, 0.0, 1.05, 0.0, 0.2, m["conc"], "cubbase")
+    for a in (4.5, 5.72):
+        put("-x", a, a + 1.16, 0.05, 0.92, 0.2, 2.3, k.unit, "cubicle", white=True)
+        put("-x", a + 0.2, a + 0.96, 0.92, 0.95, 1.5, 1.95, m["dark"], "cublouver")
+        put("-x", a + 0.42, a + 0.74, 0.92, 0.95, 0.75, 1.1, k.guard, "cubmark")
+    flat_shade_caps(flat)
 
 
 def add_snow(P, x0, y0, y1, step, vents):

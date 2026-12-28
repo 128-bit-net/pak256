@@ -6,19 +6,23 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 壁は淡い青磁色のタイル、窓は階ごとに通した連続窓（今の量販店は 1 つずつの窓）と白い水切り。
 - 看板は縦の袖看板 2 本（+y の面の左端・+x の面の奥の端。輪郭の外へ出る）と、1 階の店ごとに色の違う板 3 枚。字は書かない。
 - 足元は ground.py。
+- 配置 1〜3 は、裏（-y）と左の横（-x）に back の部品を足して回す（配置 0 には足さない）。-y = 荷捌きの台と巻き上げ戸 2 つ・庇・通用口・ごみ箱・
+  連続窓・室外機の列・厨房のダクト・小窓の列、-x = 鉄の外階段・通用口・自動販売機・連続窓。袖看板の裏の面にも借り手の色の板。
 """
 import bpy
 
-from common import box, mat
+import turns
+from common import box, light_mat, mat
 from parts import bmat, flat_shade_caps, light_inside, snow_cap, snow_mat, wbox
 from parts_ground import F
 from parts_store_2 import parasol, ribbon, sleeve_sign, water_tank
 from parts_town_a import cone
 from parts_town_b import parapet_ring, roof_snow, roof_unit, storefront, wall_pipe
+from store import BackKit
 
 CELL = 256
 ORIGIN_Y = 192
-VARIANTS = ("summer", "winter")
+VARIANTS = turns.variants(("summer", "winter"))   # <季節>_<配置の番号>。使うのは 0〜3（render_buildings.py の FOUR）
 
 X0, X1, Y0, Y1 = -7.5, 7.5, -7.5, 5.5
 G1, FL = 3.7, 3.2                       # 1 階・上の階の高さ
@@ -34,6 +38,7 @@ LIT = {("+y", 1): {5: "warm", 6: "warm"}, ("+y", 2): {1: "warm", 2: "warm", 3: "
 
 
 def build(variant):
+    variant, n = turns.split(variant)
     P = bpy.data.objects.new("store_terrace", None)
     bpy.context.scene.collection.objects.link(P)
     winter = variant == "winter"
@@ -84,11 +89,11 @@ def build(variant):
     wbox(P, "+x", sx1, -6.2, -4.4, -0.02, 0.05, zr + 0.9, zr + 1.6, pal[0][0], name="swin")
 
     # 1 階: 2 面とも店先。上に店ごとの色の板。入口は +y
-    for side, p, a0, a1, n, doors, seed in (("+y", Y1, -6.9, 6.9, 7, ((0.0, 1.72, 2.1),), 11), ("+x", X1, -6.6, 4.9, 6, (), 12)):
+    for side, p, a0, a1, bays, doors, seed in (("+y", Y1, -6.9, 6.9, 7, ((0.0, 1.72, 2.1),), 11), ("+x", X1, -6.6, 4.9, 6, (), 12)):
         before = set(P.children)
-        storefront(P, side, p, a0, a1, 0.31, 2.62, alu, pal[:2], kick, n, doors=doors, goods=goods, seed=seed)
+        storefront(P, side, p, a0, a1, 0.31, 2.62, alu, pal[:2], kick, bays, doors=doors, goods=goods, seed=seed)
         ds = {o for o in set(P.children) - before if o.name.startswith("dglass")}
-        lit = {pal[0][0]: "warm" if side == "+y" else "warm_dim", pal[1][0]: "warm_dim", **{m: "floor" for m in goods}}
+        lit = {pal[0][0]: "warm" if side == turns.seen(n)[0] else "warm_dim", pal[1][0]: "warm_dim", **{m: "floor" for m in goods}}
         light_inside(P, before | ds, side, a0 + 0.25, a1 - 0.25, 0.78, 1.8, lit)
         light_inside(P, set(P.children) - ds, side, a0 + 0.25, a1 - 0.25, 0.78, 2.2, lit)
     wbox(P, "+y", Y1, -1.3, 1.3, 0.0, 0.9, 0.0, 0.3, stone, name="step")
@@ -113,13 +118,17 @@ def build(variant):
     sleeve_sign(P, "+x", X1, -6.6, 5.2, 11.6, 1.5, steel, board, (navy, rust, must))
     wall_pipe(P, "+x", X1, 5.2, 3.9, H4 - 0.45, white)
 
+    if n:
+        back(P, winter, dict(white=white, cap=cap, alu=alu, blind=blind, stone=stone, steel=steel, dark=dark, board=board,
+                             rust=rust, must=must, navy=navy, plum=plum, pal=pal))
+
     # 露台: 縁に沿った植え込みと日傘
     zt = H4 + 0.08
     for x0, x1, y0, y1 in ((-6.9, 2.2, 4.15, 5.1), (6.1, 7.05, -6.6, 1.2)):
         box("trough", x0, x1, y0, y1, zt - 0.02, zt + 0.5, white, parent=P)
-        n = round(max(x1 - x0, y1 - y0) / 0.8)
-        for i in range(n):
-            t = (i + 0.5) / n
+        count = round(max(x1 - x0, y1 - y0) / 0.8)
+        for i in range(count):
+            t = (i + 0.5) / count
             x, y = (x0 + (x1 - x0) * t, (y0 + y1) / 2) if x1 - x0 > y1 - y0 else ((x0 + x1) / 2, y0 + (y1 - y0) * t)
             F.foliage(P, leaf[i % 2], x, y, zt + 0.7, 0.55, 500 + i, 0.9)
     if not winter:
@@ -141,4 +150,40 @@ def build(variant):
         cone("snowTank", P, TANK[0], TANK[1], ztank - 0.36, ztank + 0.13, 1.5, 0.15, snow)
         snow_cap("snowSign", P, -7.22, -6.78, Y1 + 0.3, Y1 + 2.0, 13.2, 0.12, snow, inset=0.02)
         snow_cap("snowSign", P, X1 + 0.3, X1 + 1.8, -6.82, -6.38, 11.6, 0.12, snow, inset=0.02)
-    return P
+    return turns.turn(P, n)
+
+
+def back(P, winter, m):
+    """配置 1〜3 で見える裏（-y）と左の横（-x）"""
+    k = BackKit(P, X0, Y0, m["navy"], m["dark"], m["stone"], winter)
+    zf = [G1 + i * FL for i in range(3)]        # 2〜4 階の床
+
+    # 裏: 荷捌き・通用口・ごみ箱
+    k.bay(((-4.35, 1.3), (-1.1, 0.0)), 2.6, 0.6, 2.75, -5.95, 0.5, 1.4, 3.2)
+    k.service("-y", 1.9, 0.3)
+    k.trash("-y", 3.5)
+    # 上の階: 連続窓・室外機の列・厨房のダクト・便所の小窓
+    for i, z in enumerate(zf):
+        ribbon(P, "-y", Y0, -6.6, -0.2, z + 1.12, 1.62, 4, m["alu"], m["pal"], m["white"], m["blind"], 401 + i,
+               ({0: "warm", 1: "warm"}, {3: "warm_dim"}, {1: "warm", 2: "warm"})[i])
+        k.put("-y", 5.35, 6.65, -0.04, 0.09, z + 1.3, z + 2.6, m["alu"], "bwinframe")
+        k.put("-y", 5.5, 6.5, -0.04, 0.12, z + 1.45, z + 2.45, light_mat(k.pane, "warm") if i != 1 else k.pane, "bwin")
+    k.acs("-y", 1.15, [z + 0.9 for z in zf], H4 - 0.4)
+    k.riser("-y", 3.7, 3.75, TOP4 - 0.5, w=1.0)
+    ribbon(P, "-y", Y0 + 0.4, -6.2, 0.4, H4 + 0.95, 1.5, 4, m["alu"], m["pal"], m["cap"], m["blind"], 404, {2: "warm", 3: "warm"}, blinds=0.0)
+    wall_pipe(P, "-y", Y0, 7.0, 0.3, H4 - 0.45, m["white"])
+
+    # 左の横: 外階段・箱・通用口・自動販売機・連続窓
+    k.stairs(-6.0, -0.2, zf)
+    k.boxes("-x", -3.6)
+    k.service("-x", 1.0, 0.3)
+    k.vending("-x", 2.4, (m["rust"], m["white"]))
+    for i, z in enumerate(zf):
+        ribbon(P, "-x", X0, 0.5, 4.8, z + 1.12, 1.62, 3, m["alu"], m["pal"], m["white"], m["blind"], 411 + i, ({2: "warm"}, {0: "warm", 1: "warm"}, {1: "warm_dim"})[i])
+    ribbon(P, "-x", X0 + 0.4, -5.6, 0.2, H4 + 0.95, 1.5, 4, m["alu"], m["pal"], m["cap"], m["blind"], 414, {0: "warm_dim", 1: "warm"}, blinds=0.0)
+
+    # 袖看板の、表と反対の面にも借り手の板
+    for side, p, a, z0, z1, out, blocks in (("+y", Y1, -7.0, 4.6, 13.2, 1.7, ("must", "navy", "rust", "plum")), ("+x", X1, -6.6, 5.2, 11.6, 1.5, ("navy", "rust", "must"))):
+        h = (z1 - z0 - 0.17) / len(blocks)
+        for j, c in enumerate(blocks):
+            wbox(P, side, p, a - 0.25, a - 0.17, 0.45, 0.15 + out, z0 + 0.17 + j * h, z0 + (j + 1) * h, m[c], name="slot")

@@ -29,7 +29,13 @@
 - 1×1 の高い事務所 2 種（`office_campanile`・`office_slant`）
 - 年代の商店 2 種と町工場
 
-ほかは向きが 1 通りで、窓を見える 2 面に、戸を左下の面にだけ描いた（敷地の大きい物の向きは、それぞれの節）。
+向きが 4 つ（道を向く 4 通りで、角の形を持たない。[#1418](https://github.com/128-bit-net/pak256/issues/1418)・[#1432](https://github.com/128-bit-net/pak256/issues/1432)）の物:
+
+- 商店（`shop`）と事務所 3 種（`office`・`office_brick`・`office_stone`）
+- 量販店 3 種（`store`・`store_round`・`store_terrace`）
+- 工場・倉庫・市役所（`factory`・`warehouse`・`townhall`）
+
+敷地の大きい物の向きは、それぞれの節。
 
 | 名前 | `type` | `level` | 建てられる年 | 見た目 | 足跡 | 高さ |
 |---|---|---|---|---|---|---|
@@ -60,7 +66,7 @@
 | `pak256_shop_convenience` | `com` | 1 | 1980〜 | 駐車場のある平屋の商店。ガラス張りの店先と帯の看板 | 14m × 8m | 約 7.8m |
 | `pak256_workshop_vault` | `ind` | 1 | 1950〜 | かまぼこ屋根の町工場と事務所、鉄の煙突 | 14m × 11m | 煙突 約 11.3m |
 
-全部 `chance=100`（2×2 の百貨店 3 種は下の節のとおり 50）、`climates` は書かない（水を除く全気候。`building_writer.cc` の既定）。高さと足跡は日本の街の代表値（出典のある値ではない）で、階高は住宅 3m・役場 4m・商業 3.2〜3.4m。商業・工業も 1×1 にした（3×3 まで置けるが、向きが 1 通りの 1×1 なら回転で絵が崩れない。2×2 の大きな建物は下の「段 4 と 2×2 の建物」と「2×2 の建物の作り方」）。
+全部 `chance=100`（2×2 の百貨店 3 種は下の節のとおり 50）、`climates` は書かない（水を除く全気候。`building_writer.cc` の既定）。高さと足跡は日本の街の代表値（出典のある値ではない）で、階高は住宅 3m・役場 4m・商業 3.2〜3.4m。商業・工業も 1×1 にした（3×3 まで置けるが、1×1 なら回転で絵が崩れない。2×2 の大きな建物は下の「段 4 と 2×2 の建物」と「2×2 の建物の作り方」）。
 
 ### 同じ段の種類は年代で入れ替える（#1025・#1032）
 
@@ -247,7 +253,7 @@
 
 ### 作り方と道具
 
-8 向きを持つのは戸建て（`house_small`・`house_wide` と年代の 6 種）・長屋（`row_house`）・集合住宅の 3 種（`apartment`・`apartment_gable`・`apartment_tile`）・高い事務所 2 種（`office_campanile`・`office_slant`。屋根が 256px のセルに入らないので 512px）・年代の商店・町工場の 2 種（`workshop_vault`・`workshop`）。建物を足すときは、これらを手本にする。商店（`shop`）は 4 向き（`dims: 1,1,4`。角の形を持たない。`render_buildings.py` の `FOUR`。[#1418](https://github.com/128-bit-net/pak256/issues/1418)）。パスは `objects/city/town_buildings/` から書く。
+8 向きを持つのは戸建て（`house_small`・`house_wide` と年代の 6 種）・長屋（`row_house`）・集合住宅の 3 種（`apartment`・`apartment_gable`・`apartment_tile`）・高い事務所 2 種（`office_campanile`・`office_slant`。屋根が 256px のセルに入らないので 512px）・年代の商店・町工場の 2 種（`workshop_vault`・`workshop`）。建物を足すときは、これらを手本にする。4 向きの物（`dims: 1,1,4`。角の形を持たない。`render_buildings.py` の `FOUR`。上の一覧）。パスは `objects/city/town_buildings/` から書く。
 
 `row_house` と `apartment_tile` は、番号 4〜7（角の土地の L 字の形）の壁の色が番号 0〜3 と違う（長屋は薄い灰緑、集合住宅は生成りのタイル。同じ絵の並びを別の棟に見せる。#1120）。地図を回しても番号は 0〜3 の中と 4〜7 の中だけで動くので色は変わらないが、建物を回転の道具で手で回すと番号がまたいで色が変わる（本体 `obj/gebaeude.cc` の `rotate_layout`、`simtool.cc` の回転の処理）。
 

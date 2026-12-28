@@ -37,14 +37,14 @@ ALLOWED = {
     "objects/industry/steel_chain/steel_mill.png": (0x57656F, 0x4D4D4D, 0xFF211D, 0xFFFF53),  # 夜の窓・作業灯・赤い灯・溶けた鉄（#1185）
     "objects/industry/steel_chain/builders_yard.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・作業灯・看板（#1185）
     "objects/industry/steel_chain/builders_yard_b.png": (0x57656F, 0x4D4D4D),  # 夜の窓・作業灯（#1185）
-    "objects/city/town_buildings/office.png": (0x57656F, 0x9B9B9B),  # 夜の窓・入口の灯り（tools/lights.py。#938）
+    "objects/city/town_buildings/office.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・入口の灯り（tools/lights.py。#938）
     "objects/city/town_buildings/shop.png": (0x57656F, 0x4D4D4D),  # 裏と横の面の夜の窓（#1418）
-    "objects/city/town_buildings/store.png": (0x57656F,),
+    "objects/city/town_buildings/store.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/apartment.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/apartment_tile.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/apartment_gable.png": (0x57656F, 0x4D4D4D),
-    "objects/city/town_buildings/store_terrace.png": (0x57656F,),
-    "objects/city/town_buildings/store_round.png": (0x57656F,),
+    "objects/city/town_buildings/store_terrace.png": (0x57656F, 0x4D4D4D),
+    "objects/city/town_buildings/store_round.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/office_stone.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/office_brick.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/office_campanile.png": (0x57656F, 0x4D4D4D),
@@ -61,10 +61,10 @@ ALLOWED = {
     "objects/city/town_buildings/house_small.png": (0x57656F,),
     "objects/city/town_buildings/house_wide.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/row_house.png": (0x57656F, 0x4D4D4D),
-    "objects/city/town_buildings/townhall.png": (0x57656F, 0xC1B1D1),
-    "objects/city/town_buildings/factory.png": (0x57656F,),
+    "objects/city/town_buildings/townhall.png": (0x57656F, 0x4D4D4D, 0xC1B1D1),
+    "objects/city/town_buildings/factory.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/workshop.png": (0x57656F,),
-    "objects/city/town_buildings/warehouse.png": (0x57656F,),
+    "objects/city/town_buildings/warehouse.png": (0x57656F, 0x4D4D4D),
     "objects/city/large_buildings/department_store_arcade.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口・ガラスの屋根（#1052）
     "objects/city/large_buildings/office_tower_white.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
     "objects/city/large_buildings/department_store_rooftop.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
@@ -193,6 +193,8 @@ ALLOWED = {
     "objects/station/station_plaza/station_plaza_flowerbed.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
     "objects/station/station_plaza/station_plaza_planter.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
     "objects/station/station_plaza/station_plaza_benches.png": (0x4D4D4D, 0xC9C9C9),  # 足元灯（#1421）
+    "objects/station/cargo_yard/cargo_yard_lamp.png": (0x4D4D4D, 0xC9C9C9),  # 荷さばき場の灯り（#1391）
+    "objects/station/cargo_yard/cargo_yard_lamp_cursor.png": (0x9B9B9B, 0xC9C9C9),  # 灯の頭と、足元の光を重ねて出る色（#1391）
     "objects/station/road_stops/bus_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # バス停の升を組んだ物（#1319）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）
