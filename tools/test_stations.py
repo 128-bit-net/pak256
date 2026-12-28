@@ -1412,17 +1412,38 @@ class PortTest(unittest.TestCase):
             for c in range(4):
                 self.assertIsNotNone(glow.crop((c * 256, row * 256, c * 256 + 256, row * 256 + 256)).getchannel("A").getbbox(), (row, c))
 
-    def test_moor_quay_snow_is_wider_in_the_middle(self):
-        """係船具の岸壁の雪は、升の中ほどの波が舗装の岸壁より浅い（雪の面が広い）。同じ波が升ごとに続かないように（#1289）。"""
+    def test_quay_has_side_faces_below_the_near_edges(self):
+        """床を地面の高さにしても、水に突き出した升の手前の 2 辺に縁が残る（#1471）。升の外の下 3px が、夏と雪のそれぞれの色。"""
+        import numpy as np
         from PIL import Image
-        white = {}
-        for key in ("quay_plain", "quay_moor"):
-            with Image.open(os.path.join(self.DIR, key + ".png")) as src:
-                im = src.convert("RGB")
-            white[key] = [sum(1 for px in im.crop((c * 256, SNOW_ROW * 256, c * 256 + 256, SNOW_ROW * 256 + 256)).get_flattened_data()
-                              if min(px) > 200) for c in range(4)]
-        for c in range(4):
-            self.assertGreater(white["quay_moor"][c] - white["quay_plain"][c], 500, (c, white))
+        sys.path.insert(0, os.path.join(ROOT, "objects", "gui"))
+        import tile_art
+        foot = tile_art.shape()
+        bottom = 255 - np.argmax(foot[::-1], 0)
+        cols = [x for x in np.flatnonzero(foot.any(0)) if bottom[x] + 3 < 256]   # 手前の角は升の下端で切れる
+        for key in ("quay", "quay_busy", "quay_crane", "quay_plain", "quay_moor"):
+            with Image.open(os.path.join(ROOT, "objects", "station", "ports", key + ".png")) as im:
+                px = np.array(im.convert("RGB"))
+            for row, color in ((0, (92, 92, 88)), (3, (112, 114, 118))):
+                for col in range(4):
+                    below = np.array([px[row * 256 + bottom[x] + d, col * 256 + x] for x in cols for d in (1, 2, 3)])
+                    self.assertTrue((below == color).all(), f"{key} {row} 行 {col} 列の側面が違う")
+
+    def test_quay_floor_matches_the_cargo_yard(self):
+        """岸壁の床は、昼も雪も荷さばき場の舗装と同じ明るさと色味（#1471。前は雪の床だけ茶色く、厚い雪だまりが升の境で切れた）。"""
+        from PIL import Image, ImageStat
+        box = (88, 172, 168, 212)            # 升の真ん中の床（物の無い所）
+
+        def mean(path, col, row):
+            with Image.open(path) as src:
+                return ImageStat.Stat(src.convert("RGB").crop((col * 256 + box[0], row * 256 + box[1], col * 256 + box[2], row * 256 + box[3]))).mean
+
+        yard = os.path.join(self.DIR, "..", "cargo_yard", "cargo_yard.png")
+        for col in range(4):
+            for row, yard_row in ((0, 0), (SNOW_ROW, 1)):
+                got, want = mean(os.path.join(self.DIR, "quay_plain.png"), col, row), mean(yard, col, yard_row)
+                self.assertLess(max(abs(g - w) for g, w in zip(got, want)), 4, (col, row, got, want))
+                self.assertLess(abs((got[0] - got[2]) - (want[0] - want[2])), 1, (col, row, got, want))
 
     def test_tables_and_sheets(self):
         from PIL import Image
