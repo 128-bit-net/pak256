@@ -132,7 +132,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/goods`（貨物 11 個。名前と値は pak128 と同じ） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `infra`（道路・線路・路面軌道・運河・モノレール・狭軌・広軌の way、標準軌のレールだけの重ねる道、高架、橋、トンネル、車庫、架線、踏切。絵は AMI の Blender の描く道具で描き、路面・線路・高架・橋・坑口・踏切・架線などは pak256 の部品や材質に差し替えた（`tools/ami_way*.py`。車庫の絵は AMI の道具でなく pak256 が描いた。下の行）。dat は `tools/ami_way.py` が書き出す。建設費と維持費は、手本のある物は pak128 の機能上の数値と同じ） | 128na（AMI） | `128na/simutrans-addon-dev` | pak256.LongScale チーム（AMI の絵と寸法をもとに 256 の規格で描き直した） | CC BY-SA 4.0（元の AMI は CC BY 4.0） |
 | `infra/*/pak256_*_depot/` の PNG（車庫 7 種の絵。Blender で描いた物。`objects/station/depots/blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
-| `infra/rail/pak256_rail_bridge_trestle/`・`infra/narrow/pak256_narrow_rail_bridge_trestle/`（谷を渡る鉄橋の PNG と dat。今の橋のシートに Blender で描いた桁と脚を重ねた物。`objects/bridge/trestle/blender/` は MIT） | pak256.LongScale チーム（床は `infra` の行の AMI の絵がもと） | `128na/simutrans-addon-dev`（床） | pak256.LongScale チーム | CC BY-SA 4.0（元の AMI は CC BY 4.0） |
+| `infra/rail/pak256_rail_bridge_trestle/`・`infra/narrow/pak256_narrow_rail_bridge_trestle/`（谷を渡る鉄橋の PNG と dat。今の橋のシートに Blender で描いた桁と脚を重ねた物。`objects/bridge/trestle/blender/` は MIT） | 128na（AMI） | `128na/simutrans-addon-dev`（床） | pak256.LongScale チーム | CC BY-SA 4.0（元の AMI は CC BY 4.0） |
 | `text`（物の名前の訳・街の名前。日本語・英語） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `sound`（車両と産業の効果音と `sound.tab`。`tools/make_sounds.py` で合成した自作の物。録音や他人の素材は使っていない） | pak256.LongScale チーム | | | CC BY-SA 4.0（`tools/make_sounds.py` は MIT） |
 | `demo`（初期マップ `demo.sve`） | 128na | `128na` | | CC BY-SA 4.0 |

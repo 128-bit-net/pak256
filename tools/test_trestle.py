@@ -5,15 +5,22 @@
 """
 import os
 import re
+import shutil
+import sys
+import tempfile
 import unittest
 
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import way_icons  # noqa: E402
+
 CLEAR = (231, 255, 255)
 CELL = 512
 PAIRS = (("rail", "pak256_rail_bridge"), ("narrow", "pak256_narrow_rail_bridge"))
-PILLAR_ROW = 2  # 橋脚のセルの行（描き直す）
+PILLARS = ((2, 0), (2, 1))  # 橋脚のセル（行, 列）。描き直す
+DECKS = ((0, 2), (0, 3), (8, 2), (8, 3))  # 桁を足す平らな区間のセル（夏と雪の南北・東西）
 CURSOR_SIGN = 188  # カーソルのセル（0.1）のこの行より上は道具の印。塗り替えない
 
 
@@ -50,18 +57,43 @@ class TrestleTest(unittest.TestCase):
                 old, got = a.convert("RGB").load(), b.convert("RGB").load()
                 changed, left = [], []
                 for y in range(a.height):
-                    if y // CELL == PILLAR_ROW:
-                        continue
                     for x in range(a.width):
+                        if (y // CELL, x // CELL) in PILLARS:
+                            continue
                         if (y < CELL and x < CELL) or (y < CURSOR_SIGN and CELL <= x < 2 * CELL):  # アイコンとカーソルの印
                             continue
                         p, q = old[x, y], got[x, y]
-                        if p != CLEAR and not steel(p) and p != q:
+                        if p != CLEAR and (q == CLEAR or (not steel(p) and p != q)):
                             changed.append((x, y))
                         if q != CLEAR and blue(q):
                             left.append((x, y))
             self.assertEqual((len(changed), changed[:5]), (0, []), f"{new}: 今の橋の床・レールの画素が変わった")
             self.assertEqual((len(left), left[:5]), (0, []), f"{new}: 青い鋼が残る")
+
+    def test_truss_and_tower_are_drawn(self):
+        for group, name in PAIRS:
+            new = name + "_trestle"
+            with Image.open(path(group, name, "png")) as a, Image.open(path(group, new, "png")) as b:
+                old, got = a.convert("RGB"), b.convert("RGB")
+            for row, col in DECKS + PILLARS:
+                box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+                pairs = list(zip(old.crop(box).get_flattened_data(), got.crop(box).get_flattened_data()))
+                if (row, col) in DECKS:
+                    drawn = sum(p == CLEAR and q != CLEAR for p, q in pairs)
+                else:
+                    drawn = sum(q != CLEAR and p != q for p, q in pairs)
+                self.assertGreater(drawn, 1000, f"{new}: セル {row}.{col} に桁・塔が無い")
+
+    def test_icon_is_drawn_from_the_sheet(self):
+        """way.json が無く test_way_icons.py の対象外なので、アイコンがシートと合うことはここで見る。"""
+        for group, name in PAIRS:
+            new = name + "_trestle"
+            with tempfile.TemporaryDirectory() as work:
+                sheet = shutil.copy(path(group, new, "png"), work)
+                way_icons.write(sheet, new, {new: os.path.join(ROOT, "infra", group, new, "way.json")})
+                with Image.open(sheet) as a, Image.open(path(group, new, "png")) as b:
+                    box = (0, 0, CELL, CELL)
+                    self.assertEqual(a.convert("RGB").crop(box).tobytes(), b.convert("RGB").crop(box).tobytes(), f"{new}: アイコンが古い。render_trestle.py --assemble を流す")
 
 
 if __name__ == "__main__":
