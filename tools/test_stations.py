@@ -37,7 +37,7 @@ def layouts_of(path):
 FOLDER_WAYTYPE = {"road_stops": "road", "rail_stops": "track", "tram_stops": "tram_track", "monorail_stops": "monorail_track", "narrow_stops": "narrowgauge_track", "wide_stops": "maglev_track"}
 
 
-CARGO_YARDS = ("", "_containers", "_goods", "_lamp", "_containers_low", "_tanks", "_bulk")
+CARGO_YARDS = ("", "_containers", "_goods", "_lamp", "_containers_low", "_tanks", "_bulk", "_crane")
 
 
 def stops():
@@ -125,6 +125,23 @@ SUMMER_BACK = {"monorail_station": range(8), "monorail_station_elev": range(8), 
 _GAUGE_GLOW = ("train_station", "freight_station", "train_station_terminus", "train_station_both", "train_station_bridge")
 GLOW_STOPS = {"bus_stop", "bus_stop_both", "tram_stop", "tram_stop_both", "monorail_station", "monorail_station_elev", "monorail_freight_station", *_GAUGE_GLOW, *PLATFORMS,
               *(f"{g}_{k}" for g in ("narrow", "wide") for k in (*_GAUGE_GLOW, *PLATFORMS))}
+
+
+def upper_tops(case, path, row, tall, layouts):
+    """背の高い物の上の段（row 行が夏、次が雪）は、tall の向きだけに絵がある。絵の上端の y（下の段の升の上端が 0）を返す。"""
+    from PIL import Image, ImageChops
+    tops = []
+    with Image.open(path) as src:
+        im = src.convert("RGBA")
+    for i in range(layouts):
+        for season in (0, 1):
+            cell = im.crop((i * 256, (row + season) * 256, i * 256 + 256, (row + season) * 256 + 256))
+            drawn = len(set(cell.get_flattened_data())) > 1
+            case.assertEqual(drawn, i in tall, f"{path}: 向き {i} の上の段（季節 {season}）")
+            if drawn:
+                bg = Image.new("RGBA", cell.size, cell.getpixel((0, 0)))   # 透明の抜き色は、シートによって色か α
+                tops.append(ImageChops.difference(cell, bg).getbbox(alpha_only=False)[1] - 256)
+    return tops
 
 
 def glow_names(stem, col, shift=0):
@@ -863,7 +880,13 @@ class SnowArtTest(unittest.TestCase):
             with Image.open(p) as src:
                 im = src.convert("RGB")
             rows, top = (range(5), 6) if name == "large_jetty" else (range(2), SNOW_ROW)
-            self.assertIn(im.height // 256, (top * 2 - 1, top + 2), name)
+            tall = name == "quay_crane"   # 背の高い港は、一番下に上の段の夏と雪の 2 行が付く（#1393）
+            self.assertIn(im.height // 256, (top * 2 + 1,) if tall else (top * 2 - 1, top + 2), name)
+            if tall:
+                for c in range(im.width // 256):
+                    summer, snow = (im.crop((c * 256, y * 256, c * 256 + 256, y * 256 + 256)) for y in (top * 2 - 1, top * 2))
+                    if len(colors(summer)) > 1:
+                        yield name, summer, snow, top * 2 - 1, c
             for r in rows:
                 for c in range(im.width // 256):
                     summer, snow = (im.crop((c * 256, y * 256, c * 256 + 256, y * 256 + 256)) for y in (r, r + top))
@@ -894,7 +917,7 @@ class LevelTest(unittest.TestCase):
     LEVELS = {"bus_stop": 2, "bus_stop_both": 4, "tram_stop_both": 4, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
               "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2,
-              "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "quay_plain": 6, "quay_moor": 6, "large_berth_busy": 5,
+              "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "quay_plain": 6, "quay_moor": 6, "quay_crane": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               **{p + k: 4 if k in PLATFORM_BOTH else 2 for p in ("", "narrow_", "wide_") for k in PLATFORMS},  # #1303・#1381
               "station_house_small": 2, "station_house_large": 8,
@@ -996,7 +1019,7 @@ class ExtensionToolbarTest(unittest.TestCase):
 class CargoYardTest(unittest.TestCase):
     """港の荷さばき場の部品（#1391）の表とシート。物の一覧とシートの行は cargo_yard/yard_layout.py。"""
 
-    YEARS = {"": 1900, "_containers": 1957, "_goods": 1900, "_lamp": 1900, "_containers_low": 1957, "_tanks": 1900, "_bulk": 1900}
+    YEARS = {"": 1900, "_containers": 1957, "_goods": 1900, "_lamp": 1900, "_containers_low": 1957, "_tanks": 1900, "_bulk": 1900, "_crane": 1900}
 
     def load(self):
         base = os.path.join(ROOT, "objects", "station", "cargo_yard")
@@ -1021,6 +1044,17 @@ class CargoYardTest(unittest.TestCase):
                 for i in range(4):
                     self.assertEqual(d[layer][i][0][0][0][0], {s: f"{key}.{top + s}.{i}" for s in (0, 1)}, f"{key}: {layer}[{i}]")
             self.assertEqual("frontimage" in d, front is not None, key)
+            up = D.upper_row(key)
+            if up is not None:
+                tops = upper_tops(self, os.path.join(base, key + ".png"), up, D.TALL_UPPER, 4)
+                self.assertEqual(d["height_clearance"], max(0, 128 - min(tops)) // 64, key)
+            if up is not None:   # 背の高い物は、上の段（高さ 1）の絵と、上に空ける段数の指定を持つ
+                self.assertEqual(d["height_clearance"], D.TALL_CLEARANCE, key)
+                for i in range(4):
+                    if i in D.TALL_UPPER:
+                        self.assertEqual(d["backimage"][i][0][0][1][0], {s: f"{key}.{up + s}.{i}" for s in (0, 1)}, f"{key}: 上の段[{i}]")
+                    else:
+                        self.assertNotIn(1, d["backimage"][i][0][0], f"{key}: 下の段に収まる向き[{i}]")
         self.assertEqual(sorted(seen), sorted("cargo_yard" + k for k in CARGO_YARDS))
 
     def test_ground_is_opaque(self):
@@ -1060,7 +1094,7 @@ class CargoYardTest(unittest.TestCase):
                     faint = sum(1 for p in part.get_flattened_data()
                                 if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
                     self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
-        self.assertEqual(lit, ["cargo_yard_lamp"])
+        self.assertEqual(lit, ["cargo_yard_lamp", "cargo_yard_crane"])
 
 
 class PlazaTest(unittest.TestCase):
@@ -1195,7 +1229,7 @@ class PortTest(unittest.TestCase):
     # キー: (type, 向きの数, 長さ)
     PORTS = {"pier": ("habour", 4, 1), "quay": ("dock", 4, 1), "canal_wharf": ("stop", 8, 1),
              "large_berth": ("habour", 16, 1), "large_jetty": ("habour", 4, 5),
-             "quay_busy": ("dock", 4, 1), "quay_plain": ("dock", 4, 1), "quay_moor": ("dock", 4, 1), "large_berth_busy": ("habour", 16, 1)}
+             "quay_busy": ("dock", 4, 1), "quay_plain": ("dock", 4, 1), "quay_moor": ("dock", 4, 1), "quay_crane": ("dock", 4, 1), "large_berth_busy": ("habour", 16, 1)}
     DIR = os.path.join(ROOT, "objects", "station", "ports")
 
     def script(self):
@@ -1226,6 +1260,8 @@ class PortTest(unittest.TestCase):
             d = yaml.safe_load(open(os.path.join(self.DIR, key + ".yaml"), encoding="utf-8"))
             self.assertEqual(d["name"], "pak256_" + key)
             self.assertEqual({k: v for k, v in d.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip}, key)
+        crane = yaml.safe_load(open(os.path.join(self.DIR, "quay_crane.yaml"), encoding="utf-8"))   # 登場年も値も岸壁と同じ（#1393）
+        self.assertEqual({k: v for k, v in crane.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip})
 
     def test_moor_quay_has_floor_glow(self):
         """灯のある係船具の岸壁は 4 向き・夏と雪に床の光があり、灯の無い舗装の岸壁には無い（#1289・#1288）。"""
@@ -1261,15 +1297,23 @@ class PortTest(unittest.TestCase):
             self.assertEqual((d["obj"], d["type"], str(d["dims"])), ("building", kind, f"1,{tiles},{layouts}"), key)
             self.assertEqual(d.get("waytype"), "water" if kind == "stop" else None, key)
             self.assertEqual(sorted(d["backimage"]), list(range(layouts)), key)
+            for i, ys in d["backimage"].items():   # 本体は空の高さより上を読まない（#1393 の夜の床の灯り）
+                for heights in (h for xs in ys.values() for h in xs.values()):
+                    self.assertEqual(sorted(heights), list(range(len(heights))), (key, i))
+                    self.assertNotIn("'-'", repr([heights[h] for h in range(len(heights) - 1)]), (key, i))
             with Image.open(os.path.join(self.DIR, key + ".png")) as im:
                 rows = tiles if tiles > 1 else 2  # 絵の行（1 升の港は後ろと前）。その下が道具の絵
-                self.assertEqual(im.size, (256 * layouts, 256 * (rows * 2 + 1)), key)  # 下の rows 行は雪の絵
+                extra = 2 if mod.PORTS[key].get("tall") else 0   # 背の高い物は、上の段の夏と雪の 2 行が付く
+                self.assertEqual(im.size, (256 * layouts, 256 * (rows * 2 + 1 + extra)), key)  # 下の rows 行は雪の絵
                 im = im.convert("RGB")
                 for i in range(layouts):
                     for k in range(tiles):
                         for r in (k, rows + 1 + k):
                             cell = im.crop((i * 256, r * 256, i * 256 + 256, r * 256 + 256))
                             self.assertGreater(len(set(cell.get_flattened_data())), 1, f"{key}: 向き {i} の {r} 行が空")
+            if mod.PORTS[key].get("tall"):
+                tops = upper_tops(self, os.path.join(self.DIR, key + ".png"), mod.upper_row(mod.PORTS[key]), mod.PORTS[key]["tall"], layouts)
+                self.assertEqual(d["height_clearance"], max(0, 128 - min(tops)) // 64, key)
 
     def test_jetty_tile_order(self):
         """1×5 の並び（#537）。本体は奇数の向きで縦横を入れ替え、北・西の向きは坂の升が並びの終わりになる。"""
@@ -1308,7 +1352,7 @@ class PortTest(unittest.TestCase):
         from PIL import Image
         import specialcolors
         for key, (kind, layouts, tiles) in self.PORTS.items():
-            if key in ("quay_plain", "quay_moor"):   # 建物が無く、縁と係船柱は岸壁とそろえて会社の色にしない（#1289。player-color.md）
+            if key in ("quay_plain", "quay_moor", "quay_crane"):   # 建物が無く、縁と係船柱は岸壁とそろえて会社の色にしない（#1289。player-color.md）
                 continue
             with Image.open(os.path.join(self.DIR, key + ".png")) as im:
                 im = im.convert("RGB")
@@ -1340,6 +1384,7 @@ class PortTest(unittest.TestCase):
                     variants += [n for n in rp.names(key, i, k) if n]
             icons = [f"icon_{k}" for k in range(tiles)] if tiles > 1 else ["icon"]
             variants += [n + "_snow" for n in variants]
+            variants += list(rp.upper_places(key))   # 背の高い港の上の段
             colors = {n: (10 + j, 200, 30) for j, n in enumerate(variants)}
             colors.update({n: (240, 10, 10) for n in icons})
             cells = {n: Image.new("RGB", (1024 if n.startswith("icon") else 256,) * 2, c) for n, c in colors.items()}  # 道具の絵の元は 4 倍
@@ -1350,6 +1395,9 @@ class PortTest(unittest.TestCase):
                     self.assertEqual(sheet.getpixel((i * 256 + 128, k * 256 + 128)), colors[back], (key, i, k))
                     if front:
                         self.assertEqual(sheet.getpixel((i * 256 + 128, 256 + 128)), colors[front], (key, i))
+            for n, (col, row) in rp.upper_places(key).items():
+                self.assertEqual(sheet.getpixel((col * 256 + 128, row * 256 + 128)), colors[n], (key, n))
+                self.assertEqual(row - rp.upper_row(rp.PORTS[key]), int(n.endswith("_snow")), (key, n))
             rows = tiles if tiles > 1 else 2
             for n, (col, row) in rp.places(key).items():   # 雪の絵は道具の絵の行の下
                 self.assertEqual(sheet.getpixel((col * 256 + 128, row * 256 + 128)), colors[n], (key, n))

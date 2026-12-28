@@ -16,6 +16,7 @@ STATION = os.path.join(HERE, "..", "..")
 sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(STATION, "station_plaza", "blender"), os.path.join(STATION, "ports", "blender")]
 import bpy  # noqa: E402
 import parts_busy as B  # noqa: E402
+import parts_crane as CR  # noqa: E402
 import parts_plaza as PZ  # noqa: E402
 import yard_layout as D  # noqa: E402
 from common import G, cyl, glow_point, ico, light_mat, mat  # noqa: E402
@@ -694,7 +695,7 @@ def bulk(s, p, seed):
 
 
 # ---------- 道具の絵 ----------
-ICON_HALF = {"containers": 8.4, "goods": 8.0, "lamp": 8.0, "containers_low": 8.6, "tanks": 8.0, "bulk": 8.0}       # 床の半分の大きさ（小さくして、物を大きく見せる）
+ICON_HALF = {"containers": 8.4, "goods": 8.0, "lamp": 8.0, "containers_low": 8.6, "tanks": 8.0, "bulk": 8.0, "crane": 8.0}       # 床の半分の大きさ（小さくして、物を大きく見せる）
 
 
 def grown(P, k):
@@ -751,7 +752,7 @@ def icon_bulk(s):
     heap(s.P, "sand", ((3.4, 3.2, 2.9),), 5)
 
 
-ICONS = {"containers": icon_containers, "goods": icon_goods, "lamp": icon_lamp, "containers_low": icon_low, "tanks": icon_tanks, "bulk": icon_bulk}
+ICONS = {"containers": icon_containers, "goods": icon_goods, "lamp": icon_lamp, "containers_low": icon_low, "tanks": icon_tanks, "bulk": icon_bulk, "crane": CR.icon}
 
 
 def build(key, variant):
@@ -771,6 +772,8 @@ def build(key, variant):
             make, rects = (lambda: goods(s, parts)), [rect(p) for p in parts]
         elif item == "lamp":
             make, rects = (lambda: lamps(s, (i % 2,))), [lamp_rect(i % 2)]
+        elif item == "crane":
+            make, rects = (lambda: CR.crane(s.P, s.winter, D.PAVE_Z, CR.FACES[i])), CR.feet(CR.FACES[i])
         elif item == "tanks":
             make, rects = (lambda: tanks(s, TANKS[i])), tank_rects(TANKS[i])
         else:
