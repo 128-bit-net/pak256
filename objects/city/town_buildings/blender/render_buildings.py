@@ -1,4 +1,4 @@
-"""Blender で描く街の建物（役場・住宅・商業・工業・農家の 30 種）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
+"""Blender で描く街の建物（役場・住宅・商業・工業・農家の 34 種）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
 
 このフォルダの <名前>.py（Blender の中で動くモデル）を tools/blender で描かせ、夏・冬の 2 枚並び（512x256。灯りのある物 LIT は、下に front の行を足す）を
 `objects/city/town_buildings/<名前>.png` に書く。高い事務所（CELLS）は 512 のセル（夏・冬で 1024 幅）で、足元は 256 の升を真ん中に置く。
