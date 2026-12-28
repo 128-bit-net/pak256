@@ -29,9 +29,7 @@ BEAM = .15                                  # 段の境の水平材の半幅
 STEEL = (0.125, 0.200, 0.170)               # 灰緑の塗装
 RUST = (0.250, 0.105, 0.036)
 SNOW = (0.80, 0.83, 0.90)
-SNOW_LEVELS = {"under": 2, "pier": 2}       # 部材 → 雪の段（1 は水平な面に薄く、2 は厚め）
-SNOW_COVER = {1: .85, 2: 1.0}                # 雪の段 → 雪の色を混ぜる割合
-SNOW_FACE = {1: (.86, .94), 2: (.55, .75)}  # 雪の段 → 面の法線の z がこの間で雪になり始め、なり終わる（2 は斜材の上の面も）
+SNOW_FACE = (.55, .75)                      # 面の法線の z がこの間で雪になり始め、なり終わる（斜材の上の面も雪になる）
 
 
 def math_node(N, L, op, a, b=0.0, clamp=False):
@@ -48,7 +46,7 @@ def math_node(N, L, op, a, b=0.0, clamp=False):
 class Kit:
     """向き（ns・ew）に合わせて部材を置く。"""
 
-    def __init__(self, ns, rust, snow=0):
+    def __init__(self, ns, rust, snow=False):
         self.ns, self.rust, self.hidden = ns, rust, False
         self.snow, self.snow_top = snow, 100.0
 
@@ -89,9 +87,9 @@ class Kit:
         facing = N.new("ShaderNodeSeparateXYZ")
         L.new(N.new("ShaderNodeNewGeometry").outputs["Normal"], facing.inputs[0])
         ramp = N.new("ShaderNodeMapRange")
-        ramp.inputs["From Min"].default_value, ramp.inputs["From Max"].default_value = SNOW_FACE[self.snow]
+        ramp.inputs["From Min"].default_value, ramp.inputs["From Max"].default_value = SNOW_FACE
         L.new(facing.outputs["Z"], ramp.inputs["Value"])
-        open_sky = math_node(N, L, "MULTIPLY", math_node(N, L, "LESS_THAN", z, self.snow_top), SNOW_COVER[self.snow])
+        open_sky = math_node(N, L, "LESS_THAN", z, self.snow_top)
         mix = N.new("ShaderNodeMix")
         mix.data_type = "RGBA"
         L.new(math_node(N, L, "MULTIPLY", ramp.outputs[0], open_sky), mix.inputs["Factor"])
@@ -100,8 +98,8 @@ class Kit:
         return mix.outputs["Result"]
 
     def cap(self, u0, u1, v0, v1, z, h=.36):
-        """雪の盛り（厚めの雪のときだけ置く）。"""
-        if self.snow == 2:
+        """雪の盛り（雪の版だけに置く）。"""
+        if self.snow:
             self.box(u0, u1, v0, v1, z, z + h, C.mat("snow", SNOW, rough=0.9, spec=0.1, emit=(SNOW, .12)))
 
     def _place(self, bm, m, clip):
@@ -179,7 +177,8 @@ def under(k):
 
 def pier(k):
     """鉄の塔の脚 1 段ぶん。上下の段は影だけのために、カメラに写さずに置く。"""
-    s, light, dark = k.steel("steel", 1.5), k.steel("steel_light", 1.15), k.steel("steel_dark", 0.38)
+    s, light, dark = k.steel("steel", 1.5), k.steel("steel_light", 1.15), k.steel("steel_dark", 0.49)
+    far = k.steel("column_far", 0.85)          # 奥の柱。影に入るので、ほかの奥の部材より塗りを明るくする
     thin = k.steel("brace", 0.72)
     U, V, c, w, b = PIER_U, PIER_V, COLUMN, SPLICE, BEAM
     for n in (0, -1, 1):
@@ -188,8 +187,8 @@ def pier(k):
         for u in (-U, U):
             for v in (-V, V):
                 near = u > 0 or v > 0
-                k.box(u - c, u + c, v - c, v + c, z0 - .3, z1, s if near else dark)
-                k.box(u - w, u + w, v - w, v + w, z0 - .42, z0 + .5, s if near else dark)             # 柱の継ぎ目の板
+                k.box(u - c, u + c, v - c, v + c, z0 - .3, z1, s if near else far)
+                k.box(u - w, u + w, v - w, v + w, z0 - .42, z0 + .5, s if near else far)             # 柱の継ぎ目の板
                 k.cap(u - w, u + w, v - w, v + w, z0 + .5, .2)
         for v in (-V, V):
             k.box(-U, U, v - b, v + b, z0 - .04 - b, z0 + .04 + b, light if v > 0 else dark)          # 段の境の水平材
@@ -207,4 +206,4 @@ def pier(k):
 def build(variant):
     part, ax, rust, *snow = variant.split("_")
     bpy.context.scene.cycles.seed = 0
-    {"under": under, "pier": pier}[part](Kit(ax == "ns", RUSTS[rust], SNOW_LEVELS[part] if snow else 0))
+    {"under": under, "pier": pier}[part](Kit(ax == "ns", RUSTS[rust], bool(snow)))

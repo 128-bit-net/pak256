@@ -109,6 +109,8 @@ def assemble(source, work, rust=RUST):
                                      (2, i, "pier", ""), (SNOW_PIER_ROW, i, "pier", "_snow")):
             at = np.s_[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL]
             deck = out[at].copy()
+            if row == SNOW_PIER_ROW and opaque(deck).any():
+                raise SystemExit(f"元の橋のシートの行 {row} が空いていない。雪の脚の行を変える")
             rgb, mask = art(work, f"{name}_{ax}_{rust}{snow}")
             new = np.full_like(deck, CLEAR)
             new[mask] = rgb[mask]
