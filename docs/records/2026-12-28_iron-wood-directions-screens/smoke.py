@@ -2,7 +2,7 @@
 煙は生産が進むときにだけ出るので、撮る間だけ steel_mill.yaml の inputgood・inputcapacity・inputsupplier・inputfactor の 4 行を消して
 tools/build.py を流し、撮った後で yaml を戻して組み直す。鋼材はトラックで建材店へ運び出す（在庫が満杯だと止まる）。
     python -X utf8 docs/records/2026-12-28_iron-wood-directions-screens/smoke.py <検証環境> <ポート> <出力フォルダ>
-出力は 40 コマを明るい方で重ねた絵（煙の通り道が写る）。左上・右上・左下・右下が向き 0〜3。
+出力は smoke-turn-<地図を回した数>.png。60 コマを明るい方で重ねた絵（煙の通り道が写る）で、左上・右上・左下・右下が置いた向き 0〜3。
 """
 import os, sys, time
 from PIL import Image, ImageChops
@@ -34,22 +34,25 @@ with game.Game(env, "flat_1024_left_3", port, simuconf_extra=["show_names = 0"])
     g.sq("debug.set_game_speed(4); return 1")
     time.sleep(30)
     full = os.path.join(out, "full-smoke.png")
-    cells = []
-    for col in range(4):
-        x = 40 + col * 14
-        g.jump(x + 2, 62, 3)
-        cx, cy = g.jump(x + 2, 62, 3)
-        trail = None
-        for _ in range(40):
-            time.sleep(0.4)
-            g.capture(full)
-            with Image.open(full) as img:
-                c = img.convert("RGB").crop((cx - 500, cy - 560, cx + 500, cy + 250))
-            trail = c if trail is None else ImageChops.lighter(trail, c)
-        print("col", col, g.sq(f'local f=factory_x({x},60); local s=""; foreach (k,v in f.output) s+=" out="+v.get_storage()[0]; return s'))
-        cells.append(trail.crop((0, 43, 1000, 810)))
+    for turn in range(4):                    # 地図を 90 度ずつ回す
+        cells = []
+        for col in range(4):
+            x = 40 + col * 14
+            g.jump(x + 2, 62, 3)
+            cx, cy = g.jump(x + 2, 62, 3)
+            trail = None
+            for _ in range(60):
+                time.sleep(0.4)
+                g.capture(full)
+                with Image.open(full) as img:
+                    c = img.convert("RGB").crop((cx - 500, cy - 560, cx + 500, cy + 250))
+                trail = c if trail is None else ImageChops.lighter(trail, c)
+            print("turn", turn, "col", col, g.sq(f'local f=factory_x({x},60); local s=""; foreach (k,v in f.output) s+=" out="+v.get_storage()[0]; return s'))
+            cells.append(trail.crop((0, 43, 1000, 810)))
+        page = Image.new("RGB", (2006, 1540), (255, 255, 255))
+        for i, c in enumerate(cells):
+            page.paste(c, (1006 * (i % 2), 773 * (i // 2)))
+        page.save(os.path.join(out, f"smoke-turn-{turn}.png"))
+        g.sq("return gui.click(1511, 24)")   # 地図を 90 度回すボタン（1600×900 の画面）
+        time.sleep(3)
     os.remove(full)
-    page = Image.new("RGB", (2006, 1540), (255, 255, 255))
-    for i, c in enumerate(cells):
-        page.paste(c, (1006 * (i % 2), 773 * (i // 2)))
-    page.save(os.path.join(out, "smoke-4directions.png"))
