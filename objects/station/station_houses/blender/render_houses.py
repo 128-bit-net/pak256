@@ -60,6 +60,7 @@ def sheet(key, work):
                 for x in range(nx):
                     out.paste(img.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL)), (D.cell(key, i, x, y) * CELL, (row + season) * CELL))
     if D.HOUSES[key].get("shadow"):                    # 建物の絵の後ろに、地面の影（半透明の黒）を重ねる
+        assert n == 1, f"{key}: 影の合成は 1 升の物だけ"
         for i in range(LAYOUTS):
             dark = shadow.picture(shadow.from_renders(os.path.join(work, "ref_raw.png"), os.path.join(work, f"r{i}_shadow_raw.png")))
             for season in range(2):

@@ -67,15 +67,6 @@ class Shelter(H.House):
         return self.rnd.choice([k for k in range(3) if k != last])
 
     # ---- 板 ----
-    def boards(self, side, p, a0, a1, z0, top, key, w=0.62, gap=0.09, d=0.06):
-        """縦の板張り。top(a) = 上端の高さ。板ごとに色を変え、すき間に暗い下地を見せる。"""
-        n, last = 2 * max(1, round((a1 - a0) / w / 2)), -1
-        lo, hi = (p, p + d) if side[0] == "+" else (p - d, p)
-        for i in range(n):
-            c0, c1 = a0 + (a1 - a0) * i / n + gap / 2, a0 + (a1 - a0) * (i + 1) / n - gap / 2
-            last = self.next_tone(last)
-            self.ext(side[1], [(c0, z0), (c1, z0), (c1, top(c1)), (c0, top(c0))], lo, hi, f"{key}{last}", "board")
-
     def laps(self, side, p, z0, z1, span, key, pitch=0.42, d=0.05):
         """横の下見板。span(z) = その高さの (a0, a1)。段の間に影の線が出る。"""
         n, last = max(1, round((z1 - z0) / pitch)), -1
@@ -87,9 +78,8 @@ class Shelter(H.House):
             self.ext(side[1], [(l0, q0), (r0, q0), (r1, q1 - 0.05), (l1, q1 - 0.05)], lo, hi, f"{key}{last}", "lap")
 
     # ---- 屋根 ----
-    def roof(self, eave, ridge, p0, p1, key, pitch=0.75, seg=0.62, lip=0.12, base=0.12, strip=0.15, upright=False):
-        """板で葺いた斜面（棟は y の向き。eave・ridge は (x, z)）。段の下端に暗い帯（材質 butt）を置いて、段の影を 1 画素で見せる。
-        upright: 棟から軒まで通しの板を縦に並べ、継ぎ目を目板で押さえる。"""
+    def roof(self, eave, ridge, p0, p1, key, pitch=0.75, seg=0.62, lip=0.12, base=0.12, strip=0.15):
+        """板で葺いた斜面（棟は y の向き。eave・ridge は (x, z)）。段の下端に暗い帯（材質 butt）を置いて、段の影を 1 画素で見せる。"""
         (qa, za), (qb, zb) = eave, ridge
         ln = math.hypot(qb - qa, zb - za)
         uq, uz = (qb - qa) / ln, (zb - za) / ln
@@ -103,16 +93,6 @@ class Shelter(H.House):
         self.ext("y", [at(-0.05, -0.10), at(0.10, -0.10), at(0.10, base), at(-0.05, base)], p0 + 0.02, p1 - 0.02, "butt", "eaveboard")   # 軒先の影
         if self.winter:
             self.ext("y", [at(-0.06, base - 0.03), at(-0.12, base + 0.10), at(0.10, base + 0.28), at(ln, base + 0.28), at(ln, base - 0.03)], p0 - 0.03, p1 + 0.03, "snow", "roofsnow")
-            return
-        if upright:
-            n, last = round((p1 - p0) / 0.72), -1
-            for i in range(n):
-                c0, c1 = p0 + (p1 - p0) * i / n, p0 + (p1 - p0) * (i + 1) / n
-                last = self.next_tone(last)
-                e = rnd.uniform(-0.10, 0.02)
-                self.ext("y", [at(e, base - 0.01), at(e, base + 0.05), at(ln, base + 0.05), at(ln, base - 0.01)], c0, c1, f"{key}{last}", "plank")
-                if i:
-                    self.ext("y", [at(-0.04, base), at(-0.04, base + 0.13), at(ln, base + 0.13), at(ln, base)], c0 - 0.08, c0 + 0.08, "butt", "batten")
             return
         n = max(1, round(ln / pitch))
         for i in range(n):
@@ -167,13 +147,13 @@ class Shelter(H.House):
                 self.stone(x + sx * r.uniform(0.80, 0.98), yy, r.uniform(0.13, 0.22), max(0.0, PZ * (1 - (yy - y) / 3.5)) - 0.05)
         return y1
 
-    def trail(self, y0, bend=-0.8, seed=5, half=0.56, core=0.30, verge=0.17, flare=0.42, wob=0.09, worn="earth2", green=0, tufts=5):
-        """坂の下から +y の升の端まで必ず届く、土の踏み跡（幅は 2 × (half + verge)）。縁は草と土の中間の色でなじませ、升の端の手前 4.5m から flare だけ広げて終える。
+    def trail(self, y0, bend, half, core, verge, flare, wob, worn, green, tufts):
+        """坂の下から +y の升の端まで必ず届く、草の混じる細い土の踏み跡（ゆるく曲がる。幅は 2 × (half + verge)）。縁は草と土の中間の色でなじませ、升の端の手前 4.5m から flare だけ広げて終える。
         green = 踏み跡の中に残る草の斑の数、tufts = 道端の草むらの数。冬は _snowtrail（踏まれた雪の途切れ途切れの淡い影）に替え、縁と道端の草は雪に埋める。
         影の変種には置かない（地面に貼り付く薄い面が、影の絵では縁に沿う暗い線になる）。"""
         if self.shadow:
             return
-        r = random.Random(seed)
+        r = random.Random(5)
         end = y0 + 3.4 if self.icon else E                    # 道具の絵は小屋を大きく見せるため、道を短く切る
         n = 72
         ys = [y0 - 0.25 + (end - y0 + 0.25) * i / n for i in range(n + 1)]
@@ -186,7 +166,7 @@ class Shelter(H.House):
 
         def wide(y):
             q = max(0.0, min(1.0, (y - (E - 4.5)) / 4.5))
-            return 0.16 * max(0.0, 1 - (y - y0) / 1.6) + 0.06 * math.sin(1.1 * y + seed) + flare * q * q
+            return 0.16 * max(0.0, 1 - (y - y0) / 1.6) + 0.06 * math.sin(1.1 * y + 5) + flare * q * q
         layers = ((half + verge, wob * 1.5, 0.022, "verge1"), (half, wob, 0.032, "earth1"), (core, wob, 0.042, worn))
         if self.winter:
             self._snowtrail(r, mid, wide, y0, end, half)
@@ -207,7 +187,6 @@ class Shelter(H.House):
         for k in range(0 if self.winter else 1 if self.icon else tufts):
             y = y0 + 0.9 + (end - y0 - 3.4) * (k + r.uniform(0.1, 0.9)) / max(1, tufts)
             self.tuft(mid(y) + r.choice((-1, 1)) * r.uniform(1.0, 1.5), y, r.uniform(0.25, 0.42), r.uniform(0.16, 0.30))
-        self.mid = mid
 
     def _snowtrail(self, r, mid, wide, y0, end, half):
         """冬の踏み跡: 両端の細い、長さの違う淡い影をすき間を空けて並べ、中に踏み込んだくぼみを散らす。最後の 1 つは必ず升の端まで届く。"""
@@ -260,11 +239,11 @@ class Shelter(H.House):
         o.data.polygons.foreach_set("material_index", mi)
         return o
 
-    def skirt(self, density=1.0):
+    def skirt(self):
         """台の足元の草（野石と地面の境をなじませる）。坂の前は空ける。"""
         r = self.rnd
         for side, a0, a1 in (("+y", TX0, WALK - 1.35), ("-x", -E + 0.6, TY1), ("+x", -E + 0.6, TY1)):
-            for _ in range(round((a1 - a0) * 1.25 * density)):
+            for _ in range(round((a1 - a0) * 1.25)):
                 a, d = r.uniform(a0, a1), r.uniform(0.20, 0.55)
                 x, y = (a, TY1 + d) if side == "+y" else ((TX0 - d if side == "-x" else TX1 + d), a)
                 self.tuft(x, y, r.uniform(0.22, 0.42), r.uniform(0.28, 0.58))
@@ -280,21 +259,9 @@ class Shelter(H.House):
             a = r.uniform(0, 6.28)
             self.tuft(x + rad * 1.35 * math.cos(a), y + rad * 1.35 * math.sin(a), 0.32, 0.35)
 
-    def fence(self, x, ys, h=1.0):
-        """古い柵の一部（y の向き。杭と 2 段の横木。端の横木は片方が落ちて地面に付く）。"""
-        r = self.rnd
-        for i, y in enumerate(ys):
-            hh = h + r.uniform(-0.08, 0.12)
-            self.b(x - 0.11, x + 0.11, y - 0.11, y + 0.11, 0.0, hh, f"rail{i % 3}", name="post")
-            self.tuft(x + r.uniform(-0.2, 0.2), y + 0.15, 0.28, 0.35)
-            self.snowcap(x - 0.13, x + 0.13, y - 0.13, y + 0.13, hh, 0.10, 0.0)
-        for i, (a, c) in enumerate(zip(ys, ys[1:])):
-            for j, z in enumerate((0.42, 0.80)):
-                z1 = 0.08 if i == len(ys) - 2 and j else z + r.uniform(-0.05, 0.05)
-                self.ext("x", [(a, z * h), (c, z1), (c, z1 + 0.15), (a, z * h + 0.15)], x + 0.07, x + 0.17, f"rail{(i + j) % 3}", "rail")
-
-    def woodpile(self, x0, x1, y, rows=4, r0=0.17):
+    def woodpile(self, x0, x1, y):
         """台の野石に寄せて積んだ薪（丸太の木口が +y を向く）。下の段ほど長い。"""
+        rows, r0 = 4, 0.17
         r, z = self.rnd, r0
         n = round((x1 - x0) / (2 * r0))
         for i in range(rows):
@@ -313,19 +280,6 @@ class Shelter(H.House):
         for dx, dy, ax in ((0.75, 0.25, "x"), (-0.35, 0.72, "y"), (0.55, -0.55, "y")):
             cyl("split", x + dx, y + dy, 0.10, 0.11, 0.6, ax, self.m["ends0"], verts=6, parent=self.P)
 
-    def cart(self, x, y):
-        """手で引く荷車（x の向き。荷台・側板・2 輪・梶棒。梶棒の先は地面に下ろす）。"""
-        b = self.b
-        b(x - 1.15, x + 1.15, y - 0.55, y + 0.55, 0.66, 0.80, "rail1", name="bed")
-        for q in (-0.55, 0.55):
-            b(x - 1.15, x + 1.15, y + q - 0.06, y + q + 0.06, 0.80, 1.10, "rail2", name="side")
-            self.ext("y", [(x - 2.55, 0.10), (x - 1.1, 0.66), (x - 1.1, 0.80), (x - 2.55, 0.24)], y + q * 0.7 - 0.06, y + q * 0.7 + 0.06, "rail0", "shaft")
-            for rr, d, m in ((0.58, 0.11, "log0"), (0.43, 0.14, "rail1"), (0.13, 0.20, "iron")):
-                o = cyl("wheel", x + 0.15, y + q * 1.36, 0.58, rr, d, "y", self.m[m], verts=20, parent=self.P)
-                o.data.polygons.foreach_set("use_smooth", [False] * len(o.data.polygons))
-        b(x + 1.05, x + 1.17, y - 0.55, y + 0.55, 0.80, 1.10, "rail1", name="tail")
-        self.snowcap(x - 1.1, x + 1.05, y - 0.5, y + 0.5, 0.80, 0.20, 0.0)
-
     def bench(self, y, x0=-1.75, x1=1.75):
         """線路を向く長いベンチ（座板・背もたれ）。"""
         b, z = self.b, PZ
@@ -336,9 +290,9 @@ class Shelter(H.House):
             b(x - 0.06, x + 0.06, y - 0.2, y + 0.33, z, z + 0.42, "log0", name="leg")
             b(x - 0.05, x + 0.05, y + 0.30, y + 0.38, z, z + 0.95, "log0", name="legback")
 
-    def board(self, x=-3.45, y=-11.75, frame="log1"):
+    def board(self, x):
         """掲示板（文字は入れない。貼り紙だけ）。上の横木も木の色。"""
-        b, z = self.b, PZ
+        b, z, y, frame = self.b, PZ, -11.75, "log1"
         for sx in (-0.62, 0.62):
             b(x + sx - 0.075, x + sx + 0.075, y - 0.075, y + 0.075, z - 0.05, z + 2.02, frame, name="signpost")
         b(x - 0.56, x + 0.56, y - 0.05, y + 0.05, z + 0.82, z + 1.80, "bench0", name="signpanel")

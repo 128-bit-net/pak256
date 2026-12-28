@@ -963,6 +963,24 @@ class StationHouseTest(unittest.TestCase):
                                 if p[:3] == lights._rgb(lights.GLOW_COLOR) and p[3] and lights.level(p[3]) < lights.MIN_LEVEL)
                     self.assertGreater(faint, 50, f"{key} 向き {i} 行 {row} に足元の光が無い")
 
+    def test_ground_shadow(self):
+        """shadow の物（舗装の無い待合）は、建物の行（0・1 行）の全部の向きに、地面の影（半透明の黒）がある。"""
+        import numpy as np
+        from PIL import Image
+        spec = importlib.util.spec_from_file_location("ground_shadow", os.path.join(ROOT, "tools", "blender", "shadow.py"))
+        shadow = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(shadow)
+        for D, base, key, _ in self.load():
+            if not D.HOUSES[key].get("shadow"):
+                continue
+            n = D.HOUSES[key]["tiles"]
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                a = np.asarray(im.convert("RGBA"))
+            dark = (a[..., :3] == 0).all(-1) & (a[..., 3] > 0) & (a[..., 3] <= shadow.MAX_ALPHA)
+            for row in (0, 1):
+                for i in range(4):
+                    self.assertGreater(int(dark[row * 256:(row + 1) * 256, i * n * 256:(i + 1) * n * 256].sum()), 0, f"{key} 向き {i} 行 {row} に影が無い")
+
     def test_tables_and_sheets(self):
         from PIL import Image
         seen = []
