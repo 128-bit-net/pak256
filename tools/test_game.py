@@ -287,7 +287,8 @@ class GameToolTest(Base):
                          + b"body" + struct.pack("<ii", 0, 1900) + b"tail")
 
     def test_with_start_year_refuses_when_not_one_place(self):
-        for data in (b"nothing", self.START_DATA + self.START_DATA, self.START_DATA.replace(struct.pack("<ii", 0, 1930), b"")):
+        for data in (b"nothing", self.START_DATA + self.START_DATA, self.START_DATA.replace(struct.pack("<ii", 0, 1930), b""),
+                     self.START_DATA + struct.pack("<ii", 0, 1930)):
             with self.assertRaises(ValueError):
                 game.with_start_year(data, 1900)
 

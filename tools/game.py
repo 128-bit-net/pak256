@@ -9,6 +9,7 @@
 
     --env は環境変数 PAK256_GAME_ENV でも渡せる（個人の絶対パスはリポジトリに書かない）。
     --build を付けると、起動の前に tools/build.py を流す。無ければ build/pak/ の物を使う。
+    --start-year 1900 を付けると、保存データの写しを 1900 年 1 月・年代設定 有効にして開く（#1477）。
     --pak <フォルダ> を付けると、build/pak/ の代わりにそのフォルダの pak を使う（配布の zip を展開した pak256/ など。#170）。
 
 開いたままのゲームへ命令を 1 つずつ流す（#85。docs/game-check.md の「開いたまま使う」）:
@@ -553,7 +554,12 @@ def edit_save(sve, change):
     with open(sve, "rb") as f:
         raw = f.read()
     codec = gzip if raw.startswith(b"\x1f\x8b") else bz2 if raw.startswith(b"BZh") else None
-    data = change(codec.decompress(raw) if codec else raw)
+    if codec is None and not raw.startswith(b"Simutrans "):
+        raise RuntimeError("保存データを読めない（圧縮の形。gzip・bzip2・無圧縮だけ扱う）")
+    try:
+        data = change(codec.decompress(raw) if codec else raw)
+    except ValueError as e:
+        raise RuntimeError(f"保存データを書き換えられない（{e}）") from e
     with open(sve, "wb") as f:
         f.write(codec.compress(data) if codec else data)
 
