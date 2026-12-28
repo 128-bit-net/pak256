@@ -87,7 +87,7 @@ def main():
     table(("乗り物", "年,速さ"), [l.split("=", 1) for l in lines if not l.startswith("air")])
 
     p128 = pak128_objects(sys.argv[1])
-    print("## D. 案で値を借りる pak128 の物\n")
+    print("## D. 計画で値を借りる pak128 の物\n")
     table(("pak128 の名前", "最高速度", "登場年", "引退年", "建設費 cost", "維持費 maintenance"),
           [(n, p128[n]["topspeed"], p128[n].get("intro_year", "-"), p128[n].get("retire_year", "-"), p128[n]["cost"], p128[n]["maintenance"]) for n in PICKS])
 
