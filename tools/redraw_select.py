@@ -81,11 +81,15 @@ KNOWN_CALLS = {
     },
     # ここから Blender の側
     "objects/airport/blender/render_airport.py": {
+        "Image.open(os.path.join(work, f'{name}_glow.png'))",
         "Image.open(os.path.join(work, f'{name}_ground.png'))",
         "Image.open(os.path.join(work, f'{name}_light.png'))",
         "Image.open(os.path.join(work, f'{name}_raw.png'))",
         "Image.open(os.path.join(work, f'{name}_tiles.png'))",
         "importlib.util.spec_from_file_location('draw_airport_large', os.path.join(AIRPORT, 'draw_airport_large.py'))",
+    },
+    "objects/airport/terminal/blender/render_terminal.py": {
+        "Image.open(path)",
     },
     "objects/airport/draw_airport.py": {
         'importlib.util.spec_from_file_location(name, os.path.join(OBJECTS, *path))',
@@ -236,6 +240,15 @@ KNOWN_CALLS = {
     },
     "tools/ami_way_trim.py": {
         'Image.open(path)',
+    },
+    "objects/city/town_blocks/blender/render_town_blocks.py": {
+        'kept.load(os.path.join(OUT, f"{b[\'key\']}.png"), cell, columns(b))',   # 自分が書くシートを読み直す
+    },
+    "objects/city/town_towers/blender/render_town_towers.py": {
+        'kept.load(os.path.join(OUT, f"{b[\'key\']}.png"), CELL, columns(b))',   # 自分が書くシートを読み直す
+    },
+    "tools/blender/kept.py": {
+        'Image.open(path)',   # 自分が書くシート（配置 0・1 の行を残す）を読み直す
     },
     "tools/blender/cells.py": {
         'Image.open(ids_path)',

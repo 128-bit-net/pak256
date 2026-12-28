@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STATION = os.path.join(HERE, "..", "..")
 sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(STATION, "cargo_yard", "blender")]
 import parts_yard as Y  # noqa: E402
+import parts_wear as W  # noqa: E402
 from mathutils import Matrix  # noqa: E402
 from common import cyl, glow_point, mat  # noqa: E402
 
@@ -163,9 +164,11 @@ def floor(s, key, i, water, snow):
         lo_hi["y" if AXIS[w] == "x" else "x", SIGN[w]] = T - 0.12
     seed = 40 + list(D.SEAWALLS).index(key) * 4 + i
     if D.SEAWALLS[key]["kind"] == "quay":
-        m = Y.paving_mat(s.winter, seed, [(x - u, x + u, y - v, y + v) for x, y, u, v in snow])
+        m = Y.paving_mat(s.winter, seed, [(x - u, x + u, y - v, y + v) for x, y, u, v in snow], water=water, edge=D.KERB_W)
     else:
-        m = PZ.paving_mat(False, s.winter, seed, snow)
+        wear = (lambda k, x, y, cur: W.stains(k, x, y, cur, water, D.COPE_W),
+                lambda k, x, y, n, line: W.snow(k, x, y, n, line, seed, False))
+        m = PZ.paving_mat(False, s.winter, seed, snow, wear)
     o = V.fast_box("paving", -lo_hi["x", -1], lo_hi["x", 1], -lo_hi["y", -1], lo_hi["y", 1], 0.0, Z, m)
     x, y, z = o.location              # 目地は物の座標で引くので、左右で幅の違う床でも、物の原点を升の中心に置く
     o.data.transform(Matrix.Translation((x, y, 0.0)))
@@ -211,6 +214,7 @@ def build(key, variant):
     if o["item"] == "lamp":
         snow.append((*spot(water[0], 0.0, D.FURNITURE_D), 0.2, 0.2))
     floor(s, key, i, water, snow if s.winter else ())
+    M["kerb"], M["cope"] = W.wet(M["kerb"], water), W.wet(M["cope"], water)
     for w in water:
         if quay:
             stones(s, M, w, water, D.KERB_W, D.KERB_H, D.KERB_BLOCK, "kerb")

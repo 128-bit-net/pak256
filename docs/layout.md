@@ -35,7 +35,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/citycar/` | 街の車（`obj: citycar`）。[vehicles.md](vehicles.md) の「街の車」 | #173 |
 | `objects/industry/` | 産業（炭鉱・発電所・木材と家具の連鎖など）。連鎖ごとのフォルダと、表を書く共通の部品 `industry_art.py`。[industry.md](industry.md) | #43・#248 |
 | `objects/vehicle/<rail\|road\|air\|…>/` | 車両。乗り物の種類で 1 段下に分ける。長さと描画位置は [standards.md](standards.md)（確かめは [vehicles.md](vehicles.md)。飛行機は [airport.md](airport.md)） | #40 |
-| `objects/airport/` | 滑走路・誘導路・空港の駅・格納庫と、誘導路の一方通行の標識。[airport.md](airport.md) | #155・#563 |
+| `objects/airport/` | 滑走路・誘導路・空港の駅・格納庫・ターミナル（`terminal/`。#1450）と、誘導路の一方通行の標識。[airport.md](airport.md) | #155・#563 |
 | `objects/scenery/` | 木・岩などの景観の物 | #9 |
 | `objects/smoke/` | 煙（`obj=smoke`。煙突・車両・船）。[smoke.md](smoke.md) | #174 |
 | `objects/power/` | 送電線・橋・トンネル・地下の線と、変電所（`PowerSource`・`PowerDest`）。電線の高さと並びは `draw_power.py` と `power_layout.py` の先頭 | #1275 |
@@ -168,6 +168,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `docs-policy.json` | 文書の検査 docs-lint の設定（[../CONTRIBUTING.md](../CONTRIBUTING.md) の「文書の検査」） |
 | `test_air.py` | 飛行機と空港の表・絵（表と道の絵はスクリプトの出力と同じか、建物の絵はコミットした絵の作り・道の絵がタイルからはみ出さないか・旅客機の大きさ）と飛行機のツールバーの検査（Pillow・PyYAML が要る） |
 | `test_air_large.py` | 大型の空港の物（3 升幅の滑走路・誘導路と路肩、滑走路の端の飾り）の表・絵の検査（[airport.md](airport.md)。#523） |
+| `test_air_terminal.py` | 空港のターミナルの絵の検査（本館とウイングを並べた升の境に、屋根の点線と抜けた画素が無いか。コミットした PNG を読むだけ。[airport.md](airport.md)。#1450） |
 | `test_pavement.py` | 滑走路・誘導路・エプロン・端の飾りの舗装の絵（夏と雪）の検査（塗る画素と線の位置・8 段きざみの色のまだら・升の辺の段・雪の残る所・進入灯の列。[airport.md](airport.md) の「舗装の絵」。#940） |
 | `test_smoke.py` | 煙の検査: 表が引く煙の名前が `smoke.dat` にあること、煙を出す物の一覧、`smoke.dat` がスクリプトの出力と同じこと、絵（コマ数・灰色が 1 段だけ・不透明な画素が無い・中心からずれない・隣のコマで大きさが飛ばない）、煙の縮め方、`smoke.md` の表、発電所の煙の位置（[smoke.md](smoke.md)。Pillow が要る） |
 | `test_pedestrians.py` | 歩行者の絵と表の検査: スクリプトの出力と同じ・8 方向の絵と背丈・足元の位置と `offset` の組・特別な色・`pedestrians.md` の表（Pillow が要る） |
@@ -221,6 +222,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_cells.py` | `tools/blender/cells.py`（大きい物の 1 枚の絵をタイルごとのセルに切る。#831）の検査（切ったセルを戻すと元の絵と同じ・窓の外の画素で止まる。Blender 無し） |
 | `test_coplanar.py` | `tools/blender/coplanar.py`（モデルの別々の部品の面が同じ平面で重なる所を探す。#799）の、Blender を使わない部分（面の平面・重なりの面積・組の探し方）の検査 |
 | `test_blender_art.py`・`test_wagon_parts.py` | `tools/blender/` の検査（縮め方・特別な色・会社の色のマスク・Blender を起動するコマンド・モデルの決まり）と、Blender で描く街の建物とコミットした絵の形（[blender-art.md](blender-art.md)。Blender は使わない。Pillow だけで動く） |
+| `grain_check.py`・`test_grain_check.py` | 濃淡の無い広い面（のっぺりした面）があるシートを挙げる道具と、その検査。変えたシートだけ（`--base`）と全部（`--all`）。警告だけで、超えても終了コードは 0。CI の `build` ジョブが PR で変えたシートを測って注記を出す（[blender-art.md](blender-art.md) の「のっぺりした面の検査」） |
 | `test_redraw_check.py` | `redraw_check.py` の検査（仮のリポジトリで確かめる。並べて流しても結果が同じことと、`objects/` の `.py` が全部一覧に載っていること（blender/ の下は置き場から出す）と、`--infra` の行の順で読まれる物が先に描かれることも、`--blender` が 1 本ずつ流して差を挙げることも。絵の比べは Pillow が要る） |
 | `title_shot.py` | 起動の窓と後ろの地図を撮る道具（`-load` 無し・MCP 無し。[game-check.md](game-check.md) の「起動の画面を撮る」。Windows だけ） |
 | `shot_compare.py` | 直す前と後の pak で同じ場面を撮り、左右に並べてラベルを焼き込む（[game-check.md](game-check.md) の「前と後を撮って並べる」） |
@@ -261,7 +263,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
 | `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）、モノレールの確かめ（`monorail.nut`・`monorail_city.nut`・`monorail_run.py`。#156）、線路の曲がり・坂の試験（`rail_curve.nut`・`rail_curve_run.py`。#71）、ホームが短すぎるときの条件を絞る試験（`platform_short_run.py`。#651）、トンネルの口に列車を止めて撮る場面（`portal_train.nut`。#412）、坂を 0・1・2 段にした直線の線路で編成を往復させ、通過時間から坂での速さと遅れを測る試験（`slope.nut`・`slope_run.py`・`slope_table.py`。#811）、版を出すときの確かめの道路と線路（`release_land.nut`。`release_check.py` が使う）。走らせる道具に共通の引数と起動は `launch.py`。旅客の駅の周りに街の建物を並べる `station_houses.nut`（#771）。版の確かめの extra の場面の旅客の線 `extra.nut`（α0.19 で足した物。#1133）。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
 
-物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`digest_run.py` = 描かずに組んで場面の値を書き出す入口、`scene_digest.py` = 場面の値の読み方、`shadow.py` = 地面の影を半透明の黒の画素にする、`post.py` = 縮め方、`iconsize.py` = 道具の絵の元を描く解像度（#926）、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`device.py` = GPU か CPU で描くかの決め方（#794）、`cells.py` = 大きい物（3x3 タイルの産業など）の 1 枚の絵をタイル番号の絵でセルに切る（#831）、`coplanar.py` = 同じ平面で重なる面を探す手元の確かめ（#799）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`roof_parts.py` = 車両（線路の車両と路面電車・路線バス）の屋根の描き込み（通風器・継ぎ目・煤・ファン。#1029）、`gap.py` = 連結する車両の車体を前後で短くする部品（#814）、`litwin.py` = 夜に灯る窓を画素の境にそろえる部品（#963）、`motion.py` = 複数タイルの物の動く部分を front のコマに分ける道具（#1018）、`bonnet_parts.py` = ボンネット型の道路の車両の共通部品、`horse_parts.py` = 馬と馬具の部品（#1410）、`carriage_parts.py` = 馬車の部品（#1410）、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品、`body_parts.py` = 車体を断面と輪郭で組む汎用の部品（#1088。#1083 の案の部品から移した）、`truck_1960_parts.py` = 2 代目の貨物トラックの運転台と車台（#1088）、`rail_body_parts.py` = 丸い車体の線路の車両の共通部品（#1089）、`lowfloor_tram_parts.py` = 低床の路面電車の形（#1089）、`express_emu_parts.py` = 高速の電車の形（#1089）、`wagon_parts.py` = 貨車と郵便車のモデルの共通部品、`bulk_loads.py` = ばら積みの積み荷（石炭・鉄鉱石）の色と山、`steel_loads.py` = 鋼材の積み荷（コイル。#1185））。
+物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`digest_run.py` = 描かずに組んで場面の値を書き出す入口、`scene_digest.py` = 場面の値の読み方、`shadow.py` = 地面の影を半透明の黒の画素にする、`post.py` = 縮め方、`iconsize.py` = 道具の絵の元を描く解像度（#926）、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`device.py` = GPU か CPU で描くかの決め方（#794）、`cells.py` = 大きい物（3x3 タイルの産業など）の 1 枚の絵をタイル番号の絵でセルに切る（#831）、`coplanar.py` = 同じ平面で重なる面を探す手元の確かめ（#799）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`roof_parts.py` = 車両（線路の車両と路面電車・路線バス）の屋根の描き込み（通風器・継ぎ目・煤・ファン。#1029）、`gap.py` = 連結する車両の車体を前後で短くする部品（#814）、`litwin.py` = 夜に灯る窓を画素の境にそろえる部品（#963）、`motion.py` = 複数タイルの物の動く部分を front のコマに分ける道具（#1018）、`bonnet_parts.py` = ボンネット型の道路の車両の共通部品、`horse_parts.py` = 馬と馬具の部品（#1410）、`carriage_parts.py` = 馬車の部品（#1410）、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品、`body_parts.py` = 車体を断面と輪郭で組む汎用の部品（#1088。#1083 の案の部品から移した）、`truck_1960_parts.py` = 2 代目の貨物トラックの運転台と車台（#1088）、`rail_body_parts.py` = 丸い車体の線路の車両の共通部品（#1089）、`lowfloor_tram_parts.py` = 低床の路面電車の形（#1089）、`express_emu_parts.py` = 高速の電車の形（#1089）、`wagon_parts.py` = 貨車と郵便車のモデルの共通部品、`kept.py` = 向きを増やして描き直すときに、今の PNG の配置 0・1 の行を残す（#1433）、`bulk_loads.py` = ばら積みの積み荷（石炭・鉄鉱石）の色と山、`steel_loads.py` = 鋼材の積み荷（コイル。#1185））。
 
 ## 全部を描き直して差を確かめる
 
@@ -619,7 +621,7 @@ python -X utf8 tools/record_image.py <画像 ...>   # 決まりの形にする�
 - `.github/workflows/site.yml` が、PR で組めることを確かめ、main への push で公開する（走るのは `site/`・`docs/standards.md`・`ci.env`・`site.yml` のどれかが変わるときだけ）。公開には、リポジトリの設定の Pages の Source が「GitHub Actions」である必要がある。
 - 手元で見るときは `site/` で `npm ci` の後に `npm run dev`。切れた内部リンクは `npm run build` が失敗にする（docs-lint は `site/` を検査しない）。
 - 本文で `#RRGGBB` をコードとして書くと、前に色の見本の四角が付く（`site/.vitepress/color-chips.ts`）。
-- 版を公開したら、`site/index.md` の「今の版と状態」の版の名前と絵の状態の表を直し、仕様の頁の「次の版」の記述を版の番号にする。`site/index.md` の収支の表の「次の版の値」の注記も直す。
+- 版を公開したら、`site/index.md` の「今の版と状態」の絵の状態の表を直し、仕様の頁の「次の版」の記述を版の番号にする。`site/index.md` の収支の表の「次の版の値」の注記も直す。
 - **アドオン作者向けの仕様は `site/spec/` に置く**（#177）。同じ決まりを `docs/` に重ねて書かず、`docs/` はサイトへリンクする。`docs/` に残すのは、この pak の物の値の表（検査が読む）と、開発の手順。
 - 寸法の図は `site/figures/draw_spec_figures.py` で描き直す（Pillow と日本語の書体が要る。出力 `site/public/spec/` はコミットする）。画面の写真（`scale-road.png`・`scale-rail.png` など）の撮り方は [記録](records/2026-12-22_spec-screens.md)。
 

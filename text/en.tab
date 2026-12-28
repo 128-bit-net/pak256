@@ -45,12 +45,20 @@ pak256_airport_large
 Large Airport Stand
 pak256_airport_large_busy
 Large Airport Stand (Servicing)
+pak256_airport_floodlight
+Apron Floodlight
+pak256_airport_paving
+Airport Paving
 pak256_hangar_3x3
 3x3 Hangar (building)
 pak256_hangar_3x3_bay
 3x3 Hangar (depot)
 pak256_taxiway_oneway
 Taxiway One-way Marking
+pak256_airport_terminal
+Airport Terminal (Main Hall)
+pak256_airport_terminal_wing
+Airport Terminal (Wing)
 pak256_townhall
 Town Hall
 pak256_house_small

@@ -24,7 +24,7 @@ from parts_blocks import (  # noqa: E402,F401
     Wall, walls, spread, pick, sign, door, balcony, parapet, stair_head, planter, bench, lamp, street_tree)
 
 TILE = 26.4
-LAYOUTS = 2                  # 街の建物は配置 0 と 1 だけで足りる（docs/buildings.md の「形の限り」と #1123）
+LAYOUTS = 4                  # 街の建物の道は配置 0・1 だけを使うが、手置きと地図の回転で 2・3 も出る（#1433）
 VARIANTS = tuple(f"{d}_{s}{q}" for d in range(LAYOUTS) for s in ("summer", "winter") for q in ("", "_draft"))   # _draft は粗い試し描き
 
 

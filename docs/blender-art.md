@@ -134,6 +134,7 @@ def build(variant): ...   # その変種の物を作る
 - 灯る所は、材質を `common.light_mat(材質, 名前)` の写しにする。名前は `tools/lights.py` の `LIGHTS`（`warm_dim`・`warm`・`warm_bright`・`white`・`entrance`・`floor` は建物の front、`window`・`lamp`・`tail` は車両と、信号を除く駅・停留所・港の不透明、`worklamp` は産業の作業灯の不透明、`molten` は溶けた鉄（奥の赤と手前の黄を重ねる。`lights.pour_molten`）、`ember` は溶けた鉄の照り返しの front、`lamp_head` は本社の街灯の頭の不透明、`dial` は本社と役場の時計の文字盤の front、`glow`・`glow_dim` は大きなガラスの薄い front で、`glow` は双子の塔の窓と吹き抜け、`glow_dim` はアーケードの百貨店のガラス屋根）。本社は、front の灯りのうち 4 画素以下の塊を消す（`render_headquarters.py` の `light_mask`）。昼の見た目は元の材質と同じ。
 - `run.py` は印のある材質があると、灯りの番号だけを描いた `<変種>_light.png` を書く。合成は `lights.apply`（建物は `render.lit_cells`、道路の車両は `render.road_vehicle`、線路の車両・船・飛行機は `render.vehicle`、駅・停留所・港は `objects/station/blender/stop_sheet.py` の `lit_sheet` が呼ぶ）。
 - 街灯の足元の淡い光（#1126）: モデルが街灯の足元に `common.glow_point` を置くと、`run.py` が地面の円の明るさを描いた `<変種>_glow.png` も書く（`common.render_glow_mask`。手前の物に隠れた所は出ない）。合成は `lights.ground_glow`（`lights.apply` の後。駅舎は `objects/industry/blender/lit.py` の `layers`、本社は `render_headquarters.py`、旗の動く段は `tools/blender/motion.py` の `split`、競技場は `render_stadium.py`）。`glow_point` に `paved`（舗装の材質の名前）を渡すと、名前が `_<材質>` で終わる物（`Kit.flush` が材質ごとに作る物）の面だけに出る。冬の芝と舗装は同じ雪の材質になるので、材質でなく物の名前で分ける。値と置いてよい所は [player-color.md](player-color.md) の「夜と灯りの色」。
+- `glow_point` は `radius` を渡すと、その目印だけ半径を変えられる（省くと `lights.GLOW_RADIUS`。#1449）。
 - 駅と港の床の光（#1288）: 灯具の下に `glow_point` を置く（線路の駅は `parts_rail.lamp_post` が置く）。合成は `stop_sheet.glow_sheet` が下の絵を打ち消し、重ねる絵のシート `<物>_glow.png`（夏の行の下に雪の行）を書く。表は `glow=True` の駅（`draw_stops.py`・`draw_ports.py`）が高さ 1 に置く。
 - 地面より下（露天掘りの穴）を描くモデルは、場面の値 `tile_ground_z` に地面の高さを置く。タイル番号の絵は、それより 0.5m より深い面を、視線が地面と交わる点で決める（`common.render_tile_ids`。置かないと、穴の底が手前のタイルに入ってセルの下へはみ出す）。
 - 縮小表示の下見は `python -X utf8 tools/zoom_preview.py <シート.png> --back 列,行 --front 列,行 --before <前のシート.png> -o out.png`（本体と同じ切り捨てで、前の昼・今の昼・今の夜を倍率ごとに並べる。窓の色のくずれや端の紫を、ゲームを起動する前に見る。512 のセルは `--cell 512 --offset=-128,-128` を、多タイルは `--tiles 2x2`（`--back`・`--front` は左上のタイル）を足す。決めるのはゲームの画面）。
@@ -408,3 +409,49 @@ Blender の描きは、既定で **GPU（OptiX・ノイズ除去も GPU）** で
 - **同じ平面の検査**（`tools/blender/coplanar.py`。Blender が要る手元の確かめ）: `blender -b -P tools/blender/coplanar.py -- <モデルの .py> --all` で、組み上がったモデルの別々の部品の面が同じ平面（法線が同じ向きで、平面の距離が 5mm 以内）で重なる所を探す。カメラから見える物（光線が重なりの位置に最初に当たる）だけを挙げ、重なりがあれば終了コード 1。新しい部品を足したら流して、0 組になるのを確かめる。直し方は、片方の面を既定の幅（5mm）より大きく、できれば 1cm 以上ずらす（内側に入れるか、外へ出す。外へ出すのは 0.03m 以内）。`--eps 0.012` で流すと 5〜12mm の近い組も挙がるが、直した 13 枚は CPU と GPU の差が最大 2〜3 だったので（mail_truck を除く）、そこまでは直していない。純粋な部分は `tools/test_coplanar.py` が見る。
 - 大きさ・モードが違う PNG と、PNG 以外（dat・表）の違いは、幅に関係なく差。幅の内の PNG は、違う画素の数・最大の差・8 超の割合・平均の差・入れ替わりを出して、差に数えない。
 - 定数は [`redraw_check.py`](../tools/redraw_check.py) の `NEAR_*`。GPU の機種・Blender の版・描き方を変えたら、全件を GPU で描き直して比べ、幅を見直す。
+
+## のっぺりした面の検査
+
+濃淡の無い広い面があるシートを挙げる道具（[`tools/grain_check.py`](../tools/grain_check.py)、[#1452](https://github.com/128-bit-net/pak256/issues/1452)）。新しい物が今の水準から外れたときに気づくためのもので、**警告だけ**（超えても終了コードは 0、CI は落ちない）。Blender は要らない。
+
+```bash
+python -X utf8 tools/grain_check.py                 # 基点（origin/main との分岐点）から変えたシート。コミット前の変更も含む
+python -X utf8 tools/grain_check.py --base v0.23.0  # 基点を替える
+python -X utf8 tools/grain_check.py --all           # 全部のシートと、種類ごとの分布
+python -X utf8 tools/grain_check.py --all --verbose # 1 枚ずつの値
+```
+
+全部は手元で約 15 秒。CI は `build` のジョブが、PR で変えたシートだけを測り、超えた物を注記（警告）に出す。
+
+### 測り方
+
+- 5×5 の窓が全部不透明（透明色 #E7FFFF でなく、アルファが 255）で、明るさ（R・G・B の平均）の幅が 60 以下の所を「面」とする。
+- 面の窓のうち、明るさの標準偏差が 1.5 未満の窓の割合を出す。
+- 窓の明るさの平均が 190 以下を「夏」としてしきい値と比べる。190 を超える窓（雪。白いコンクリートや白い壁も入る）は値を出すだけ。
+- 夏と雪は別々に数え、面の窓が 1500 に満たない側は値を出さない（細い物・小さい物）。
+- 雪の値は、超えた物の行と `--all` の分布、`--verbose` に出る。
+- 測らない絵: `*_glow.png`・`*_cursor.png`・`objects/gui/`・`blender/` の中の画像。シートに同居しているメニューのアイコンとカーソルの升は、同じフォルダの dat・表の `icon`・`cursor` が指す升（`cell_size`。無ければ 256）として除く。
+
+### しきい値と読み方
+
+種類は置き場のフォルダで決める。値は道具の `LIMITS`（値を変えるときは、`LIMITS` と下の表の両方を直す。一致は検査が見る）。下の分布は 2026-12-28 の全部の絵（夏。測った枚数 / 中央 / 上位 1 割の境 / 最大）。
+
+| 種類 | 置き場 | しきい値 | 2026-12-28 の分布 |
+|---|---|---|---|
+| 街 | `objects/city` | 0.25 | 42 / 0.05 / 0.15 / 0.19 |
+| 道 | `infra/road`・`crossing`・`canal` | 0.25 | 24 / 0.03 / 0.25 / 0.28 |
+| 産業 | `objects/industry` | 0.35 | 15 / 0.12 / 0.26 / 0.35 |
+| 線路 | `infra/rail`・`narrow`・`wide`・`monorail`・`tram` | 0.35 | 22 / 0.05 / 0.44 / 0.47 |
+| 車両 | `objects/vehicle`・`citycar` | 0.45 | 99 / 0.14 / 0.34 / 0.48 |
+| 駅と港 | `objects/station` | 0.65 | 68 / 0.08 / 0.45 / 0.61 |
+| 空港 | `objects/airport` | 0.60 | 24 / 0.13 / 0.39 / 0.55 |
+| 空港の建物 | `objects/airport` の名前に `terminal`・`tower` のある物 | 0.25 | まだ無い |
+| その他 | 木・地面・送電・川・信号など | 無し（値だけ） | 39 / 0.00 / 0.36 / 1.00 |
+
+- 駅と港・空港の値が高いのは、舗装が主の物だから。
+- **超えたら、等倍で開いて見る**。直すかどうかは絵で決める。平らでよい理由があれば、そのままでよい（PR の本文に書く）。
+- **値を通すために粒や汚れを足さない**。[art-style.md](art-style.md) の「汚れの「むら」を強くしない」「地面は建物・車両より静かにする」が先。
+- **木や天然素材の建物は、面が細かく切れてこの測りに出ない**。そういう物の質感は、等倍の画面で見て決める。
+- CI の警告の注記は、GitHub の画面に出る数に上限がある。全部はログに出る。
+- 2026-12-28 に超えていた 8 枚（線路・狭軌・広軌の鉄橋の盛土の側壁 0.46〜0.47、運河と道路の踏切の舗装の面 0.28、運河の護岸と水面 0.26、`bus_1930` の車体の側面 0.48、`gas_station_b` の屋根と舗装 0.35）は、開いて見て、どれも実際に平らな面だった（測り方の誤りではない）。この検査を理由には直さない。
+- この値で分からないこと: 粒の強すぎ、形や汚しの良し悪し。

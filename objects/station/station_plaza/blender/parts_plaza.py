@@ -84,7 +84,7 @@ def swept_to(item, rot):
     return out
 
 
-def paving_mat(pattern, winter, seed, heaps=()):
+def paving_mat(pattern, winter, seed, heaps=(), wear=None):
     p = D.PITCH
 
     def base(N, L, tc, sep):
@@ -122,6 +122,8 @@ def paving_mat(pattern, winter, seed, heaps=()):
         mx.inputs["A"].default_value = (*(SWEPT if winter else BASE), 1)
         L.new(value, mx.inputs["B"])
         cur = mx.outputs["Result"]
+        if wear:
+            cur = wear[0](k, x, y, cur)
         if winter:
             ring = []
             for a, wide in ((x, 1.6), (y, 0.8)):                                    # 升の 1 辺で一周する 4 次元の点。斑は x の向きに長い（除雪の跡）
@@ -143,6 +145,8 @@ def paving_mat(pattern, winter, seed, heaps=()):
                 far = k.math("ADD", far, k.math("MULTIPLY", k.math("SUBTRACT", n, 0.5), 5.0))
                 snow = k.math("ADD", snow, k.ramp(far, 0.35, 1.05, 0.62, 0.0))
             snow = k.math("MINIMUM", 0.90, snow)
+            if wear:
+                snow = wear[1](k, x, y, snow, line)
             ms = N.new("ShaderNodeMix")
             ms.data_type = "RGBA"
             L.new(snow, ms.inputs["Factor"])

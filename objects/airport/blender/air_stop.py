@@ -4,11 +4,12 @@
 """
 import math
 
-from common import G, light_mat
+from common import G, glow_point, light_mat
 from parts_airport import PLACE_EDGE, Site, bag_cart, extrude_xz, plane_icon, snow_sheet, stand_small, variants
 from parts import _make_consistent, bmat, mesh_obj
 
 CELL, ORIGIN_Y = 256, 192
+GLOW_R = 9.0                     # 床の光の円の半径（m）
 VARIANTS = variants("a")
 STOP = 0.50                       # 停止の線（つながる辺からの距離。どの向きも升の中央。draw_airport.py の STOP_AT と同じ。tools/test_air.py が見る）
 X0, X1 = -12.94, -9.24            # 建物の足元は今の絵と同じ帯（奥行き 3.7m）
@@ -65,6 +66,8 @@ def build(variant):
         for name, glass, _ in LIT:
             sc.M[name] = sc.M[glass]
     stand_small(sc, STOP, full=not sc.icon)
+    for x, y, r in ((0.0, 0.0, 13.0), (-4.0, -4.0, GLOW_R), (-4.0, 4.0, GLOW_R), (4.0, -4.0, GLOW_R), (4.0, 4.0, GLOW_R)):              # 駐機場の床の淡い光（#1449）
+        glow_point(x, y, 0.05, parent=sc.P, radius=r)
     B(X0 - 0.03, X1 + 0.06, Y0 - 0.06, Y1 + 0.06, 0, 0.3, "conc", name="plinth")
     # 屋根の形（奥が低く、乗り場の側へ跳ね上がって、外へ 2m 出る）
     def zt(x):

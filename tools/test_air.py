@@ -18,6 +18,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "objects")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import lights  # noqa: E402
 import vehicles as V  # noqa: E402
 from specialcolors import PLAYER1, PLAYER2, SPECIAL  # noqa: E402
 from vehicle_testlib import HEAD_LIGHT, NIGHT_LIGHTS, TAIL_LIGHT, assert_even_windows, lit_windows  # noqa: E402
@@ -348,12 +349,46 @@ class AirportTest(unittest.TestCase):
                 self.assertGreater(sum(1 for a in light if a), 500, (i, row))
                 self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
 
+    def test_floodlight_and_paving(self):
+        """照明塔と舗装の升は、飛行機の駅の付属の建物で 1950 年から（#1449）。4 つの向きがあり、表の引くセルに絵がある。"""
+        for key, rows in (("air_floodlight", 5), ("air_paving", 5)):
+            t = table(key, key)
+            self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"]), t["level"], t["intro_year"]),
+                             ("building", "extension", "air", "1,1,4", 1, 1950))
+            self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
+            for layout in t["backimage"].values():
+                check_seasons(self, layout)
+            im = self.building(key)
+            self.assertEqual(im.size, (256 * 4, 256 * rows))
+            check_references(self, key, t, im)
+
+    def test_apron_floor_glow(self):
+        """駅・大型の駐機場・照明塔の床の淡い光（#1449）は、夏と雪の 4 向きの全部にあり、升の外へ出ない。
+        窓の灯りは lights.MIN_LEVEL より薄くならないので、それより薄い 4D4D4D の画素で見分ける。舗装の升には無い。"""
+        def glow(sheet, row, i):
+            cell = cell_of(sheet, row + 3, i)
+            px = cell.load()
+            return [(x, y) for y in range(cell.height) for x in range(cell.width)
+                    if px[x, y][3] and px[x, y][:3] == lights._rgb(lights.GLOW_COLOR) and lights.level(px[x, y][3]) < lights.MIN_LEVEL]
+
+        for key in ("air_stop", "air_stop_large", "air_stop_large_busy", "air_floodlight", "air_paving"):
+            with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
+                sheet = im.convert("RGBA")
+            for row in (0, 1):
+                for i in range(4):
+                    at = glow(sheet, row, i)
+                    if key == "air_paving":
+                        self.assertEqual(at, [], (row, i))
+                        continue
+                    self.assertGreater(len(at), 3000, (key, row, i))
+                    self.assertEqual([p for p in at if abs(p[0] - 128) / 128 + abs(p[1] - 192) / 64 > 1.1][:5], [], (key, row, i))
+
     def test_stop_and_hangar_pavement_reaches_the_tile_edges(self):
         """駅と格納庫の舗装は升の端まで（エプロンが塗る画素を全部塗る）。端を残すと、並べた継ぎ目に芝が出る（#992・#1001）。"""
         with Image.open(os.path.join(OBJ, "airport", "apron", "apron.png")) as im:
             apron = [p != airport.CLEAR for p in zip(*[iter(im.convert("RGB").crop((0, 0, 256, 256)).tobytes())] * 3)]
         self.assertGreater(sum(apron), 16000)
-        for key, rows in (("air_stop", (0, 1)), ("air_depot", (0,))):   # 格納庫の舗装は後ろの絵（行 0。夏と冬で同じ）
+        for key, rows in (("air_stop", (0, 1)), ("air_floodlight", (0, 1)), ("air_paving", (0, 1)), ("air_depot", (0,))):   # 格納庫の舗装は後ろの絵（行 0。夏と冬で同じ）
             im = self.building(key)
             for row in rows:
                 for layout in range(4):
@@ -452,17 +487,59 @@ class AirportTest(unittest.TestCase):
             self.assertIn(o["name"], rows)
 
 
+LAYERED = ("air_floodlight", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_stop", "heliport_through", "air_paving")
+
+
+def pink_pixels(sheet, layered):
+    """灰色の面の赤紫・黄緑の寄り。(覆われていない画素の寄り, 覆われた画素の寄りの数, 覆われた灰色の画素の数)。
+    layered は、行 3・4 が行 0・1 に重ねる夜の灯りの層のシート（render_airport.py。LAYERED）。覆われた画素は下の絵が昼の打ち消し
+    （lights.compensate）で色を変えてあるので、重ねた後の画面の色（赤 5・緑 6・青 5 ビット）で見る（#1449）。"""
+    def grey(c, step=5):   # step は赤と緑の差の上限。重ねた後の色は画面の段（8 きざみ）なので 8
+        return max(c) - min(c) <= 16 and abs(c[0] - c[1]) <= step
+
+    px = sheet.load()
+    pink, bad, total = [], 0, 0
+    for y in range(256 * 3 if layered else sheet.height):
+        for x in range(sheet.width):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            over = px[x, y + 256 * 3] if layered and y < 256 * 2 else (0, 0, 0, 0)
+            if not over[3]:
+                if grey((r, g, b)) and (r >> 3 > g >> 3 or (g >> 3) - (b >> 3) >= 2):
+                    pink.append((r, g, b))
+                continue
+            under, light = lights._screen((r, g, b)), lights._screen_light(over[0] << 16 | over[1] << 8 | over[2])
+            r5, g6, b5 = (lights._blend(under[c], light[c], lights.level(over[3])) for c in range(3))
+            if grey((r5 << 3, g6 << 2, b5 << 3), 8):
+                total += 1
+                bad += 2 * r5 - g6 >= 2 or g6 - 2 * b5 >= 4
+    return pink, bad, total
+
+
 class BuildingGreyTest(unittest.TestCase):
     def test_grey_faces_do_not_turn_pink_in_16_bit(self):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
-        緑が青より 2 段上にならない（黄緑のまだら。#901）。"""
-        for name in ("air_stop/air_stop", "heliport_stop/heliport_stop", "heliport_through/heliport_through", "air_stop_large/air_stop_large", "air_stop_large_busy/air_stop_large_busy", "air_depot/air_depot",
-                     "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights"):
+        緑が青より 2 段上にならない（黄緑のまだら。#901）。灯りの層に覆われた画素は、打ち消しのずれがあるので 1% まで（今の絵は 0.2% まで）。"""
+        for name in [f"{k}/{k}" for k in LAYERED] + ["air_depot/air_depot", "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights",
+                                                     "terminal/air_terminal", "terminal/air_terminal_wing"]:
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
-                pink = [(r, g, b) for n, (r, g, b) in im.convert("RGB").getcolors(1 << 24)
-                        if max(r, g, b) - min(r, g, b) <= 16 and abs(r - g) <= 5
-                        and (r >> 3 > g >> 3 or (g >> 3) - (b >> 3) >= 2)]
+                sheet = im.convert("RGBA")
+            pink, bad, total = pink_pixels(sheet, name.split("/")[-1] in LAYERED)
             self.assertEqual(pink[:5], [], name)
+            self.assertLessEqual(bad, total // 100, (name, bad, total))
+
+    def test_pink_under_the_light_layer_is_found(self):
+        """灯りの層に覆われた画素に赤紫を置くと、覆われた側の数が 1% を超える（検査が層の下も見ていることの確かめ）。"""
+        with Image.open(os.path.join(ROOT, "objects", "airport", "air_stop", "air_stop.png")) as im:
+            sheet = im.convert("RGBA")
+        px = sheet.load()
+        for y in range(256 * 2):
+            for x in range(sheet.width):
+                if px[x, y][3] and px[x, y + 256 * 3][3]:
+                    px[x, y] = (176, 168, 168, 255)
+        _, bad, total = pink_pixels(sheet, True)
+        self.assertGreater(bad, total // 100)
 
     def test_level_greys(self):
         """段をそろえるのは灰色の面の G と B だけで、ほかの色（透明色・線の黄色）は変えない。"""

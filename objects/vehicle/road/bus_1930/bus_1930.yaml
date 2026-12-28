@@ -11,7 +11,7 @@ sound: pak256_bus.wav  # 停留所から発車するときの音（docs/sound.md
 power: 58
 speed: 43
 gear: 70
-intro_year: 1930
+intro_year: 1920
 retire_year: 1955
 cost: 914000
 runningcost: 74

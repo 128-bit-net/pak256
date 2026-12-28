@@ -531,11 +531,12 @@ def render_ground_mask(path):
 
 
 # ---- 街灯の足元の淡い光（#1126。tools/lights.py の ground_glow）----
-def glow_point(x, y, z, parent=None, paved=None, height=None):
+def glow_point(x, y, z, parent=None, paved=None, height=None, radius=None):
     """街灯の足元（ゲームの座標）に、地面の光の中心の目印を置く。parent を回せば目印も一緒に回る。
     paved は舗装の材質の名前の並び。渡すと、光は名前が `_<材質>` で終わる物（Kit の flush が作る物）の面にだけ出る。
     半径の中に芝・植え込み・車などのある敷地で使う。1 つの場面の目印は、全部に渡すか、全部に渡さない。
-    height を渡すと、目印より height（m）を超えて高い面は照らさない（省くと lights.GLOW_HEIGHT）。"""
+    height を渡すと、目印より height（m）を超えて高い面は照らさない（省くと lights.GLOW_HEIGHT）。
+    radius は地面の円の半径（m。省くと lights.GLOW_RADIUS）。"""
     e = bpy.data.objects.new("glow", None)
     bpy.context.collection.objects.link(e)
     e.location = G(x, y, z)
@@ -545,6 +546,8 @@ def glow_point(x, y, z, parent=None, paved=None, height=None):
         e["paved"] = ",".join(paved)
     if height is not None:
         e["height"] = height
+    if radius is not None:
+        e["radius"] = radius
     return e
 
 
@@ -558,7 +561,7 @@ def render_glow_mask(path):
     1 サンプル・縁のぼかし無し・色の変換無し（Raw）。"""
     bpy.context.view_layer.update()
     marks = [o for o in bpy.data.objects if "glow" in o]
-    points = [(o.matrix_world.translation.copy(), o.get("depth"), o.get("height", lights.GLOW_HEIGHT)) for o in marks]
+    points = [(o.matrix_world.translation.copy(), o.get("depth"), o.get("height", lights.GLOW_HEIGHT), o.get("radius", lights.GLOW_RADIUS)) for o in marks]
     paved = {k for o in marks if "paved" in o for k in o["paved"].split(",")}
     tagged = []
     if paved:
@@ -587,11 +590,11 @@ def render_glow_mask(path):
     sep = N.new("ShaderNodeSeparateXYZ")
     L.new(N.new("ShaderNodeNewGeometry").outputs["Position"], sep.inputs[0])
     val = 0.0
-    for p, depth, height in points:
+    for p, depth, height, radius in points:
         dx = math("SUBTRACT", sep.outputs["X"], p.x)
         dy = math("SUBTRACT", sep.outputs["Y"], p.y)
         d = math("SQRT", math("ADD", math("MULTIPLY", dx, dx), math("MULTIPLY", dy, dy)))
-        near = math("MAXIMUM", math("SUBTRACT", 1.0, math("DIVIDE", d, lights.GLOW_RADIUS)), 0.0)
+        near = math("MAXIMUM", math("SUBTRACT", 1.0, math("DIVIDE", d, radius)), 0.0)
         low = math("LESS_THAN", sep.outputs["Z"], p.z + height)
         if depth is not None:     # 目印より depth を超えて低い面は 0（高い台の下へ漏らさない。#1288）
             low = math("MULTIPLY", low, math("GREATER_THAN", sep.outputs["Z"], p.z - depth))

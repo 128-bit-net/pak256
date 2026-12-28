@@ -8,8 +8,9 @@
     python -X utf8 objects/airport/blender/render_airport.py hangar_3x3 --assemble # 描かずに、途中の絵からシートを組む
 
 シート（1 升 = 256px。列は向き 0〜3 = 誘導路が南・東・北・西）:
-- air_stop・air_stop_large・heliport_stop: 行 0 = 夏、1 = 雪、2 = 道具の絵（0 列）。飛行機の上に描く物は無いので、後ろの絵だけ。
-  夜の灯りのある物（LIT）は、行 3 = 灯り（夏。後ろの絵のすぐ上に重ねる）、4 = 灯り（雪）が足り、シートは RGBA（#964）。
+- air_stop・air_stop_large・heliport_stop・air_floodlight・air_paving: 行 0 = 夏、1 = 雪、2 = 道具の絵（0 列）。飛行機の上に描く物は無いので、後ろの絵だけ。
+  夜の灯りのある物（LIT）は、行 3 = 灯り（夏。後ろの絵のすぐ上に重ねる）、4 = 灯り（雪）が足り、シートは RGBA（#964）。駐機場と照明塔の床の淡い光も同じ行（#1449）。
+  air_paving は灯りが無いので、行 3・4 は空（表は指さない）。
   前の絵のある物（格納庫）の灯りは、窓の画素の置き換えなので、行は増えない。
 - heliport_through: 列は向き 0・1（0 = 南北、1 = 東西）の 2 つ。行は heliport_stop と同じ並び。
 - air_depot・hangar_3x3_bay: 行 0 = 後ろの絵（夏と雪で共通）、1 = 前の絵（夏）、2 = 道具の絵（0 列）、3 = 前の絵（雪）。
@@ -55,13 +56,18 @@ THINGS = {
     "air_stop_large": (STOP, CELL),
     "air_stop_large_busy": (STOP, CELL),
     "heliport_stop": (STOP, CELL),
+    "air_floodlight": (STOP, CELL),
+    "air_paving": (STOP, CELL),
     "heliport_through": (THROUGH, CELL),
     "hangar_3x3": (DEPOT + ("icon_dark",), CELL * 3),
 }
 
 # 半透明の灯りを重ねる物（tools/lights.py）→ 細い灯り（inner の thin）。表の側は draw_airport.py の BUILDINGS・draw_airport_large.py の STOPS の lit
 LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "air_stop_large_busy": ("warm_dim", "lamp"), "heliport_stop": ("warm", "lamp", "tail"),
-       "heliport_through": ("warm", "lamp", "tail")}
+       "heliport_through": ("warm", "lamp", "tail"),
+       "air_floodlight": ("lamp",), "air_paving": ()}
+UNLIT = ("air_paving",)   # 灯りが無く、灯りのマスク（<変種>_light.png）を書かない物
+GLOW = ("air_stop", "air_stop_large", "air_stop_large_busy", "air_floodlight")   # 床の淡い光のマスク（<変種>_glow.png）を書く物
 
 
 def draw(key, names, work, blender=None):
@@ -116,13 +122,21 @@ def inner(mask, ss, thin=()):
     return out
 
 
-def lit(work, name, px=CELL, front=True, thin=(), source=full):
+def lit(work, name, px=CELL, front=True, thin=(), source=full, floor=False, unlit=False):
     """灯りのある絵の (灯りを入れた絵, その上に重ねる灯りだけの絵)。front=False は、画素を不透明の光る色に置き換えるだけ（重ねる絵は None）。
     灰色の段は、昼の打ち消しを崩さないように、灯りを置く前にそろえる。"""
     img = level_greys(source(work, name, px))
-    mask = Image.open(os.path.join(work, f"{name}_light.png")).convert("RGBA").getchannel("R")
+    if unlit:                                # 灯りの無い物（舗装の升）
+        mask = Image.new("L", (px * 3, px * 3), 0)
+    else:
+        mask = Image.open(os.path.join(work, f"{name}_light.png")).convert("RGBA").getchannel("R")
     ss = mask.width // px
-    return lights.apply(img, inner(mask, ss, thin), ss, front=front)
+    back, light = lights.apply(img, inner(mask, ss, thin), ss, front=front)
+    if floor:   # 駐機場の床の淡い光（#1449）。灯りと同じ、後ろの絵のすぐ上の層に置く
+        with Image.open(os.path.join(work, f"{name}_glow.png")) as im:
+            g = im.convert("RGBA").getchannel("R")
+        lights.ground_glow(back, light, g, g.width // px)
+    return back, light
 
 
 def lit_front(work, name, px=CELL):
@@ -174,7 +188,7 @@ def assemble(key, work):
     if key in LIT:
         out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
         for r, w in ((0, ""), (1, "w")):
-            pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained) for i in range(2 if key == "heliport_through" else 4)]
+            pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained, floor=key in GLOW, unlit=key in UNLIT) for i in range(2 if key == "heliport_through" else 4)]
             paste_row(out, r, [back for back, _ in pairs])
             paste_row(out, r + 3, [light for _, light in pairs])
         out.paste(level_greys(icon(work, "icon", key.startswith("air_stop_large"), key)), (0, CELL * 2))

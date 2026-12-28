@@ -1,0 +1,21 @@
+# 空港の建物。この表は ../draw_airport.py が、PNG は ../blender/render_airport.py（Blender）が書き出す（docs/airport.md）。
+# 空港の舗装（#1449）。大型の駐機場と同じ舗装だけの付属の建物。照明塔とターミナルの間を続ける。向き 4 通り（絵は同じ）
+obj: building
+name: pak256_airport_paving
+copyright: pak256.LongScale チーム
+type: extension
+waytype: air
+enables_pax: 1
+enables_post: 1
+level: 1
+intro_year: 1950
+noinfo: 1
+needs_ground: 1
+dims: 1,1,4
+icon: "> air_paving.2.0"
+cursor: air_paving_cursor.0.0,0,-16
+backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。向きは 0 南につながる・1 東・2 北・3 西
+  0: {0: {0: {0: {0: {0: air_paving.0.0, 1: air_paving.1.0}}}}}
+  1: {0: {0: {0: {0: {0: air_paving.0.1, 1: air_paving.1.1}}}}}
+  2: {0: {0: {0: {0: {0: air_paving.0.2, 1: air_paving.1.2}}}}}
+  3: {0: {0: {0: {0: {0: air_paving.0.3, 1: air_paving.1.3}}}}}
