@@ -1,9 +1,11 @@
 """大型の駐機場（pak256_airport_large）のモデル: 低い箱のゲートと 1 本の搭乗橋（#885 の案 A）に、案 B の照明の塔を足した物（#901）。MIT License。
 会社の色は、ゲートの屋根の縁と搭乗橋の帯（色1）と、飛行機の印の板（色2）。変種は parts_airport.py（層は全部 = 後ろの絵）。
 """
+from common import glow_point
 from parts_airport import PLACE_EDGE, T, Site, apron_full, bag_cart, plane_icon, rect, variants, windows
 
 CELL, ORIGIN_Y = 256, 192
+GLOW_R = 9.0                       # 床の光の円の半径（m）
 VARIANTS = variants("a")
 REF = 0.5                           # 胴の真ん中が止まる所の印（つながる辺からの距離。どの向きも升の中央。draw_airport_large.py の REF_ALONG と同じ。tools/test_air_large.py が見る）
 X0, X1, Y0, Y1, H = -12.67, -8.98, -5.28, 3.17, 5.0           # ゲート（今の絵と同じ）
@@ -76,6 +78,8 @@ def build(variant):
     sc.cap(BX1 + 0.02, BX1 + 0.75, BY0 - 0.25, BY1 + 0.25, BZ1 + 0.1, 0.15)
     sc.cap(X1 - 0.8, X1 - 0.5, -1.25, 2.25, H + 2.35, 0.14, inset=0.02)
     sc.cap(mx - 1.5, mx + 1.5, my + 0.1, my + 0.45, 13.2, 0.14, inset=0.02)
+    for x, y, r in ((0.0, 0.0, 13.0), (-4.0, -4.0, GLOW_R), (-4.0, 4.0, GLOW_R), (4.0, -4.0, GLOW_R), (4.0, 4.0, GLOW_R)):   # 駐機場の床の淡い光（#1449）。ゲートと照明の塔の側から、胴の下まで
+        glow_point(x, y, 0.05, parent=sc.P, radius=r)
     bag_cart(sc, -7.6, 6.6)
     bag_cart(sc, -7.6, 9.7)
     return sc.finish()

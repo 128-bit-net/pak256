@@ -55,13 +55,17 @@ THINGS = {
     "air_stop_large": (STOP, CELL),
     "air_stop_large_busy": (STOP, CELL),
     "heliport_stop": (STOP, CELL),
+    "air_floodlight_a": (STOP, CELL),
+    "air_floodlight_b": (STOP, CELL),
+    "air_paving": (STOP, CELL),
     "heliport_through": (THROUGH, CELL),
     "hangar_3x3": (DEPOT + ("icon_dark",), CELL * 3),
 }
 
 # 半透明の灯りを重ねる物（tools/lights.py）→ 細い灯り（inner の thin）。表の側は draw_airport.py の BUILDINGS・draw_airport_large.py の STOPS の lit
 LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "air_stop_large_busy": ("warm_dim", "lamp"), "heliport_stop": ("warm", "lamp", "tail"),
-       "heliport_through": ("warm", "lamp", "tail")}
+       "heliport_through": ("warm", "lamp", "tail"),
+       "air_floodlight_a": ("lamp",), "air_floodlight_b": ("lamp",), "air_paving": ()}
 
 
 def draw(key, names, work, blender=None):
@@ -116,13 +120,23 @@ def inner(mask, ss, thin=()):
     return out
 
 
-def lit(work, name, px=CELL, front=True, thin=(), source=full):
+def lit(work, name, px=CELL, front=True, thin=(), source=full, floor=False):
     """灯りのある絵の (灯りを入れた絵, その上に重ねる灯りだけの絵)。front=False は、画素を不透明の光る色に置き換えるだけ（重ねる絵は None）。
     灰色の段は、昼の打ち消しを崩さないように、灯りを置く前にそろえる。"""
     img = level_greys(source(work, name, px))
-    mask = Image.open(os.path.join(work, f"{name}_light.png")).convert("RGBA").getchannel("R")
+    path = os.path.join(work, f"{name}_light.png")
+    if os.path.isfile(path):
+        mask = Image.open(path).convert("RGBA").getchannel("R")
+    else:                                    # 灯りの無い物（舗装の升）
+        mask = Image.new("L", (px * 3, px * 3), 0)
     ss = mask.width // px
-    return lights.apply(img, inner(mask, ss, thin), ss, front=front)
+    back, light = lights.apply(img, inner(mask, ss, thin), ss, front=front)
+    glow = os.path.join(work, f"{name}_glow.png")
+    if floor and os.path.isfile(glow):   # 駐機場の床の淡い光（#1449）。灯りと同じ、後ろの絵のすぐ上の層に置く
+        with Image.open(glow) as im:
+            g = im.convert("RGBA").getchannel("R")
+        lights.ground_glow(back, light, g, g.width // px, peak=float(os.environ.get("AIR_GLOW_PEAK", lights.GLOW_PEAK)))
+    return back, light
 
 
 def lit_front(work, name, px=CELL):
@@ -174,7 +188,7 @@ def assemble(key, work):
     if key in LIT:
         out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
         for r, w in ((0, ""), (1, "w")):
-            pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained) for i in range(2 if key == "heliport_through" else 4)]
+            pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained, floor=True) for i in range(2 if key == "heliport_through" else 4)]
             paste_row(out, r, [back for back, _ in pairs])
             paste_row(out, r + 3, [light for _, light in pairs])
         out.paste(level_greys(icon(work, "icon", key.startswith("air_stop_large"), key)), (0, CELL * 2))

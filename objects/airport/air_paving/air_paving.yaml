@@ -1,0 +1,19 @@
+# 舗装だけの升
+obj: building
+name: pak256_airport_paving
+copyright: pak256.LongScale チーム
+type: extension
+waytype: air
+enables_pax: 1
+enables_post: 1
+level: 1
+intro_year: 1950
+noinfo: 1
+dims: 1,1,4
+icon: "> air_paving.2.0"
+cursor: air_paving.2.0,0,-16
+backimage:
+  0: {0: {0: {0: {0: {0: air_paving.0.0, 1: air_paving.1.0}}}}}
+  1: {0: {0: {0: {0: {0: air_paving.0.1, 1: air_paving.1.1}}}}}
+  2: {0: {0: {0: {0: {0: air_paving.0.2, 1: air_paving.1.2}}}}}
+  3: {0: {0: {0: {0: {0: air_paving.0.3, 1: air_paving.1.3}}}}}
