@@ -1404,20 +1404,21 @@ class PortTest(unittest.TestCase):
                 self.assertIsNotNone(glow.crop((c * 256, row * 256, c * 256 + 256, row * 256 + 256)).getchannel("A").getbbox(), (row, c))
 
     def test_quay_has_side_faces_below_the_near_edges(self):
-        """床を地面の高さにしても、水に突き出した升の手前の 2 辺に縁が残る（#1471）。升の外の下の画素が塗ってある。"""
+        """床を地面の高さにしても、水に突き出した升の手前の 2 辺に縁が残る（#1471）。升の外の下 3px が、夏と雪のそれぞれの色。"""
         import numpy as np
         from PIL import Image
         sys.path.insert(0, os.path.join(ROOT, "objects", "gui"))
         import tile_art
         foot = tile_art.shape()
         bottom = 255 - np.argmax(foot[::-1], 0)
-        cols = [x for x in np.flatnonzero(foot.any(0)) if bottom[x] + 1 < 256]
+        cols = [x for x in np.flatnonzero(foot.any(0)) if bottom[x] + 3 < 256]   # 手前の角は升の下端で切れる
         for key in ("quay", "quay_busy", "quay_crane", "quay_plain", "quay_moor"):
             with Image.open(os.path.join(ROOT, "objects", "station", "ports", key + ".png")) as im:
                 px = np.array(im.convert("RGB"))
-            for col in range(4):
-                below = np.array([px[bottom[x] + 1, col * 256 + x] for x in cols])
-                self.assertTrue((below != (231, 255, 255)).any(1).all(), f"{key} {col} 列の側面が無い")
+            for row, color in ((0, (92, 92, 88)), (3, (112, 114, 118))):
+                for col in range(4):
+                    below = np.array([px[row * 256 + bottom[x] + d, col * 256 + x] for x in cols for d in (1, 2, 3)])
+                    self.assertTrue((below == color).all(), f"{key} {row} 行 {col} 列の側面が違う")
 
     def test_quay_floor_matches_the_cargo_yard(self):
         """岸壁の床は、昼も雪も荷さばき場の舗装と同じ明るさと色味（#1471。前は雪の床だけ茶色く、厚い雪だまりが升の境で切れた）。"""
