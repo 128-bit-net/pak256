@@ -24,6 +24,7 @@ import lit  # noqa: E402
 import pavement as pv  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
+import shadow  # noqa: E402
 import terminal_layout as D  # noqa: E402
 import tool_art  # noqa: E402
 from draw_terminal import BACK, FRONT, ICON  # noqa: E402
@@ -69,7 +70,16 @@ def sheet(key, work):
         for row, img in zip((BACK, FRONT), layers):
             for y in range(ny):
                 for x in range(nx):
-                    out.paste(img.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL)), (D.cell(key, i, x, y) * CELL, (row + season) * CELL))
+                    cell = img.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL))
+                    if row == BACK:   # 舗装の下の辺の空きを塞ぐ（#1494）
+                        half = CELL // 2   # 内側の辺は隣の升の絵が覆う。外側の辺（左下 = y の端、右下 = x の端）だけ塞ぐ
+                        done = shadow.fill_edge(cell)
+                        if y != ny - 1:
+                            done.paste(cell.crop((0, 0, half, CELL)), (0, 0))
+                        if x != nx - 1:
+                            done.paste(cell.crop((half, 0, CELL, CELL)), (half, 0))
+                        cell = done
+                    out.paste(cell, (D.cell(key, i, x, y) * CELL, (row + season) * CELL))
     size = FULL[n] * iconsize.scale("icon", FULL[n])
     art = post.cell(os.path.join(work, "icon_raw.png"), size, os.path.join(work, "icon_mask.png"))
     icon = level_greys(tool_art.tool_icon(art, ICON_BG, key).convert("RGBA"), *GREY)

@@ -3,6 +3,9 @@
 """
 import math
 
+import bpy
+from mathutils import Vector
+
 from common import G, glow_point, mat
 from parts_airport import PLACE_EDGE, Site, _make_consistent, apron_full, mesh_obj, variants
 
@@ -13,6 +16,7 @@ R0, R1 = 0.50, 0.27                 # 柱の半径（下と上）
 HALF = 2.75                         # 灯具の枠の半分の幅
 ROWS = (18.9, 20.1)                 # 灯具の段の下の端
 LAMPS = (-2.1, -0.7, 0.7, 2.1)      # 灯具の真ん中（光る所の間は 2px 以上空ける。詰めると 1 枚の白い板に見える）
+SHIFT = 3.5                          # 柱と足元の物を、升の真ん中からずらす量（m。東へ・北へ）。真ん中だと、斜め手前の大型の駐機場の灯の柱と縦に重なる（#1494）
 
 
 def radius(z):
@@ -34,6 +38,7 @@ def build(variant):
     B = sc.B
     galv = mat("galv", (0.50, 0.52, 0.54), rough=0.5, spec=0.4)
     apron_full(sc)
+    paved = set(bpy.context.scene.objects)
     # 足元: 2 段の基礎・柱の根元の板・点検口・配電の箱・黄色い車止め
     B(-1.35, 1.35, -1.35, 1.35, 0, 0.32, "curb", name="base")
     B(-0.95, 0.95, -0.95, 0.95, 0.32, Z0, "conc", name="base2")
@@ -72,6 +77,9 @@ def build(variant):
             for z in ROWS:
                 sc.cap(x - 0.52, x + 0.52, min(s * 0.16, s * 0.72), max(s * 0.16, s * 0.72), z + 0.82, 0.16, inset=0.0)
     sc.cap(1.74, 2.66, -0.76, 0.76, 1.9, 0.2, inset=0.02)
+    if not sc.icon:                      # 道具の絵は真ん中のまま
+        for o in set(bpy.context.scene.objects) - paved:
+            o.location += Vector(G(SHIFT, -SHIFT, 0))
     # 足元の光は駐機場の床と同じ作り（中央 13m と四隅寄り 9m。升の縁の手前で消える）
     for x, y, r in ((0.0, 0.0, 13.0), (-4.0, -4.0, 9.0), (-4.0, 4.0, 9.0), (4.0, -4.0, 9.0), (4.0, 4.0, 9.0)):
         glow_point(x, y, 0.05, parent=sc.P, radius=r)

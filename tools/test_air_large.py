@@ -28,6 +28,7 @@ def load(name, *path):
 
 large = load("draw_airport_large", "airport", "draw_airport_large.py")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 import test_air as small  # noqa: E402（セルの切り出し・表の参照・モデルの値を読む部品）
 N, E, S, W = large.N, large.E, large.S, large.W
 
@@ -609,6 +610,42 @@ class HangarWideTest(unittest.TestCase):
         t = self.tables()["hangar_3x3_bay"]
         self.assertEqual((t["type"], t["waytype"], str(t["dims"])), ("depot", "air", "1,1,4"))
         self.assertEqual(list(t["frontimage"]), [0, 1, 2, 3])
+
+
+class PavementEdgeTest(unittest.TestCase):
+    """升の端まで塗る舗装の建物は、外側の下の 2 辺を 1 画素おきに空けない（空けると隣の歩道との間に芝が点線で見える。#1494）。"""
+
+    def gaps(self, path, col, row, left=True, right=True):
+        import shadow
+        with Image.open(os.path.join(ROOT, "objects", "airport", path)) as im:
+            a = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256)).convert("RGBA")
+        px = a.load()
+        for y in range(256):
+            for x in range(256):
+                if px[x, y][:3] == large.CLEAR:
+                    px[x, y] = (0, 0, 0, 0)
+        g = shadow.edge_gaps(a)
+        return int((g[:, :128].sum() if left else 0) + (g[:, 128:].sum() if right else 0))
+
+    def test_single_tile_buildings(self):
+        sheets = [f"{n}/{n}.png" for n in ("air_floodlight", "air_paving", "air_tower", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_stop", "heliport_through", "air_depot")]
+        sheets += ["terminal/air_terminal_wing.png", "terminal/air_terminal_pier.png"]
+        for path in sheets:
+            with Image.open(os.path.join(ROOT, "objects", "airport", path)) as im:
+                cols = im.width // 256
+            for row in ((0,) if path.startswith("air_depot") else (0, 1)):
+                for col in range(cols):
+                    self.assertEqual(self.gaps(path, col, row), 0, (path, row, col))
+
+    def test_hangar_outer_edges(self):
+        for row in range(3):
+            for col in range(12):
+                x = col % 3
+                if (x, row) == large.WIDE_MOUTH[col // 3]:
+                    continue
+                self.assertEqual(self.gaps("hangar_3x3/hangar_3x3.png", col, row, left=row == 2, right=x == 2), 0, (row, col))
+        for col, (x, y) in enumerate(large.WIDE_MOUTH[c] for c in range(4)):
+            self.assertEqual(self.gaps("hangar_3x3/hangar_3x3_bay.png", col, 0, left=y == 2, right=x == 2), 0, col)
 
 
 class LargeListedTest(unittest.TestCase):
