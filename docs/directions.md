@@ -35,6 +35,14 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 街の建物 9 件（[#1432](https://github.com/128-bit-net/pak256/issues/1432)）: 事務所（`pak256_office`・`pak256_office_brick`・`pak256_office_stone`）、店（`pak256_store`・`pak256_store_round`・`pak256_store_terrace`）、工場（`pak256_factory`）、倉庫（`pak256_warehouse`）、市役所（`pak256_townhall`）。-x と -y の面に、通用口・搬入口・外階段・配管と夜の灯りを足し、敷地の裏に荷捌き場や庭を置く。配置 0 の行は前の PNG の画素のまま。石の事務所は `height_clearance` が 3。冷却塔の羽根が回る `pak256_office` は、front の行がコマごとに配置の 4 行ずつ並ぶ。
 
+敷地の大きい街の建物と名所の 3 件（[#1433](https://github.com/128-bit-net/pak256/issues/1433)）: 店の列（`pak256_row_shops`）・長い集合住宅（`pak256_slab_flats`）・再開発の塔（`pak256_twin_towers`）。
+裏の面はモデルに初めからあり、回すと見える（長い集合住宅は外廊下と駐車場、ほかの 2 件は 4 面に店先）。描き直しは配置 2・3 を足し、配置 0・1 は今の PNG の画素を残す（`tools/blender/kept.py`）。
+
+- 街で建つ時の向きは変わらない（本体のコードの読み。OTRP-KUTAv6）。3×1 の 2 件は段 2 で建て替えでだけ建ち、敷地の形で配置 0・1 を選んで道を見ない。塔は道が北か西の辺にある敷地に建ち、配置 0 か 2 のくじ（本体が最初に見た升にそのまま建つときは 1 か 3。`check_bau_spezial` と `find_place`）。
+- 手で置く道具では 4 向きを選べる（街の建物は「街の建物」の窓の向きの欄、塔は「名所」の窓の向きの欄）。地図を回すと配置は 0→3→2→1 の順に進む。
+- 回すと上に空ける段数が増える 2 件は `height_clearance` に今の値を書く（店の列 1、長い集合住宅 4）。
+- 2 向きの pak で建てて保存した 3 件を読むと、同じ名前・同じ絵（2026-12-28、OTRP v64、`flat_1024_left_3`。画素の差 0）。
+
 ## 4 向きを足す手順
 
 順に進める。見本の 3 種の差分（#1418 の PR）が手本。
@@ -64,9 +72,6 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 | `pak256_furniture_factory` | 1 | 足す | 非対称 |
 | `pak256_furniture_store` | 1 | 足す | 非対称 |
 | `pak256_furniture_store_1900` | 1 | 足す | 非対称 |
-| `pak256_row_shops` | 2 | 後で | 3×1 の形。2 配置で道の両向きには合う。裏側の 2 向きは後の issue |
-| `pak256_slab_flats` | 2 | 後で | 同上 |
-| `pak256_corner_l_e` | 2 | 後で | 向き違いの 2 つの dat で街に 2 つの形が出る |
-| `pak256_corner_l_s` | 2 | 後で | 同上 |
-| `pak256_twin_towers` | 2 | 後で | 名所で数が少ない |
+| `pak256_corner_l_e` | 2 | 足さない | 足すと道が北・西の街で裏が選ばれ、噴水の広場が奥に隠れる。向き違いの 2 つの dat で街に 2 つの形が出る（#1433） |
+| `pak256_corner_l_s` | 2 | 足さない | 同上 |
 | `pak256_heliport_through` | 2 | 足さない | 通り抜けの 2 向きで、前後の区別が無い |

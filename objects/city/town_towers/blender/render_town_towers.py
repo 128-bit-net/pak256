@@ -22,13 +22,14 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "city", "headquarters", "blende
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cells  # noqa: E402
+import kept  # noqa: E402
 import lights  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 from greys import level_art  # noqa: E402
 from render_headquarters import light_mask  # noqa: E402
 
-LAYOUTS = 2                    # 本体は配置 2・3 を 0・1 と読み替える
+LAYOUTS = 4
 SEASONS = ("summer", "winter")
 CELL, ORIGIN = 512, (256, 320)   # セルの px と、セルの中の足元の菱形の中心
 BRIGHT, SOFT_ALPHA = 120, 40   # soften_corners: 明るい面とみなす明るさと、角の α（大きな建物と同じ）
@@ -118,6 +119,7 @@ def soften_corners(back, front):
 
 def sheet(b, work):
     """途中の絵から、物 b のシート（RGBA。上の 4 行が back、下の 4 行が front）を組む"""
+    old = kept.load(os.path.join(OUT, f"{b['key']}.png"), CELL, columns(b))
     out = post.Image.new("RGBA", (CELL * columns(b), CELL * len(VARIANTS) * 2))
     for v in VARIANTS:
         d, s = int(v.split("_")[0]), v.split("_")[1]
@@ -142,6 +144,9 @@ def sheet(b, work):
                 out.paste(part, ((ty * nx + tx) * CELL, row(d, s == "winter", bool(i)) * CELL))
         top = min(part.getbbox()[1] for part in split(layers[0], parts, b, d).values())
         lit = sum(1 for a in layers[1].getchannel("A").get_flattened_data() if a)
+        if old and d < kept.OLD_LAYOUTS:
+            for front in (False, True):
+                kept.restore(out, old, CELL, row(d, s == "winter", front), kept.old_row(old, d, s == "winter", front, CELL), f"{b['key']} {v}")
         print(f"[town_towers] {b['key']} {v}: 升 {len(parts)}、セルの上の余り {top}px、下の辺で塗った画素 {filled}、灯りの画素 {lit}", flush=True)
     return out
 

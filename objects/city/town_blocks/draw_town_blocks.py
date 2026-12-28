@@ -15,12 +15,12 @@ L 字の角地は、1 枚のシートから配置の順を入れ替えた dat �
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LAYOUTS = 2   # 配置 0 と 1。本体は 2→0、3→1 と読み替える（descriptor/building_desc.cc の adjust_layout）
+LAYOUTS = 2   # 配置の数の既定（0 と 1。本体は 2→0、3→1 と読み替える。descriptor/building_desc.cc の adjust_layout）。4 向きの物は BUILDINGS の layouts
 SEASONS = ("summer", "winter")
 
 # dims はシートの配置 0 の (幅 x, 奥行き y)。cell はセルの px。段と chance（向き違いの合計）は町の数え（#1092）で決めた
 BUILDINGS = (
-    {"key": "row_shops", "dims": (3, 1), "cell": 256, "level": 2, "chance": 100, "intro": 1900,
+    {"key": "row_shops", "dims": (3, 1), "layouts": 4, "cell": 256, "level": 2, "chance": 100, "intro": 1900, "height_clearance": 1,
      "note": "3 階建ての店が 7 軒、壁を接して並ぶ店の列。長い 2 面はどちらも店先で、両端の妻にも窓と看板"},
     {"key": "corner_l", "dims": (2, 2), "cell": 512, "level": 4, "chance": 100, "intro": 1920,
      "note": "5 階建ての 2 棟が噴水の広場を囲む L 字の角地。折れ目に円い塔と緑青の円屋根"},
@@ -28,7 +28,7 @@ BUILDINGS = (
 
 
 # (名前の後ろ, dat の配置 0・1 が使うシートの配置)。後ろの名前は、配置 0 の広場の角が向く画面の方角（1 つだけの物は付けない）
-DIRECTIONS = {"row_shops": (("", (0, 1)),),
+DIRECTIONS = {"row_shops": (("", (0, 1, 2, 3)),),
               "corner_l": (("s", (0, 1)), ("e", (1, 0)))}
 
 
@@ -42,14 +42,29 @@ def columns(b):
     return b["dims"][0] * b["dims"][1]
 
 
-def row(layout, winter, front=False):
-    return (front * LAYOUTS + layout) * len(SEASONS) + winter
+def layouts(b):
+    return b.get("layouts", LAYOUTS)
+
+
+def clearance_lines(b):
+    """回して上に空ける段数（height_clearance）が増える物は、配置 0・1 の段数を書く（高架の下に建つ条件を変えない。#1433）"""
+    if "height_clearance" not in b:
+        return []
+    return [f"height_clearance: {b['height_clearance']}"]
+
+
+def layout_note(b):
+    return "0・1" if layouts(b) == 2 else "0〜3"
+
+
+def row(b, layout, winter, front=False):
+    return (front * layouts(b) + layout) * len(SEASONS) + winter
 
 
 def ref(b, art, y, x, winter, front=False):
     """絵の参照（<シート>.<行>.<列> と、512 のセルは位置合わせ）。art はシートの配置"""
     offset = ",-128,-128" if b["cell"] == 512 else ""
-    return f'"{b["key"]}.{row(art, winter, front)}.{y * size(b, art)[0] + x}{offset}"'
+    return f'"{b["key"]}.{row(b, art, winter, front)}.{y * size(b, art)[0] + x}{offset}"'
 
 
 def images(b, order, front=False):
@@ -82,11 +97,12 @@ def table(b, suffix, order):
         f"level: {b['level']}",
         f"chance: {b['chance'] // len(DIRECTIONS[b['key']])}",
         f"intro_year: {b['intro']}",
+        *clearance_lines(b),
         "# 下の地面（気候・雪）は本体に描かせる（docs/buildings.md）",
         "needs_ground: 1",
         *([f"cell_size: {b['cell']}"] if b["cell"] != 256 else []),
-        f"dims: {w},{h},{LAYOUTS}",
-        "backimage:        # backimage[配置 0・1][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]",
+        f"dims: {w},{h},{layouts(b)}",
+        f"backimage:        # backimage[配置 {layout_note(b)}][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]",
         *images(b, order),
         "frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ",
         *images(b, order, front=True)]) + "\n"
