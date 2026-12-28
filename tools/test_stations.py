@@ -230,7 +230,7 @@ class StationTest(unittest.TestCase):
                 self.assertEqual(im.size, (256 * len(set(columns)), 512), glow)
             with Image.open(os.path.join(os.path.dirname(p), stem + ".png")) as im:
                 sheet = im.convert("RGB")
-            # 本体の決め方（building_tile_desc_t::get_drawn_height）: 後ろの絵の一番上の行の高さ 64px ごとに 1 段
+            # 本体の決め方（building_tile_desc_t::get_drawn_height）: 後ろの絵の一番上の行の高さ 32px ごとに 1 段
             levels = 0
             for col in set(columns):
                 for row in (0, SNOW_ROW):
@@ -238,7 +238,7 @@ class StationTest(unittest.TestCase):
                     box = ImageChops.difference(cell, Image.new("RGB", cell.size, (231, 255, 255))).getbbox()
                     if box:
                         yoff = ELEV_SHIFT if stem == "monorail_station_elev" else 0  # 本体は画像の指定のずれを足した位置で数える
-                        levels = max(levels, max(0, 128 - box[1] - yoff) // 64)
+                        levels = max(levels, max(0, 128 - box[1] - yoff) // 32)
             self.assertEqual(d["height_clearance"], levels, p)
         self.assertEqual(found, GLOW_STOPS)
 
@@ -1051,7 +1051,7 @@ class CargoYardTest(unittest.TestCase):
             up = D.upper_row(key)
             if up is not None:
                 tops = upper_tops(self, os.path.join(base, key + ".png"), up, D.TALL_UPPER, 4)
-                self.assertEqual(d["height_clearance"], max(0, 128 - min(tops)) // 64, key)
+                self.assertEqual(d["height_clearance"], max(0, 128 - min(tops)) // 32, key)
             if up is not None:   # 背の高い物は、上の段（高さ 1）の絵と、上に空ける段数の指定を持つ
                 self.assertEqual(d["height_clearance"], D.TALL_CLEARANCE, key)
                 for i in range(4):
@@ -1418,9 +1418,15 @@ class PortTest(unittest.TestCase):
                         for r in (k, rows + 1 + k):
                             cell = im.crop((i * 256, r * 256, i * 256 + 256, r * 256 + 256))
                             self.assertGreater(len(set(cell.get_flattened_data())), 1, f"{key}: 向き {i} の {r} 行が空")
+                if key == "large_jetty":   # 上に空ける段数は、地面の行の絵の上端から本体の式で出る値（#1463）
+                    from PIL import ImageChops
+                    blank = Image.new("RGB", (256, 256), (231, 255, 255))
+                    boxes = (ImageChops.difference(im.crop((i * 256, r * 256, i * 256 + 256, r * 256 + 256)), blank).getbbox()
+                             for i in range(layouts) for k in range(tiles) for r in (k, rows + 1 + k))
+                    self.assertEqual(d["height_clearance"], max(0, 128 - min(b[1] for b in boxes if b)) // 32, key)
             if mod.PORTS[key].get("tall"):
                 tops = upper_tops(self, os.path.join(self.DIR, key + ".png"), mod.upper_row(mod.PORTS[key]), mod.PORTS[key]["tall"], layouts)
-                self.assertEqual(d["height_clearance"], max(0, 128 - min(tops)) // 64, key)
+                self.assertEqual(d["height_clearance"], max(0, 128 - min(tops)) // 32, key)
 
     def test_jetty_tile_order(self):
         """1×5 の並び（#537）。本体は奇数の向きで縦横を入れ替え、北・西の向きは坂の升が並びの終わりになる。"""
