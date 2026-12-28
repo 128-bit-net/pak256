@@ -1,8 +1,8 @@
-# 240km/h の高速の電車の先頭車（#1522）。値は docs/records/2026-12-29_high-speed-rail.md。PNG は high_speed_emu_lead/blender/render_high_speed_emu_lead.py（Blender）が書き出す。
+# 240km/h の超高速の電車の先頭車（#1522）。値は docs/records/2026-12-29_high-speed-rail.md。PNG は super_express_emu_lead/blender/render_super_express_emu_lead.py（Blender）が書き出す。
 # 実物 20m ÷ 1.65 = 12.12 → length 12（docs/vehicles.md）。
 # 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。
 obj: vehicle
-name: pak256_high_speed_emu_lead
+name: pak256_super_express_emu_lead
 copyright: pak256.LongScale チーム
 waytype: track
 cell_size: 512
@@ -22,13 +22,13 @@ constraint:
   prev:
     0: none
   next:
-    0: pak256_high_speed_emu_middle
+    0: pak256_super_express_emu_middle
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
-  s: "high_speed_emu_lead.0.0,-128,-128"
-  w: "high_speed_emu_lead.0.1,-128,-128"
-  sw: "high_speed_emu_lead.0.2,-128,-128"
-  se: "high_speed_emu_lead.0.3,-128,-128"
-  n: "high_speed_emu_lead.0.4,-128,-128"
-  e: "high_speed_emu_lead.0.5,-128,-128"
-  ne: "high_speed_emu_lead.0.6,-128,-128"
-  nw: "high_speed_emu_lead.0.7,-128,-128"
+  s: "super_express_emu_lead.0.0,-128,-128"
+  w: "super_express_emu_lead.0.1,-128,-128"
+  sw: "super_express_emu_lead.0.2,-128,-128"
+  se: "super_express_emu_lead.0.3,-128,-128"
+  n: "super_express_emu_lead.0.4,-128,-128"
+  e: "super_express_emu_lead.0.5,-128,-128"
+  ne: "super_express_emu_lead.0.6,-128,-128"
+  nw: "super_express_emu_lead.0.7,-128,-128"
