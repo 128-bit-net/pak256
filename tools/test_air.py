@@ -13,7 +13,7 @@ import tempfile
 import unittest
 
 import yaml
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "objects")
@@ -362,6 +362,40 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(im.size, (256 * 4, 256 * rows))
             check_references(self, key, t, im)
 
+    def test_tower(self):
+        """管制塔は飛行機の駅の付属の建物で level 2・1950 年から（#1451）。向きはターミナルと同じ並びの 4 つ。
+        空けておく段数は、昼の絵の一番上の画素から本体の式（高さ 1 段 = tile_height 8 × 256 ÷ 64 = 32px）で出る値。"""
+        t = table("air_tower", "air_tower")
+        self.assertEqual((t["name"], t["obj"], t["type"], t["waytype"], str(t["dims"]), t["level"], t["intro_year"]),
+                         ("pak256_airport_tower", "building", "extension", "air", "1,1,4", 2, 1950))
+        self.assertEqual((t["enables_pax"], t["enables_post"], t["needs_ground"]), (1, 1, 1))
+        self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
+        im = self.building("air_tower")
+        self.assertEqual(im.size, (256 * 4, 256 * 5))
+        check_references(self, "air_tower", t, im)
+        tops = [ImageChops.difference(c, Image.new(c.mode, c.size, airport.CLEAR)).getbbox()[1]
+                for c in (cell_of(im, row, i) for row in (0, 1) for i in range(4))]
+        self.assertEqual(t["height_clearance"], (128 - min(tops)) // 32)
+
+    def test_tower_entrance_light_and_band(self):
+        """入口の前の床の淡い光は夏と雪の 4 向きにあり、向き 0 北（画面の右上）・1 西（左上）・2 南（左下）・3 東（右下）の側に出る。
+        軸の上の帯は会社の色1 で、どの向きと雪でも見える（#1451）。"""
+        with Image.open(os.path.join(OBJ, "airport", "air_tower", "air_tower.png")) as im:
+            sheet = im.convert("RGBA")
+        sides = ((1, -1), (-1, -1), (-1, 1), (1, 1))
+        for row in (0, 1):
+            for i in range(4):
+                px = cell_of(sheet, row + 3, i).load()
+                at = [(x, y) for y in range(256) for x in range(256)
+                      if px[x, y][3] and px[x, y][:3] == lights._rgb(lights.GLOW_COLOR) and lights.level(px[x, y][3]) < lights.MIN_LEVEL]
+                self.assertGreater(len(at), 150, (row, i))
+                dx = sum(x for x, _ in at) / len(at) - 128
+                dy = sum(y for _, y in at) / len(at) - 192
+                self.assertEqual((1 if dx > 0 else -1, 1 if dy > 0 else -1), sides[i], (row, i))
+                top = cell_of(sheet, row, i).crop((0, 0, 256, 128)).convert("RGB")
+                n = sum(c for c, (r, g, b) in top.getcolors(1 << 16) if (r << 16 | g << 8 | b) in PLAYER1)
+                self.assertGreater(n, 150, (row, i))
+
     def test_apron_floor_glow(self):
         """駅・大型の駐機場・照明塔の床の淡い光（#1449）は、夏と雪の 4 向きの全部にあり、升の外へ出ない。
         窓の灯りは lights.MIN_LEVEL より薄くならないので、それより薄い 4D4D4D の画素で見分ける。舗装の升には無い。"""
@@ -388,7 +422,7 @@ class AirportTest(unittest.TestCase):
         with Image.open(os.path.join(OBJ, "airport", "apron", "apron.png")) as im:
             apron = [p != airport.CLEAR for p in zip(*[iter(im.convert("RGB").crop((0, 0, 256, 256)).tobytes())] * 3)]
         self.assertGreater(sum(apron), 16000)
-        for key, rows in (("air_stop", (0, 1)), ("air_floodlight", (0, 1)), ("air_paving", (0, 1)), ("air_depot", (0,))):   # 格納庫の舗装は後ろの絵（行 0。夏と冬で同じ）
+        for key, rows in (("air_stop", (0, 1)), ("air_floodlight", (0, 1)), ("air_paving", (0, 1)), ("air_tower", (0, 1)), ("air_depot", (0,))):   # 格納庫の舗装は後ろの絵（行 0。夏と冬で同じ）
             im = self.building(key)
             for row in rows:
                 for layout in range(4):
@@ -487,7 +521,7 @@ class AirportTest(unittest.TestCase):
             self.assertIn(o["name"], rows)
 
 
-LAYERED = ("air_floodlight", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_stop", "heliport_through", "air_paving")
+LAYERED = ("air_floodlight", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_stop", "heliport_through", "air_paving", "air_tower")
 
 
 def pink_pixels(sheet, layered):
