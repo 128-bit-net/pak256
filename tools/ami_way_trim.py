@@ -43,6 +43,7 @@ ELEVATED_BACK_ROWS = range(210, 226)  # 高架の側面の色の違いは y=224 
 # 分岐器の絵（10 列目から後）はレールを消した所があるので、直線のレール（y=218 から下）を写さない。角の点はそれより上
 SWITCH_COLUMN = 10
 SWITCH_BACK_ROWS = range(210, 218)
+EARTH_DIFF = 40  # 路肩の土とみなす、赤と青の差（砂利はさびた石でも 30 ほど）
 
 
 def junction_cells(row, col):
@@ -84,7 +85,23 @@ def _back_patch(piece, line, straight, turns):
     return piece in turns and ("nw" in turns or line in straight)
 
 
-def trim(sheet, rail_only=False):
+def _earth(p):
+    """路肩の土の色か（砂利の灰色より、赤と青の差が大きい）。"""
+    return p != CLEAR and p[0] - p[2] >= EARTH_DIFF
+
+
+def _cut(p, masks, apron):
+    """形の外の画素 p の置きかえ先。masks はその位置の、形を作るコマの画素。どれも描いていなければ透明にする。
+    路肩のある線路（apron）は、形のコマが土だけの所に出た砂利を、その土の色にする（路肩の分だけ形が広く、透明にする条件に掛からないため。#1511）。"""
+    drawn = [m for m in masks if m != CLEAR]
+    if not drawn:
+        return CLEAR
+    if apron and not _earth(p) and all(_earth(m) for m in drawn):
+        return drawn[0]
+    return p
+
+
+def trim(sheet, rail_only=False, apron=False):
     """RGB の線路のシートを書き換える。rail_only はレールだけの絵（レールの端を切らないよう、T 字・十字の外の画素も隣との境では戻す）。"""
     for season in SEASON_ROWS:
         diagonals = [_cell(sheet, 2 + season, col).load() for col in range(4)]
@@ -100,8 +117,8 @@ def trim(sheet, rail_only=False):
                 turn = _side(line, *MID[other])
                 for y in range(CELL):
                     for x in range(CELL):
-                        if px[x, y] != CLEAR and strip[x, y] == CLEAR and _side(line, x + 0.5, y + 0.5) * turn < 0:
-                            px[x, y] = CLEAR
+                        if px[x, y] != CLEAR and _side(line, x + 0.5, y + 0.5) * turn < 0:
+                            px[x, y] = _cut(px[x, y], (strip[x, y],), apron)
             _keep_joins(px, diagonals[diag_col], {edge: reverse_col for edge in name}, diagonals)
             sheet.paste(cell, (corner_col * CELL, (2 + season) * CELL))
             corners[name] = px
@@ -114,8 +131,8 @@ def trim(sheet, rail_only=False):
                 before = cell.copy()
                 for y in range(CELL):
                     for x in range(CELL):
-                        if px[x, y] != CLEAR and all(m[x, y] == CLEAR for m in masks):
-                            px[x, y] = CLEAR
+                        if px[x, y] != CLEAR:
+                            px[x, y] = _cut(px[x, y], [m[x, y] for m in masks], apron)
                 # 砂利は升の外まで石があり、T 字・十字では直線・曲がりに無い点が境に出るので、上で形の外として消した画素は戻さない
                 # （orig は消した後のコマ。下の _keep_joins が戻すのは奥の角の置きかえで消えた画素だけ。レールだけの絵は消す前に戻す。#954）
                 orig = (before if rail_only else cell.copy()).load()
@@ -155,12 +172,12 @@ def trim_elevated(sheet):
             sheet.paste(cell, (col * CELL, (row + season) * CELL))
 
 
-def trim_file(path, kind, rail_only=False):
+def trim_file(path, kind, rail_only=False, apron=False):
     """path の線路のシートを書き換える。kind は way.json の track か elevated。"""
     with Image.open(path) as im:
         sheet = im.convert("RGB")
     if kind == "elevated":
         trim_elevated(sheet)
     else:
-        trim(sheet, rail_only)
+        trim(sheet, rail_only, apron)
     sheet.save(path)

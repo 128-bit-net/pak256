@@ -64,6 +64,13 @@ LOOKS = {
     "rural": dict(sleeper="timber", rail=DULL, edge=0.05, crib=0.080,
                   tones={**{n: tuple(v * t for v, t in zip(c, EARTH)) for n, c in STONES.items()}, "rust": (0.235, 0.180, 0.115)},
                   share=(0.25, 0.45), rust=0.60, oil=0.20, soil=0.40, bed=grey(0.25, EARTH), toe=grey(0.12, EARTH), weeds=90),
+    # 低速の線路（支線。#1511）: 細い古い砂利の帯と、外に踏み固めた土の路肩。くすんだレール。apron は路肩の色と幅（経路からの距離）、
+    # mottle は路肩の色のむら（夏だけ）、peek は雪の日に雪の間からのぞく土の色と割合
+    "branch": dict(sleeper="timber", rail=DULL, edge=0.08, crib=0.060,
+                   tones={**{n: tuple(v * t for v, t in zip(c, (1.12, 1.06, 0.95))) for n, c in STONES.items()}, "soil": (0.220, 0.140, 0.075)},
+                   share=(0.35, 0.45), rust=0.45, oil=0.20, soil=0.30, bed=grey(0.29, (1.0, 0.96, 0.88)), toe=(0.160, 0.105, 0.058), weeds=25,
+                   apron=((0.300, 0.195, 0.100), 1.28), mottle=((0.240, 0.150, 0.078), (0.360, 0.250, 0.135)), peek=((0.400, 0.330, 0.270), 0.22),
+                   frost=(0.170, 0.100, 0.060), snow_weeds=(0.270, 0.180, 0.080)),
 }
 
 
@@ -354,6 +361,41 @@ class Track:
             geo.append((verts, faces))
         return self.R.merge(geo)
 
+    def apron(self, path, k):
+        """道床の下と外の土の帯。縁は出入りする（砂利の薄い支線。#1511）"""
+        bed, geo, step = self.whole(path), [], TILE / 90
+        reach = self.look["apron"][1]
+        for side in (1, -1):
+            verts, faces = [], []
+            for p, a in self.R.along(bed, step, self.R.PATH_EXT % step):
+                n = Vector((-math.sin(a), math.cos(a))) * side
+                q = Vector((_wrap(p.x + n.x * reach * k), _wrap(p.y + n.y * reach * k)))
+                rough = random.Random(int(round(q.x * 40)) * 1013 + int(round(q.y * 40))).random()
+                edge = reach - 0.05 - 0.18 * _wave(q.x, q.y, 41) - 0.08 * rough
+                for u in (0.0, edge):
+                    verts.append(Vector((p.x + n.x * u * k, p.y + n.y * u * k, 0.001)))
+            for i in range(len(verts) // 2 - 1):
+                f = (2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2)
+                faces.append(f if side < 0 else f[::-1])
+            geo.append((verts, faces))
+        return self.R.merge(geo)
+
+    def patches(self, seed, share):
+        """路肩の上の小さな面（土の色のむら、雪の間の土）。seed で散らし、share は置く割合（0〜1）（#1511）"""
+        def shape(path, k):
+            bed, geo = self.whole(path), []
+            for x, y, i in scatter_cached(0.24, seed):
+                u = self.offset(bed, x, y) / k
+                rnd = random.Random(i * 53 + seed)
+                if not self.bottom - 0.04 < u < self.look["apron"][1] - 0.22 or rnd.random() > share * 2 * _wave(x, y, seed):
+                    continue
+                r = rnd.uniform(0.06, 0.11)
+                ring = [Vector((x + r * math.cos(a) * rnd.uniform(0.6, 1.4), y + r * math.sin(a) * rnd.uniform(0.6, 1.4), 0.004))
+                        for a in (j * math.pi / 3 for j in range(6))]
+                geo.append((ring, [tuple(range(6))]))
+            return self.R.merge(geo) if geo else None
+        return shape
+
     def weeds(self, path, k):
         """裾の草の株（細い三角の葉）"""
         bed, geo = self.whole(path), []
@@ -483,7 +525,7 @@ class Track:
         new = []
         if not rail_only:
             wood = [(f"pak256_sleeper_{look['sleeper']}{i}", c, 0.85) for i, c in enumerate(tie["colors"])]
-            frost = (f"pak256_sleeper_{look['sleeper']}_snow", tie["frost"], 0.9)
+            frost = (f"pak256_sleeper_{self.name}_snow", look.get("frost", tie["frost"]), 0.9)
             plate = ("pak256_rail_plate", tie["plate"], 0.7)
             swap("ballast", self.bed, (f"{tag}_bed", look["bed"], 0.95), SNOW)
             swap("sleeper", self.sleepers(0), wood[0], frost)
@@ -501,8 +543,13 @@ class Track:
                 add(f"sleeper{i}", "rail", "gauge", self.sleepers(i), wood[i], frost)
             add("shade", "rail", "gauge", self.shade, (f"pak256_sleeper_{look['sleeper']}_shade", tie["shade"], 0.95))
             add("tie_plate", "rail", "gauge", self.plates, plate, plate)  # 名前は ami_way_deck.py の部品と重ねない（skin は名前で効く）
+            if not deck and look.get("apron"):
+                add("apron", "bed", "bed", self.apron, (f"{tag}_apron", look["apron"][0], 0.95), SNOW, solid=True)
+                for n, (seed, color) in enumerate(zip((133, 139), look["mottle"])):
+                    add(f"mottle{n}", "bed", "bed", self.patches(seed, 0.35), (f"{tag}_mottle{n}", color, 0.95), invisible, solid=True)
+                add("peek", "bed", "bed", self.patches(151, look["peek"][1]), invisible, (f"{tag}_peek", look["peek"][0], 0.95), solid=True)
             if not deck and look["weeds"]:
-                add("weeds", "bed", "bed", self.weeds, (f"{tag}_weeds", (0.190, 0.290, 0.065), 0.9, 0.0, 0.45), invisible, solid=True)
+                add("weeds", "bed", "bed", self.weeds, (f"{tag}_weeds", (0.190, 0.290, 0.065), 0.9, 0.0, 0.45), (f"{tag}_dry", look["snow_weeds"], 0.9) if "snow_weeds" in look else invisible, solid=True)
         profile["parts"] = tuple(parts.values()) + tuple(new)
         profile["replace"] = replace
         profile["skin"] = dict(profile.get("skin") or {}, **skin)

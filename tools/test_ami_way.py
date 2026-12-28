@@ -1697,6 +1697,10 @@ class HooksTest(unittest.TestCase):
         rail = dims("rail")
         self.assertEqual((rail["rail.ballast_top_half"], rail["rail.ballast_bottom_half"]), (2.5, 3.1))
         self.assertEqual(dims("crossing")["crossing.panel_half"], rail["rail.ballast_top_half"])
+        # 低速の線路（#1511）は、道床の幅のほかは標準軌と同じ寸法
+        light = dims(os.path.join("rail", "pak256_rail_light"))
+        width = ("rail.ballast_top_half", "rail.ballast_bottom_half")
+        self.assertEqual({k: v for k, v in light.items() if k not in width}, {k: v for k, v in rail.items() if k not in width})
 
     def test_crossing_values_match_the_standard(self):
         """踏切の寸法（site/spec/rail.md の「踏切」。#436）。変えるときは規格の表も直す。"""
