@@ -2,7 +2,7 @@
 
 舗装だけの岸壁（quay_plain.py）に、巻いた係船の綱 2 つ・低い車止め 2 本・柱の灯を足した物。舗装の升が続く所の繰り返しを崩し、夜の灯も足せる。
 部品は高さ 0.45m まで（灯の柱を除く）で、どれも黄色の線より陸の側に置く。灯の位置と形は quay.py と同じ。
-道具の絵（icon）だけは、48px で舗装の岸壁と見分けられるように、巻いた綱・係船柱・柱の灯を大きく置く（#1391）。
+道具の絵（icon）だけは、48px で舗装の岸壁と見分けられるように、巻いた綱・係船柱・柱の灯を置く絵と同じ並びで約 3 倍にする（#1391・#1469）。
 """
 import math
 import os
@@ -20,23 +20,36 @@ CELL, ORIGIN_Y, VARIANTS = quay.CELL, quay.ORIGIN_Y, quay.VARIANTS
 Z = quay.Z
 
 
+def rope(P, x, y, r, m, m2, gap):
+    """道具の絵の巻いた綱: 48px でも輪と真ん中の穴が残るように、太い 2 巻きと暗い穴にする。r は外の半径（m）。"""
+    tube = r / 5.0
+    cyl("ropegap", x, y, Z + 0.05, r - tube, 0.10, "z", gap, verts=40, parent=P)
+    for i, layer in enumerate((2, 1)):
+        for j in range(layer):
+            ring(P, x, y, Z + tube * (1 + 1.6 * i), r - tube - tube * 1.8 * j - tube * .5 * i, tube,
+                 m if (i + j) % 2 == 0 else m2, seg=56, sides=12)
+
+
 def icon():
-    """道具の絵: 巻いた綱を 6.4 倍、その水の側に太い係船柱、右に太い柱の灯。"""
+    """道具の絵: 升の全体に、綱 2 つ・係船柱 3 本・柱の灯を実物の約 3 倍で置く（#1469。並び方は置く絵と同じ）。"""
     P = quay_plain.build("icon")
+    for o in [o for o in bpy.data.objects if o.name.startswith("boll_")]:   # 舗装の岸壁の係船柱は、大きい物に替える
+        bpy.data.objects.remove(o)
     M, water = materials(), quay.WATER[0]
-    e = bpy.data.objects.new("grown", None)
-    bpy.context.scene.collection.objects.link(e)
-    k = 6.4
-    x, y = xy(water, 0.48, 0.34)
-    # coil は升の中心から測った位置と床の高さ Z を使うので、広げた後の足元が (x, y, Z) に来るように親をずらす
-    e.parent, e.scale, e.location = P, (k, k, k), G(x, y, Z - Z * k)
-    coil(water, 0.5, 0.5, e, None)
-    x, y = xy(water, 0.80, 0.66)
-    for r, z0, z1 in ((1.7, 0.0, 0.7), (1.0, 0.7, 2.5), (1.75, 2.5, 3.5)):
-        cyl("iconboll", x, y, Z + (z0 + z1) / 2, r, z1 - z0, "z", M["iron"], verts=32, parent=P)
-    x, y = xy(water, 0.42, 0.82)
-    for r, z0, z1, m in ((0.75, 0.0, 8.0, M["steel"]), (1.45, 8.0, 10.2, M["yellow"]), (1.45, 10.2, 11.8, M["lamp"])):
-        box("iconlamp", x - r, x + r, y - r, y + r, Z + z0, Z + z1, m, parent=P)
+    m = mat("ic_rope", (0.78, 0.58, 0.29), rough=0.95, spec=0.1)
+    m2 = mat("ic_rope2", (0.50, 0.34, 0.15), rough=0.95, spec=0.1)
+    gap = mat("ic_ropegap", (0.035, 0.026, 0.018), rough=1.0, spec=0.05)
+    for s, t, r in ((0.58, 0.25, 1.05), (0.58, 0.55, 0.80)):
+        rope(P, *xy(water, s, t), r * 3.0, m, m2, gap)
+    for t in (0.22, 0.51, 0.80):                       # parts_port.bollard と同じ形の 2.8 倍
+        x, y = xy(water, 0.915, t)
+        for name, z, br, long in (("base", 0.09, 0.40, 0.18), ("neck", 0.32, 0.24, 0.40), ("head", 0.60, 0.40, 0.20)):
+            cyl("iconboll_" + name, x, y, Z + z * 2.8, br * 2.8, long * 2.8, "z", M["iron"], verts=18, parent=P)
+    x, y = xy(water, 0.60, 0.84)
+    r, h = 0.6, 2.5
+    head = r * 1.55
+    for q, z0, z1, mm in ((r, 0.0, 3.2, M["steel"]), (head, 3.2, 3.9, M["yellow"]), (head, 3.9, 4.6, M["lamp"])):
+        box("iconlamp", x - q, x + q, y - q, y + q, Z + z0 * h, Z + z1 * h, mm, parent=P)
     return P
 
 
