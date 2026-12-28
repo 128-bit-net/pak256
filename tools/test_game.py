@@ -277,6 +277,44 @@ class GameToolTest(Base):
         with open(src, "rb") as f:
             self.assertEqual(f.read(), self.MENUCONF)
 
+    # 大きさ 1024・年代設定 無効・開始年 1930 の設定と、今の月 0・年 1930（本体の保存データの並び）
+    START_DATA = (b"head" + b"\x00\x04\x00\x00" + b"\x01\x00" + struct.pack("<H", 1930)
+                  + b"body" + struct.pack("<ii", 0, 1930) + b"tail")
+
+    def test_with_start_year_sets_timeline_start_year_and_now(self):
+        got = game.with_start_year(self.START_DATA, 1900)
+        self.assertEqual(got, b"head" + b"\x00\x04\x00\x00" + b"\x01\x01" + struct.pack("<H", 1900)
+                         + b"body" + struct.pack("<ii", 0, 1900) + b"tail")
+
+    def test_with_start_year_refuses_when_not_one_place(self):
+        for data in (b"nothing", self.START_DATA + self.START_DATA, self.START_DATA.replace(struct.pack("<ii", 0, 1930), b""),
+                     self.START_DATA + struct.pack("<ii", 0, 1930)):
+            with self.assertRaises(ValueError):
+                game.with_start_year(data, 1900)
+
+    def test_prepare_with_start_year_changes_only_the_copy(self):
+        src = os.path.join(self.env, "save", "map.sve")
+        with open(src, "wb") as f:
+            f.write(gzip.compress(self.START_DATA))
+        with open(src, "rb") as f:
+            before = f.read()
+        self.prepare(start_year=1900, rewrite_roads=False)
+        with open(os.path.join(self.work, "save", "map.sve"), "rb") as f:
+            self.assertEqual(gzip.decompress(f.read()), game.with_start_year(self.START_DATA, 1900))
+        with open(src, "rb") as f:
+            self.assertEqual(f.read(), before)
+
+    def test_start_year_is_checked_and_passed_to_prepare(self):
+        for bad in (1799, 3000, "1900", True):
+            with self.assertRaises(ValueError):
+                game.check_start_year(bad)
+        g = game.Game(self.env, "map", 47880, work=self.work, client=__file__, root=self.root, start_year=1900)
+        with mock.patch.object(game, "port_in_use", return_value=False), mock.patch.object(g, "alive_mcp", return_value=False), \
+                mock.patch.object(game, "prepare_workdir", side_effect=RuntimeError("stop")) as prepare:
+            with self.assertRaisesRegex(RuntimeError, "stop"):
+                g.start()
+        self.assertEqual(prepare.call_args.kwargs["start_year"], 1900)
+
     def test_game_passes_step_year_to_prepare(self):
         g = game.Game(self.env, "map", 47880, work=self.work, client=__file__, root=self.root, step_year=True)
         with mock.patch.object(game, "port_in_use", return_value=False), mock.patch.object(g, "alive_mcp", return_value=False), \

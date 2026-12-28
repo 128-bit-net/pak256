@@ -190,6 +190,19 @@ class GameCommandTest(unittest.TestCase):
         made, _ = self.run_main("--env", "e", "--save", "map", "--simuconf", "a = 1", "--simuconf", "b = 2")
         self.assertEqual(made.call_args.kwargs["simuconf_extra"], ["a = 1", "b = 2"])
 
+    def test_passes_start_year(self):
+        for extra, want in (((), None), (("--start-year", "1900"), 1900)):
+            made, _ = self.run_main("--env", "e", "--save", "map", *extra)
+            self.assertEqual(made.call_args.kwargs["start_year"], want)
+
+    def test_rejects_start_year_out_of_range_or_with_send(self):
+        for argv in (("--env", "e", "--save", "map", "--start-year", "1700"),
+                     ("--send", "return 1", "--start-year", "1900")):
+            made, error = self.run_main(*argv)
+            self.assertIsInstance(error, SystemExit)
+            self.assertIn("--start-year", str(error))
+            self.assertFalse(made.called)
+
     def test_night_capture_checks_brightness_before_shooting(self):
         with mock.patch.object(sys, "argv", ["game.py", "--port", "47900", "--env", "e", "--save", "map", "--night",
                                              "--capture", "a.png"]), mock.patch.object(game, "Game") as made:
