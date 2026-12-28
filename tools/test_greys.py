@@ -47,6 +47,7 @@ LIT_ART = ("station/ports/quay_busy",   # 床の光（#1288）の昼の打ち消
            "city/town_buildings/office_campanile", "city/town_buildings/office_slant",
            "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3", "city/attraction/stadium",
            "station/station_houses/station_house_small", "station/station_houses/station_house_large",
+           "airport/terminal/air_terminal", "airport/terminal/air_terminal_wing",
            "city/large_buildings/department_store_arcade", "city/large_buildings/office_tower_white",
            "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
            "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved",
@@ -115,6 +116,7 @@ def levelled_names():
     names.update(f"station/ports/{k}" for k in _load("station/ports/blender/render_ports.py").PORTS)
     names.update(f"station/{folder}/{k}" for k, (_, folder, _) in _load("station/rail_stops/blender/render_rail.py").STOPS.items())
     names.update(f"station/station_houses/{k}" for k in _load("station/station_houses/house_layout.py").HOUSES)
+    names.update(f"airport/terminal/{k}" for k in _load("airport/terminal/terminal_layout.py").THINGS)
     names.update(f"city/headquarters/{st['key']}" for st in _load("city/headquarters/draw_headquarters.py").STAGES)
     names.update(f"city/large_buildings/{b['key']}" for b in _load("city/large_buildings/draw_large_buildings.py").BUILDINGS)
     for folder in ("town_blocks", "town_towers"):
@@ -134,7 +136,7 @@ class GreyArtTest(unittest.TestCase):
 
     def test_every_level_art_caller_is_counted(self):
         """名前を文字列で書かない呼び方をするスクリプトが増えたら、levelled_names に足すまで落ちる（#1033）。"""
-        computed = {"city/headquarters/blender/render_headquarters.py", "city/large_buildings/blender/render_large_buildings.py",
+        computed = {"airport/terminal/blender/render_terminal.py", "city/headquarters/blender/render_headquarters.py", "city/large_buildings/blender/render_large_buildings.py",
                     "city/town_buildings/blender/render_buildings.py",
                     "station/ports/blender/render_ports.py", "station/rail_stops/blender/render_rail.py",
                     "station/station_houses/blender/render_houses.py",

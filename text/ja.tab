@@ -55,6 +55,10 @@ pak256_hangar_3x3_bay
 3×3 の格納庫（車庫）
 pak256_taxiway_oneway
 誘導路の一方通行の標識
+pak256_airport_terminal
+空港のターミナル（本館）
+pak256_airport_terminal_wing
+空港のターミナル（ウイング）
 pak256_townhall
 役場
 pak256_house_small
