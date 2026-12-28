@@ -56,6 +56,8 @@
 
 ![雪](2026-12-28_scenery-field-screens/snow.jpg)
 
+![夜（地面と同じ暗さになる。光る物は無い）](2026-12-28_scenery-field-screens/night.jpg)
+
 ![地図を回した向き（畝の向きは画面で変わらない）](2026-12-28_scenery-field-screens/rotated.jpg)
 
 ![景観ツールの欄（左の 2 つが畑）](2026-12-28_scenery-field-screens/toolbar.png)
