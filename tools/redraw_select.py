@@ -81,6 +81,7 @@ KNOWN_CALLS = {
     },
     # ここから Blender の側
     "objects/airport/blender/render_airport.py": {
+        "Image.open(os.path.join(work, f'{name}_glow.png'))",
         "Image.open(os.path.join(work, f'{name}_ground.png'))",
         "Image.open(os.path.join(work, f'{name}_light.png'))",
         "Image.open(os.path.join(work, f'{name}_raw.png'))",
