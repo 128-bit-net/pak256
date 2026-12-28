@@ -142,8 +142,10 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `release_gone.py` | `release_check.py` の `--gone`（版で消える物を前の版で置いて保存し、各版で読む） |
 | `test_release_check.py` | `release_check.py` の検査（段の選び方・済んだ印・まとめの比べ。ゲームは起動しない） |
 | `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う。`--docs` は文書を読む検査だけ）と、その検査 |
+| `pick_tests.py`・`pick_tests_reads.json`・`test_pick_tests.py` | 変えたファイルから、push の前に流すテストと文書の検査を選んで並べて流す道具と、テストごとの読むファイルの表（`--record` で作り直す）と、その検査（下の「手元で流すテスト」。#1501） |
 | `ci/docs_only.py`・`test_docs_only.py` | CI の `changes` のジョブが、変更が文書だけかを決める道具と、その検査（`site.yml` の paths も見る） |
 | `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` を記録する部品（`run_tests.py` と CI の `redraw` が使う） |
+| `ci/read_trace/sitecustomize.py` | 検査が開いた全部のファイルを記録する部品（`pick_tests.py --record` が使う） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する。まず gh で本家の配布物を取り、取れなければ `ci.env` の `MAKEOBJ_FALLBACK_URL` から curl で取る（下の「クラウドの Claude Code」）。どちらも取れなければ理由を出して 0 以外で終わる |
 | `ci/setup_cloud.sh` | クラウドの Claude Code の環境のセットアップスクリプトから呼ぶ。`tools/requirements.txt`・makeobj・bpy（PyPI の Blender）を入れ、`blender` のふりをするスクリプトを PATH に置く（下の「クラウドの Claude Code」。#781） |
 | `ci/bpy_blender.py`・`test_bpy_blender.py` | PyPI の bpy を `blender` の実行ファイルのふりで動かす入口（`render.py` が呼ぶ引数を読んで、スクリプトを bpy の中で流す）と、その引数の読み方の検査（bpy は使わない。#781） |
@@ -555,9 +557,16 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 
 PR の前に手元で流すのは、触った物のテストだけ。全部は PR の CI に任せる（2026-12-27、ユーザー「ローカルでのテストは触ったところのみにして全体テストはCI任せにするとよいかな」）。
 
+push の前に、次の 1 行で流す物を選んで流す（名前からは分からないテストも選ぶ。`--list` は選んだ物と理由だけを出す。#1501）。
+
 ```
-python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"
+python -X utf8 tools/pick_tests.py
 ```
+
+- 選ぶのは、変えたテスト・名前の合うテスト・そのファイルを読むテスト（表 `tools/pick_tests_reads.json`）・いつも流す `test_doc_code.py`・`test_text.py` と、記録の画像の大きさ・docs-lint・初期マップの街の車の値。pak 作り・redraw は流さないので、CI の代わりにはしない。
+- 表は、テストが実際に開いたファイルの記録。テストを足した・読むファイルを広げたときは、`python -X utf8 tools/pick_tests.py --record` で作り直してコミットする（全部のテストを流すので数分かかる）。作り直す前でも、表に無いテストは中身の文字列で選ぶ。
+- 絵・表・描くスクリプトを変えると、広く読むテスト（`test_redraw_select.py`・`test_stations.py` など）も選ばれて、数分かかる。
+- 1 つだけ流すときは `python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"`。
 
 CI は Linux で Blender を持たないので、次は飛ぶ。これに関わる物を触ったときは、手元で流す。
 
