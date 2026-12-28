@@ -5,6 +5,7 @@
 import contextlib
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -76,6 +77,10 @@ class Shares(unittest.TestCase):
         self.assertIsNone(summer)
         self.assertEqual(snow, 1.0)
 
+    def test_summer_and_snow_border(self):
+        self.assertEqual(grain_check.shares(flat((190, 190, 190))), (1.0, None))
+        self.assertEqual(grain_check.shares(flat((191, 191, 191))), (None, 1.0))
+
     def test_small_face_is_not_measured(self):
         self.assertEqual(grain_check.shares(flat()[:20, :20]), (None, None))
         self.assertEqual(grain_check.shares(flat()[:3, :3]), (None, None))
@@ -93,11 +98,34 @@ class Category(unittest.TestCase):
                            ("infra/road/pak256_road_city/pak256_road_city.png", "道"),
                            ("infra/rail/pak256_rail/pak256_rail.png", "線路"),
                            ("objects/station/ports/x.png", "駅と港"),
+                           ("objects/industry/a/a.png", "産業"),
+                           ("objects/vehicle/rail/a/a.png", "車両"),
+                           ("objects/citycar/a/a.png", "車両"),
+                           ("infra/crossing/a/a.png", "道"),
+                           ("infra/canal/a/a.png", "道"),
+                           ("infra/narrow/a/a.png", "線路"),
+                           ("infra/wide/a/a.png", "線路"),
+                           ("infra/monorail/a/a.png", "線路"),
+                           ("infra/tram/a/a.png", "線路"),
                            ("objects/airport/apron/apron.png", "空港"),
                            ("objects/airport/terminal_a/terminal_a.png", "空港の建物"),
                            ("objects/airport/control_tower/control_tower.png", "空港の建物"),
                            ("objects/scenery/trees/oak.png", "その他")):
             self.assertEqual(grain_check.category(path), kind, path)
+
+    def test_every_infra_folder_has_a_kind(self):
+        # infra に置き場が増えたら、FOLDERS に足す（足し忘れると「その他」になり、超えても挙がらない）
+        infra = os.path.join(os.path.dirname(HERE), "infra")
+        for name in os.listdir(infra):
+            if os.path.isdir(os.path.join(infra, name)):
+                self.assertIn(f"infra/{name}", grain_check.FOLDERS)
+
+    def test_limits_match_the_document(self):
+        with open(os.path.join(os.path.dirname(HERE), "docs", "blender-art.md"), encoding="utf-8") as f:
+            section = f.read().split("## のっぺりした面の検査")[1]
+        rows = re.findall(r"^\| ([^|]+?) \|[^|]*\| ([0-9.]+|無し（値だけ）) \|", section, re.M)
+        documented = {kind: None if value.startswith("無し") else float(value) for kind, value in rows}
+        self.assertEqual(documented, grain_check.LIMITS)
 
     def test_excluded(self):
         for path in ("objects/station/road_stops/bus_stop_glow.png", "objects/station/road_stops/bus_stop_cursor.png",
@@ -113,9 +141,14 @@ class Report(unittest.TestCase):
     def test_only_over_the_limit_is_listed(self):
         self.assertEqual([x[0] for x in grain_check.over(self.ROWS)], ["objects/city/a/flat.png"])
         text = "\n".join(grain_check.report(self.ROWS))
-        self.assertIn("objects/city/a/flat.png: 街 0.90（しきい値 0.25）", text)
+        self.assertIn("objects/city/a/flat.png: 街 0.90（しきい値 0.25。雪 -）", text)
         self.assertNotIn("ok.png", text)
         self.assertNotIn("::warning", text)
+
+    def test_snow_value_is_shown(self):
+        rows = [("objects/city/a/flat.png", 0.9, 0.5)]
+        self.assertIn("雪 0.50", "\n".join(grain_check.report(rows)))
+        self.assertIn("種類ごとの雪の値", "\n".join(grain_check.report(rows, distribution=True)))
 
     def test_annotation(self):
         text = "\n".join(grain_check.report(self.ROWS, annotate=True))
@@ -147,6 +180,15 @@ class Icons(unittest.TestCase):
             with open(os.path.join(root, "a.dat"), "w", encoding="utf-8") as f:
                 f.write("cell_size=512\nicon=> a.0.1\n---\nicon=> a.2.0\nicon=> other.0.0\n")
             self.assertEqual(grain_check.icon_cells("a.png", root), [(0, 512, 256), (512, 0, 512)])
+
+
+class SubFolder(unittest.TestCase):
+    def test_table_in_the_parent_folder(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.makedirs(os.path.join(root, "objects", "city", "a", "img"))
+            with open(os.path.join(root, "objects", "city", "a", "a.dat"), "w", encoding="utf-8") as f:
+                f.write("icon=> img/a.0.1\n")
+            self.assertEqual(grain_check.icon_cells("objects/city/a/img/a.png", root), [(256, 0, 256)])
 
 
 class Changed(unittest.TestCase):

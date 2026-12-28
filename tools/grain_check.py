@@ -67,6 +67,7 @@ FOLDERS = {
     "infra/narrow": "線路",
     "infra/monorail": "線路",
     "infra/tram": "線路",
+    "infra/wide": "線路",
 }
 # 舗装ではなく建物として見る、空港の物の置き場の名前の一部
 AIRPORT_BUILDINGS = ("terminal", "tower")
@@ -160,13 +161,13 @@ def measure(path, root=ROOT):
 
 
 def over(rows):
-    """しきい値を超えた行 [(パス, 種類, 夏の割合, しきい値), ...]。超えた幅の大きい順。"""
+    """しきい値を超えた行 [(パス, 種類, 夏の割合, しきい値, 雪の割合), ...]。超えた幅の大きい順。"""
     found = []
-    for path, summer, _ in rows:
+    for path, summer, snow in rows:
         kind = category(path)
         limit = LIMITS[kind]
         if summer is not None and limit is not None and summer > limit:
-            found.append((path, kind, summer, limit))
+            found.append((path, kind, summer, limit, snow))
     return sorted(found, key=lambda x: (x[3] - x[2], x[0]))
 
 
@@ -195,14 +196,19 @@ def report(rows, verbose=False, distribution=False, annotate=False):
             if values:
                 lines.append(f"  {kind}: {len(values)} 枚 / {np.median(values):.2f} / {np.quantile(values, 0.9):.2f} / "
                              f"{max(values):.2f} / {fmt(limit)}")
+        lines.append("種類ごとの雪の値（値を出すだけ。測った枚数 / 中央 / 上位 1 割の境 / 最大）")
+        for kind in LIMITS:
+            values = [w for p, _, w in rows if w is not None and category(p) == kind]
+            if values:
+                lines.append(f"  {kind}: {len(values)} 枚 / {np.median(values):.2f} / {np.quantile(values, 0.9):.2f} / {max(values):.2f}")
     if verbose:
         for path, summer, snow in sorted(rows):
             lines.append(f"{path}: {category(path)} 夏 {fmt(summer)} 雪 {fmt(snow)}")
     found = over(rows)
     skipped = sum(summer is None for _, summer, _ in rows)
     lines.append(f"{len(rows)} 枚を見た（面が小さく夏を測らない物 {skipped} 枚）。しきい値を超えた物 {len(found)} 枚")
-    for path, kind, summer, limit in found:
-        text = f"{path}: {kind} {summer:.2f}（しきい値 {limit:.2f}）"
+    for path, kind, summer, limit, snow in found:
+        text = f"{path}: {kind} {summer:.2f}（しきい値 {limit:.2f}。雪 {fmt(snow)}）"
         lines.append("  " + text)
         if annotate:
             lines.append(f"::warning file={path},title=のっぺりした面::{text}。docs/blender-art.md の「のっぺりした面の検査」")
