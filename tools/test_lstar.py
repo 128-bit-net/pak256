@@ -159,6 +159,14 @@ class TestSpeedbonusFrom1930(unittest.TestCase):
                 self.assertEqual(lstar.v_ref(table[way], ym), lstar.v_ref(want, ym), (way, ym // 12, ym % 12))
 
 
+class TestRoadSpeedStep1920(unittest.TestCase):
+    """道路の基準の速さは 1920 年 1 月に段で上がる（自動車の運賃を 1929 年とそろえる。#1446）。"""
+
+    def test_step(self):
+        road = lstar.load_speedbonus()["road"]
+        self.assertEqual((lstar.v_ref(road, 1919 * 12 + 11), lstar.v_ref(road, 1920 * 12)), (14, 36))
+
+
 class TestSpeed(unittest.TestCase):
     """本体の式の速さが、記録の実測（収入から逆算した速さ）と合うこと。車両の値を変えたら数を直す。"""
 

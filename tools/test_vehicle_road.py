@@ -421,11 +421,11 @@ class TestRoadVehicles(unittest.TestCase):
         self.assertEqual((by_name["pak256_bus_1930"]["retire_year"], bus["intro_year"]), (1955, 1947))  # 後継の登場 + 8 年。#1290
 
     def test_truck_1930_years(self):
-        # ボンネット型の 4 台は 1930〜1955 年、その後の今の 4 台は 1947 年から（引退 = 後継の登場 + 8 年。#1290）
+        # ボンネット型の 4 台は 1920〜1955 年（#1446）、その後の今の 4 台は 1947 年から（引退 = 後継の登場 + 8 年。#1290）
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         for kind in ("coal", "log", "furniture", "steel"):
             old, now = by_name[f"pak256_{kind}_truck_1930"], by_name[f"pak256_{kind}_truck"]
-            self.assertEqual((old["intro_year"], old["retire_year"], now["intro_year"]), (1930, 1955, 1947), kind)
+            self.assertEqual((old["intro_year"], old["retire_year"], now["intro_year"]), (1920, 1955, 1947), kind)
 
     def test_player_color_band(self):
         # 会社の色の面（バスは窓の下。docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄り（車体全体は塗らない。窓から上は淡い灰。#821）
