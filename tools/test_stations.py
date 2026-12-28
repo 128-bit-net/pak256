@@ -127,6 +127,23 @@ GLOW_STOPS = {"bus_stop", "bus_stop_both", "tram_stop", "tram_stop_both", "monor
               *(f"{g}_{k}" for g in ("narrow", "wide") for k in (*_GAUGE_GLOW, *PLATFORMS))}
 
 
+def upper_tops(case, path, row, tall, layouts):
+    """背の高い物の上の段（row 行が夏、次が雪）は、tall の向きだけに絵がある。絵の上端の y（下の段の升の上端が 0）を返す。"""
+    from PIL import Image, ImageChops
+    tops = []
+    with Image.open(path) as src:
+        im = src.convert("RGBA")
+    for i in range(layouts):
+        for season in (0, 1):
+            cell = im.crop((i * 256, (row + season) * 256, i * 256 + 256, (row + season) * 256 + 256))
+            drawn = len(set(cell.get_flattened_data())) > 1
+            case.assertEqual(drawn, i in tall, f"{path}: 向き {i} の上の段（季節 {season}）")
+            if drawn:
+                bg = Image.new("RGBA", cell.size, cell.getpixel((0, 0)))   # 透明の抜き色は、シートによって色か α
+                tops.append(ImageChops.difference(cell, bg).getbbox(alpha_only=False)[1] - 256)
+    return tops
+
+
 def glow_names(stem, col, shift=0):
     """光の絵の指定（夏・雪）。下の絵と同じ列で、256px（と下の絵のずらし shift）だけ下げて重ねる。"""
     return {0: f"{stem}_glow.0.{col},0,{256 + shift}", 1: f"{stem}_glow.1.{col},0,{256 + shift}"}
@@ -1028,6 +1045,9 @@ class CargoYardTest(unittest.TestCase):
                     self.assertEqual(d[layer][i][0][0][0][0], {s: f"{key}.{top + s}.{i}" for s in (0, 1)}, f"{key}: {layer}[{i}]")
             self.assertEqual("frontimage" in d, front is not None, key)
             up = D.upper_row(key)
+            if up is not None:
+                tops = upper_tops(self, os.path.join(base, key + ".png"), up, D.TALL_UPPER, 4)
+                self.assertEqual(d["height_clearance"], max(0, 128 - min(tops)) // 64, key)
             if up is not None:   # 背の高い物は、上の段（高さ 1）の絵と、上に空ける段数の指定を持つ
                 self.assertEqual(d["height_clearance"], D.TALL_CLEARANCE, key)
                 for i in range(4):
@@ -1240,6 +1260,8 @@ class PortTest(unittest.TestCase):
             d = yaml.safe_load(open(os.path.join(self.DIR, key + ".yaml"), encoding="utf-8"))
             self.assertEqual(d["name"], "pak256_" + key)
             self.assertEqual({k: v for k, v in d.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip}, key)
+        crane = yaml.safe_load(open(os.path.join(self.DIR, "quay_crane.yaml"), encoding="utf-8"))   # 登場年も値も岸壁と同じ（#1393）
+        self.assertEqual({k: v for k, v in crane.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip})
 
     def test_moor_quay_has_floor_glow(self):
         """灯のある係船具の岸壁は 4 向き・夏と雪に床の光があり、灯の無い舗装の岸壁には無い（#1289・#1288）。"""
@@ -1289,6 +1311,9 @@ class PortTest(unittest.TestCase):
                         for r in (k, rows + 1 + k):
                             cell = im.crop((i * 256, r * 256, i * 256 + 256, r * 256 + 256))
                             self.assertGreater(len(set(cell.get_flattened_data())), 1, f"{key}: 向き {i} の {r} 行が空")
+            if mod.PORTS[key].get("tall"):
+                tops = upper_tops(self, os.path.join(self.DIR, key + ".png"), mod.upper_row(mod.PORTS[key]), mod.PORTS[key]["tall"], layouts)
+                self.assertEqual(d["height_clearance"], max(0, 128 - min(tops)) // 64, key)
 
     def test_jetty_tile_order(self):
         """1×5 の並び（#537）。本体は奇数の向きで縦横を入れ替え、北・西の向きは坂の升が並びの終わりになる。"""
@@ -1370,6 +1395,9 @@ class PortTest(unittest.TestCase):
                     self.assertEqual(sheet.getpixel((i * 256 + 128, k * 256 + 128)), colors[back], (key, i, k))
                     if front:
                         self.assertEqual(sheet.getpixel((i * 256 + 128, 256 + 128)), colors[front], (key, i))
+            for n, (col, row) in rp.upper_places(key).items():
+                self.assertEqual(sheet.getpixel((col * 256 + 128, row * 256 + 128)), colors[n], (key, n))
+                self.assertEqual(row - rp.upper_row(rp.PORTS[key]), int(n.endswith("_snow")), (key, n))
             rows = tiles if tiles > 1 else 2
             for n, (col, row) in rp.places(key).items():   # 雪の絵は道具の絵の行の下
                 self.assertEqual(sheet.getpixel((col * 256 + 128, row * 256 + 128)), colors[n], (key, n))
