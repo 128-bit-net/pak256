@@ -281,7 +281,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_tram_stop_both` | `building` | `stop` | `tram_track` | 旅客（`enables_pax`） | 路面電車の停留所（両側の待合室） / Tram Stop (Shelters on Both Sides) |
 
 - 値: `level` は 2、両側の待合室の停留所は 4（上の「`level` の決め方」。値段・維持費・容量は 2 倍。両側の待合室のバス停と同じ決め方）、登場年 1900（仮）、`allow_underground` 2、`noinfo` 1。建設費・維持費は書いていない。
-- **手前と奥の出し分け**（[#1320](https://github.com/128-bit-net/pak256/issues/1320)）: `dims=1,1,16`。0〜7 は待合室が奥、8〜15 は手前（壁の無い待合室。`parts_near.py` の `tram_near`）。向きの決まり方はバス停と同じ（上の「手前と奥の出し分け」）。1 本の軌道に 1 つ置くと奥、2 本並べた軌道は、奥の軌道から建てると待合室が外側どうしになる。
+- **手前と奥の出し分け**（[#1320](https://github.com/128-bit-net/pak256/issues/1320)）: `dims=1,1,16`。0〜7 は待合室が奥、8〜15 は手前（壁の無い待合室。`parts_near.py` の `tram_near`）。待合室の反対の側には何も置かない（[#1461](https://github.com/128-bit-net/pak256/issues/1461)。低い歩道は、道路の無い軌道では草の上に浮いて見えた。歩道の絵は道路の有無を見分けられないので、歩道の無い道路でも反対の側は空く）。向きの決まり方はバス停と同じ（上の「手前と奥の出し分け」）。1 本の軌道に 1 つ置くと奥、2 本並べた軌道は、奥の軌道から建てると待合室が外側どうしになる。
 - **両側の待合室の停留所**（`pak256_tram_stop_both`）: 8 向き。`draw_stops.py` が路面電車の停留所のシートの升を組んで `tram_stop_both.png` を書く。停留所の絵を描き直したら流し直す。
 - 置き方の決まり（縁石の外、架線の柱の列を空ける）は、サイトの [駅・停留所](https://128-bit-net.github.io/pak256/spec/station)の「大きさと基準点」。柱の位置は `infra/tram/dims.json` の `tram_catenary.pole_u` と `pak256_tram_catenary` の `way.json` の `pole_shift` から出した a ≒ 0.064・c ≒ 0.144 で、`tools/test_stations.py` の `test_tram_stop_clear_of_catenary_pole` が読む。柱の位置を変えたら、検査と絵を直して撮り直す（以前の AMI の柱の値は[記録](records/2026-11-27_tram195.md)）。
 - ゲームでの確かめは [記録](records/2026-11-26_tram.md)。
