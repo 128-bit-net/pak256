@@ -249,14 +249,19 @@ class TramDeadEndTest(unittest.TestCase):
         Part = dataclasses.make_dataclass("Part", ["name", "shape"])
         tram = SimpleNamespace(
             TRAM_END_BAND=1.0, TRAM_BED_U=5, TRAM_EDGE_U0=6, TRAM_BED_Z0=0, TRAM_BED_Z1=1, TRAM_EDGE_Z1=2,
-            _slab_shape=lambda u, z0, z1: lambda path, k: path,
+            _slab_shape=lambda u, z0, z1: lambda path, k: (u, z0, z1, path),
             _edge_reach=lambda path: (0, 1.0) if path[0] == 10.0 else None)
         parts = (Part("tram_bed", None), Part("tram_edge", None), Part("rail", "keep"))
         got = {p.name: p.shape for p in ami_way_hooks.tram_dead_ends(parts, tram)}
-        self.assertEqual(got["tram_bed"]([10.0, 20.0], 0), [9.0, 10.0, 20.0])
-        self.assertEqual(got["tram_edge"]([10.0, 20.0], 0), [8.0, 10.0, 20.0])
-        self.assertEqual(got["tram_bed"]([0.0, 20.0], 0), [0.0, 20.0])
+        self.assertEqual(got["tram_bed"]([10.0, 20.0], 0), (6, 0, 1, [9.0, 10.0, 20.0]))
+        self.assertEqual(got["tram_edge"]([10.0, 20.0], 0), (5, 0, 2, [8.0, 10.0, 20.0]))
+        self.assertEqual(got["tram_bed"]([0.0, 20.0], 0), (6, 0, 1, [0.0, 20.0]))
         self.assertEqual(got["rail"], "keep")
+
+    def test_hook_is_wired(self):
+        """呼び出しが抜けると、描き直すまでシートの検査には出ない。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            self.assertIn('profile["track_parts"] = tram_dead_ends(profile["track_parts"])', f.read())
 
     def test_missing_part_stops(self):
         tram = SimpleNamespace(TRAM_END_BAND=1.0, TRAM_BED_U=5, TRAM_EDGE_U0=6, TRAM_BED_Z0=0, TRAM_BED_Z1=1, TRAM_EDGE_Z1=2,
