@@ -752,7 +752,7 @@ STOPS = {
         name="pak256_airport_large",
         lit=True,   # 後ろの絵の 2 枚目が夜の灯り（#964）
         dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 4", "intro_year: 1900", "noinfo: 1",
-             "height_clearance: 1  # 上に空けておく段数。灯りを足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする）"],
+             "height_clearance: 2  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）"],
         note="大型の駐機場の停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く。向き 4 通り",
     ),
 }

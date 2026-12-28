@@ -39,6 +39,7 @@ def freight_column(layout):
 STOPS = {
     "monorail_freight_station": dict(
         name="pak256_monorail_freight_station",
+        clearance=1,  # 絵の上の端から数えた段数（本体の式。#1463）
         dat={"waytype": "monorail_track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="モノレールの貨物の駅。桁の脇のコンテナの置き場と門形のクレーン（地上だけ）",
         columns=[freight_column(i) for i in range(16)],
