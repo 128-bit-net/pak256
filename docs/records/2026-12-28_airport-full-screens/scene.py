@@ -2,7 +2,7 @@
 
 後の版の確かめでも使う。先に `python -X utf8 tools/build.py` で pak を組み、リポジトリの直下で流す。
 
-    python -X utf8 docs/records/2026-12-28_airport-full-screens/scene.py <検証環境> <ポート> [--night] [--out work/airport-full]
+    python -X utf8 docs/records/2026-12-28_airport-full-screens/scene.py <検証環境> <ポート> [--night] [--motion] [--out work/airport-full]
 
 --motion の起動は、走る飛行機の追い撮りと、地図を回した後に着いたヘリを撮る。
 昼の起動は、道具の並び・走る機体の連続・地図の 4 向き・雪（気候を寒帯に塗り替える）まで撮る。
