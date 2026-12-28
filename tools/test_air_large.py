@@ -309,11 +309,11 @@ class LargeStopTest(unittest.TestCase):
         """夜の灯りは、駅（tools/test_air.py）と同じ形で、4 つの向きと雪の全部にある。照明塔の灯具は、後ろの絵の置き換え（#964）。"""
         for stop in STANDS:
             t = yaml.safe_load(read(path_of(stop, ".yaml")))
-            self.assertEqual(t["height_clearance"], 1)   # 本体の決め方（一番上の行の高さ 64px ごとに 1 段）で、昼の絵から出る値
+            self.assertEqual(t["height_clearance"], 2)   # 本体の決め方（一番上の行の高さ 32px ごとに 1 段）で、昼の絵から出る値
             with Image.open(path_of(stop, ".png")) as im:
                 sheet = im.convert("RGBA")
             tops = [small.cell_of(sheet.getchannel("A"), row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
-            self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 64)
+            self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 32)
             for i, layout in t["backimage"].items():
                 self.assertEqual(layout[0][0][1][0], {s: f"{stop}.{4 if s == 1 else 3}.{i},0,256" for s in range(2)})
                 for row in (0, 1):

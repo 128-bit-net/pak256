@@ -5,7 +5,7 @@ name: pak256_large_jetty
 copyright: pak256.LongScale チーム
 # 大型船の突堤。水に面した 1 段の坂から水の上へ 4 升のびる（1×5）
 type: habour
-height_clearance: 0  # 上に空けておく段数。床の灯りの絵を足す前に本体が絵から決めていた値（2 枚目の絵があると本体は数え直して高くする。#1288）
+height_clearance: 1  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）（2 枚目の絵があると本体は数え直して高くする。#1288）
 enables_pax: 1
 enables_post: 1
 enables_ware: 1
