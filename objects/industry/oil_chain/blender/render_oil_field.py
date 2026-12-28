@@ -1,4 +1,4 @@
-"""油田の絵（2x2 タイルのシート。夏・雪の back の下に、コマの順の front）を Blender で描いて書き出す（#1087）。MIT License。
+"""油田の絵（2x2 タイルのシート。向きごとの塊に、夏・雪の back と、コマの順の front）を Blender で描いて書き出す（#1087）。MIT License。
 
 曲面の灰色の斑は level.py でならしてから、tools/greys.py でそろえる。灯りは ../../blender/lit.py。
 

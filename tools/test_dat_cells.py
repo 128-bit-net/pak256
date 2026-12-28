@@ -62,7 +62,7 @@ INTENTIONAL = [
     *(("pak256_canal_elev", key, n, "画面で縦に延びる斜めは、船と重ならないので欄干を全部奥の絵に描く（#1276）")
       for key, n in (("frontimage", 4), ("frontdiagonal", 6))),
     ("pak256_refinery", "frontimage", 48, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空（4 向きの 12 ずつ。#1430）"),
-    ("pak256_oil_field", "frontimage", 48, "裏の面を描く配置 2 で、灯りの無いタイル 1 つの手前の絵が空（#1430）"),
+    ("pak256_oil_field", "frontimage", 48, "夜の灯りの無いタイル（配置 2 が 2 つ、配置 3 が 1 つ）は手前の絵が空（16 ずつ。#1430）"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),
     ("pak256_tram_catenary", "backimage", 11, _CATENARY),
     *((f"pak256_crossing_{n}_canal", "front_openimage", 4, _CANAL)

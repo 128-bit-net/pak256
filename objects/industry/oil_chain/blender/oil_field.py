@@ -24,7 +24,7 @@ S = 52.8
 VARIANTS = turned_variants((
     "summer", "summer_base", "summer_p1", "summer_p2", "summer_p3", "summer_p4", "summer_p5", "summer_p6", "summer_p7",
     "winter", "winter_base", "winter_p1", "winter_p2", "winter_p3", "winter_p4", "winter_p5", "winter_p6", "winter_p7",
-))   # コマの数は parts_oil.FRAMES = 8。字面で書く（test_blender_art が読む）
+))   # コマの数は parts_oil.FRAMES = 8 に合わせて字面で書く（FRAMES を変えたらここも直す）
 TILES = (S / 2, S / 2, 2, 2)
 
 PUMPS = ((12.2, 31.6, 0, 0.10), (12.2, 45.2, 0, 0.62), (38.4, 31.6, 0, 0.36))    # 支柱の足元 x・y、向き、始めの位相（ばらばらに動く）

@@ -31,7 +31,7 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 見本の 3 種（[#1418](https://github.com/128-bit-net/pak256/issues/1418)）: 製材所（`pak256_sawmill`。煙の位置を 4 つ持つ）、炭鉱（`pak256_coal_mine`。滑車が動く。滑車の写るタイルは向きごとに違い、`draw_industry.py` に書く）、商店（`pak256_shop`。道を向く 4 通りで、角の形は持たない）。配置 0 の絵は前のまま。
 
-石炭と石油の 5 種（[#1430](https://github.com/128-bit-net/pak256/issues/1430)）: 発電所（`pak256_coal_kraftwerk`。煙）、油田（`pak256_oil_field`。ポンプが動く。作業灯は配置 1・3 だけ電動機の後ろへ離す）、製油所（`pak256_refinery`。煙）、給油所 2 種（`pak256_gas_station_1930`・`pak256_gas_station`）。裏の面の部品（`back_sides`）は**配置 0 では置かない**。置くと、今の絵に影や端が写り込み、動くコマの多い油田では `keep=` の上限（200 画素）を超える。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。この 5 種も、v0.23.0 の次の main（0db8f612）の pak で建てた保存データを読み、名前・在庫・上限が同じで配置 0 のままだった（2026-12-28）。
+石炭と石油の 5 種（[#1430](https://github.com/128-bit-net/pak256/issues/1430)）: 発電所（`pak256_coal_kraftwerk`。煙）、油田（`pak256_oil_field`。ポンプが動く。作業灯は配置 1・3 だけ電動機の後ろへ離す）、製油所（`pak256_refinery`。煙）、給油所 2 種（`pak256_gas_station_1930`・`pak256_gas_station`）。裏の面の部品（`back_sides`）は**配置 0 では置かない**。置くと、今の絵に影や端が写り込み、動くコマの多い油田では `keep=` の上限（200 画素）を超える。描き方は `objects/industry/blender/lit.py` の `render_layouts` と `parts_industry.py` の `turn_site`。この 5 種も、v0.23.0 より後の main（0db8f612）の pak で建てた保存データを読み、名前・在庫・上限が同じで配置 0 のままだった（2026-12-28）。
 
 街の建物 9 件（[#1432](https://github.com/128-bit-net/pak256/issues/1432)）: 事務所（`pak256_office`・`pak256_office_brick`・`pak256_office_stone`）、店（`pak256_store`・`pak256_store_round`・`pak256_store_terrace`）、工場（`pak256_factory`）、倉庫（`pak256_warehouse`）、市役所（`pak256_townhall`）。-x と -y の面に、通用口・搬入口・外階段・配管と夜の灯りを足し、敷地の裏に荷捌き場や庭を置く。配置 0 の行は前の PNG の画素のまま。石の事務所は `height_clearance` が 3。冷却塔の羽根が回る `pak256_office` は、front の行がコマごとに配置の 4 行ずつ並ぶ。
 
