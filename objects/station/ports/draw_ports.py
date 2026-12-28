@@ -34,7 +34,7 @@ PORTS = {
         note="大型船の船着き場。水に面した 1 段の坂に建てる 1 升。隣に並べると脇がつながる",
     ),
     "large_jetty": dict(
-        name="pak256_large_jetty", level=5, type="habour", layouts=4, front=False, tiles=5,
+        name="pak256_large_jetty", level=5, type="habour", layouts=4, front=False, tiles=5, height_clearance=1,
         note="大型船の突堤。水に面した 1 段の坂から水の上へ 4 升のびる（1×5）",
         glow=True,
     ),
@@ -49,7 +49,7 @@ PORTS.update({
     "quay_plain": dict(PORTS["quay"], name="pak256_quay_plain", glow=False, note="岸壁（舗装）。上屋の無い、舗装と係船柱だけの岸壁"),
     "quay_moor": dict(PORTS["quay"], name="pak256_quay_moor", note="岸壁（係船具）。舗装の岸壁に、係船の綱・車止め・柱の灯を足した物"),
     # 荷役のクレーンが載った岸壁（#1393）
-    "quay_crane": dict(PORTS["quay"], name="pak256_quay_crane", height_clearance=2, tall=(2, 3), note="岸壁（クレーン）。舗装の岸壁に、旋回式の腕のクレーンを載せた物"),
+    "quay_crane": dict(PORTS["quay"], name="pak256_quay_crane", height_clearance=5, tall=(2, 3), note="岸壁（クレーン）。舗装の岸壁に、旋回式の腕のクレーンを載せた物"),
     "large_berth_busy": dict(PORTS["large_berth"], name="pak256_large_berth_busy", intro_year=1950,
                              note="大型船の船着き場（荷役中）。大型船の船着き場に荷の山とパレットを足した物"),
 })
@@ -90,7 +90,8 @@ def table(key, o):
     if o["type"] == "stop":
         lines.append("waytype: water")
     if o.get("glow"):
-        why = "絵の上の端から数えた値（#1393）" if o.get("tall") else "床の灯りの絵を足す前に本体が絵から決めていた値"
+        why = ("絵の上の端から数えた値（本体の式。32px で 1 段。#1463）" if o.get("tall") or o.get("height_clearance")
+               else "床の灯りの絵を足す前に本体が絵から決めていた値")
         lines.append(f"height_clearance: {o.get('height_clearance', 0)}  # 上に空けておく段数。{why}（2 枚目の絵があると本体は数え直して高くする。#1288）")
     lines += [
         "enables_pax: 1",
