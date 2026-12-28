@@ -141,9 +141,11 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 |---|---|---|---|---|
 | `pak256_station_house_small` | 1×1 | 2 | 旅客・郵便 | 小さい駅舎 / Small Station Building |
 | `pak256_station_house_large` | 1×2（線路に沿って 2 升） | 8 | 旅客・郵便 | 大きい駅舎 / Large Station Building |
+| `pak256_station_shelter` | 1×1 | 1 | 旅客・郵便 | 無人駅の待合 / Waiting Shelter |
 
+- 待合（[#1489](https://github.com/128-bit-net/pak256/issues/1489)）は、畑や農家の並ぶ山里の無人駅向け。壁 3 面の切妻の板張りの小屋で、ホームと同じ 0.9m の野石の台に建ち、裏へ下りる踏み跡が升の端まで伸びる。駅舎 2 種は駅前を舗装した町の駅、待合は舗装の無い小さい駅。モデルは `blender/station_shelter.py`。地面の影は `render_houses.py` が絵の後ろに重ねる。舗装の無い拡張の建物は、`house_layout.py` の `shadow` で地面の影を描く。拡張の建物は、`waytype` が同じ道具の並びにだけ出る（本体の `hausbauer.cc` の `fill_menu`。待合は鉄道の並び）が、狭軌と広軌の駅の隣にも建つ。坂の升に置くと本体が土台の壁を描く。停留所は斜めの線路の升に置けないので、斜めの線路の所では直線の停留所の隣に置く。ホームのある側の隣に置くと、上屋の無いホームの案内板が後ろに隠れる（サイトの案内は「隣の升に置く」）。経緯は [記録](records/2026-12-29_station-shelter.md)。
 - `type: extension`・`waytype: track`・`needs_ground: 1`。登場年 1900（仮）。
-- `level` は升ごとの値で、pak128 の駅舎に合わせた（小は `Almuthof_StationBlg` の 2、大は 2 升の `VictorianStation` の 8）。
+- `level` は升ごとの値で、pak128 の駅舎に合わせた（小は `Almuthof_StationBlg` の 2、大は 2 升の `VictorianStation` の 8）。待合は小さい駅舎の半分の 1。
 - 向きは 4 通りで、0 = 線路の駅が北・1 = 西・2 = 南・3 = 東。向きを選ばずに置くと、本体が隣の駅の側で選ぶ（本体の `simtool.cc` の読み）。
 - 夜の灯りは、前の絵に半透明の光る色で重ねる（街の建物と同じ `tools/lights.py`）。
 - 付属の建物は、停留所の隣の升と、すでに付いた付属の建物の隣に置け、触れた停留所に付く（線路の駅とバス停の両方が周りにあると、どちらに付くかは升の位置で変わる。今回の場面では通り側の 6 升がバス停に付いた）。駅の範囲と容量が増え、維持費がかかる。`level` 1 の 1×1 では容量が 1 升につき +32 だった（2026-12-26 に仮の部品で確かめた。[記録](records/2026-12-26_station-front-survey.md)）。

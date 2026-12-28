@@ -38,6 +38,7 @@ LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/co
                 "industry/steel_chain/iron_mine", "industry/steel_chain/steel_mill", "industry/steel_chain/builders_yard", "industry/steel_chain/builders_yard_b",
                 "industry/wood_chain/furniture_store_b")
 LIT_ART = ("station/ports/quay_busy",   # 床の光（#1288）の昼の打ち消しで下の色が変わる
+           "station/station_houses/station_shelter",
            "city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
            "city/town_buildings/house_small", "city/town_buildings/row_house",
            "city/town_buildings/apartment_tile", "city/town_buildings/apartment_gable", "city/town_buildings/store_terrace",

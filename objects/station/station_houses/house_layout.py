@@ -15,6 +15,7 @@ SEASONS = ("summer", "snow")     # 表の季節 0・1。雪は、雪の気候と
 HOUSES = {
     "station_house_small": dict(tiles=1, level=2),
     "station_house_large": dict(tiles=2, level=8),
+    "station_shelter": dict(tiles=1, level=1, shadow=True, company=False),    # 無人駅の待合（#1489）。舗装しないので、草の地面に落ちる影を描く。会社の色は持たない
 }
 
 
