@@ -233,6 +233,18 @@ class WaySurfaceTest(unittest.TestCase):
         self.assertLess(np.abs(band(straight, "n") - band(straight, "s"))[mid].mean(), STEP)
         self.assertLess(np.abs(band(straight, "s") - band(curve, "n"))[mid].mean(), 3 * STEP)
 
+    def test_cobble_tram_has_the_road_stones(self):
+        """石の軌道（#1464）のレールの間は、下に敷く石畳の道と同じ石（直線は夏も雪も）。端の列は、むらの無い石"""
+        look, stones = surface.TRAMS["cobble"], surface.SETTS["setts"]
+        mid = (np.abs(surface.X) < 2.0 * surface.M) & (np.abs(surface.Y) <= surface.HALF)  # 升の中の、レールの間
+        ends = surface.exits([NS])
+        for snow in (False, True):
+            tram = surface.tram_cobble_image(look, [NS], 1.0, snow)
+            road = surface.paving_setts(stones, [NS], ends, np.zeros_like(surface.X), snow)
+            self.assertLess(np.abs(tram - road)[mid].max(), 1e-6, snow)
+        summer, winter = (surface.tram_cobble_image(look, [NS], 1.0, snow)[mid].mean() for snow in (False, True))
+        self.assertNotAlmostEqual(summer, winter, places=3)
+
     def test_level_pavement(self):
         """7 の段は 6 に下がる。明るい所・草の色・透明の色は変わらず、only では舗装の明るさの画素だけが変わる"""
         rgb = np.array([[(60, 58, 57)] * 4 + [CLEAR, (60, 90, 40), (120, 120, 118), (200, 196, 190)]] * 4, np.uint8)
@@ -333,7 +345,7 @@ class SettRoadTest(unittest.TestCase):
                     if "look" in spec:
                         chosen[name] = ami_way_hooks.road_level(spec["kind"], spec["look"])
         self.assertIn("pak256_tram_track", chosen)
-        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble"})
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble", "pak256_tram_track_cobble"})
         self.assertEqual({n for n, f in chosen.items() if f is None}, {"pak256_road_dirt"})
 
     def test_city_road_order(self):

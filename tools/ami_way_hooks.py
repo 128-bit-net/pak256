@@ -294,6 +294,7 @@ def grain_pavement(rgb):
     return out
 
 
+TRAM_SETT_LOOKS = ("cobble",)  # 路面軌道の石の look（ami_way_surface.TRAMS。#1464）
 SETT_LOOKS = ("setts",)  # 石畳の道の look（ami_way_surface.SETTS）。色は pave でなく level_setts でそろえる
 
 
@@ -324,7 +325,8 @@ def road_level(kind, look):
     """路面の色ぞろえを選ぶ（None は土の道で、灰色をそろえない）。路面軌道の look にも "setts"（敷石）があるので、道路の look だけを石畳と読む（#1408）"""
     if kind == "road" and look in DIRT_LOOKS:
         return None
-    return level_setts if kind == "road" and look in SETT_LOOKS else pave
+    setts = (kind == "road" and look in SETT_LOOKS) or (kind == "tram" and look in TRAM_SETT_LOOKS)
+    return level_setts if setts else pave
 
 
 def pave(rgb, only=False, lift=True):

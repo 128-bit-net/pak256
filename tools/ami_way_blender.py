@@ -1328,6 +1328,7 @@ def target(name):
         copy_track_profile(name, SPEC["base"])["ex_switches"] = False
         profile = R.TRACK_PROFILES[name]
         profile["track_parts"] = tram_dead_ends(profile["track_parts"])  # 行き止まりの床をレールの終点で止める（#1460）
+        profile["snow_groups"] = tuple(profile.get("snow_groups", ())) + ("snow",)  # 床の材質が雪の行を見分ける目印（#1464。部品は無い）
         switch_bed_on_rails()
         surface = ami_way_surface.install_tram(R, SPEC["look"]) if "look" in SPEC else lambda: None  # 敷石と舗装の材質（#988）
         return lambda: (R.track_sheet(name), surface())

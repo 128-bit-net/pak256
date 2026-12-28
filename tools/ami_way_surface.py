@@ -59,6 +59,8 @@ DIRTS = {
 # 路面電車の軌道。sett はレールの外の敷石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、edge は軌道の縁の石（同じ並びで、明るさの倍率）
 TRAMS = {
     "setts": dict(sett=(0.115, 0.625, 0.14, 0.34), edge=1.25),
+    # 石畳の街の道路の上に敷く軌道（#1464）。石は石畳の道（SETTS）と同じ物。lip は両側の端の石の列の始まり（経路の中心から m）
+    "cobble": dict(cobble="setts", lip=2.25),
 }
 # 運河。water は水面の色、ripple は波の明るさの幅、shoal は岸の近くの水の色・幅・強さ、stone は笠石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、
 # wet は笠石の水に面した側の色の倍率、bank は岸の道の色、paved は笠石の外に並ぶ敷石の（幅 m, 明るさ, 目地のずれ（石の長さが 1）, 石ごとの差, 目地の暗さ）、
@@ -747,6 +749,24 @@ def tram_image(look, paths, k):
     return blend(rgb, tint(g), ramp(u, 0.72, 0.76) * ramp(u, 1.68, 1.62))
 
 
+def tram_cobble_image(look, paths, k, snow):
+    """石の軌道の床の平面の絵（引数は tram_image と同じで、snow は雪の行）。石の並びは、下に敷く石畳の道と同じになるように、
+    升の口の向きから決める。丁字・十字は道の列の分け方、ほかはいちばん長い経路の向き。両側の端は、むらの無い石の列にして縁をまっすぐにする"""
+    stones = SETTS[look["cobble"]]
+    ends = exits(paths)
+    through = len(ends) == 2 and (-ends[0][0], -ends[0][1]) == ends[1]
+    laid = paths if len(ends) > 2 and not through else [max(paths, key=lambda p: math.hypot(p[-1][0] - p[0][0], p[-1][1] - p[0][1]))]
+    rgb = paving_setts(stones, laid, ends, np.zeros_like(X), snow)
+    edge = Edge([[tuple(p[:2]) for p in path] for path in paths], np.ones_like(X, bool), 0.625)
+    u = edge.into / (k * M)
+    gap, _ = edge.blocks(954)
+    g = stones["base"] * 0.86 * (1 - 0.30 * ramp(gap * 0.625, 0.08, 0.03))
+    lip = tint(g + 0 * X, WARM)
+    if snow:
+        lip = blend(tint(0.80 * stones["base"] * 0.90 + 0 * X, WARM), SNOW_LO, 0.20 + 0 * X)
+    return blend(rgb, lip, ramp(u, look["lip"] - 0.03, look["lip"] + 0.03))
+
+
 def install_tram(R, name):
     """差し替え: 軌道の組み立て（AMI の assemble）に渡す、床・縁・さびの帯の材質。レールと溝は変えない。返す関数は、描いた後に呼んで、
     当たったことを確かめる"""
@@ -755,16 +775,21 @@ def install_tram(R, name):
     look, scope = TRAMS[name], R.track_sheet.__globals__
     build, keys, last, hits = scope["assemble"], {}, [], set()
     floor = ("tram_edge", "tram_bed", "tram_gore", "rust0", "rust1")
+    if "cobble" in look:
+        paint = lambda lines, k, snow: tram_cobble_image(look, lines, k, snow)
+    else:
+        paint = lambda lines, k, snow: tram_image(look, lines, k)
 
     def dressed(parts, paths, *args, **kw):
         names = {p.name for p in parts}
         if names != {"tram_gore"}:  # すき間を埋める部品は、経路を 1 本だけ渡して作られる。升の経路の全部を使う
             last[:] = paths
         k = (kw.get("widths") or {}).get("bed", 1.0)
-        key = (tuple(tuple((round(p[0], 3), round(p[1], 3)) for p in q) for q in last), round(k, 3))
+        snow = "snow" in (kw.get("groups") or ())
+        key = (tuple(tuple((round(p[0], 3), round(p[1], 3)) for p in q) for q in last), round(k, 3), snow)
         tag, lines = f"pak256_surface_{name}_{keys.setdefault(key, len(keys))}", list(last)
         hits.update(names & set(floor))
-        kw["skin"] = dict(kw.get("skin") or {}, **{n: lambda: material(tag, lambda: tram_image(look, lines, k), level=True) for n in floor})
+        kw["skin"] = dict(kw.get("skin") or {}, **{n: lambda: material(tag, lambda: paint(lines, k, snow), level=True) for n in floor})
         return build(parts, paths, *args, **kw)
 
     scope["assemble"] = dressed
