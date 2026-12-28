@@ -61,7 +61,8 @@ INTENTIONAL = [
     ("pak256_road_elev", "frontimage", 4, _ELEVATED),
     *(("pak256_canal_elev", key, n, "画面で縦に延びる斜めは、船と重ならないので欄干を全部奥の絵に描く（#1276）")
       for key, n in (("frontimage", 4), ("frontdiagonal", 6))),
-    ("pak256_refinery", "frontimage", 12, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空"),
+    ("pak256_refinery", "frontimage", 48, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空（4 向きの 12 ずつ。#1430）"),
+    ("pak256_oil_field", "frontimage", 48, "夜の灯りの無いタイル（配置 2 が 2 つ、配置 3 が 1 つ）は手前の絵が空（16 ずつ。#1430）"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),
     ("pak256_tram_catenary", "backimage", 11, _CATENARY),
     *((f"pak256_crossing_{n}_canal", "front_openimage", 4, _CANAL)
@@ -83,7 +84,7 @@ INTENTIONAL = [
     ("pak256_hq_3", "frontimage", 8, _FRONT),
     ("pak256_stadium", "frontimage", 8, "街灯の足元の光も窓の灯りも無い角の升（球技の場・駐車場・木立）は、手前の絵が空（街灯の頭と塔の灯具は奥の絵にある。#1093・#1126）"),
     ("pak256_twin_towers", "frontimage", 6, "奥の側の升のうち、屋上の天窓や庭だけが見える升は、夜の灯りが無い（#1094）"),
-    ("pak256_coal_kraftwerk", "frontimage", 10, _FRONT),
+    ("pak256_coal_kraftwerk", "frontimage", 32, _FRONT),
     ("pak256_coal_mine", "frontimage", 6, _FRONT),   # 4 向きの分（#1418）
     ("pak256_forest_plantation", "frontimage", 16, _FRONT),
     ("pak256_furniture_factory", "frontimage", 2, _FRONT),

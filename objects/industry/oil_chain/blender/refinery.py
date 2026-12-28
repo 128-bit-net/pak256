@@ -3,6 +3,7 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。描くのは render_refinery.py。変種は summer・winter。
 奥に蒸留塔 3 本と加熱炉（赤白の煙突）・球形タンク 2 基、真ん中を横切る配管の棚、右に浮き屋根と円すい屋根のタンク、
 左に木の冷却塔と制御室、手前に屋根付きの積み込み場。発電所（煉瓦の大きな棟と切妻）とは、細い塔と丸いタンクの輪郭で分ける。
+4 向き（#1430）: 配置 1〜3 で見える -x と -y の面の作り込みは back_sides。配置 0 では置かない。
 """
 import os
 import sys
@@ -10,12 +11,12 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts_oil as O  # noqa: E402
 from parts_oil import F, Z0  # noqa: E402
-from parts_industry import site  # noqa: E402
+from parts_industry import site, split_layout, turn_site, turned_variants  # noqa: E402
 
 CELL = 768
 ORIGIN_Y = 320
 S = 79.2
-VARIANTS = ("summer", "winter")
+VARIANTS = turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 TILES = (S / 2, S / 2, 3, 3)
 STACK = (43.6, 12.6, 29.0)      # 煙突の中心と口の高さ（煙を出す所）
 
@@ -32,12 +33,13 @@ def materials(P, variant):
 
 
 def build(variant):
+    variant, layout = split_layout(variant)
     P = site("refinery", S / 2, S / 2)
-    build_on(P, variant)
-    return P
+    build_on(P, variant, back=layout != 0)
+    return turn_site(P, layout)
 
 
-def build_on(P, variant):
+def build_on(P, variant, back=False):
     """親 P（北の角が (0, 0)）の上に、3x3 の全部を置く（案 B も使う）"""
     m = materials(P, variant)
     k = O.Kit(P, m, "rf")
@@ -52,6 +54,8 @@ def build_on(P, variant):
     control(k)
     loading(k, P, m)
     greens(k, P, m)
+    if back:                                   # 配置 0 では見えないので置かない（今の絵と画素まで同じにする）
+        back_sides(k)
     k.flush()
 
 
@@ -239,3 +243,231 @@ def greens(k, P, m):
     for i, (x, y, rx, ry) in enumerate(((3, 58, 2.4, 2.6), (11, 76.4, 11, 2.4), (22, 76, 3.4, 3.0), (2.6, 46, 2.4, 3.2), (34, 77.4, 9.0, 1.6))):
         O.patch(k, "grass", x, y, rx, ry, i + 3, z=0.010 + 0.003 * i, S=S)
     O.fence(k, ((0.35, 57.0), (0.35, 78.85), (46.0, 78.85)))
+
+
+# ---------- 裏の面（#1430。配置 1〜3 で見える -x と -y の面） ----------
+def back_sides(k):
+    """裏の面の物をまとめて置く。どの配置でも同じ形にする（配置 0 では、画面で陰に入る）。"""
+    control_back(k)
+    cooling_back(k)
+    pumps_back(k)
+    heater_back(k)
+    columns_back(k)
+    tanks_back(k)
+    back_yard(k)
+    x0, x1, y0, y1, zr = 27.0, 43.6, 61.6, 72.6, Z0 + 6.2           # 積み込み場の屋根の縁の赤い帯
+    k.box("stack_r", x0, x1 - 0.1, y0 - 0.06, y0, zr + 0.08, zr + 0.42)
+    k.box("stack_r", x0 - 0.06, x0, y0 - 0.03, y1 - 0.1, zr + 0.08, zr + 0.42)
+
+
+def wall_ladder(k, side, p, a, z0, z1, w=0.62):
+    """平らな壁のはしご"""
+    for s in (-1, 1):
+        k.wall("guard", side, p, a + s * w / 2 - 0.065, a + s * w / 2 + 0.065, 0.12, 0.26, z0, z1)
+    z = z0 + 0.5
+    while z < z1 - 0.2:
+        k.wall("guard", side, p, a - w / 2, a + w / 2, 0.14, 0.24, z - 0.06, z + 0.06)
+        z += 1.0
+
+
+def steel_door(k, side, p, a, z, w=1.3, h=2.2, frame="sash_w"):
+    k.wall(frame, side, p, a - w / 2 - 0.14, a + w / 2 + 0.14, -0.04, 0.07, z, z + h + 0.14)
+    k.wall("door", side, p, a - w / 2, a + w / 2, 0.0, 0.11, z + 0.02, z + h)
+
+
+def lit_pane(k, side, p, a, z, w, h, nx, ny, name=None):
+    F.window(k, side, p, a, z, w, h, nx, ny, frame="sash_w")
+    if name:
+        F.light_window(k, side, p, a, z, w, h, ny, name, frame="sash_w")
+
+
+def outdoor_unit(k, x0, x1, y0, y1, side):
+    """室外機: 白い箱と、side の面の丸い羽根"""
+    k.box("ball", x0, x1, y0, y1, Z0 + 0.12, Z0 + 1.3)
+    k.box("frame", x0 + 0.08, x1 - 0.08, y0 + 0.08, y1 - 0.08, Z0, Z0 + 0.14)
+    if side == "-y":
+        k.lathe("dark", ((x0 + x1) / 2, y0 - 0.03, Z0 + 0.72), ((0.0, 0.0), (0.42, 0.0), (0.42, 0.04)), axis="y", n=16)
+    else:
+        k.lathe("dark", (x0 - 0.03, (y0 + y1) / 2, Z0 + 0.72), ((0.0, 0.0), (0.42, 0.0), (0.42, 0.04)), axis="x", n=16)
+    k.cap(x0, x1, y0, y1, Z0 + 1.3, 0.12)
+
+
+def control_back(k):
+    """制御室: 奥の面は外階段と 2 階の戸・窓・通用口・室外機、左の面は搬入口・窓・はしご・といと木箱"""
+    x0, y0, y1, zl = 4.6, 60.6, 70.6, Z0 + 3.9
+    # 奥の面（-y）
+    steel_door(k, "-y", y0, 6.3, zl)
+    for a, name in ((9.05, "warm"), (11.8, "warm"), (14.55, None), (17.3, "warm_dim")):
+        lit_pane(k, "-y", y0, a, Z0 + 4.35, 1.9, 1.5, 2, 1, name)
+    lit_pane(k, "-y", y0, 17.0, Z0 + 1.6, 1.9, 1.3, 2, 1, "warm_dim")
+    steel_door(k, "-y", y0, 14.3, Z0 + 0.4)
+    k.wall("coping", "-y", y0, 13.2, 15.4, 0.0, 1.1, Z0 + 2.95, Z0 + 3.15)
+    O.lamp(k, 14.3, y0 - 0.5, Z0 + 2.85)
+    k.box("deck", 5.0, 7.7, y0 - 1.35, y0, zl - 0.16, zl)                                  # 踊り場
+    for x in (5.15, 7.5):
+        k.box("frame", x - 0.11, x + 0.11, y0 - 1.3, y0 - 1.08, Z0, zl - 0.1)
+    O.rail(k, [(5.05, y0 - 0.1, zl), (5.05, y0 - 1.3, zl), (7.7, y0 - 1.3, zl)], gap=1.4)
+    k.bar("deck", (7.6, y0 - 0.75, zl - 0.12), (12.8, y0 - 0.75, Z0 + 0.1), 1.1, 0.22)         # 外階段
+    for i in range(9):                                                                     # 段
+        t = (i + 0.5) / 9
+        x, z = 7.6 + 5.2 * t, zl - 0.02 - 3.75 * t
+        k.box("clad", x - 0.16, x + 0.16, y0 - 1.28, y0 - 0.22, z, z + 0.1)
+    k.bar("guard", (7.7, y0 - 1.3, zl + 1.05), (12.8, y0 - 1.3, Z0 + 1.15), 0.13)
+    for t in (0.33, 0.66, 0.98):
+        x, z = 7.7 + 5.1 * t, zl - 3.8 * t
+        k.bar("guard", (x, y0 - 1.3, z), (x, y0 - 1.3, z + 1.0), 0.12)
+    O.lamp(k, 7.5, y0 - 0.2, zl + 2.5)
+    outdoor_unit(k, 15.9, 17.0, y0 - 1.05, y0 - 0.35, "-y")
+    outdoor_unit(k, 17.2, 18.0, y0 - 0.95, y0 - 0.35, "-y")
+    for i, mt in enumerate(("lorry2", "lorry2", "weight", "pump")):                            # ドラム缶
+        k.drum(mt, 5.4 + 0.85 * i, y0 - 2.2 - 0.25 * (i % 2), Z0, Z0 + 1.05, 0.36, n=16, top="deck")
+    # 左の面（-x）
+    for a, name in ((62.5, "warm"), (66.6, None), (69.0, "warm")):
+        lit_pane(k, "-x", x0, a, Z0 + 4.35, 1.9, 1.5, 2, 1, name)
+    lit_pane(k, "-x", x0, 62.5, Z0 + 1.35, 1.9, 1.5, 2, 1, "warm_dim")
+    F.shutter(k, "-x", x0, 66.9, Z0 + 0.4, 2.6, 2.5)
+    k.wall("concrete", "-x", x0, 65.3, 68.5, 0.0, 1.0, Z0, Z0 + 0.38)
+    O.lamp(k, x0 - 0.5, 66.9, Z0 + 3.55)
+    wall_ladder(k, "-x", x0, 64.4, Z0 + 0.3, Z0 + 6.6)
+    k.tube("pipe", ((x0 - 0.16, 60.95, Z0 + 6.4), (x0 - 0.16, 60.95, Z0 + 0.1)), 0.13)
+    k.box("crate", x0 - 1.35, x0 - 0.35, 68.0, 69.0, Z0, Z0 + 1.1)
+    k.box("crate_hi", x0 - 1.2, x0 - 0.5, 68.15, 68.85, Z0 + 1.1, Z0 + 1.75)
+
+
+def cooling_back(k):
+    """冷却塔: 奥の面によろい板と水の管 3 本、左の面に板壁・はしご・点検口"""
+    x0, x1, y0, y1, h = 5.0, 21.0, 34.0, 41.0, 6.4
+    z1 = Z0 + h
+    for i in range(7):
+        z = Z0 + 0.95 + i * 0.8
+        if z > z1 - 0.7:
+            break
+        q = [(y0 + 0.3, 0.52), (y0 - 0.16, 0.0), (y0 + 0.3, 0.64), (y0 - 0.16, 0.12)]
+        k.convex("post", [(x0 + 0.1, q[0][0], z + 0.52), (x1 - 0.36, q[0][0], z + 0.52), (x1 - 0.36, q[1][0], z), (x0 + 0.1, q[1][0], z),
+                          (x0 + 0.1, q[0][0], z + 0.64), (x1 - 0.36, q[0][0], z + 0.64), (x1 - 0.36, q[1][0], z + 0.12), (x0 + 0.1, q[1][0], z + 0.12)], F.QUADS)
+    for a in (x0 + 0.2, 10.33, 15.67, x1 - 0.55):
+        k.box("trunk", a - 0.17, a + 0.17, y0 - 0.26, y0, Z0 + 0.7, z1 - 0.05)
+    # 水を上へ送る管: 横の太い管から、送風筒ごとに立ち上げる
+    y = y0 - 0.95
+    k.tube("pipe", ((6.0, y, Z0 + 1.0), (19.2, y, Z0 + 1.0)), 0.32, 14)
+    for a in (7.67, 13.0, 18.33):
+        k.tube("pipe", ((a, y, Z0 + 1.0), (a, y, z1 - 1.1), (a, y0 + 0.1, z1 - 1.1)), 0.25, 12)
+        k.box("frame", a - 0.36, a + 0.36, y - 0.36, y + 0.36, Z0 + 2.0, Z0 + 2.3)
+        k.lathe("valve", (a, y - 0.62, Z0 + 2.15), ((0.0, 0.0), (0.4, 0.0), (0.4, 0.14), (0.0, 0.14)), axis="y", n=16)
+        k.box("coping", a - 0.9, a - 0.5, y - 0.35, y + 0.35, Z0, Z0 + 0.72)
+    for a in (10.33, 15.67):
+        O.lamp(k, a, y0 - 0.38, Z0 + 4.6)
+    # 左の面（-x）
+    k.box("post", x0 - 0.02, x0 + 0.2, y0 + 0.02, y1 - 0.6, Z0 + 0.7, z1 - 0.05)
+    for y in (y0 + 0.2, y0 + 2.3, y0 + 4.4, y1 - 0.75):
+        k.box("trunk", x0 - 0.16, x0, y - 0.15, y + 0.15, Z0 + 0.7, z1 - 0.05)
+    for z in (Z0 + 2.5, Z0 + 4.4):
+        k.box("trunk", x0 - 0.1, x0, y0 + 0.1, y1 - 0.65, z - 0.1, z + 0.1)
+    steel_door(k, "-x", x0, y0 + 1.25, Z0 + 0.7, 1.1, 1.75, frame="coping")
+    wall_ladder(k, "-x", x0 - 0.05, y0 + 3.35, Z0 + 0.2, z1 - 0.1)
+    k.wall("frame", "-x", x0, y0 + 4.8, y0 + 5.9, 0.0, 0.12, Z0 + 2.75, Z0 + 4.0)                 # 制御の箱
+    O.lamp(k, x0 - 0.25, y0 + 1.25, Z0 + 2.95)
+
+
+def pumps_back(k):
+    """ポンプ室: 奥の面に窓 2 つと両開きの戸、左の妻面に巻き上げ戸・窓・換気口"""
+    x0, y0 = 24.6, 33.4
+    for a in (26.3, 32.3):
+        lit_pane(k, "-y", y0, a, Z0 + 1.4, 1.7, 1.7, 2, 2, "warm")
+    F.plank_door(k, "-y", y0, 29.3, Z0 + 0.25, 2.0, 2.6, frame="sash_w")
+    O.lamp(k, 29.3, y0 - 0.2, Z0 + 3.25)
+    F.shutter(k, "-x", x0, 35.2, Z0 + 0.1, 2.3, 2.7)
+    lit_pane(k, "-x", x0, 38.0, Z0 + 1.4, 1.5, 1.5, 2, 2, "warm")
+    k.wall("sash_w", "-x", x0, 35.8, 37.0, 0.0, 0.08, Z0 + 4.0, Z0 + 4.8)
+    k.wall("dark", "-x", x0, 35.95, 36.85, 0.0, 0.1, Z0 + 4.12, Z0 + 4.68)
+    O.lamp(k, x0 - 0.3, 35.2, Z0 + 3.55)
+    k.tube("pipe", ((x0 - 0.15, 33.65, Z0 + 3.7), (x0 - 0.15, 33.65, Z0 + 0.1)), 0.12)
+
+
+def heater_back(k):
+    """加熱炉: 奥と左の面に縦横の補強、のぞき窓と足場、燃料の管とバーナー、左に送風機と風の道"""
+    x0, x1, y0, y1 = 38.4, 48.8, 8.0, 17.2
+    zf, ze = Z0 + 1.7, Z0 + 9.0
+    for i in range(5):
+        a = min(x0 + 2.6 * i, x1 - 0.45)
+        k.wall("frame", "-y", y0, a - 0.16, a + 0.16, 0.0, 0.2, zf, ze - 0.1)
+        a = min(y0 + 2.3 * i, y1 - 0.45)
+        k.wall("frame", "-x", x0, a - 0.16, a + 0.16, 0.0, 0.2, zf, ze - 0.1)
+    for z in (zf, (zf + ze) / 2, ze - 0.36):
+        k.wall("frame", "-y", y0, x0 - 0.2, x1 - 0.3, 0.0, 0.25, z, z + 0.24)
+        k.wall("frame", "-x", x0, y0 - 0.2, y1 - 0.3, 0.0, 0.25, z, z + 0.24)
+    # 奥の面: 足場とのぞき窓、下にバーナーと燃料の管
+    zp = zf + 1.6
+    k.box("deck", x0 + 0.1, 47.3, y0 - 1.3, y0 - 0.26, zp, zp + 0.16)
+    O.rail(k, [(x0 + 0.15, y0 - 0.3, zp + 0.16), (x0 + 0.15, y0 - 1.24, zp + 0.16), (47.2, y0 - 1.24, zp + 0.16)])
+    for x in (x0 + 0.3, 42.8, 47.1):
+        k.bar("frame", (x, y0 - 1.15, Z0), (x, y0 - 1.15, zp), 0.2)
+    for i in range(4):
+        a = x0 + 2.6 * (i + 0.5)
+        k.wall("frame", "-y", y0, a - 0.55, a + 0.55, 0.0, 0.08, zf + 2.05, zf + 3.05)
+        k.wall("dark", "-y", y0, a - 0.4, a + 0.4, 0.0, 0.12, zf + 2.2, zf + 2.9)
+        if i < 3:
+            k.lathe("clad", (a, y0 - 0.7, zf + 0.75), ((0.0, 0.0), (0.42, 0.0), (0.42, 0.75)), axis="y", n=16)
+            k.tube("pipe_y", ((a, y0 - 1.0, Z0 + 1.2), (a, y0 - 1.0, zf + 0.75), (a, y0 - 0.6, zf + 0.75)), 0.13)
+    k.tube("pipe_y", ((38.8, y0 - 1.0, Z0 + 1.2), (45.6, y0 - 1.0, Z0 + 1.2)), 0.2)
+    for x in (41.0, 45.2):
+        O.lamp(k, x, y0 - 1.42, zp - 0.05)
+    wall_ladder(k, "-y", y0 - 0.1, 46.4, zp + 0.2, ze - 0.4)
+    # 左の面: 送風機から炉の下へ入る風の道と、のぞき窓
+    k.box("concrete", 34.4, 37.8, 8.8, 11.6, Z0, Z0 + 0.3)
+    k.lathe("clad", (35.7, 9.6, Z0 + 1.7), ((0.0, 0.0), (1.2, 0.0), (1.2, 1.1), (0.0, 1.1)), axis="y", n=26)
+    k.lathe("dark", (35.7, 9.57, Z0 + 1.7), ((0.0, 0.0), (0.55, 0.0), (0.55, 0.04)), axis="y", n=18)
+    k.box("pump", 34.9, 36.3, 10.8, 11.5, Z0 + 0.3, Z0 + 1.7)                                 # 電動機
+    k.box("clad", 35.9, x0 + 0.1, 9.65, 10.65, Z0 + 2.05, Z0 + 2.95)
+    for x in (36.9, 37.9):
+        k.box("clad_seam", x - 0.08, x + 0.08, 9.58, 10.72, Z0 + 1.98, Z0 + 3.02)
+    for a in (9.15, 11.45, 16.0):
+        k.wall("frame", "-x", x0, a - 0.55, a + 0.55, 0.0, 0.08, zf + 2.05, zf + 3.05)
+        k.wall("dark", "-x", x0, a - 0.4, a + 0.4, 0.0, 0.12, zf + 2.2, zf + 2.9)
+    wall_ladder(k, "-x", x0 - 0.1, 13.2, Z0 + 0.3, ze - 0.4)
+    O.lamp(k, x0 - 0.35, 11.45, zf + 3.35)
+
+
+def columns_back(k):
+    """蒸留塔: 奥の側のはしごと、上の方の足場（低い足場は、配置 0 の地面に影が出るので置かない）"""
+    for x, y, r, plats in ((14.0, 14.4, 2.15, (16.4, 21.8)), (22.6, 13.6, 1.55, (17.4,)), (30.0, 13.6, 1.25, (12.3,))):
+        ro = r + 1.2
+        for z in plats:
+            z += Z0
+            k.arc("deck", x, y, r - 0.02, ro, z - 0.18, z, 201, 249, step=12)
+            pts = [(x + q * O.math.cos(O.rad(a)), y + q * O.math.sin(O.rad(a)), z) for q, a in ((r, 201), (ro - 0.06, 201), (ro - 0.06, 225), (ro - 0.06, 249), (r, 249))]
+            O.rail(k, pts, gap=1.5)
+            O.lamp(k, x + (ro + 0.02) * O.math.cos(O.rad(225)), y + (ro + 0.02) * O.math.sin(O.rad(225)), z - 0.3)
+        O.ladder(k, x, y, 225, r, Z0 + 0.5, Z0 + plats[-1] + 0.9)
+
+
+def tanks_back(k):
+    """大きなタンクの奥の側: はしごと、胴の下から出る管と弁"""
+    for x, y, r, h, stubs in ((66.8, 40.0, 8.3, 9.0, (205, 245)), (61.0, 64.0, 5.2, 8.2, (245,)), (72.6, 64.0, 5.2, 8.2, (205, 245))):
+        O.ladder(k, x, y, 225, r, Z0 + 0.3, Z0 + h - 0.85)
+        for a in stubs:
+            c, s = O.math.cos(O.rad(a)), O.math.sin(O.rad(a))
+            k.tube("pipe", ((x + (r - 0.1) * c, y + (r - 0.1) * s, Z0 + 0.95), (x + (r + 1.25) * c, y + (r + 1.25) * s, Z0 + 0.95), (x + (r + 1.25) * c, y + (r + 1.25) * s, Z0)), 0.24, 12)
+            O.valve(k, x + (r + 0.6) * c, y + (r + 0.6) * s, Z0 + 0.95, 0.22, 0.42)
+
+
+def back_yard(k):
+    """奥の縁の舗装の帯: 塔・加熱炉・球形タンクの陰に、燃料の受け槽・ポンプ・薬品の槽・小さなガスの槽を置く"""
+    k.box("concrete", 31.4, 37.4, 2.2, 4.7, Z0, Z0 + 0.2)
+    O.exchanger(k, 32.0, 37.0, 3.4, Z0 + 1.65, 0.95, mt="ball")
+    k.tube("pipe_y", ((36.7, 3.4, Z0 + 1.65), (38.8, 3.4, Z0 + 1.65), (38.8, 7.0, Z0 + 1.65), (38.8, 7.0, Z0 + 1.2)), 0.2)
+    O.valve(k, 38.8, 5.2, Z0 + 1.65, 0.2, 0.4)
+    # 塔の根元（基礎の上）: 台に載せたポンプと電動機、薬品の槽
+    z = Z0 + 0.3
+    for x, y, mt in ((16.4, 8.3, "pump"), (24.2, 8.6, "pump")):
+        k.box("coping", x - 0.75, x + 0.65, y - 0.45, y + 0.45, z, z + 0.25)
+        k.lathe(mt, (x - 0.65, y, z + 0.62), ((0.0, 0.0), (0.36, 0.0), (0.36, 0.75), (0.0, 0.75)), axis="x", n=16)
+        k.lathe("weight", (x + 0.15, y, z + 0.62), ((0.0, 0.0), (0.42, 0.0), (0.42, 0.3), (0.0, 0.3)), axis="x", n=16)
+    k.box("coping", 6.9, 8.7, 9.3, 10.5, z, z + 0.2)
+    for x, mt in ((7.35, "ball"), (8.25, "pipe_y")):
+        k.drum(mt, x, 9.9, z + 0.2, z + 1.5, 0.42, n=18, top="tank_roof")
+        k.disc(x, 9.9, z + 1.5, 0.42)
+    for x in (50.2, 61.6):
+        k.box("concrete", x - 0.4, x + 3.4, 2.4, 4.4, Z0, Z0 + 0.15)
+        O.exchanger(k, x, x + 3.0, 3.4, Z0 + 1.1, 0.62, mt="ball")
+        O.valve(k, x + 1.5, 3.4, Z0 + 1.7, 0.16, 0.34)
