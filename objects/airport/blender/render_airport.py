@@ -185,13 +185,19 @@ def paste_row(out, row, images):
         out.paste(im, (i * CELL, row * CELL))
 
 
-def filled(img):
-    """升の端まで塗った舗装の下の 2 辺で 1 画素おきに空く画素を塞ぐ（shadow.fill_edge。空けると隣の歩道との間に芝が点線で見える。#1494）。RGB の絵は透明色のまま返す。"""
+def filled(img, left=True, right=True):
+    """升の端まで塗った舗装の下の 2 辺で 1 画素おきに空く画素を塞ぐ（shadow.fill_edge。空けると隣の歩道との間に芝が点線で見える。#1494）。
+    left・right は左下・右下の辺を塞ぐか（複数の升の建物は、内側の辺を塞ぐと隣の升の絵と重なるので、外側の辺だけ）。RGB の絵は透明色のまま返す。"""
     if img.mode == "RGBA":
-        return shadow.fill_edge(img)
+        out = shadow.fill_edge(img)
+        half = img.width // 2
+        for keep, box in ((left, (0, 0, half, img.height)), (right, (half, 0, img.width, img.height))):
+            if not keep:
+                out.paste(img.crop(box), box)
+        return out
     a = np.array(img.convert("RGBA"))
     a[(a[..., :3] == CLEAR).all(2)] = 0
-    a = shadow.fill_edge(Image.fromarray(a))
+    a = filled(Image.fromarray(a), left, right)
     out = Image.new("RGB", img.size, CLEAR)
     out.paste(a.convert("RGB"), (0, 0), a.getchannel("A"))
     return out
@@ -219,7 +225,7 @@ def assemble(key, work):
         for r, bay_row, name in ((0, 0, f"b{layout}"), (3, 1, f"f{layout}"), (7, 3, f"f{layout}w")):
             for (x, y), im in cut((grained if name[0] == "b" else lit_front)(work, name, CELL * 3), work, name).items():
                 if name[0] == "b":
-                    im = filled(im)
+                    im = filled(im, left=y == 2, right=x == 2)
                 if (x, y) == large.WIDE_MOUTH[layout]:
                     bay.paste(im, (layout * CELL, bay_row * CELL))
                 else:

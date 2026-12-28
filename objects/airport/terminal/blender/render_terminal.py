@@ -72,7 +72,13 @@ def sheet(key, work):
                 for x in range(nx):
                     cell = img.crop((x * CELL, y * CELL, (x + 1) * CELL, (y + 1) * CELL))
                     if row == BACK:   # 舗装の下の辺の空きを塞ぐ（#1494）
-                        cell = shadow.fill_edge(cell)
+                        half = CELL // 2   # 内側の辺は隣の升の絵が覆う。外側の辺（左下 = y の端、右下 = x の端）だけ塞ぐ
+                        done = shadow.fill_edge(cell)
+                        if y != ny - 1:
+                            done.paste(cell.crop((0, 0, half, CELL)), (0, 0))
+                        if x != nx - 1:
+                            done.paste(cell.crop((half, 0, CELL, CELL)), (half, 0))
+                        cell = done
                     out.paste(cell, (D.cell(key, i, x, y) * CELL, (row + season) * CELL))
     size = FULL[n] * iconsize.scale("icon", FULL[n])
     art = post.cell(os.path.join(work, "icon_raw.png"), size, os.path.join(work, "icon_mask.png"))
