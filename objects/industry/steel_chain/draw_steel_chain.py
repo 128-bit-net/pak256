@@ -30,7 +30,9 @@ IRON_MINE = dict(
 STACK = (24.0, 24.0, 74.8, 74.8, 30.5)  # 平炉の真ん中の煙突の x0, x1, y0, y1（m）と口の高さ
 
 STEEL_MILL = dict(
-    key="steel_mill", name="pak256_steel_mill", w=4, h=4, seasons=2, layouts=4,
+    key="steel_mill", name="pak256_steel_mill", w=4, h=4, seasons=2, layouts=4, cell=512,  # 回すと高炉と煙突が 256 のセルの上へはみ出す
+    height_clearance=3,  # 配置 0 の段数。回すと高炉が奥へ行き 4〜5 段になる
+   
     lit=True, png_by="blender/render_steel_mill.py",
     chimney=STACK,
     dat={

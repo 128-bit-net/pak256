@@ -5,6 +5,7 @@
 溶けた鉄（molten）: 鋳床の樋と口・鍋の車・鋼塊の台車。まわりの照り返し（ember）: 鋳床の中と平炉の建屋の口。
 変種は summer・winter。描くのは render_steel_mill.py。座標は敷地の北の角が原点（x = 画面の右下、y = 画面の左下、z = 上。m）。
 """
+import math
 import os
 import sys
 
@@ -45,6 +46,11 @@ def build(variant):
     mill(k, P, m)
     stock(k, P, m)
     products(k, P, m)
+    if layout:
+        irons_back(k)
+        blower_back(k)
+        shop_back(k)
+        mill_back(k)
     k.flush()
     turn_site(P, layout)
     return P
@@ -187,3 +193,201 @@ def products(k, P, m):
         F.tree(k, P, m, x, y, h, r, 40 + i)
     for i, (x, y, rx, ry) in enumerate(((2.4, 5, 2.6, 6), (2.2, 47.0, 2.2, 2.4), (103.6, 55.6, 2.0, 7.4))):
         O.patch(k, "grass", x, y, rx, ry, i + 3, z=0.030 + 0.003 * i, S=S)
+
+
+# ---------- 裏の面（#1431。配置 1〜3 だけで作る。壁の部品は iron_mine.py の裏の面の節） ----------
+def arc_rail(k, x, y, z, r, a0, a1):
+    """輪の足場の、裏の側の手すり"""
+    n = max(3, round(abs(a1 - a0) / 22))
+    O.rail(k, [(x + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), y + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)), z) for i in range(n + 1)])
+
+
+def irons_back(k):
+    """高炉・熱風炉・鋳床の -x と -y、煙道、巻き上げ機の小屋、奥の辺の置き物"""
+    import iron_mine as B
+    for i, (x, y) in enumerate(BF):
+        for h, r in ((11.35, 4.65), (15.6, 4.02), (19.8, 3.4)):
+            arc_rail(k, x, y, Z0 + h, r + 1.48, 163, 287)
+        q, z = 4.1, Z0 + 24.3
+        O.rail(k, [(x - q, y + q, z), (x - q, y + 1.7, z)], gap=2.0)
+        O.rail(k, [(x - q, y - 1.7, z), (x - q, y - q, z), (x + q, y - q, z)], gap=2.0)
+        O.rail(k, [(x - 4.0, y + 1.25, Z0 + 33.5), (x - 4.0, y - 1.25, Z0 + 33.5), (x + 4.0, y - 1.25, Z0 + 33.5)], gap=2.6)
+        O.ladder(k, x, y, 262, 4.75, Z0 + 1.4, Z0 + 11.2)
+        for a, h, r in ((205, 11.0, 6.35), (250, 15.3, 5.7), (285, 11.0, 6.35), (215, 19.5, 5.05)):
+            O.lamp(k, x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a)), Z0 + h, 0.10)
+        # 熱風炉: 足場の手すり・はしご・焚き口と弁・煙道へ下りる管
+        xs = [x + 12.4 + 6.1 * j for j in range(3)]
+        for j, sx in enumerate(xs):
+            arc_rail(k, sx, 11.6, Z0 + 19.4 - 1.2 + 0.03 * (j % 2), 2.6 + 1.03, 153, 297)
+            O.ladder(k, sx, 11.6, 238, 2.6, Z0 + 0.6, Z0 + 19.0)
+            k.box("frame", sx - 0.9, sx + 0.9, 7.9, 9.2, Z0 + 0.6, Z0 + 2.9)
+            k.cap(sx - 0.9, sx + 0.9, 7.9, 9.0, Z0 + 2.9)
+            k.wall("dark", "-y", 7.9, sx - 0.5, sx + 0.5, -0.05, 0.06, Z0 + 1.0, Z0 + 2.2)
+            k.tube("gas", ((sx + 1.5, 9.8, Z0 + 4.6), (sx + 1.5, 6.9, Z0 + 4.6), (sx + 1.5, 6.9, Z0 + 1.2)), 0.5, 12, bend=0.8)
+            k.rod("valve", sx + 1.5, 6.9, Z0 + 2.5, Z0 + 3.0, 0.72, n=14)
+        # 煙突へ行く煉瓦の煙道
+        cx, cy = ((49.8, 8.6), (102.4, 10.4))[i]
+        a, b = xs[0] - 1.6, cx + 0.8
+        k.box("brick", a, b, 6.1, 7.7, Z0, Z0 + 1.3)
+        k.box("concrete", a - 0.12, b + 0.12, 5.98, 7.82, Z0 + 1.3, Z0 + 1.52)
+        k.cap(a, b, 6.0, 7.8, Z0 + 1.52)
+        if cy > 9:
+            k.box("brick", cx - 0.8, cx + 0.8, 7.7, cy - 1.2, Z0, Z0 + 1.3)
+            k.box("concrete", cx - 0.92, cx + 0.92, 7.82, cy - 1.3, Z0 + 1.3, Z0 + 1.52)
+        cast_back(k, B, x, y)
+    # 巻き上げ機の小屋（橋の足元の横）
+    for x0, y0 in ((6.2, 7.6), (57.6, 7.6)):
+        x1, y1 = x0 + 6.0, y0 + 5.2
+        T.flat_block(k, x0, x1, y0, y1, Z0, Z0 + 4.4, "brick")
+        T.windows(k, "-y", y0, x0 + 2.6, x1 - 0.3, 2, Z0 + 1.5, 1.2, 1.7, lit=(0,), nx=2, frame="sash_w", sheet=False)
+        B.back_door(k, "-y", y0, x0 + 1.5, 1.4, 2.3)
+        T.windows(k, "-x", x0, y0 + 0.4, y1 - 0.4, 2, Z0 + 1.5, 1.3, 1.7, lit=(1,), nx=2, frame="sash_w", sheet=False)
+        k.bar("wire", (x0 + 1.0, y1, Z0 + 3.0), (x0 - 0.6, y1 + 5.4, Z0 + 1.6), 0.14)
+    # 奥の辺の置き物: 銑鉄の山・管の束・耐火れんがの山・ドラム缶
+    for j in range(3):
+        T.plates(k, 66.4 + 5.0 * j, 70.6 + 5.0 * j, 3.0, 5.8, (6, 4, 5)[j], mt="slab", seed=11 + j)
+    T.bundle(k, "tubes", 14.6, 25.4, 3.2, Z0 + 0.1, 0.36, 4, "x")
+    for j, h in enumerate((1.5, 1.5, 1.0)):
+        a = 29.6 + 2.6 * j
+        k.box("tie", a, a + 2.1, 2.3, 4.3, Z0, Z0 + 0.2)
+        k.box("stackbrick", a + 0.05, a + 2.05, 2.35, 4.25, Z0 + 0.2, Z0 + 0.2 + h)
+        k.cap(a + 0.05, a + 2.05, 2.35, 4.25, Z0 + 0.2 + h)
+    B.drums(k, ((54.0, 4.2), (55.0, 4.0), (54.4, 3.1), (55.5, 3.2)))
+    B.drums(k, ((90.6, 3.8), (91.6, 3.6), (92.5, 4.0)))
+    # ポンプの小屋
+    T.windows(k, "-y", 35.6, 97.4, 100.8, 2, Z0 + 1.1, 1.2, 1.5, lit=(0,), nx=2, frame="sash_w", sheet=False)
+    B.back_door(k, "-y", 35.6, 96.3, 1.4, 2.2)
+    T.windows(k, "-x", 95.0, 36.4, 39.2, 1, Z0 + 1.1, 1.5, 1.5, nx=2, frame="sash_w", sheet=False)
+
+
+def cast_back(k, B, x, y):
+    """鋳床の建屋の -x（表の +x と同じ窓）と、奥の妻"""
+    x0, x1, y0, y1, zf, ze = x - 6.8, x + 6.8, y + 6.4, 40.1, Z0 + 5.0, Z0 + 11.0
+    q = B.back_sheet(k, "-x", x0, y0, y1, zf, ze)
+    for i in range(3):
+        a = y0 + (y1 - y0) * (i + 0.5) / 3
+        if i == 1:
+            F.plank_door(k, "-x", x0, a, Z0 + 0.05, 2.2, 3.0)
+        else:
+            F.window(k, "-x", x0, a, Z0 + 1.3, 1.9, 2.0, 2, 2, frame="sash", sill=None)
+        F.window(k, "-x", q, a, zf + 1.6, 2.3, 2.2, 3, 2, frame="sash", sill=None)
+        T.light_window(k, "-x", q, a, zf + 1.6, 2.3, 2.2, 2, "warm_bright", nx=3)
+    k.box("clad_g", x0 + 0.3, x1 - 0.3, y0, y0 + 0.3, zf, ze)
+    q = B.back_sheet(k, "-y", y0, x0, x1, zf, ze)
+    T.windows(k, "-y", q, x0 + 0.5, x1 - 0.5, 4, zf + 2.0, 2.0, 2.2, lit=(0, 3), sheet=False)
+    B.louver(k, "-y", y0, x, ze + 0.2, 2.2, 1.0)
+    xm, n = x, 3
+    for i in range(n):                                       # 越屋根の裏のガラス
+        p0, p1 = y0 + 1.5 + (y1 - y0 - 3.0) * i / n + 0.25, y0 + 1.5 + (y1 - y0 - 3.0) * (i + 1) / n - 0.25
+        k.wall("glass_lo", "-x", xm - 1.5, p0, p1, 0, 0.03, ze + 2.25, ze + 3.65)
+
+
+def blower_back(k):
+    """送風機の建屋の -y と -x: 縦長の窓・戸・柱形、熱風炉へ行く冷風の管"""
+    import iron_mine as B
+    x0, x1, y0, y1 = 42.6, 57.6, 24.0, 37.6
+
+    def tall(side, p, a, on):
+        F.window(k, side, p, a, Z0 + 3.0, 1.9, 5.2, 2, 4, frame="sash_w", lintel="coping")
+        if on:
+            T.light_window(k, side, p, a, Z0 + 3.0, 1.9, 5.2, 4, "warm", frame="sash_w", nx=2)
+    for i in range(4):
+        if i != 2:
+            tall("-y", y0, x0 + (x1 - x0) * (i + 0.5) / 4, i != 1)
+    a = x0 + (x1 - x0) * 2.5 / 4
+    F.shutter(k, "-y", y0, a, Z0 + 0.05, 2.6, 3.6)
+    B.canopy(k, "-y", y0, a, 3.4, Z0 + 4.5)
+    F.window(k, "-y", y0, a, Z0 + 6.0, 1.9, 2.2, 2, 2, frame="sash_w", lintel="coping")
+    for i in range(3):
+        tall("-x", x0, y0 + (y1 - y0) * (i + 0.5) / 3, i != 1)
+    for c in (x0 + 0.2, (x0 + x1) / 2, x1 - 0.2):
+        k.wall("brick_hi", "-y", y0, c - 0.35, c + 0.35, 0, 0.22, Z0 + 0.8, Z0 + 10.2)
+    for c in (y0 + 0.2, y0 + (y1 - y0) / 3, y0 + (y1 - y0) * 2 / 3, y1 - 0.2):
+        k.wall("brick_hi", "-x", x0, c - 0.3, c + 0.3, 0, 0.22, Z0 + 0.8, Z0 + 10.2)
+    B.louver(k, "-x", x0, (y0 + y1) / 2, Z0 + 10.5, 1.8, 1.1)
+    k.tube("stove", ((46.35, y0 + 0.3, Z0 + 3.6), (46.35, 12.4, Z0 + 3.6)), 0.55, 14)
+    for y in (21.6, 17.6):
+        k.box("frame", 46.0, 46.7, y - 0.2, y + 0.2, Z0, Z0 + 3.1)
+        k.lathe("shell_dk", (46.35, y, Z0 + 3.6), ((0.55, -0.14), (0.66, -0.12), (0.66, 0.12), (0.55, 0.14)), axis="y", n=18)
+
+
+def shop_back(k):
+    """平炉の建屋の長い -x と、-y の妻、煙道の張り出しの奥の端"""
+    import iron_mine as B
+    x0, x1, y0, y1, h, rise = 3.4, 20.6, 50.0, 98.6, 17.0, 3.4
+    zr, w = Z0 + h + rise, (y1 - y0) / 8
+    q = B.back_sheet(k, "-x", x0, y0, y1, Z0 + 2.4, Z0 + h, ribs=6.1)
+    T.windows(k, "-x", q, y0 + 0.6, y1 - 0.6, 8, Z0 + 11.6, 3.6, 3.0, lit=(0, 2, 3, 5, 6), nx=4, sheet=False)
+    T.windows(k, "-x", q, y0 + 0.6, y1 - 0.6, 8, Z0 + 5.6, 3.6, 2.8, lit=(1, 4, 7), skip=(3, 6), nx=4, sheet=False)
+    B.back_monitor(k, "y", y0 + 3, y1 - 3, (x0 + x1) / 2, 2.8, zr - rise / 8.6 * 2.8 + 0.45, zr + 2.6 - 0.35, (1, 3, 4, 8, 9, 11))
+    # 太いガスの管（2 段の窓の間。両端は壁の中へ入る）
+    zp = Z0 + 9.7
+    k.tube("gas", ((x0 + 0.1, y0 + 1.0, zp), (x0 - 0.95, y0 + 1.0, zp), (x0 - 0.95, y1 - 2.6, zp), (x0 + 0.1, y1 - 2.6, zp)), 0.55, 14, bend=0.7)
+    for i in range(8):
+        y = y0 + w * (i + 0.06) + 0.6
+        k.bar("truss", (x0, y, zp - 0.75), (x0 - 1.6, y, zp - 0.7), 0.26)
+        k.bar("truss", (x0, y, zp - 2.0), (x0 - 1.5, y, zp - 0.8), 0.2)
+        k.lathe("shell_dk", (x0 - 0.95, y + 1.4, zp), ((0.55, -0.13), (0.66, -0.11), (0.66, 0.11), (0.55, 0.13)), axis="y", n=18)
+    # 低い張り出し 2 つ（変電と修理）、荷の戸、はしご、置き物
+    for a, b, on in ((y0 + 2 * w + 0.4, y0 + 4 * w - 0.6, (0, 2)), (y0 + 7 * w + 0.4, y1 - 0.6, (0,))):
+        f = B.lean_to(k, "-x", x0, a, b, 2.4, 3.1, 4.8)
+        n = 3 if b - a > 8 else 1
+        T.windows(k, "-x", f, a + (2.2 if n == 3 else 2.4), b - 0.3, n, Z0 + 1.1, 1.8, 1.5, lit=on, nx=2, frame="sash_w", sheet=False)
+        F.plank_door(k, "-x", f, a + 1.2, Z0 + 0.05, 1.4, 2.2)
+        T.windows(k, "-y", a, x0 - 1.9, x0 - 0.5, 1, Z0 + 1.2, 1.1, 1.4, nx=2, frame="sash_w", sheet=False)
+    for i in (1, 5):
+        a = y0 + w * (i + 0.5)
+        F.shutter(k, "-x", q, a, Z0 + 0.05, 3.8, 4.0)
+        B.canopy(k, "-x", q, a, 4.8, Z0 + 4.75, 1.6)
+    B.wall_ladder(k, "-x", q, y0 + w * 6 + 1.1, Z0 + 0.4, Z0 + h - 0.6)
+    T.plates(k, 0.7, 2.7, y0 + w * 6 + 2.0, y0 + w * 6 + 5.4, 5, mt="slab", seed=21)
+    B.drums(k, ((2.4, y0 + w * 4 + 1.0), (2.3, y0 + w * 4 + 2.1), (1.4, y0 + w * 4 + 1.5)))
+    # -y の妻: 照り返しの見える口、上の窓、脇の戸
+    q, xm = B.back_sheet(k, "-y", y0, x0, x1, Z0 + 2.4, Z0 + h), (x0 + x1) / 2
+    k.wall("ember", "-y", y0, xm - 3.9, xm + 3.9, -0.02, 0.20, Z0 + 0.05, Z0 + 7.6)
+    k.wall("truss", "-y", y0, xm - 4.4, xm + 4.4, 0, 0.5, Z0 + 7.6, Z0 + 8.2)
+    for a in (xm - 4.2, xm, xm + 4.2):
+        k.wall("truss", "-y", y0, a - 0.24, a + 0.24, 0, 0.42, Z0, Z0 + 7.6)
+    k.wall("molten", "-y", y0, xm + 0.9, xm + 3.4, 0.18, 0.30, Z0 + 0.4, Z0 + 1.4)          # 奥の炉の口の光
+    for a in (xm - 4.4, xm + 4.4):
+        O.lamp(k, a, y0 - 0.45, Z0 + 8.8, 0.12)
+    T.windows(k, "-y", q, x0 + 0.8, x1 - 0.8, 4, Z0 + 12.0, 2.4, 2.8, lit=(1, 2), sheet=False)
+    B.louver(k, "-y", y0, xm, Z0 + h + 0.4, 2.6, 1.4)
+    B.back_door(k, "-y", q, x1 - 2.2, 1.6, 2.5)
+    T.windows(k, "-y", q, x0 + 0.8, x0 + 3.6, 1, Z0 + 4.2, 1.8, 2.2, lit=(0,), nx=2, sheet=False)
+    # 張り出しの奥の端: 屋根の下の三角と窓・戸
+    ya = y0 + 2.6
+    k.convex("brick", [(x, y, z) for y in (ya + 0.02, ya + 0.3) for x, z in ((x1, Z0 + 5.7), (26.8, Z0 + 5.7), (x1, Z0 + 8.2))], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)])
+    T.windows(k, "-y", ya, 23.9, 26.5, 1, Z0 + 1.6, 1.8, 2.2, lit=(0,), sheet=False)
+    B.back_door(k, "-y", ya, 22.3, 1.5, 2.4)
+
+
+def mill_back(k):
+    """圧延の建屋の長い -y（原料の置き場の側）と、道に向いた -x の妻"""
+    import iron_mine as B
+    x0, x1, y0, y1, h, rise = 39.4, 86.2, 82.6, 98.8, 9.6, 3.0
+    zr, w = Z0 + h + rise, (x1 - x0) / 9
+    q = B.back_sheet(k, "-y", y0, x0, x1, Z0 + 1.8, Z0 + h, ribs=5.2)
+    T.windows(k, "-y", q, x0 + 0.4, x1 - 0.4, 9, Z0 + 5.2, 3.3, 2.8, lit=(0, 2, 3, 5, 8), skip=(6, 7), nx=4, sheet=False)
+    B.back_monitor(k, "x", x0 + 4, x1 - 4, (y0 + y1) / 2, 2.5, zr - rise / 8.1 * 2.5 + 0.45, zr + 2.0 - 0.35, (0, 2, 4, 5, 8, 10))
+    for i in (1, 4):
+        a = x0 + w * (i + 0.5)
+        F.shutter(k, "-y", q, a, Z0 + 0.05, 3.4, 3.7)
+        B.canopy(k, "-y", q, a, 4.4, Z0 + 4.4)
+    a, b = x0 + 6 * w + 0.5, x0 + 8 * w - 0.5                  # 加熱炉の張り出しと、屋根へ上がる排気の管
+    f = B.lean_to(k, "-y", y0, a, b, 2.3, 3.9, 5.6, "brick", "roof_s")
+    T.windows(k, "-y", f, a + 2.6, b - 0.3, 2, Z0 + 1.4, 1.9, 1.7, lit=(0, 1), nx=2, frame="sash_w", sheet=False)
+    F.plank_door(k, "-y", f, a + 1.5, Z0 + 0.05, 1.5, 2.3)
+    for u in (0.32, 0.68):
+        c = a + (b - a) * u
+        k.tube("gas", ((c, y0 - 0.7, Z0 + 4.4), (c, y0 - 0.7, Z0 + h + 1.6)), 0.42, 12)
+        k.lathe("trim", (c, y0 - 0.7, 0), ((0.66, Z0 + h + 1.6), (0.66, Z0 + h + 1.75), (0.0, Z0 + h + 2.1)), n=14)
+        k.disc(c, y0 - 0.7, Z0 + h + 1.8, 0.6)
+    B.drums(k, ((x0 + w * 2.6, 81.4), (x0 + w * 2.6 + 1.1, 81.5), (x0 + w * 2.6 + 0.5, 80.6)))
+    q = B.back_sheet(k, "-x", x0, y0, y1, Z0 + 1.8, Z0 + h)
+    ym = (y0 + y1) / 2
+    F.shutter(k, "-x", q, ym, Z0 + 0.05, 4.2, 4.4)
+    B.canopy(k, "-x", q, ym, 5.2, Z0 + 5.15, 1.5)
+    for c, on in ((y0 + 3.0, (0,)), (y1 - 3.0, ())):
+        T.windows(k, "-x", q, c - 1.6, c + 1.6, 1, Z0 + 4.4, 2.6, 3.0, lit=on, nx=3, sheet=False)
+    B.louver(k, "-x", x0, ym, Z0 + h + 0.2, 2.4, 1.3)

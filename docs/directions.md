@@ -50,6 +50,8 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 
 かかる時間の目安（4 向き、GPU）: 2×2 の動かない産業は約 3 分、動く部品があると約 8 分、1×1 の街の建物は約 1 分。裏の面の作り込みは別（見本は 1 件 5〜8 分をサブエージェントで）。pak は見本の 2×2 の産業が 1 件 +0.9MB、商店が +0.15MB。
 
+鉄と木の産業 8 件（[#1431](https://github.com/128-bit-net/pak256/issues/1431)）: 鉄鉱山（`pak256_iron_mine`）、製鉄所（`pak256_steel_mill`。煙の位置を 4 つ持つ）、建材店 2 種（`pak256_builders_yard`・`pak256_builders_yard_1880`）、植林地（`pak256_forest_plantation`）、家具工場（`pak256_furniture_factory`）、家具店 2 種（`pak256_furniture_store`・`pak256_furniture_store_1900`）。裏の面に足す部品は、配置 1〜3 だけで作る（`if layout:`）。配置 0 には影や端が写り込むため。製鉄所は回すと高炉と煙突が 256 のセルの上へはみ出すので、`cell_size: 512`（位置合わせ `-128,-128`。表の参照は引用符で囲む）にし、`height_clearance` は配置 0 の 3 段を書く。
+
 ## 4 通りに満たない物
 
 | 名前 | 違う絵 | 足すか | 理由 |
@@ -59,14 +61,6 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 | `pak256_gas_station` | 1 | 足す | 非対称 |
 | `pak256_oil_field` | 1 | 足す | 非対称。ポンプが動く |
 | `pak256_refinery` | 1 | 足す | 非対称。球のタンクもあるが、敷地全体は非対称 |
-| `pak256_builders_yard` | 1 | 足す | 非対称 |
-| `pak256_builders_yard_1880` | 1 | 足す | 非対称 |
-| `pak256_iron_mine` | 1 | 足す | 非対称 |
-| `pak256_steel_mill` | 1 | 足す | 非対称。煙 |
-| `pak256_forest_plantation` | 1 | 足す | 非対称 |
-| `pak256_furniture_factory` | 1 | 足す | 非対称 |
-| `pak256_furniture_store` | 1 | 足す | 非対称 |
-| `pak256_furniture_store_1900` | 1 | 足す | 非対称 |
 | `pak256_row_shops` | 2 | 後で | 3×1 の形。2 配置で道の両向きには合う。裏側の 2 向きは後の issue |
 | `pak256_slab_flats` | 2 | 後で | 同上 |
 | `pak256_corner_l_e` | 2 | 後で | 向き違いの 2 つの dat で街に 2 つの形が出る |

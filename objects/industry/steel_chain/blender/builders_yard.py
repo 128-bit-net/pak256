@@ -45,6 +45,8 @@ def build(variant):
     office(k, P, m)
     steel(k, P, m)
     court(k, P, m)
+    if layout:
+        back(k, P, m)
     k.flush()
     turn_site(P, layout)
     return P
@@ -168,3 +170,129 @@ def court(k, P, m):
     if "snow" not in m:
         for i in range(4):
             k.box("line", 19.6 + 5.0 * i - 0.12, 19.6 + 5.0 * i + 0.12, 26.6, 33.4 if i in (0, 3) else 34.6, Z0 - 0.05, Z0 + 0.03) if i in (0, 1) else None
+
+
+def awning(k, mt, side, p, a0, a1, z, out, drop=0.4, t=0.14):
+    """壁の面 side（位置 p）の、外へ下がる板のひさし（冬は雪を載せる）"""
+    s = 1 if side[0] == "+" else -1
+    for key, g, n0, n1 in ((mt, 0.0, 0.0, t),) + ((("snow", 0.05, t - 0.02, t + 0.13),) if "snow" in k.m else ()):
+        q = ((0.0, z + n0), (out - g, z - drop + n0), (out - g, z - drop + n1), (0.0, z + n1))
+        k.convex(key, [(a, p + s * d, zz) if side[1] == "y" else (p + s * d, a, zz) for a in (a0 + g, a1 - g) for d, zz in q], F.QUADS)
+
+
+def back(k, P, m):
+    """配置 1〜3 で見える裏（-x と -y）。街の通りに面した側として、荷さばきの戸・見本の窓・板張りの飾り壁・植え込みを付ける"""
+    back_shed(k, P, m)
+    back_office(k, P, m)
+    x, y = 7.4, 49.4                                                                 # 看板の裏にも、表と同じ印
+    k.wall(F.lit(k, "linen", "white"), "-y", y, x - 2.95, x + 2.95, 0, 0.012, Z0 + 2.65, Z0 + 6.05)
+    for a0, a1, z0, z1 in ((0.5, 2.5, 5.2, 5.65), (1.28, 1.72, 3.45, 5.2), (0.5, 2.5, 3.0, 3.45)):
+        k.wall("fascia", "-y", y, x + a0, x + a1, 0.0, 0.05, Z0 + z0, Z0 + z1)
+    for i in range(3):
+        k.wall("board1", "-y", y, x - 2.6, x - 0.4, 0.0, 0.05, Z0 + 3.0 + 0.95 * i, Z0 + 3.72 + 0.95 * i)
+
+
+def show_window(k, side, p, a, w):
+    """見本を見せる大きな窓と、橙のひさし"""
+    F.window(k, side, p, a, Z0 + 1.1, w, 2.2, 3, 1, frame="sash_w")
+    T.light_window(k, side, p, a, Z0 + 1.1, w, 2.2, 1, "warm_bright", frame="sash_w", nx=3)
+    awning(k, "fascia", side, p, a - w / 2 - 0.4, a + w / 2 + 0.4, Z0 + 4.05, 1.1)
+
+
+def slats(k, side, p, a0, a1, z0, z1):
+    """色の違う板を縦に張った飾り壁"""
+    k.wall("post", side, p, a0 - 0.12, a1 + 0.12, 0.0, 0.08, z0 - 0.12, z1 + 0.12)
+    n = round((a1 - a0) / 0.5)
+    for i in range(n):
+        a = a0 + (a1 - a0) * i / n
+        k.wall(f"board{(i * 2 + i // 3) % 3}", side, p, a + 0.03, a + (a1 - a0) / n - 0.03, 0.05, 0.16, z0, z1)
+
+
+def dock(k, side, p, a, w, h):
+    """荷さばきの戸: 巻き上げ戸・ひさし・両脇の黄色い車止め"""
+    F.shutter(k, side, p, a, Z0 + 0.05, w, h)
+    awning(k, "trim", side, p, a - w / 2 - 0.5, a + w / 2 + 0.5, Z0 + h + 0.95, 1.5)
+    for s in (-1, 1):
+        u, d = a + s * (w / 2 + 0.55), p - 0.75
+        x, y = (u, d) if side[1] == "y" else (d, u)
+        k.rod("guard", x, y, Z0, Z0 + 1.1, 0.16, n=10)
+
+
+def back_shed(k, P, m):
+    x0, x1, y0, y1, h, rise, n = 3.0, 50.2, 3.4, 18.4, 7.4, 1.9, 5
+    ze, w = Z0 + h, (x1 - x0 - 0.6) / n
+    for side, p, a0, a1 in (("-y", y0, x0, x1), ("-x", x0, y0, y1)):
+        T.wall_sheet("byback", P, side, p, a0, a1, Z0 + 0.85, ze - 0.7, 0.012, 0.95, 0.07, m["clad_g"])
+        k.wall("coping", side, p, a0 - 0.12, a1 + (0.12 if side == "-y" else 0.0), 0.0, 0.13, Z0, Z0 + 0.9)
+        k.wall("fascia", side, p, a0 - 0.3, a1 + 0.3, 0.02, 0.3, ze - 0.75, ze + 0.05)
+    py, px = y0 - 0.14, x0 - 0.14
+    for i in range(n + 1):                                                           # 表の柱と同じ間の柱形
+        a = x0 + 0.3 + w * i
+        k.wall("crane", "-y", y0, a - 0.2, a + 0.2, 0.0, 0.26, Z0, ze - 0.75)
+        k.wall("coping", "-y", y0, a - 0.35, a + 0.35, 0.0, 0.42, Z0, Z0 + 0.7)
+    mid = [x0 + 0.3 + w * (i + 0.5) for i in range(n)]
+    dock(k, "-y", py, mid[0], 4.8, 3.6)
+    show_window(k, "-y", py, mid[1], 5.4)
+    slats(k, "-y", py, mid[2] - 0.9, mid[2] + 3.9, Z0 + 1.0, Z0 + 4.2)
+    F.plank_door(k, "-y", py, mid[2] - 2.7, Z0 + 0.05, 1.7, 2.5, leaf="fascia", frame="sash_w", glass="glass_hi")
+    awning(k, "fascia", "-y", py, mid[2] - 3.9, mid[2] - 1.5, Z0 + 3.4, 1.2)
+    dock(k, "-y", py, mid[3], 4.8, 3.6)
+    show_window(k, "-y", py, mid[4], 5.4)
+    for i in range(n):
+        T.windows(k, "-y", py, mid[i] - 3.6, mid[i] + 3.6, 2, Z0 + 5.0, 2.7, 1.25, lit=((0, 1), (1,), (), (0, 1), (0,))[i], nx=3, ny=1, frame="sash_w", sheet=False)
+    # 妻の側
+    dock(k, "-x", px, 7.6, 4.6, 3.6)
+    show_window(k, "-x", px, 14.2, 4.4)
+    T.windows(k, "-x", px, y0 + 0.8, y1 - 0.8, 3, Z0 + 5.0, 2.7, 1.25, lit=(0, 2), nx=3, ny=1, frame="sash_w", sheet=False)
+    ym = (y0 + y1) / 2
+    k.wall("trim", "-x", x0, ym - 1.3, ym + 1.3, 0.0, 0.10, ze + 0.12, ze + 1.0)       # 妻の換気の羽板
+    for i in range(3):
+        k.wall("dark", "-x", x0, ym - 1.15, ym + 1.15, 0.0, 0.12, ze + 0.2 + 0.26 * i, ze + 0.34 + 0.26 * i)
+    if "snow" not in m:                                                              # 明かり取りの波板（表の斜面と同じ）
+        sl = rise / (ym - y0)
+        for i in range(2 * n):
+            a = x0 + 0.95 * round((x1 - x0) * (i + 0.5) / (2 * n) / 0.95)
+            ya, yb = y0 + (ym - y0) * 0.30, y0 + (ym - y0) * 0.68
+            T.roof_sheet("skylight", "x", a - 0.69, a + 1.2, ya, ze + sl * (ya - y0), yb, ze + sl * (yb - y0), 0.29, 0.95, 0.03, m["skylight"], P)
+    # 通りの側の植え込みと、見本の束
+    F.hedge(P, m, mid[1] - 3.4, mid[1] + 3.4, 0.6, 1.7, 0.8, 41)
+    F.hedge(P, m, mid[4] - 3.4, mid[4] + 3.4, 0.6, 1.7, 0.8, 42)
+    F.hedge(P, m, 0.6, 1.7, 11.6, 17.0, 0.8, 43)
+    T.boards(k, mid[2] - 0.7, mid[2] + 3.7, 0.7, 2.1, 2, 44)
+
+
+def back_office(k, P, m):
+    x0, x1, y0, y1, h = 3.4, 16.4, 33.0, 45.4, 7.2
+    # 通りの側（-x）: 2 階の窓の列、1 階の窓と通用口
+    T.windows(k, "-x", x0, y0 + 0.5, y1 - 0.5, 4, Z0 + 4.65, 2.0, 1.5, lit=(0, 1, 3), nx=2, ny=1, frame="sash_w", sheet=False)
+    T.windows(k, "-x", x0, y0 + 4.6, y1 - 0.6, 2, Z0 + 1.0, 2.6, 2.1, lit=(0, 1), nx=2, ny=1, frame="sash_w", name="warm_bright", sheet=False)
+    F.plank_door(k, "-x", x0 - 0.1, y0 + 2.4, Z0 + 0.1, 1.7, 2.5, leaf="fascia", frame="sash_w", glass="glass_hi")
+    awning(k, "fascia", "-x", x0, y0 + 1.2, y0 + 3.6, Z0 + 3.35, 1.2)
+    k.box("coping", x0 - 1.2, x0, y0 + 1.4, y0 + 3.4, Z0, Z0 + 0.2)
+    k.wall("trim", "-x", x0, y1 - 0.45, y1 - 0.25, 0.1, 0.28, Z0, Z0 + h - 0.35)       # 縦どい
+    F.hedge(P, m, 1.3, 2.4, y0 + 4.6, y1 - 0.4, 0.8, 45)
+    # 置き場の側（-y）: 2 階へ上がる外階段と踊り場、窓
+    T.windows(k, "-y", y0, x0 + 0.5, x1 - 0.5, 4, Z0 + 4.65, 2.1, 1.5, lit=(2, 3), nx=2, ny=1, frame="sash_w", skip=(1,), sheet=False)
+    for a, on in ((5.0, True), (10.9, True)):
+        F.window(k, "-y", y0, a, Z0 + 1.0, 2.1, 2.0, 2, 1, frame="sash_w", sill=None)
+        T.light_window(k, "-y", y0, a, Z0 + 1.0, 2.1, 2.0, 1, "warm", frame="sash_w", nx=2)
+    zf, xa, xb = Z0 + 4.1, 9.0, 15.9
+    F.plank_door(k, "-y", y0 - 0.02, 7.8, zf, 1.4, 2.2, leaf="fascia", frame="sash_w", glass="glass_hi")
+    k.box("deck", 6.6, xa, y0 - 1.3, y0 - 0.02, zf - 0.18, zf)
+    k.cap(6.6, xa, y0 - 1.3, y0 - 0.15, zf, 0.08)
+    for x in (6.75, xa - 0.15):
+        k.box("frame", x - 0.1, x + 0.1, y0 - 1.25, y0 - 1.05, Z0, zf - 0.17)
+    n = 14
+    for i in range(n):
+        a = xb - (xb - xa) * (i + 1) / n
+        z = Z0 + (zf - Z0) * (i + 1) / (n + 1)
+        k.box("deck", a, a + (xb - xa) / n + 0.06, y0 - 1.25, y0 - 0.25, z - 0.12, z)
+    for y in (y0 - 1.3, y0 - 0.2):
+        k.bar("frame", (xb, y, Z0 + 0.1), (xa, y, zf - 0.12), 0.12, 0.3)
+    k.bar("fascia", (xb, y0 - 1.3, Z0 + 1.2), (xa, y0 - 1.3, zf + 1.05), 0.13)
+    for i in range(4):
+        t = i / 3
+        x, z = xb + (xa - xb) * t, Z0 + 0.1 + (zf - Z0 - 0.1) * t
+        k.box("fascia", x - 0.065, x + 0.065, y0 - 1.365, y0 - 1.235, z, z + 1.1)
+    O.rail(k, [(xa, y0 - 1.3, zf), (6.6, y0 - 1.3, zf), (6.6, y0 - 0.1, zf)], mt="fascia")
+    F.hedge(P, m, 0.7, 1.8, 23.6, 29.2, 0.8, 46)                                      # 通りの側の、板の置き場の目隠し

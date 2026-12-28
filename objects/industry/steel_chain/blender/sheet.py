@@ -55,9 +55,14 @@ def main(name, tiles, argv=None):
     a = ap.parse_args(argv)
     png = os.path.join(OUT, f"{name}.png")
     sheet = lit.render_layouts(os.path.join(HERE, f"{name}.py"), a.work, tiles, ORIGINS[name], a.blender,
-                               level=lambda img: finish(img, name), layouts=4, keep=png)
+                               level=lambda img: finish(img, name), layouts=4, keep=png, cell=CELLS.get(name, lit.CELL),
+                               keep_pixels=KEEP.get(name, lit.KEEP_PIXELS))
     sheet.save(png, optimize=True)  # 配置ごとの塊
     print(f"[{name}] {name}.png を書いた", flush=True)
+
+
+CELLS = {"steel_mill": 512}  # セルの大きさ（表の cell_size。省くと 256）
+KEEP = {"steel_mill": 600}   # 配置 0 の今の絵との差を許す画素の数（4x4 で物が細かく、GPU の描画の揺れの画素が多い。差は 3 画素までの点）
 
 
 # 敷地の全体の絵の中の、敷地の中心の位置（モデルの CELL / 2 と ORIGIN_Y）
