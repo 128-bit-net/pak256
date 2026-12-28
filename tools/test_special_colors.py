@@ -264,6 +264,9 @@ ALLOWED = {
     "objects/vehicle/rail/express_emu_lead/express_emu_lead.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 高速の電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/express_emu_middle/express_emu_middle.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 高速の電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/express_emu_tail/express_emu_tail.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 高速の電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/rail/super_express_emu_lead/super_express_emu_lead.png": (0x395E7C, 0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 超高速の電車の会社の色（#1522）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/rail/super_express_emu_middle/super_express_emu_middle.png": (0x395E7C, 0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 超高速の電車の会社の色（#1522）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/rail/super_express_emu_tail/super_express_emu_tail.png": (0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xFF211D),  # 超高速の電車の会社の色（#1522）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/lowfloor_tram_front/lowfloor_tram_front.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 低床の路面電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/lowfloor_tram_middle/lowfloor_tram_middle.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 低床の路面電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/lowfloor_tram_rear/lowfloor_tram_rear.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 低床の路面電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
