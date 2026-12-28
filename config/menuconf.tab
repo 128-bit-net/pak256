@@ -392,3 +392,5 @@ toolbar[14][6]=general_tool[22],72,,00pak256_barn
 toolbar[14][7]=general_tool[22],73,,01pak256_barn
 toolbar[14][8]=general_tool[22],74,,02pak256_barn
 toolbar[14][9]=general_tool[22],75,,03pak256_barn
+toolbar[14][14]=general_tool[44],80,,00,pak256_rock_boulders
+toolbar[14][15]=general_tool[44],81,,00,pak256_rock_boulders_scattered

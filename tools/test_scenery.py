@@ -112,6 +112,30 @@ class SceneryTest(unittest.TestCase):
                         self.assertLessEqual(np.abs(bottom - spans[:, 1])[inner].max(), G.REACH)
 
 
+class RockSheetTest(unittest.TestCase):
+    """岩の表が指すマスが、その坂の形の地面の上に収まること（行と列の取り違え・描き忘れを見つける）。"""
+
+    RISE = 60          # 岩が升の奥の辺より上に出てよい高さ（px）
+
+    def test_rocks_stand_on_their_tile(self):
+        paths = glob.glob(os.path.join(ROOT, "objects", "scenery", "rocks", "*.yaml"))
+        self.assertTrue(paths)
+        for path in paths:
+            with open(path, encoding="utf-8") as f:
+                d = yaml.safe_load(f)
+            sheet = np.asarray(Image.open(path[:-len("yaml")] + "png").convert("RGBA"))
+            for slope in SLOPES:
+                for season in (0, 1):
+                    with self.subTest(name=d["name"], slope=slope, season=season):
+                        _, row, col = d["image"][slope][season].rsplit(".", 2)
+                        cell = sheet[int(row) * G.CELL:, int(col) * G.CELL:][:G.CELL, :G.CELL]
+                        y, x = np.nonzero(cell[..., 3] == 255)
+                        self.assertGreater(len(x), 0, "絵が無い")
+                        spans = np.ceil(G.draw_ground.column_span(*G.corners(slope))).astype(int)
+                        self.assertLessEqual(int((y - spans[x, 1]).max()), G.REACH, "手前の辺より下に出る")
+                        self.assertLessEqual(int((spans[x, 0] - y).max()), self.RISE, "奥の辺より上に出すぎる")
+
+
 class OpenDecorTest(unittest.TestCase):
     """地面が透ける飾り（茂み・下草・岩）の部品 ground_decor.open_cell・open_sheet。"""
 

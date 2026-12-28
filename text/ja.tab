@@ -579,6 +579,10 @@ pak256_field_greens_rise
 畑（葉物・右上がりの畝）
 pak256_field_greens_fall
 畑（葉物・右下がりの畝）
+pak256_rock_boulders
+転石
+pak256_rock_boulders_scattered
+転石（散らばり）
 pak256_rail_signal
 閉塞信号（色灯式）
 pak256_rail_presignal

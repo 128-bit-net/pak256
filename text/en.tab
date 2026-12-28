@@ -417,6 +417,10 @@ pak256_field_greens_rise
 Field (leafy greens, rows rising right)
 pak256_field_greens_fall
 Field (leafy greens, rows falling right)
+pak256_rock_boulders
+Boulders
+pak256_rock_boulders_scattered
+Boulders (scattered)
 pak256_rail_signal
 Block Signal
 pak256_rail_presignal
