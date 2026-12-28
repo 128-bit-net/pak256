@@ -3,7 +3,6 @@
 モデル（farmhouse.py・barn.py）と敷地（site_old.py）が読む（bpy が要る）。
 座標は「ゲームの座標」（x = 東 = 画面の右下、y = 南 = 画面の左下、z = 上。m）。正面は +y。
 - 古さは、板・石・瓦を 1 枚ずつ分けて色を少しずつ変えて出す（板の幅 0.7m ほど = 約 3px。これより細いと、等倍で縞のちらつきになる）。
-- 描き方の案は、モデルの先頭の表 PICKS で選ぶ（0 = 見本、1 = 案 A、2 = 案 B）。比べる台本は、モデルを読む前に OVERRIDE を書き換える。
 """
 import random
 
@@ -14,14 +13,6 @@ from common import G, box, cyl, light_mat
 from parts import _make_consistent, bmat, flat_shade_caps, mesh_obj
 from parts_ground import F
 from parts_roof_planes import _clip, beam, deck, ridge_snow, snow_layer, snow_of
-
-OVERRIDE = {}   # {モデルの名前: {観点: 案}}
-
-
-def picks(name, **kw):
-    """モデルの PICKS の表。OVERRIDE にあれば上書きする"""
-    return {**kw, **OVERRIDE.get(name, {})}
-
 
 def albedo(rgb):
     """平らな日なたで描いた色が rgb（0〜255）になる材質の色（日なたの地面の明るさは、材質の約 0.92 倍）"""
@@ -170,8 +161,8 @@ def stones(k, side, p, a0, a1, z0, z1, mats, seed, row=0.52, gap=0.1, ln=(0.75, 
             a = b
 
 
-def window(k, m, side, p, a, z, w=1.0, h=1.2, shut=None, d=0.09, lit=None, box_=None):
-    """木枠の古い窓（十字の桟）。shut: 開いた板戸の材質の並び。lit: 夜の灯りの名前。box_: 窓台の花箱の材質（箱・葉・花）"""
+def window(k, m, side, p, a, z, w=1.0, h=1.2, shut=None, d=0.09, lit=None):
+    """木枠の古い窓（十字の桟）。shut: 開いた板戸の材質の並び。lit: 夜の灯りの名前"""
     fw = 0.15
     k.wall(m["trim"], side, p, a - w / 2 - fw, a + w / 2 + fw, 0.0, d + 0.05, z - fw, z + h + fw)
     k.wall(m["glass"], side, p, a - w / 2, a + w / 2, 0.0, d + 0.06, z, z + h * 0.55)
@@ -180,16 +171,10 @@ def window(k, m, side, p, a, z, w=1.0, h=1.2, shut=None, d=0.09, lit=None, box_=
     if lit:   # ガラスの内側だけを光らせる。桟も弱く光らせる（消すと、等倍で 1px の点に割れる）
         for lo, hi, g in ((z + 0.08, z + h * 0.55, "glass"), (z + h * 0.55, z + h - 0.12, "glass_hi")):
             k.wall(light_mat(m[g], lit), side, p, a - w / 2 + 0.1, a + w / 2 - 0.1, 0.0, d + 0.065, lo, hi)
-        bar = light_mat(bar, "floor")
+        bar = light_mat(bar, "warm_dim")
     k.wall(bar, side, p, a - 0.06, a + 0.06, 0.0, d + 0.09, z + (0.08 if lit else 0), z + h - (0.12 if lit else 0))
     k.wall(bar, side, p, a - w / 2 + (0.1 if lit else 0), a + w / 2 - (0.1 if lit else 0), 0.0, d + 0.085, z + h * 0.52, z + h * 0.52 + 0.11)
     k.wall(m["trim"], side, p, a - w / 2 - fw - 0.1, a + w / 2 + fw + 0.1, 0.0, d + 0.17, z - fw - 0.1, z - fw)
-    if box_:
-        k.wall(box_[0], side, p, a - w / 2 - 0.1, a + w / 2 + 0.1, 0.0, d + 0.42, z - 0.42, z - 0.14)
-        n = 5
-        for i in range(n):
-            q = a - w / 2 + w * (i + 0.5) / n
-            k.wall(box_[1 + i % 2], side, p, q - w / n / 2, q + w / n / 2, d + 0.08, d + 0.4, z - 0.14, z + (0.12 if i % 2 else 0.06))
     if shut:
         for s in (-1, 1):
             lo, hi = sorted((a + s * (w / 2 + fw + 0.03), a + s * (w / 2 + fw + 0.03 + w * 0.55)))

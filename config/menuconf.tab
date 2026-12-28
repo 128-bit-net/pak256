@@ -383,3 +383,12 @@ toolbar[13][14]=dialog_tool[40]
 # ---- 景観（地面の飾り。docs/scenery.md）----
 toolbar[14][0]=general_tool[44],66,,00,pak256_field_greens_rise
 toolbar[14][1]=general_tool[44],67,,00,pak256_field_greens_fall
+# 手で置く古い建物（#1488）。向き 0〜3 を選んで置く（名前の前の 2 字目。入口が画面の左下・右下・右上・左上）
+toolbar[14][2]=general_tool[22],68,,00pak256_farmhouse
+toolbar[14][3]=general_tool[22],69,,01pak256_farmhouse
+toolbar[14][4]=general_tool[22],70,,02pak256_farmhouse
+toolbar[14][5]=general_tool[22],71,,03pak256_farmhouse
+toolbar[14][6]=general_tool[22],72,,00pak256_barn
+toolbar[14][7]=general_tool[22],73,,01pak256_barn
+toolbar[14][8]=general_tool[22],74,,02pak256_barn
+toolbar[14][9]=general_tool[22],75,,03pak256_barn

@@ -908,6 +908,49 @@ def g_scenery(c):
         c.sell(x, y, r, _LEAF, _LEAF2, 1.8)
 
 
+# ---------------------------------------------------------------- 手で置く古い建物（#1488）
+
+_WOOD, _WOOD2, _ROOF, _ROOF2 = (206, 180, 138), (158, 130, 94), (150, 116, 84), (108, 80, 58)
+
+
+def g_farmhouse(c):
+    """古い農家: 低く長い大屋根と石の煙突。"""
+    c.srect(31, 7, 36.5, 17, STN, STN2, 1.4)
+    c.srect(8, 25, 40, 40, _WOOD, _WOOD2, 2.0)
+    c.srect(21, 30, 28, 40, BRN, BRN2, 1.2)
+    for x in (11.5, 32.0):
+        c.rect(x, 29, x + 5, 34, BLU2)
+    c.spoly([(14, 11), (34, 11), (45, 27), (3, 27)], _ROOF, _ROOF2, 2.0)
+    for y in (16.5, 22.0):
+        c.line([(13 - (y - 16.5) * 0.7, y), (35 + (y - 16.5) * 0.7, y)], 1.0, _ROOF2)
+
+
+def g_barn(c):
+    """納屋: 腰折れの屋根と、筋交いの大戸。"""
+    c.srect(9, 21, 39, 42, _WOOD, _WOOD2, 2.0)
+    c.spoly([(24, 5), (37, 11), (44, 23), (39, 24), (34, 16), (24, 11), (14, 16), (9, 24), (4, 23), (11, 11)],
+            STN, STN2, 1.6)
+    c.poly([(24, 11), (34, 16), (39, 24), (9, 24), (14, 16)], _WOOD)
+    c.srect(16, 27, 32, 42, BRN, BRN2, 1.4)
+    for a, b in (((17, 28), (31, 41)), ((31, 28), (17, 41))):
+        c.line([a, b], 1.8, _WOOD)
+    c.rect(21, 15.5, 27, 21, INK2)
+
+
+def _facing(draw, layout):
+    """建物の絵の角に、入口の向き（画面の左下・右下・右上・左上 = 向き 0〜3）の矢印を付ける。"""
+    def icon(c):
+        draw(c.at(4.8, 4.8, 0.8))
+        sx, sy = ((-1, 1), (1, 1), (1, -1), (-1, -1))[layout]
+        x, y = 24 + sx * 13.5, 24 + sy * 13.5
+        c.ell(x, y, 9.4, W)
+        c.ell(x, y, 8, ORG2)
+        tip = (x + sx * 4.4, y + sy * 4.4)
+        c.line([(x - sx * 3.8, y - sy * 3.8), tip], 2.8, W)
+        c.line([(tip[0] - sx * 5.6, tip[1]), tip, (tip[0], tip[1] - sy * 5.6)], 2.8, W)
+    return icon
+
+
 ICONS = {
     # 一般の道具（本体の GENERAL_TOOL の番号）
     ("general", 0): ip.query,
@@ -1051,6 +1094,14 @@ ICONS = {
     ("bar", 65): g_scenery,
     ("bar", 66): g_field_rise,
     ("bar", 67): g_field_fall,
+    ("bar", 68): _facing(g_farmhouse, 0),
+    ("bar", 69): _facing(g_farmhouse, 1),
+    ("bar", 70): _facing(g_farmhouse, 2),
+    ("bar", 71): _facing(g_farmhouse, 3),
+    ("bar", 72): _facing(g_barn, 0),
+    ("bar", 73): _facing(g_barn, 1),
+    ("bar", 74): _facing(g_barn, 2),
+    ("bar", 75): _facing(g_barn, 3),
 }
 
 
@@ -1072,7 +1123,7 @@ BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は
     ("bar", 39): ((96, 152, 206), (54, 104, 160)),
     ("bar", 62): KIND_BG["simple"],
     ("bar", 63): KIND_BG["simple"],
-    **{("bar", n): ((92, 130, 112), (54, 86, 74)) for n in (65, 66, 67)},
+    **{("bar", n): ((92, 130, 112), (54, 86, 74)) for n in range(65, 76)},
 }
 
 

@@ -158,12 +158,13 @@ ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "to
             "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick",
             "office_campanile", "office_slant",
             "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
-            "shop_roadside", "shop_convenience", "workshop_vault")
+            "shop_roadside", "shop_convenience", "workshop_vault", "farmhouse", "barn")
 # 道の側が画面の奥を向く配置では、舗装が下の辺に届かない物: {名前: 届くはずの配置}。高い事務所（#1052）と年代の 9 種（#1045・#1046）の正面の舗装は、0（左下）・1（右下）・4（下の角）で見える
 ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_slant",
                                                  "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof",
                                                  "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")}
 ROADSIDE_LAYOUTS.update({name: (0, 1) for name in ("shop", "office", "office_brick", "office_stone", "store", "store_round", "store_terrace")})   # 2・3 は道が画面の奥（#1418・#1432）
+ROADSIDE_LAYOUTS.update({name: (0, 1) for name in ("farmhouse", "barn")})   # 2・3 は入口の土の道が画面の奥（#1488）
 ROADSIDE_LAYOUTS["house_wide"] = (0, 1, 4, 5, 7)   # 2・3・6 は道が画面の奥
 ROADSIDE_LAYOUTS["workshop"] = (0, 1, 4, 5, 7)     # 角の 5・7 は道が片側だけ下の辺に来る
 
@@ -235,6 +236,9 @@ LIGHT_PIXELS = {
     "shop_roadside": ((202, 202), (167, 165), (52, 52), (42, 42), (180, 180), (60, 60), (53, 53), (37, 37)),
     "shop_convenience": ((272, 272), (248, 248), (77, 77), (54, 54), (316, 316), (72, 72), (83, 83), (115, 115)),
     "workshop_vault": ((99, 99), (86, 86), (24, 24), (47, 47), (140, 140), (79, 79), (28, 28), (86, 86)),
+    # 手で置く古い農家と納屋（#1488）
+    "farmhouse": ((72, 71), (83, 75), (77, 77), (67, 67)),
+    "barn": ((10, 10), (10, 10), (11, 11), (10, 10)),
 }
 
 
@@ -272,7 +276,7 @@ def era_gaps(tables):
     """
     spans = {}
     for d in tables:
-        if d["type"] in ("res", "com", "ind"):
+        if d["type"] in ("res", "com", "ind") and d.get("chance", 100):   # chance=0 は街が建てない（#1488）
             spans.setdefault((d["type"], d["level"]), []).append((d.get("intro_year", FIRST_YEAR), d.get("retire_year", END_YEAR)))
     gaps = []
     for (kind, level), group in sorted(spans.items()):
@@ -295,7 +299,7 @@ def single_problems(tables):
     problems = []
     for kind, level in SINGLE_LEVELS:
         spans = [(d.get("intro_year", FIRST_YEAR), d.get("retire_year", END_YEAR))
-                 for d in tables if d["type"] == kind and d.get("level") == level]
+                 for d in tables if d["type"] == kind and d.get("level") == level and d.get("chance", 100)]
         years = {FIRST_YEAR} | {y for span in spans for y in span if FIRST_YEAR <= y < END_YEAR}
         for year in sorted(years):
             count = sum(intro <= year < retire for intro, retire in spans)
@@ -321,6 +325,8 @@ ERAS = {
     "pak256_house_flat_roof": ("res", 1, 100, 2010, None), "pak256_house_solar": ("res", 1, 100, 2010, None),
     "pak256_shop_roadside": ("com", 1, 100, 1950, None), "pak256_shop_convenience": ("com", 1, 100, 1980, None),
     "pak256_workshop_vault": ("ind", 1, 100, 1950, None),
+    # 手で置くだけで、街は建てない（chance=0。#1488）
+    "pak256_farmhouse": ("res", 1, 0, 1900, None), "pak256_barn": ("res", 1, 0, 1900, None),
 }
 
 
@@ -328,6 +334,17 @@ class TownBuildingEraTest(unittest.TestCase):
     def test_types_levels_and_years(self):
         self.assertEqual({d["name"]: (d["type"], d["level"], d["chance"], d["intro_year"], d.get("retire_year"))
                           for _, d in buildings() if d["type"] in ("res", "com", "ind")}, ERAS)
+
+    def test_hand_placed_buildings_are_not_renovated(self):
+        """手で置く建物は、街が建て替えない（preservation_year=1。年代設定が有効のとき。#1488）。"""
+        self.assertEqual({d["name"]: d.get("preservation_year") for _, d in buildings() if d.get("chance") == 0 and d["type"] == "res"},
+                         {"pak256_farmhouse": 1, "pak256_barn": 1})
+
+    def test_hand_placed_buildings_have_four_direction_tools(self):
+        """手で置く建物は、道具の欄に向き 0〜3 の行がある（#1488）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "menuconf.tab"), encoding="utf-8") as f:
+            rows = [ln.rsplit(",", 1)[-1] for ln in f.read().splitlines() if "=general_tool[22]," in ln and not ln.startswith("#")]
+        self.assertEqual(rows, [f"0{d}pak256_{k}" for k in ("farmhouse", "barn") for d in range(4)])
 
     def test_one_kind_per_year(self):
         self.assertEqual(single_problems([d for _, d in buildings()]), [])
@@ -352,6 +369,8 @@ class TownBuildingEraTest(unittest.TestCase):
         self.assertEqual(era_gaps([old, {"type": "res", "level": 3, "intro_year": 1981}]), [("res", 3, 1980)])
         self.assertEqual(era_gaps([old, {"type": "res", "level": 3, "intro_year": 1980}]), [])
         self.assertEqual(era_gaps([{"type": "com", "level": 2, "intro_year": 1950}]), [("com", 2, 1900)])
+        # 街が建てない物は、空白を埋めない
+        self.assertEqual(era_gaps([old, {"type": "res", "level": 3, "chance": 0, "intro_year": 1980}]), [("res", 3, 1980)])
         # 空白の無い組が先にあっても、後の組の空白は見つかる
         self.assertEqual(era_gaps([{"type": "com", "level": 1}, old]), [("res", 3, 1980)])
 
