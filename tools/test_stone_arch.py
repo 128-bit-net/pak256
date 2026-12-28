@@ -12,6 +12,8 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "objects", "bridge", "stone_arch", "blender"))
+import render_stone_arch  # noqa: E402
 import way_icons  # noqa: E402
 
 NAME = "pak256_road_bridge_stone"
@@ -39,6 +41,13 @@ class StoneArchTest(unittest.TestCase):
         new, cur = dat_values(NAME), dat_values(CURRENT)
         keys = {k for k in cur if "[" in k}
         self.assertEqual(sorted(keys - set(new)), [])
+
+    def test_dat_is_what_the_script_writes(self):
+        """橋脚の間隔・長さの上限・雪の橋脚の行が崩れないこと。今の橋の dat を変えたら組み直しが要る。"""
+        with open(os.path.join(ROOT, "infra", "road", NAME, f"{NAME}.dat"), encoding="utf-8") as f:
+            head, body = f.read().split("\n", 1)
+        self.assertTrue(head.startswith("#"), head)
+        self.assertEqual(body, render_stone_arch.dat_text(), "render_stone_arch.py --assemble を流す")
 
     def test_icon_is_drawn_from_the_sheet(self):
         """way.json が無く test_way_icons.py の対象外なので、アイコンがシートと合うことはここで見る。"""
