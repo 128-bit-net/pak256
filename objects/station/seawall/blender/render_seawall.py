@@ -7,6 +7,7 @@
 使い方（Blender・Pillow・numpy が要る。CI では流さない。書き出した PNG は git に入れる）:
     python -X utf8 objects/station/seawall/blender/render_seawall.py
     python -X utf8 objects/station/seawall/blender/render_seawall.py seawall --only r0 r0_snow   # 途中の絵だけ描き直す
+    python -X utf8 objects/station/seawall/blender/render_seawall.py --icons-only             # 道具の絵だけを描き、今の PNG のその行だけを替える
     python -X utf8 objects/station/seawall/blender/render_seawall.py --assemble                  # 描かずに、途中の絵から PNG を組む
 途中の絵とログは build/blender/seawall/<名前>/（git 無視）。
 """
@@ -91,10 +92,24 @@ def sheet(key, work):
         out.paste(back, (i * CELL, (back_row + season) * CELL))
         if front is not None:
             out.paste(front, (i * CELL, (front_row + season) * CELL))
+    put_icon(out, key, work)
+    return out
+
+
+def put_icon(out, key, work):
+    """シート out の道具の絵のセルに、途中の絵から組んだ道具の絵を入れる。"""
     art = post.cell(os.path.join(work, "icon_raw.png"), CELL * iconsize.scale("icon", CELL))
     icon = tool_art.tool_icon(art, ICON_BG, key).convert("RGBA")
-    out.paste(icon, (0, icon_row * CELL), tool_art.mask(icon.convert("RGB")))
-    return out
+    out.paste((0, 0, 0, 0), (0, D.rows(key)[2] * CELL, CELL, (D.rows(key)[2] + 1) * CELL))
+    out.paste(icon, (0, D.rows(key)[2] * CELL), tool_art.mask(icon.convert("RGB")))
+
+
+def replace_icon(key, work):
+    """今の <物>.png の、道具の絵のセルだけを描き直した物に替える。全部を描き直すと、GPU の描画の揺れで地図に置く絵の画素も変わる。"""
+    path = os.path.join(OUT, f"{key}.png")
+    out = Image.open(path).convert("RGBA")
+    put_icon(out, key, work)
+    out.save(path, optimize=True)
 
 
 def main(argv=None):
@@ -104,7 +119,10 @@ def main(argv=None):
     ap.add_argument("--work", default=os.path.join(ROOT, "build", "blender", "seawall"), help="途中の絵とログの置き場")
     ap.add_argument("--only", nargs="+", choices=VARIANTS, help="描く変種。途中の絵だけを描く")
     ap.add_argument("--assemble", action="store_true", help="描かずに、途中の絵（全部の変種）からシートを組む")
+    ap.add_argument("--icons-only", action="store_true", help="道具の絵だけを描き、今の PNG のその行だけを替える")
     a = ap.parse_args(argv)
+    if a.icons_only and (a.only or a.assemble):
+        ap.error("--icons-only は --only・--assemble と一緒に使わない")
     unknown = [k for k in a.keys if k not in D.SEAWALLS]
     if unknown:
         ap.error(f"知らない名前: {unknown}（{list(D.SEAWALLS)}）")
@@ -114,8 +132,12 @@ def main(argv=None):
         work = os.path.join(os.path.abspath(a.work), key)
         os.makedirs(work, exist_ok=True)
         if not a.assemble:
-            render.run_blender(render.command(render.find_blender(a.blender), os.path.join(HERE, f"{key}.py"), work, a.only or VARIANTS),
+            render.run_blender(render.command(render.find_blender(a.blender), os.path.join(HERE, f"{key}.py"), work, a.only or (("icon",) if a.icons_only else VARIANTS)),
                                os.path.join(work, "blender.log"))
+        if a.icons_only:
+            replace_icon(key, work)
+            print(f"[seawall] {key}.png の道具の絵を替えた", flush=True)
+            continue
         if a.only:
             print(f"[seawall] {key} の {' '.join(a.only)} を {work} に描いた（PNG は --assemble で組む）", flush=True)
             continue

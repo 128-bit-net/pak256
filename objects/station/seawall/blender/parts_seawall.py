@@ -5,16 +5,18 @@
 - 縁石と笠石は地面より下まで伸ばす（手前の辺の升の画素に透けが出ない。升の外は render_seawall.py が切る）。水の側の辺の外には床を描かない（奥の辺の縁石と柵の輪郭に床の色が混ざらない）。
 - 隣の升へ続く縁石と柵が落とす影は、カメラに写らない続き（ghost）を置いて出す（並べたときに影が升の境で切れない）。
 """
+import math
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATION = os.path.join(HERE, "..", "..")
 sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(STATION, "cargo_yard", "blender")]
+import bpy  # noqa: E402
 import parts_yard as Y  # noqa: E402
 import parts_wear as W  # noqa: E402
 from mathutils import Matrix  # noqa: E402
-from common import cyl, glow_point, mat  # noqa: E402
+from common import G, cyl, glow_point, mat  # noqa: E402
 
 import seawall_layout as D  # noqa: E402
 
@@ -175,29 +177,66 @@ def floor(s, key, i, water, snow):
     o.location = (0.0, 0.0, z)
 
 
+def ripple(P, x, y, z, half, m):
+    """道具の絵の水面の、画面の横に伸びる先の細い波 1 つ。"""
+    a, d = half / math.sqrt(2), 0.30
+    pts = [(-a, a), (-a * .3 + d, a * .3 + d), (a * .3 + d, -a * .3 + d), (a, -a), (a * .3 - d, -a * .3 - d), (-a * .3 - d, a * .3 - d)]
+    me = bpy.data.meshes.new("ripple")
+    me.from_pydata([G(x + p, y + q, z) for p, q in pts], [], [tuple(range(6))])
+    o = bpy.data.objects.new("ripple", me)
+    bpy.context.scene.collection.objects.link(o)
+    me.materials.append(m)
+    o.parent = P
+
+
 def icon(s, key, M):
-    """道具の絵: 小さい床と、太くした縁石か柵、その外の水面。角は水が 2 辺。"""
+    """道具の絵: 水面と、床とほぼ同じ高さの低い縁（#1469。水と同じ高さの平らな岸に置く物と分かるように、高い壁を描かない）。角は水が 2 辺。
+
+    床は陸の側に広く（-BACK）、水の側は LAND まで。縁石・笠石と柵・係船柱は 48px で読める太さにする。
+    """
     o = D.SEAWALLS[key]
-    quay, water, e = o["kind"] == "quay", D.sides(key, 0), 8.0
-    V.fast_box("paving", -e, e, -e, e, -0.4, Z, Y.paving_mat(False, 40, (), 2.4) if quay else PZ.paving_mat(False, False, 48))
-    out = 3.6
-    for w in water:                   # 水面と、岸の壁
-        far = e + out if len(water) == 2 else e
-        edge_box(s.P, "water", w, -e, far, -out, 0.0, -2.4, -2.0 - 0.01 * (w == water[0]), M["water"], edge=e)
-        edge_box(s.P, "wall", w, -e, e - (0.02 if w != water[0] else 0.0), 0.02, 1.0, -2.2, -0.02, M["wall"], edge=e)
-        inner = e if w == water[0] else e - (1.9 if quay else 1.2)
-        wide, high = (1.9, 1.5) if quay else (1.2, 0.5)
-        edge_box(s.P, "kerb", w, -e, inner, 0.0, wide, -0.3, high, M["kerb"], 0.06, edge=e)
+    quay, water = o["kind"] == "quay", D.sides(key, 0)
+    corner = len(water) == 2
+    BACK, LAND, OUT, WZ = 8.0, 4.2, 3.8, -0.12          # 陸の奥の端・岸の線・水面の幅・水面の高さ（m）
+    M["kerb"] = mat("ic_kerb", (0.70, 0.69, 0.65), rough=0.9, spec=0.2)
+    M["water"] = mat("ic_water", (0.030, 0.165, 0.270), rough=0.3, spec=0.4)
+    M["rail"] = mat("ic_rail", (0.022, 0.085, 0.060), rough=0.5, spec=0.4)
+    wave = mat("ic_wave", (0.16, 0.38, 0.50), rough=0.5, spec=0.2)
+    ex = LAND if corner else BACK                       # 岸の線に沿う範囲の端
+    f = V.fast_box("paving", -BACK, ex, -BACK, LAND, -0.4, Z, Y.paving_mat(False, 40, (), 2.4) if quay else PZ.paving_mat(False, False, 48))
+    x, y, z = f.location
+    f.data.transform(Matrix.Translation((x, y, 0.0)))
+    f.location = (0.0, 0.0, z)
+    wide, high = (1.05, 0.34) if quay else (0.85, 0.20)
+    for n, w in enumerate(water):
+        far = LAND + OUT if corner and n == 0 else ex
+        edge_box(s.P, "water", w, -BACK, far, -OUT, 0.0, WZ - 0.32, WZ, M["water"], edge=LAND)
+        edge_box(s.P, "wall", w, -BACK, ex - 0.02 * n, 0.02, 0.8, WZ - 0.2, -0.02, M["wall"], edge=LAND)
+        end = ex - (wide if n else 0.0)
+        cuts = [-BACK + (end + BACK) * i / 4 for i in range(5)] if quay else [-BACK, end]
+        edge_box(s.P, "core", w, -BACK + .05, end - .05, 0.05, wide - 0.05, -0.2, high - 0.10, M["joint"], edge=LAND)
+        for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            edge_box(s.P, "kerb", w, a + (0.11 if i else 0), b - (0.11 if i < len(cuts) - 2 else 0), 0.0, wide, -0.25, high,
+                     M["kerb"], 0.05, edge=LAND)
         if not quay:
-            top = 5.0
-            end = e - 0.6 if len(water) == 2 else e
-            for z, r in ((top, 0.36), (top - 2.0, 0.28)):
-                edge_box(s.P, "rail", w, -e, end, 0.6 - r, 0.6 + r, z - r, z + r, M["rail"], edge=e)
-            for u in (-e + 0.4, -e / 2, 0.0, e / 2, end - (0.0 if len(water) == 2 else 0.4)):
-                edge_box(s.P, "post", w, u - 0.4, u + 0.4, 0.2, 1.0, 0.3, top + 0.2, M["rail"], edge=e)
+            top, d = 3.1, wide / 2
+            last = ex - d if corner else ex
+            for zc, r in ((top - 0.3, 0.30), (top - 1.65, 0.20)):
+                edge_box(s.P, "rail", w, -BACK, last, d - r, d + r, zc - r, zc + r, M["rail"], edge=LAND)
+            a, b = -BACK + 0.34, last - (0 if corner else 0.34)
+            for i in range(5):
+                u = a + (b - a) * i / 4
+                edge_box(s.P, "post", w, u - 0.34, u + 0.34, d - 0.34, d + 0.34, high - 0.05, top + 0.12, M["rail"], edge=LAND)
+    m = LAND + OUT / 2
+    spots = [(-5.6, m - .7, 1.3), (-1.6, m + .7, 1.5), (2.4, m - .5, 1.3), (5.6, m + .7, 1.1)]
+    if corner:
+        spots = [(-5.6, m - .7, 1.3), (-0.8, m + .5, 1.5), (m - .7, -5.6, 1.3), (m + .5, -0.8, 1.5)]
+    for px, py, h in spots:
+        ripple(s.P, px, py, WZ + 0.015, h, wave)
     if quay:
-        for x, y in ([(-3.8, 4.3), (3.8, 4.3)] if len(water) == 1 else [(-4.4, 4.0), (4.0, -4.4)]):
-            bollard(s.P, x, y, Z, 3.2, M["iron"])
+        d = LAND - wide - 1.75
+        for px, py in ((-4.0, d), (d, -4.0)) if corner else ((-3.9, d), (3.9, d)):
+            bollard(s.P, px, py, Z, 2.7, M["iron"])
 
 
 def build(key, variant):

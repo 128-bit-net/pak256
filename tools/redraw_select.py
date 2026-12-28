@@ -156,7 +156,8 @@ KNOWN_CALLS = {
         "Image.open(os.path.join(work, f'{v}_light.png'))",
         "Image.open(os.path.join(work, f'{v}_raw.png'))",
     },
-    "objects/station/seawall/blender/render_seawall.py": {   # 作業フォルダの途中の絵
+    "objects/station/seawall/blender/render_seawall.py": {   # 作業フォルダの途中の絵。--icons-only は自分の書くシートを読む
+        'Image.open(path)',
         "Image.open(os.path.join(work, f'{v}_glow.png'))",
         "Image.open(os.path.join(work, f'{v}_light.png'))",
         "Image.open(os.path.join(work, f'{v}_raw.png'))",
