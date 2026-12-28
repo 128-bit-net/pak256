@@ -160,7 +160,7 @@ class SceneryTest(unittest.TestCase):
 
 
 class OpenDecorTest(unittest.TestCase):
-    """地面が透ける飾り（茂み・下草・岩）の部品 ground_decor.open_cell・open_sheet。"""
+    """地面が透ける飾り（茂み・下草）の部品 ground_decor.open_cell・open_sheet。"""
 
     RED, GREEN = (200.0, 40.0, 40.0), (40.0, 200.0, 40.0)
 
