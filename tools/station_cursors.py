@@ -131,7 +131,7 @@ def _put(out, stem, cell, dx, dy):
     before = out.copy() if stem.endswith("_glow") or stem == "air_floodlight" else None
     out.alpha_composite(cell, (max(dx, 0), max(dy, 0)), (max(-dx, 0), max(-dy, 0)))
     if before:
-        _keep_plain(out, before, cell, dx, dy)
+        _keep_plain(out, before, cell if stem == "air_floodlight" else None, dx, dy)
 
 
 def _whole(path, obj, width, depth):
@@ -250,11 +250,11 @@ def _keep_plain(im, before, cell, dx, dy):
     光を重ねる前の絵 before から変わり、層の絵 cell（out の (dx, dy) に置いた物）の色のままでもない画素だけを見る（下の絵と層の会社の色・光る色は残す）。"""
     special = set(specialcolors.SPECIAL_COLORS)
     hit = {(v >> 16, v >> 8 & 255, v & 255) for v in special}
-    px, old, top = im.load(), before.load(), cell.convert("RGBA").load()
+    px, old, top = im.load(), before.load(), cell.convert("RGBA").load() if cell else None
     for y in range(im.height):
         for x in range(im.width):
             r, g, b, a = px[x, y]
-            kept = 0 <= x - dx < cell.width and 0 <= y - dy < cell.height and top[x - dx, y - dy] == px[x, y]
+            kept = cell is not None and 0 <= x - dx < cell.width and 0 <= y - dy < cell.height and top[x - dx, y - dy] == px[x, y]
             if a and (r, g, b) in hit and px[x, y] != old[x, y] and not kept:
                 px[x, y] = (r, g, b - 1 if b else 1, a)
 
