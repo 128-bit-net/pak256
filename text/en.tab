@@ -591,6 +591,14 @@ pak256_cargo_yard_tanks
 Storage Tank Yard
 pak256_cargo_yard_bulk
 Bulk Cargo Piles
+pak256_seawall
+Quay Edge
+pak256_seawall_corner
+Quay Edge Corner
+pak256_seawall_promenade
+Promenade Railing
+pak256_seawall_promenade_corner
+Promenade Railing Corner
 pak256_airliner
 Airliner
 pak256_airliner_large

@@ -753,6 +753,14 @@ pak256_cargo_yard_tanks
 タンク置き場
 pak256_cargo_yard_bulk
 ばら積みの山
+pak256_seawall
+護岸（縁石）
+pak256_seawall_corner
+護岸（縁石・角）
+pak256_seawall_promenade
+散歩道（柵）
+pak256_seawall_promenade_corner
+散歩道（柵・角）
 pak256_airliner
 旅客機
 pak256_airliner_large
