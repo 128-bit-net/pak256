@@ -32,6 +32,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     png = os.path.join(OUT, "furniture_factory.png")
     sheet = lit.render_layouts(os.path.join(HERE, "furniture_factory.py"), a.work, 2, SITE_ORIGIN, a.blender, layouts=4, keep=png,
+                               level=lambda img: level_art(img, "industry/wood_chain/furniture_factory"),
                                after=lambda block: sheet_edge.fill_sheet_edge(block, SITE_ORIGIN))  # 手前の 2 辺の透ける画素を塞ぐ（#1332）
     sheet.save(png, optimize=True)  # 配置ごとの塊（夏・雪の back の下に、夏・雪の front）
     print("[furniture_factory] furniture_factory.png を書いた", flush=True)

@@ -92,6 +92,19 @@ def _load(rel):
     return module
 
 
+def back_and_front(name, image):
+    """灯りのある産業のシートを、配置の塊ごとの (back の行, 同じ大きさの front の行) に分ける（塊の並びは industry_art.block_rows）。"""
+    _, chain, key = name.split("/")
+    scripts = glob.glob(os.path.join(ROOT, "objects", "industry", chain, "draw_*.py"))
+    module, o = next((m, o) for m in (_load(f"industry/{chain}/{os.path.basename(s)}") for s in scripts) for o in m.OBJECTS if o["key"] == key)
+    cell, top = o.get("cell", 256), 0
+    size = o["h"] * o.get("seasons", 1) * cell
+    for n in range(o.get("layouts", 1)):
+        yield image[top:top + size], image[top + size:top + 2 * size]
+        top += module.art.block_rows(o, n) * cell
+    assert top == image.shape[0], f"{name}: 塊の行の合計がシートと違う"
+
+
 def levelled_names():
     """描くスクリプトが level_art で灰色の段をそろえる絵の名前。名前を組み立てる物は、そのスクリプトの一覧から作る。"""
     names = set()
@@ -149,10 +162,10 @@ class GreyArtTest(unittest.TestCase):
         for name in LIT_INDUSTRY:
             with self.subTest(name), Image.open(os.path.join(ROOT, "objects", *name.split("/")) + ".png") as im:
                 rgba = np.array(im.convert("RGBA"))
-                half = rgba.shape[0] // 2
-                back, front = rgba[:half], rgba[half:]
-                levelled = np.array(level_art(Image.fromarray(back.copy()).copy(), name))
-                self.assertEqual(int(((levelled != back).any(axis=2) & (front[..., 3] == 0) & (back[..., 3] > 0)).sum()), 0)
+            for n, (back, front) in enumerate(back_and_front(name, rgba)):
+                with self.subTest(name, layout=n):
+                    levelled = np.array(level_art(Image.fromarray(back.copy()).copy(), name))
+                    self.assertEqual(int(((levelled != back).any(axis=2) & (front[..., 3] == 0) & (back[..., 3] > 0)).sum()), 0)
 
     def test_pink_ratio(self):
         """赤紫に寄る灰色の画素の割合が、上限より少ない。"""
