@@ -1117,6 +1117,8 @@ class SeawallTest(unittest.TestCase):
         """護岸の舗装は道具の並びに出さず（物は残す）、船の道具には駅前広場の舗装を出す（#1470）。"""
         with_icon = {key: "icon" in d for _, _, key, d in self.load()}
         self.assertEqual(with_icon, {key: key != "seawall_paving" for key in with_icon})
+        with open(os.path.join(ROOT, "objects", "station", "station_plaza", "station_plaza.yaml"), encoding="utf-8") as f:
+            self.assertIn("icon", yaml.safe_load(f))  # icon が無いと本体は道具を作らず、並びから黙って消える
         with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8", errors="replace") as f:
             self.assertRegex(f.read(), r"(?m)^toolbar\[6\]\[\d+\]=general_tool\[19\],,,pak256_station_plaza\s*$")
 
