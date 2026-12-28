@@ -14,7 +14,7 @@ noinfo: 1
 dims: 1,1,2
 icon: "> air_terminal_pier.4.0"
 cursor: air_terminal_pier_cursor.0.0,0,-16
-backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは表（道の側）の向き（0 北・1 西・2 南・3 東）
+backimage:        # backimage[向き][y][x][高さ][コマ][季節]。向きは棟の長さの向き（0 南北・1 東西）
   0:
     0: {0: {0: {0: {0: air_terminal_pier.0.0, 1: air_terminal_pier.1.0}}}}
   1:

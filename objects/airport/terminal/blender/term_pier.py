@@ -18,7 +18,7 @@ H = W / 2
 EXT = 1.1                 # 奥の端で屋根を延ばす長さ（奥の隣の升の手前の縁を隠す）
 DRAINS = ((-4.4, -1.8), (9.4, 1.8))
 KINDS = ("roll", "belt", "rolluld", "staff", "rollcart", "roll", "belt", "roll")
-NIGHT = "mmddmwwmmm...mwwm"[:16]
+NIGHT = "mmddmwwmm...mwwm"
 
 
 def facade(s, x0, x1):
@@ -127,7 +127,14 @@ def pier(s):
     # 奥の端の屋根の延ばし（奥の隣の升の手前の縁の上に重ねる）
     a0, a1 = sorted((-front * T, -front * (T + EXT)))
     s.end(lambda: s.b(a0, a1, -y, y, DW - 0.06, DW, "deckA", name="deckext"))
+    # 延ばした屋根にも両側の白い縁を回す（無いと、奥の隣の升の縁を屋根の灰色が上書きして切れて見える）
+    for y0, y1 in ((-H - 0.03, -H + 0.48), (H - 0.48, H + 0.03)):
+        s.end(lambda: s.b(a0, a1, y0, y1, HW - 0.12, HW, "coping", name="deckext"))
+    for y0, y1 in ((-H + 0.02, -H + 0.4), (H - 0.4, H - 0.02)):
+        s.end(lambda: s.b(a0, a1, y0, y1, DW - 0.06, HW - 0.12, "plaster", name="deckext"))
     if s.winter:
         s.end(lambda: s.b(a0, a1, -y, y, DW - 0.02, DW + 0.24, "snowdeck", name="deckext"))
+        for y0, y1 in ((-H, -H + 0.42), (H - 0.42, H)):
+            s.end(lambda: s.b(a0, a1, y0, y1, HW - 0.02, HW + 0.15, "snow", name="deckext"))
     roof(s)
     s.ghost(-H, H, 0.0, HW)
