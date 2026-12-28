@@ -22,7 +22,7 @@ PORTS = {
     "quay": dict(
         name="pak256_quay", level=6,  # ゲームでは 5。makeobj 60.12 は type=dock の level を 1 引いて書く（docs/stations.md）
         type="dock", layouts=4, front=False,
-        note="岸壁。水に面した平らな土地に建てる。高さ 1m の敷き面と上屋・係船柱",
+        note="岸壁。水に面した平らな土地に建てる。地面の高さの舗装と、水の側の縁石・上屋・係船柱",
         glow=True,
     ),
     "canal_wharf": dict(
@@ -49,7 +49,7 @@ PORTS.update({
     "quay_plain": dict(PORTS["quay"], name="pak256_quay_plain", glow=False, note="岸壁（舗装）。上屋の無い、舗装と係船柱だけの岸壁"),
     "quay_moor": dict(PORTS["quay"], name="pak256_quay_moor", note="岸壁（係船具）。舗装の岸壁に、係船の綱・車止め・柱の灯を足した物"),
     # 荷役のクレーンが載った岸壁（#1393）
-    "quay_crane": dict(PORTS["quay"], name="pak256_quay_crane", height_clearance=5, tall=(2, 3), note="岸壁（クレーン）。舗装の岸壁に、旋回式の腕のクレーンを載せた物"),
+    "quay_crane": dict(PORTS["quay"], name="pak256_quay_crane", height_clearance=4, tall=(2, 3), note="岸壁（クレーン）。舗装の岸壁に、旋回式の腕のクレーンを載せた物"),
     "large_berth_busy": dict(PORTS["large_berth"], name="pak256_large_berth_busy", intro_year=1950,
                              note="大型船の船着き場（荷役中）。大型船の船着き場に荷の山とパレットを足した物"),
 })

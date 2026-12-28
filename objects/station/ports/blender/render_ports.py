@@ -14,6 +14,7 @@ import argparse
 import os
 import sys
 
+import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))   # blender/
@@ -23,7 +24,10 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, PORTS_DIR)
 sys.path.insert(0, os.path.join(os.path.dirname(PORTS_DIR), "blender"))
+sys.path.append(os.path.join(os.path.dirname(PORTS_DIR), "seawall", "blender"))
+import post  # noqa: E402
 import render  # noqa: E402
+import render_seawall as RS  # noqa: E402
 import tool_art  # noqa: E402
 from greys import level_art  # noqa: E402
 from stop_sheet import SNOW, glow_sheet, lit_sheet  # noqa: E402
@@ -33,6 +37,44 @@ CELL = 256
 CLEAR = tool_art.CLEAR
 SIGN_KEYS = ("pier", "canal_wharf")   # 丸板の標識がある物。lamp の印は停留所の標識の決まりで灯す（stop_sheet.sign_colors。#1028）
 ICON_BG = (84, 104, 134)   # 停留所の道具の絵と同じ（road_stops/draw_stops.py の ICON_BG）
+
+
+def paved_cell(work, v):
+    """岸壁の変種 v の絵。床は升の外まで描いてあるので、護岸・荷さばき場と同じに升の形へ切り、雪の床の色の段をそろえる（夏の床は main の level_art）。"""
+    raw = Image.open(os.path.join(work, f"{v}_raw.png"))
+    art, _ = post.downsample(raw, CELL, rgba=True)
+    share, foot = RS.RP.ground_share(os.path.join(work, f"{v}_ground.png")), RS.RP.footprint()
+    px = np.array(art)
+    RS.lift(px, share, foot)
+    if v.endswith(SNOW):
+        floor = foot & (share > 0.5)
+        px[floor, :3] = RS.RP.same_tint(px[floor, :3])
+    px[np.cumsum(foot[::-1], 0)[::-1] == 0] = 0          # 列ごとに、升の一番下の画素より下
+    if not (px[foot][:, 3] == 255).all():
+        raise SystemExit(f"{v}: 升の地面に透けた画素がある（{int((px[foot][:, 3] != 255).sum())} 個）")
+    art = Image.fromarray(px)
+    out = Image.new("RGB", art.size, CLEAR)
+    out.paste(post.avoid_special(art.convert("RGB")), mask=art.getchannel("A"))
+    mask = os.path.join(work, f"{v}_mask.png")
+    if os.path.isfile(mask):
+        post.apply_mask(out, mask, raw.width // CELL)
+    return out
+
+
+SIDE, SIDE_PX = ((92, 92, 88), (112, 114, 118)), 3   # 岸壁の床の下の側面の色（夏・雪）と高さ
+
+
+def side_faces(sheet_im, key):
+    """岸壁の升の手前の 2 辺の下に、暗い側面を足す。手前が水なら縁に見え、手前に床を置くと後から描かれる床に隠れる（#1471）。"""
+    foot = RS.RP.footprint()
+    bottom = CELL - 1 - np.argmax(foot[::-1], 0)   # 列ごとの、升の一番下の画素
+    px = np.array(sheet_im)
+    for name, (col, row) in places(key).items():
+        cell = px[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL]
+        for x in np.flatnonzero(foot.any(0)):
+            below = cell[bottom[x] + 1:bottom[x] + 1 + SIDE_PX, x]
+            below[(below == CLEAR).all(1)] = SIDE[name.endswith(SNOW)]
+    return Image.fromarray(px)
 
 
 def icon_art(key, cells):
@@ -117,6 +159,8 @@ def main(argv=None):
         work = os.path.join(os.path.abspath(a.work), key)
         icons = [f"icon_{k}" for k in range(PORTS[key]["tiles"])] if key == "large_jetty" else ["icon"]
         cells = render.cells(os.path.join(HERE, f"{key}.py"), work, a.variants or (icons if a.icons_only else [*places(key), *upper_places(key), *icons]), a.blender)
+        if key.startswith("quay"):
+            cells.update({v: paved_cell(work, v) for v in cells if v in places(key)})
         if a.variants:
             for name, im in cells.items():
                 im.save(os.path.join(work, f"{name}.png"))
@@ -131,6 +175,8 @@ def main(argv=None):
         if PORTS[key].get("glow"):
             out, glow = glow_sheet(out, work, places(key))
             glow.save(os.path.join(PORTS_DIR, f"{key}_glow.png"))
+        if key.startswith("quay"):
+            out = side_faces(out, key)
         out.save(os.path.join(PORTS_DIR, f"{key}.png"))
         print(f"[ports] {key}.png を書いた", flush=True)
 
