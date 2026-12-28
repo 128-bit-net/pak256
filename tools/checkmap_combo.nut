@@ -88,7 +88,7 @@ function combo_3(x, y) {
   return null;
 }
 
-// 4. 駅の並び: 片側・両側・跨線橋・行き止まり・貨物を、隣どうしの 2 線に。駅舎つき、架線あり。先頭の駅舎の脇に広場の舗装（#1302）
+// 4. 駅の並び: 片側・両側・跨線橋（両側と片側ホーム）・行き止まり・貨物を、隣どうしの 2 線に。駅舎つき、架線あり。先頭の駅舎の脇に広場の舗装（#1302）
 function station_pair(n, house, x, y, terminus) {
   foreach (yy in [y, y + 1]) {
     local e = road_line("rail", x, yy, x + 8, yy);
@@ -128,7 +128,8 @@ function combo_4(x, y) {
     station_pair("train_station_both", "station_house_large", x + 13, y + 2, false),
     station_pair("train_station_bridge", null, x + 1, y + 8, false),
     station_pair("train_station_terminus", "station_house_small", x + 13, y + 8, true),
-    station_pair("freight_station", null, x + 1, y + 14, false)
+    station_pair("freight_station", null, x + 1, y + 14, false),
+    station_pair("train_station_bridge_side", null, x + 13, y + 14, false)
   ]);
 }
 

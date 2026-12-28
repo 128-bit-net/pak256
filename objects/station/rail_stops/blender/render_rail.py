@@ -1,8 +1,8 @@
 """線路・モノレール・狭軌・広軌の駅の絵を Blender で書き出す（docs/stations.md・#847・#848）。MIT License。
 
-モデル（このフォルダか、monorail_stops/blender/）を描かせ、16 列（向き。行き止まりの駅は 4、両側ホーム・跨線橋は 8。layouts()）× 5 行のシートを `objects/station/<置き場>/<物>.png` に書く（STOPS）。
+モデル（このフォルダか、monorail_stops/blender/）を描かせ、16 列（向き。行き止まりの駅は 4、両側ホーム・跨線橋は 8、片側ホームの跨線橋は 16。layouts()）× 5 行のシートを `objects/station/<置き場>/<物>.png` に書く（STOPS）。
 狭軌・広軌は線路の駅と同じモデルで、道具の絵の地の色だけが違う。
-0 行 = 後ろ（0〜7 はホーム、8〜15 は奥のホームの全部）、1 行 = 前（0〜7 だけ。16 列でない駅は全部の列）、2 行 0 列 = 道具の絵、3・4 行 = 雪の後ろ・前。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
+0 行 = 後ろ（0〜7 はホーム、8〜15 は奥のホームの全部）、1 行 = 前（0〜7 と、片側ホームの跨線橋の駅の 8〜15 の橋と柱。16 列でない駅は全部の列）、2 行 0 列 = 道具の絵、3・4 行 = 雪の後ろ・前。表（.yaml）は draw_stops.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow・numpy が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
     python -X utf8 objects/station/rail_stops/blender/render_rail.py                    # 全部
@@ -27,15 +27,16 @@ ICON_RAIL = (84, 104, 134)
 ICON_NARROW = (96, 124, 84)   # 狭軌の信号の道具の絵と同じ地の色
 ICON_WIDE = (140, 74, 84)     # 広軌の信号の道具の絵と同じ地の色
 BOTH_SIDES = {"train_station_terminus": 4, "train_station_both": 8, "train_station_bridge": 8}   # 1 枚の升に両側のホームがある駅の向きの数（#1086。draw_stops.py の VARIANTS と同じ）
+SIDE_BRIDGE = "train_station_bridge_side"   # 片側ホームの跨線橋の駅（#1505）。橋は線路の上なので、16 の向き全部に前の絵がある
 PLATFORMS = ("train_station_open", "train_station_open_both", "train_station_wait", "train_station_wait_both")   # 屋根の無い・待合室のあるホーム（#1303。狭軌・広軌は #1381）
 _MONO = os.path.join(STATION, "monorail_stops", "blender")
 # 名前 → (モデル, 書く置き場, 道具の絵の地の色)
 STOPS = {
     **{k: (os.path.join(HERE, f"{k}.py"), "rail_stops", ICON_RAIL)
-       for k in ("train_station", "freight_station", "train_station_elev", "freight_station_elev", *BOTH_SIDES, *PLATFORMS)},
+       for k in ("train_station", "freight_station", "train_station_elev", "freight_station_elev", *BOTH_SIDES, *PLATFORMS, SIDE_BRIDGE)},
     **{f"{g}_{k}": (os.path.join(HERE, f"{k}.py"), f"{g}_stops", bg)
        for g, bg in (("narrow", ICON_NARROW), ("wide", ICON_WIDE))
-       for k in ("train_station", "freight_station", *BOTH_SIDES, *PLATFORMS)},
+       for k in ("train_station", "freight_station", *BOTH_SIDES, *PLATFORMS, SIDE_BRIDGE)},
     **{k: (os.path.join(_MONO, f"{k}.py"), "monorail_stops", ICON_RAIL)
        for k in ("monorail_station", "monorail_station_elev")},
 }
@@ -48,7 +49,9 @@ def layouts(key):
     n = next((n for k, n in BOTH_SIDES.items() if key.endswith(k)), None)
     if key.endswith(PLATFORMS) and key.endswith("_both"):
         n = 8
-    return (n, n) if n else (LAYOUTS, 8)
+    if n:
+        return n, n
+    return LAYOUTS, LAYOUTS if key.endswith(SIDE_BRIDGE) else 8
 
 
 def places(key="train_station"):

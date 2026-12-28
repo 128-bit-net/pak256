@@ -43,6 +43,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_train_station_terminus` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 行き止まりの駅 / Terminal Station |
 | `pak256_train_station_both` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側にホームのある駅 / Two-Platform Station |
 | `pak256_train_station_bridge` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 跨線橋のある駅 / Footbridge Station |
+| `pak256_train_station_bridge_side` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 跨線橋のある駅（片側ホーム） / Footbridge Station, one side |
 | `pak256_train_station_open` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 屋根の無いホームの駅 / Open Platform Station |
 | `pak256_train_station_open_both` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側に屋根の無いホームのある駅 / Open Two-Platform Station |
 | `pak256_train_station_wait` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 待合室のあるホームの駅 / Waiting Room Station |
@@ -81,6 +82,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_narrow_train_station_terminus` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の行き止まりの駅 / Narrow Gauge Terminal Station |
 | `pak256_narrow_train_station_both` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側にホームのある駅 / Narrow Gauge Two-Platform Station |
 | `pak256_narrow_train_station_bridge` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の跨線橋のある駅 / Narrow Gauge Footbridge Station |
+| `pak256_narrow_train_station_bridge_side` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の跨線橋のある駅（片側ホーム） / Narrow Gauge Footbridge Station, one side |
 | `pak256_narrow_train_station_open` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の屋根の無いホームの駅 / Narrow Gauge Open Platform Station |
 | `pak256_narrow_train_station_open_both` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側に屋根の無いホームのある駅 / Narrow Gauge Open Two-Platform Station |
 | `pak256_narrow_train_station_wait` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の待合室のあるホームの駅 / Narrow Gauge Waiting Room Station |
@@ -99,6 +101,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_wide_train_station_terminus` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の行き止まりの駅 / Broad Gauge Terminal Station |
 | `pak256_wide_train_station_both` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側にホームのある駅 / Broad Gauge Two-Platform Station |
 | `pak256_wide_train_station_bridge` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の跨線橋のある駅 / Broad Gauge Footbridge Station |
+| `pak256_wide_train_station_bridge_side` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の跨線橋のある駅（片側ホーム） / Broad Gauge Footbridge Station, one side |
 | `pak256_wide_train_station_open` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の屋根の無いホームの駅 / Broad Gauge Open Platform Station |
 | `pak256_wide_train_station_open_both` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側に屋根の無いホームのある駅 / Broad Gauge Open Two-Platform Station |
 | `pak256_wide_train_station_wait` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の待合室のあるホームの駅 / Broad Gauge Waiting Room Station |
@@ -121,7 +124,12 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - **行き止まりで列車が止まる位置**（OTRP v64 で確かめた）: 線路の終わりが西・北の向きは、先頭が車止めの手前（升の端から 3 分の 1 ほど）で止まる。東・南の向きは、先頭が升の端まで進み、車止めを突き抜ける。本体の動きなので直さず、車止めの後ろの改札の小屋を前の絵にして先頭を隠す。車止めの絵はどの向きにもあり、東・南の向きで車両に重なるのは、前の絵に隠れるので直さない。
 - 跨線橋の升には信号を置ける。
 - 跨線橋の限り: 線路 1 本だけに置いても橋は升の端まで出る（隣の有無で絵を替えられない）。高架の床の下端（9.18m）より橋が高いので、上に高架を通すと橋に当たる。
-- ゲームでの確かめは [記録](records/2026-12-24_station-variants.md)。
+- **片側ホームの跨線橋の駅**（`train_station_bridge_side`。[#1505](https://github.com/128-bit-net/pak256/issues/1505)）: 片側の駅と同じ 16 通り（`dims=1,1,16`。8〜15 はホームが線路の奥）で、ホームと階段は片側だけ、橋はホームの無い側の升の端まで伸びる。値は `level` 2（片側の駅と同じ）。モデルは `train_station_bridge_side.py`（橋・柱・階段は両側の跨線橋の駅の関数を使う）。
+  - 向かい合わせのホーム・島式・3 線以上で、隣の線路の跨線橋の升とつないで使う。1 線だけに置くと橋の端が行き止まりに見える。
+  - ホームの無い側は、地面（0m）から立つ柱の列 1 つ（`BRIDGE_END_COLUMN_C`。c = 10.0m）で支える。向かい合わせでも隣の升の列と 6.4m 離れる。柱は太く、足元をコンクリートの地中梁でつなぎ、橋の向きに方杖を付ける。橋の端には会社の色1の破風板を付ける。
+  - 2 列の柱（線路の脇と升の端）は向かい合わせで線路の間に 8 本が並び、階段塔にする案は複線の間に用の無い出入口と扉が残るので、どちらも採らなかった（見本を並べて比べた）。
+  - 橋は前の絵（車両の上）、奥のホームと階段は後ろの絵。向き 8〜15 にも前の絵がある。
+- ゲームでの確かめは [記録](records/2026-12-24_station-variants.md)（片側ホームの跨線橋の駅は [記録](records/2026-12-29_footbridge-side.md)）。
 - **アイコンとカーソル**: 停留所の表に `icon` も `cursor` も無いと、ゲームで建てたときに本体が落ちた（仮の表で 2 回。`icon` だけあれば落ちない）。
 
 ## 屋根の無いホーム・待合室のあるホーム

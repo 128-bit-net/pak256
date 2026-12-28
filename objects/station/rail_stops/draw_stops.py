@@ -49,6 +49,17 @@ def platforms(waytype, prefix="", gauge=""):
     ) for kind, note in (("open", "屋根の無いホームの駅"), ("wait", "待合室のあるホームの駅")) for both in (False, True)}
 
 
+def side_bridge(waytype, prefix="", gauge=""):
+    """片側ホームの跨線橋の駅（#1505）の STOPS の項。引数は variants と同じ。向きは片側の駅と同じ 16 通り。"""
+    key = f"{prefix}train_station_bridge_side"
+    return {key: dict(
+        name=f"pak256_{key}",
+        dat={"waytype": waytype, "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
+        note=gauge + "跨線橋のある駅（片側ホーム。旅客・郵便）。片側のホームから、線路をまたぐ屋根つきの橋が升の反対の端まで伸びる",
+        glow=True,
+    )}
+
+
 STOPS = {
     "train_station": dict(
         name="pak256_train_station",
@@ -73,6 +84,7 @@ STOPS = {
         dat={"waytype": "track", "enables_ware": 1, "level": 2, "intro_year": 1900},
         note="高架の貨物の駅。高架の床の中に収まる細いホームに、れんがの壁の倉庫と荷",
     ),
+    **side_bridge("track"),
     **platforms("track"),
     **variants("track"),
 }
