@@ -308,13 +308,19 @@ class AirportTest(unittest.TestCase):
         n, e, s, w = airport.N, airport.E, airport.S, airport.W
         yellow = lambda ribi, u, v: airport.way_colour("taxiway", ribi, u, v) == airport.YELLOW
         d = 0.5 / 2 ** 0.5
-        ne = (1.0 - d, d)                                   # 北と東を結ぶ弧の真ん中（中心は右上の角）
-        self.assertTrue(yellow(n | e, *ne))
-        self.assertFalse(yellow(n | e, 0.5, 0.5))           # 角の曲がりは升の真ん中を通らない
+        arcs = {n | e: (1.0 - d, d), e | s: (1.0 - d, 1.0 - d), s | w: (d, 1.0 - d), w | n: (d, d)}  # 弧の真ん中
+        for ribi, point in arcs.items():
+            self.assertTrue(yellow(ribi, *point), ribi)
+            self.assertFalse(yellow(ribi, 0.5, 0.5), ribi)  # 角の曲がりは升の真ん中を通らない
         for ribi in (n | e | s, n | e | s | w):
-            self.assertTrue(yellow(ribi, *ne), ribi)
+            self.assertTrue(yellow(ribi, *arcs[n | e]), ribi)
             self.assertTrue(yellow(ribi, 0.5, 0.3), ribi)   # まっすぐ抜ける線
         self.assertFalse(yellow(n | e | s, 0.2, 0.5))       # 枝の無い辺には線が無い
+        # 大型の誘導路（T 字・角）と、大型の滑走路の脇道の口も、同じ弧
+        line = airport_large.da.YELLOW
+        self.assertEqual(airport_large.taxiway_colour(n | e | s, *arcs[n | e]), line)
+        self.assertEqual(airport_large.taxiway_colour(n | e, *arcs[n | e]), line)
+        self.assertEqual(airport_large.runway_colour(n | s | e, *arcs[n | e]), line)
 
     def test_stop_line_is_at_the_centre(self):
         """駅の絵の向き 0〜3（南・東・北・西につながる）のどれでも、停止線は升の中央にあり、黄色い線はそこで終わる（夏と雪。#1221）。"""

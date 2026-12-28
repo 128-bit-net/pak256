@@ -83,10 +83,10 @@ AXIS = {N: (0, -1), E: (1, 0), S: (0, 1), W: (-1, 0)}
 TURNS = ((N, E), (E, S), (S, W), (W, N))
 
 
-def turn_line(ribi, u, v, wide, radius=None):
+def turn_line(ribi, u, v, wide):
     """ribi の直角に隣り合う 2 辺の組ごとに、辺の真ん中どうしを弧で結ぶ線（幅の半分 wide）の上か（#1467）。
     半径が 0.5 より小さければ、辺から弧の始まりまではまっすぐ。"""
-    r = TURN_R if radius is None else radius
+    r = TURN_R
     for a, b in TURNS:
         if ribi & a and ribi & b:
             x, y = ((u - 0.5) * AXIS[s][0] + (v - 0.5) * AXIS[s][1] for s in (a, b))
