@@ -12,7 +12,7 @@ sound: pak256_truck.wav  # 停留所から発車するときの音（docs/sound.
 power: 30
 speed: 40
 gear: 90
-intro_year: 1930
+intro_year: 1921
 cost: 154000
 runningcost: 13
 weight: 4
