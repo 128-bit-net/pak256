@@ -9,6 +9,7 @@
 
     --env は環境変数 PAK256_GAME_ENV でも渡せる（個人の絶対パスはリポジトリに書かない）。
     --build を付けると、起動の前に tools/build.py を流す。無ければ build/pak/ の物を使う。
+    --start-year 1900 を付けると、保存データの写しを 1900 年 1 月・年代設定 有効にして開く（#1477）。
     --pak <フォルダ> を付けると、build/pak/ の代わりにそのフォルダの pak を使う（配布の zip を展開した pak256/ など。#170）。
 
 開いたままのゲームへ命令を 1 つずつ流す（#85。docs/game-check.md の「開いたまま使う」）:
@@ -512,6 +513,68 @@ def rewrite_save_roads(sve, simuconf):
     return f"保存データの写しの道路名を書き換えた（{names(old)} → {names(new)}）"
 
 
+# 保存データの設定の並び: 地図の南北の大きさ(4)・allow_player_change(1)・use_timeline(1)・starting_year(2)（本体の settings_t::rdwr）
+SETTINGS_RE = re.compile(rb"\x00[\x02\x04]\x00\x00[\x00\x01](.)\x8a\x07", re.S)  # 大きさ 512 か 1024、開始年 1930 の地図
+SAVE_YEAR = 1930  # 検証の地図の今の年と開始年
+
+
+def _settings_at(data):
+    """設定の並びの use_timeline の位置。場所が 1 つに決まらなければ ValueError。"""
+    found = list(SETTINGS_RE.finditer(data[:20000]))
+    if len(found) != 1:
+        raise ValueError(f"use_timeline の場所が {len(found)} か所")
+    return found[0].start(1)
+
+
+def with_timeline(data):
+    """保存データ（展開した中身）の use_timeline を 1 にする。場所が 1 つに決まらなければ ValueError。
+
+    検証の地図（flat_1024_left_3。前の flat_512_left_v64 も）は年代設定が無効で、その地図では基準の速さが speedbonus.tab の値にならず、本体の固定の値になる。
+    """
+    at = _settings_at(data)
+    return data[:at] + b"\x01" + data[at + 1:]
+
+
+def with_start_year(data, year):
+    """保存データ（展開した中身）を、年代設定が有効で year 年の 1 月に始まる物にする（#1477）。
+
+    開始年と今の年（last_month=0・last_year）の両方を書き換える。1930 年 1 月に保存した地図（検証の地図）だけを扱う。
+    街と産業は 1930 年の地図の物のまま。場所が 1 つに決まらなければ ValueError。
+    """
+    at = _settings_at(data)
+    data = data[:at] + b"\x01" + struct.pack("<H", year) + data[at + 3:]
+    now = struct.pack("<ii", 0, SAVE_YEAR)
+    if data.count(now) != 1:
+        raise ValueError(f"今の年（{SAVE_YEAR} 年 1 月）の場所が {data.count(now)} か所")
+    return data.replace(now, struct.pack("<ii", 0, year))
+
+
+def edit_save(sve, change):
+    """保存データ sve（作業フォルダの写し）の展開した中身に change を当てて書き戻す。gzip・bzip2・無圧縮だけ扱う。"""
+    with open(sve, "rb") as f:
+        raw = f.read()
+    codec = gzip if raw.startswith(b"\x1f\x8b") else bz2 if raw.startswith(b"BZh") else None
+    if codec is None and not raw.startswith(b"Simutrans "):
+        raise RuntimeError("保存データを読めない（圧縮の形。gzip・bzip2・無圧縮だけ扱う）")
+    try:
+        data = change(codec.decompress(raw) if codec else raw)
+    except ValueError as e:
+        raise RuntimeError(f"保存データを書き換えられない（{e}）") from e
+    with open(sve, "wb") as f:
+        f.write(codec.compress(data) if codec else data)
+
+
+def enable_timeline(sve):
+    edit_save(sve, with_timeline)
+
+
+def check_start_year(year):
+    """--start-year の値。None（保存データのまま）か 1800〜2999 の整数。"""
+    if year is not None and (not isinstance(year, int) or isinstance(year, bool) or not 1800 <= year <= 2999):
+        raise ValueError(f"start_year は 1800〜2999 の整数か None: {year!r}")
+    return year
+
+
 def add_step_year_button(menuconf):
     """menuconf.tab の toolbar[0][1] を「1 年進める」のボタンにする（STEP_YEAR_POS。作業フォルダの写しだけを書き換える）。"""
     with open(menuconf, "rb") as f:
@@ -527,7 +590,7 @@ def add_step_year_button(menuconf):
 
 
 def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=ROOT, build=None, simuconf_extra=(),
-                    rewrite_roads=True, pak_dir=None, step_year=False):
+                    rewrite_roads=True, pak_dir=None, step_year=False, start_year=None):
     """検証環境 env の一部を作業フォルダ work に写し、pak と保存データを入れる。work が既にあれば作り直す。
 
     写す物: 実行ファイル・DLL・ENV_DIRS（settings.xml は写さない）・指定の保存データ 1 つ。pak は work/pak/ に install_pak で入れる。
@@ -535,8 +598,10 @@ def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=R
     rewrite_roads なら、保存データの写しの街の道路・街どうしの道路の名前を pak の config/simuconf.tab の指定にする（#151）。
     pak_dir は、build/pak/ の代わりに入れる pak のフォルダ（pak_dir_sources）。
     step_year なら、pak の menuconf.tab に「1 年進める」のボタンを足す（add_step_year_button）。
+    start_year があれば、保存データの写しを、年代設定が有効でその年の 1 月に始まる物にする（with_start_year）。
     """
     simuconf_extra = check_simuconf_lines(simuconf_extra)  # 作業フォルダを消す前に止める
+    check_start_year(start_year)
     if not os.path.isfile(os.path.join(env, exe)):
         raise RuntimeError(f"検証環境に {exe} が無い: {env}")
     sve = os.path.join(env, "save", save + ".sve")
@@ -574,6 +639,9 @@ def prepare_workdir(env, work, save, exe=EXE, night=False, extra_paks=(), root=R
                                      os.path.join(work, PAK_DIR, "config", "simuconf.tab"))
         if message:
             print(f"[game] {message}", flush=True)
+    if start_year is not None:
+        edit_save(os.path.join(work, "save", save + ".sve"), lambda data: with_start_year(data, start_year))
+        print(f"[game] 保存データの写しを {start_year} 年 1 月・年代設定 有効にした", flush=True)
     return placed
 
 
@@ -938,13 +1006,15 @@ class Game:
 
     def __init__(self, env, save, port, work=None, night=False, extra_paks=(), client=None, exe=EXE,
                  screensize=SCREENSIZE, keep=False, root=ROOT, build=None, simuconf_extra=(), port_range=None,
-                 rewrite_roads=True, pak_dir=None, sound=None, extra_args=(), drive=None, lang=DEFAULT_LANG, front=None, step_year=False):
+                 rewrite_roads=True, pak_dir=None, sound=None, extra_args=(), drive=None, lang=DEFAULT_LANG, front=None, step_year=False,
+                 start_year=None):
         check_port(port, port_range)
         self.front = resolve_front(front)  # False なら最小化して非アクティブで起動する（#522）
         self.drive, self.lang = check_drive(drive), check_lang(lang)  # drive は起動の後に設定の窓で切り替える（set_drive）
         self.sound, self.extra_args = sound, extra_args
         self.pak_dir = os.path.abspath(pak_dir) if pak_dir else pak_dir  # 空文字は abspath しない（今の場所になる）
         self.rewrite_roads, self.step_year = rewrite_roads, step_year
+        self.start_year = check_start_year(start_year)
         self.simuconf_extra = check_simuconf_lines(simuconf_extra)
         self.env, self.save, self.port = os.path.abspath(env), save, port
         self.work = os.path.abspath(work or os.path.join(root, "work", "game", str(port)))
@@ -979,7 +1049,7 @@ class Game:
         self.prepared = True
         prepare_workdir(self.env, self.work, self.save, self.exe, self.night, self.extra_paks, self.root, self.build,
                         simuconf_extra=self.simuconf_extra, rewrite_roads=self.rewrite_roads, pak_dir=self.pak_dir,
-                        step_year=self.step_year)
+                        step_year=self.step_year, start_year=self.start_year)
         cmd = launch_command(self.work, self.save, self.port, self.exe, self.screensize, self.sound, self.extra_args, self.lang)
         with open(os.path.join(self.work, "game.log"), "wb") as log:
             try:
@@ -1593,6 +1663,8 @@ def main():
     ap.add_argument("--keep-save-roads", action="store_true",
                     help="保存データの写しの道路名を pak の指定に書き換えない（保存された名前を確かめるとき）")
     ap.add_argument("--work", help="作業フォルダ（既定は work/game/<ポート>/）")
+    ap.add_argument("--start-year", type=int,
+                    help="保存データの写しを、年代設定が有効でこの年の 1 月に始まる物にする（1930 年の検証の地図。例: 1900）")
     ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
     ap.add_argument("--interactive", action="store_true", help="起動して、命令を待つ（--send で流す）。@quit・無音・Ctrl+C で閉じる")
     ap.add_argument("--idle-limit", type=int, default=IDLE_LIMIT, help="--interactive で命令が来ない秒（超えたら閉じる）")
@@ -1630,6 +1702,12 @@ def main():
         sys.exit("--pak は起動する呼び出し（--interactive など）に付ける")
     if args.pak is not None and args.build:
         sys.exit("--build（build/pak/ を組む）と --pak は一緒に使わない")
+    if args.start_year is not None and (args.send is not None or args.send_file):
+        sys.exit("--start-year は起動する呼び出し（--interactive など）に付ける")
+    try:
+        check_start_year(args.start_year)
+    except ValueError as e:
+        sys.exit(f"--start-year: {e}")
     if args.send is not None or args.send_file:
         text = args.send
         if args.send_file:
@@ -1659,6 +1737,7 @@ def main():
         with Game(args.env, args.save, args.port, work=args.work, night=args.night, extra_paks=args.extra_pak,
                   client=args.mcp_client, keep=args.keep, port_range=args.port_range,
                   rewrite_roads=not args.keep_save_roads, pak_dir=args.pak, sound=args.sound, simuconf_extra=args.simuconf,
+                  start_year=args.start_year,
                   **game_options(args)) as g:
             if args.interactive:
                 print(f"[interactive] 待っている。別の窓から: python -X utf8 tools/game.py --port {args.port} --send \"return 1\"", flush=True)
