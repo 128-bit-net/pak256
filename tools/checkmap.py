@@ -52,7 +52,7 @@ GROUPS = [("track", "線路"), ("road", "道路"), ("tram_track", "路面軌道"
 KINDS = [("way", "線路・道"), ("elevated", "高架"), ("way-object", "架線など"), ("bridge", "橋"), ("tunnel", "トンネル"),
          ("building", "駅・車庫・港"), ("roadsign", "標識"), ("citycar", "街の車（輪の道を走る）"), ("vehicle", "車両")]
 LAST = [("crossing", "踏切"), ("house", "街の建物（向きのある物は向きごと）"), ("civic", "役場・本社・観光地"), ("factory", "産業"),
-        ("tree", "木"), ("terrain", "地面の見本（気候ごと）")]
+        ("tree", "木"), ("ground_obj", "地面の飾り"), ("terrain", "地面の見本（気候ごと）")]
 # 置かない種類の (理由, どこで見られるか)。ここにも置き方にも無い obj が増えたら失敗する
 EXCLUDED = {"symbol": ("GUI の絵", "画面の窓・道具の帯"), "menu": ("GUI の絵", "画面の窓"), "cursor": ("GUI の絵", "道具を持ったときのカーソル"),
             "misc": ("GUI の絵", "画面の窓・名札・矢印"), "good": ("貨物の定義で、地図に置く絵が無い", "駅と車両の窓"),
@@ -62,7 +62,7 @@ EXCLUDED = {"symbol": ("GUI の絵", "画面の窓・道具の帯"), "menu": ("G
 # 地面の見本に塗る気候（tool_set_climate の番号）
 CLIMATE_SAMPLES = [(1, "砂漠"), (2, "熱帯"), (3, "地中海性"), (4, "温帯"), (5, "寒帯"), (6, "岩場"), (7, "雪")]
 CITYCAR_WAY = "road"
-PLACED = ("way", "way-object", "bridge", "tunnel", "building", "roadsign", "vehicle", "crossing", "factory", "tree", "citycar")
+PLACED = ("way", "way-object", "bridge", "tunnel", "building", "roadsign", "vehicle", "crossing", "factory", "tree", "ground_obj", "citycar")
 HOUSE_TYPES = ("res", "com", "ind")
 CIVIC_TYPES = ("tow", "hq", "cur")
 WATER_BUILDINGS = ("habour", "dock")
@@ -72,7 +72,7 @@ CHANGE_NEW, CHANGE_DAT, CHANGE_PIC = "新規", "dat 変更", "絵の変更"
 X0, Y0 = 16, 16  # 本体は滑走路を地図の端から 15 タイル以内に敷けない（bauer/wegbauer.cc の intern_calc_route_runways）
 CELL_W, CELL_H = 16, 9  # 図でない升の物は y+2 から（y と y+1 は空ける）。幅は下の WIDTHS（無い種類は CELL_W）
 # 図（checkmap_figures.py）の升は、図の大きさ + FIG_GAP。図でない升（車両・街の車・産業・木・地面・3×3 の格納庫）の幅
-WIDTHS = {"terrain": 10, "tree": 6, "citycar": 9}
+WIDTHS = {"terrain": 10, "tree": 6, "ground_obj": 6, "citycar": 9}
 BUILDING_WIDTHS = {"extension": 8, "factory": 8}
 HOUSE_WIDTH = 7
 FIG_GAP = 2  # 図の坂は隣の升の角も動かすので、間を空ける
@@ -530,6 +530,8 @@ def plan_item(item, items):
         return one(f"check_factory({q(name)}, {{x}}, {{y2}})")
     if obj == "tree":
         return one(f"check_tree({q(name)}, {{x}}, {{y2}})")
+    if obj == "ground_obj":
+        return one(f"check_groundobj({q(name)}, {{x}}, {{y2}})")
     if obj == "citycar":
         road = carrier(ways, "road")
         return one(f"check_citycar({q(name)}, {q(road)}, {{x}}, {{y2}})", None if road else "道路が無い")
@@ -694,8 +696,8 @@ def batch_code(lib, rows, dx):
 
 
 def player_of(r):
-    """升を敷くプレーヤー。木（地図の木の設定が「無し」でも植えられる）と地形・気候は公共（道具は呼び出しのプレーヤーで使われる）。"""
-    return 1 if r["item"]["obj"] in ("tree", "terrain") else 0
+    """升を敷くプレーヤー。木（地図の木の設定が「無し」でも植えられる）・地面の飾り・地形・気候は公共（道具は呼び出しのプレーヤーで使われる）。"""
+    return 1 if r["item"]["obj"] in ("tree", "ground_obj", "terrain") else 0
 
 
 def batches(todo):

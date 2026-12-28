@@ -867,6 +867,47 @@ def g_brighter(c):
     badge(c, "plus")
 
 
+# ---------------------------------------------------------------- 景観（地面の飾り）
+
+_SOIL, _SOIL2, _LEAF, _LEAF2 = (150, 112, 74), (104, 76, 52), (132, 196, 80), (62, 128, 52)
+# 升の菱形（左・上・右・下の角）。畝は左上の辺か左下の辺に平行に引く
+_FIELD = ((2, 25), (24, 12), (46, 25), (24, 38))
+
+
+def _field_patch(c, rise, cx=24.0, cy=25.0, k=1.0):
+    """畑の 1 升。rise なら畝が画面で右上がり、そうでなければ右下がり。"""
+    pts = [(cx + (x - 24) * k, cy + (y - 25) * k) for x, y in _FIELD]
+    left, top, right, bottom = pts
+
+    def at(a, b):
+        """左の角から、上の角へ a、下の角へ b（0〜1）。"""
+        return (left[0] + a * (top[0] - left[0]) + b * (bottom[0] - left[0]),
+                left[1] + a * (top[1] - left[1]) + b * (bottom[1] - left[1]))
+
+    c.spoly(pts, _SOIL, _SOIL2, 1.6 * k, 1.5 * k)
+    for i in range(3):
+        t = (i + 0.5) / 3
+        ends = [(0.06, t), (0.94, t)] if rise else [(t, 0.06), (t, 0.94)]
+        line = [at(*e) for e in ends]
+        c.line(line, 4.8 * k, _LEAF2)
+        c.line([(x, y - 1.0 * k) for x, y in line], 2.6 * k, _LEAF)
+
+
+def g_field_rise(c):
+    _field_patch(c, True)
+
+
+def g_field_fall(c):
+    _field_patch(c, False)
+
+
+def g_scenery(c):
+    """景観の段: 畑の上に茂み。"""
+    _field_patch(c, True, 24, 30, 0.9)
+    for x, y, r in ((18, 18, 7.5), (29, 19, 6.5), (24, 13, 7.0)):
+        c.sell(x, y, r, _LEAF, _LEAF2, 1.8)
+
+
 ICONS = {
     # 一般の道具（本体の GENERAL_TOOL の番号）
     ("general", 0): ip.query,
@@ -1007,6 +1048,9 @@ ICONS = {
     ("bar", 62): g_darker,
     ("bar", 63): g_brighter,
     ("bar", 64): shifted(ip.pylon, "x", -3.5, -1, 0.94),
+    ("bar", 65): g_scenery,
+    ("bar", 66): g_field_rise,
+    ("bar", 67): g_field_fall,
 }
 
 
@@ -1028,6 +1072,7 @@ BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は
     ("bar", 39): ((96, 152, 206), (54, 104, 160)),
     ("bar", 62): KIND_BG["simple"],
     ("bar", 63): KIND_BG["simple"],
+    **{("bar", n): ((92, 130, 112), (54, 86, 74)) for n in (65, 66, 67)},
 }
 
 

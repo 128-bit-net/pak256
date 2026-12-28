@@ -159,6 +159,13 @@ function check_tree(n, x, y) {
   return expect(at(x, y).find_object(mo_tree), n);
 }
 
+// 地面の飾りは 1 升に置く（名前の前の "100" は気候を問わない指定）
+function check_groundobj(n, x, y) {
+  local e = err(command_x(tool_build_groundobj).work(pl, c(x, y), "100" + n));
+  if (e != null) return "build_groundobj: " + e;
+  return expect(at(x, y).find_object(mo_groundobj), n);
+}
+
 // 街の車は輪の道に 1 台ずつ出す（走り続けても同じ升の範囲にいる）。
 // 出た車の種類は script から読めない（本体は無い名前だと別の車を無作為に出すので、名前は dat から拾った物を渡す）
 function check_citycar(n, road, x, y) {

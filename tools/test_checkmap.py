@@ -682,7 +682,7 @@ class FigureTest(unittest.TestCase):
             figures = checkmap.figure_items(i, items)
             if figures is None:  # 図にしないのは、この種類と、車庫を足す格納庫（_bay）だけ
                 bay = any(o["type"] == "depot" and o["name"] == i["name"] + "_bay" for o in items)
-                self.assertTrue(i["obj"] in ("vehicle", "factory", "tree", "citycar") or bay, i["name"])
+                self.assertTrue(i["obj"] in ("vehicle", "factory", "tree", "ground_obj", "citycar") or bay, i["name"])
                 continue
             for _, fig, why in figures:
                 with self.subTest(i["name"]):
