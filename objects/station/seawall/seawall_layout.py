@@ -26,7 +26,8 @@ SEAWALLS = {
     "seawall_curb_corner": dict(kind="quay", corner=True, item="bollards", lit=False, note="港の護岸の角（水が 2 辺。縁石は L の形）"),
     "seawall_fence": dict(kind="promenade", corner=False, item="lamp", lit=True, note="水ぎわの散歩道（平板の舗装と、水の側の笠石と柵。北と西は笠石だけ。街灯 1 本。夜は足元が明るい）"),
     "seawall_fence_corner": dict(kind="promenade", corner=True, item="bench", lit=False, note="水ぎわの散歩道の角（水が 2 辺。柵は南と東の辺だけ。水を向いたベンチ 1 脚）"),
-    "seawall_paving": dict(kind="promenade", corner=None, item=None, lit=False, note="水ぎわの散歩道の舗装（無地。散歩道の幅を広げる所と、凹んだ角に使う）"),
+    "seawall_paving": dict(kind="promenade", corner=None, item=None, lit=False, tool=False,  # 道具の並びに出さない（#1470）
+                           note="水ぎわの散歩道の舗装（無地）。道具の並びには出さず、前の版で置いた物のために残す（#1470）"),
 }
 INTRO_YEAR = 1900
 LEVEL = 1

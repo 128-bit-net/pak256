@@ -1113,6 +1113,13 @@ class SeawallTest(unittest.TestCase):
             with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
                 yield mod, base, key, yaml.safe_load(f)
 
+    def test_paving_is_replaced_by_station_plaza_in_ship_toolbar(self):
+        """護岸の舗装は道具の並びに出さず（物は残す）、船の道具には駅前広場の舗装を出す（#1470）。"""
+        with_icon = {key: "icon" in d for _, _, key, d in self.load()}
+        self.assertEqual(with_icon, {key: key != "seawall_paving" for key in with_icon})
+        with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8", errors="replace") as f:
+            self.assertRegex(f.read(), r"(?m)^toolbar\[6\]\[\d+\]=general_tool\[19\],,,pak256_station_plaza\s*$")
+
     def test_put_icon_keeps_other_cells(self):
         """render_seawall.py --icons-only の書き換えは、道具の絵の行だけを変える（灯りのある物と無い物）。"""
         import tempfile
