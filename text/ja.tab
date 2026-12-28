@@ -931,6 +931,14 @@ pak256_horse_omnibus
 乗合馬車
 pak256_horse_wagon
 荷馬車
+pak256_horse_log_wagon
+長物の荷馬車
+pak256_horse_goods_wagon
+雑貨の荷馬車
+pak256_horse_steel_wagon
+鋼材の荷馬車
+pak256_horse_mail
+郵便馬車
 pak256_bus_1930
 ボンネットバス
 pak256_coal_truck_1930
@@ -945,6 +953,8 @@ pak256_city_bus
 路線バス
 pak256_mail_truck
 郵便のトラック
+pak256_mail_truck_1930
+ボンネット型郵便トラック
 pak256_post_truck
 郵便バン
 pak256_coal_truck

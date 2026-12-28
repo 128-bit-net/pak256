@@ -47,10 +47,14 @@
 | 線路（`track`） | `oil_wagon`（#1407 で 1921 年。石油の産業の登場年） | 1921 | なし | — |
 | 道路（`road`） | `horse_omnibus`（#1410。乗合馬車） | 1900 | 1920 | `bus_1930`（1920。#1446） |
 | 道路（`road`） | `horse_wagon`（#1410。荷馬車） | 1900 | 1925 | `coal_truck_1930`（1920。#1446） |
+| 道路（`road`） | `horse_log_wagon`・`horse_steel_wagon`（#1456） | 1900 | 1925 | `log_truck_1930`・`steel_truck_1930`（1920） |
+| 道路（`road`） | `horse_goods_wagon`（#1456。雑貨の荷馬車） | 1900 | 1920 | `furniture_truck_1930`（1920） |
+| 道路（`road`） | `horse_mail`（#1456。郵便馬車） | 1900 | 1920 | `mail_truck_1930`（1920） |
 | 道路（`road`） | `bus_1930`（#1290。ボンネット型） | 1920 | 1955 | `bus` |
 | 道路（`road`） | `bus` | 1947 | 1963 | `city_bus` |
 | 道路（`road`） | `city_bus` | 1958 | なし | — |
-| 道路（`road`） | `mail_truck` | 1920 | 1965 | `post_truck` |
+| 道路（`road`） | `mail_truck_1930`（#1456。ボンネット型） | 1920 | 1955 | `mail_truck` |
+| 道路（`road`） | `mail_truck` | 1947 | 1965 | `post_truck` |
 | 道路（`road`） | `post_truck` | 1957 | なし | — |
 | 道路（`road`） | `coal_truck_1930`・`log_truck_1930`・`furniture_truck_1930`・`steel_truck_1930`（#1290。ボンネット型） | 1920 | 1955 | `coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` |
 | 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1947 | 1968 | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` |
@@ -94,7 +98,7 @@
 
 ### 1.1 世代 1 の登場年が手本とずれていた物
 
-[balance.md](balance.md) 1.1 で値を写した pak128 の手本は、登場年が 1930 年でない物が多い（[vehicles.md](vehicles.md) の「値の手本」）。pak256 は登場年を開始年の 1930 に置いた（客車・郵便車・線路の貨車 4 両・旅客船・貨物船は #1406 で 1900 年にした。`bus`・`coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` は #1290 で、前の形の `〜_1930` を足して 1947 年にした。道路の `〜_1930` と `mail_truck` は 1920 年、`oil_truck` は 1921 年に早めた。#1446）ので、手本の引退年をそのまま写すと、買えなくなる年が 1930 年のすぐ後になる物がある。
+[balance.md](balance.md) 1.1 で値を写した pak128 の手本は、登場年が 1930 年でない物が多い（[vehicles.md](vehicles.md) の「値の手本」）。pak256 は登場年を開始年の 1930 に置いた（客車・郵便車・線路の貨車 4 両・旅客船・貨物船は #1406 で 1900 年にした。`bus`・`coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` は #1290 で、前の形の `〜_1930` を足して 1947 年にした。道路の `〜_1930` は 1920 年、`oil_truck` は 1921 年に早めた。#1446）ので、手本の引退年をそのまま写すと、買えなくなる年が 1930 年のすぐ後になる物がある。
 
 | 手本（pak128）の引退年 | 該当する pak256 の車両（手本） |
 |---|---|
@@ -278,6 +282,9 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | `coal_wagon`・`log_wagon`・`steel_wagon`・`mixed_wagon`（線路） | 線路の順 5（まだ無い） | なし |
 | `horse_omnibus` | `bus_1930`（1920。#1446） | 1920 年（#1410）。後継と同じ年で、引退年は後継の 5〜10 年後の決まりの例外（重ねると基準の速さが上がって赤字になる） |
 | `horse_wagon` | `coal_truck_1930`（1920。#1446） | 後継の登場 + 5 年 = 1925 年（#1446） |
+| `horse_log_wagon`・`horse_steel_wagon` | `log_truck_1930`・`steel_truck_1930`（1920） | 後継の登場 + 5 年 = 1925 年（荷馬車と同じ。#1456） |
+| `horse_goods_wagon`・`horse_mail` | `furniture_truck_1930`・`mail_truck_1930`（1920） | 後継と同じ 1920 年（運賃が速さで変わるので重ねない。乗合馬車と同じ例外。#1456） |
+| `mail_truck_1930` | `mail_truck`（1947） | 後継の登場 + 8 年 = 1955 年（#1456） |
 | `bus_1930` | `bus`（1947。#1290） | 後継の登場 + 8 年 = 1955 年（#1290） |
 | `coal_truck_1930`・`log_truck_1930`・`furniture_truck_1930`・`steel_truck_1930` | `coal_truck`・`log_truck`・`furniture_truck`・`steel_truck`（1947。#1290） | 後継の登場 + 8 年 = 1955 年（#1290） |
 | `bus`・`mail_truck` | 道路の順 1・2（`city_bus`・`post_truck`。済） | `bus` は 1963 年（#721）、`mail_truck` は 1965 年（#677） |

@@ -172,6 +172,29 @@ WAGON_EMPTY = horse_boxes(_HW, 1.2, 2.35, 2.1, -3.5, 2.6, 0.4, 1.6, 0.0, -1.5)
 _HEAP = (-4.5, -_HW + 0.2, 1.9, 1.6, 2.05)
 WAGON_ROWS = (WAGON_EMPTY, WAGON_EMPTY + (_HEAP + ((30, 30, 34), "coal"),), WAGON_EMPTY + (_HEAP + ((120, 53, 39), "coal"),))
 
+# 長物・雑貨・鋼材の荷馬車と郵便馬車（#1456）。荷台は tools/blender/flat_wagon_parts.py
+def _horse_row(*args):
+    return horse_boxes(_HW, *args)
+
+
+HORSE_LOG_ROWS = (
+    _horse_row(0.45, 2.75, 2.4, -3.9, 2.05, 0.375, 2.4, -0.025, -3.1),   # 空（支柱）
+    _horse_row(0.45, 2.75, 2.4, -3.2, 1.95, 0.375, 2.45, -0.05, -3.1),   # Holz
+    _horse_row(0.45, 2.75, 2.4, -3.9, 2.05, 0.375, 2.4, -0.025, -3.1),   # Bretter
+)
+HORSE_GOODS_ROWS = (_horse_row(0.425, 2.775, 2.275, -3.5, 2.575, 0.4, 1.925, 0.0, -3.1), _horse_row(0.45, 2.75, 2.4, -3.9, 2.325, 0.4, 2.225, -0.075, -3.1))
+HORSE_STEEL_ROWS = (_horse_row(0.45, 2.75, 2.4, -4.4, 2.05, 0.375, 1.0, -0.025, -3.1), _horse_row(0.45, 2.75, 2.4, -3.9, 2.1, 0.35, 1.575, 0.0, -3.1))
+HORSE_MAIL_ROWS = (_horse_row(1.2, 1.95, 2.05, -3.1, 2.675, 0.45, 2.65, -0.1, -1.45),)
+
+# ボンネット型の郵便のトラック（#1456）。前の輪の帯・低い鼻・屋根・郵便の箱。描いた絵の外接に合わせた
+_ML = 6 * V.M_PER_UNIT
+MAIL_1930_ROWS = ((
+    (-1.0, -8.7, 3.325 * 0.95, 0.0, 0.6, (40, 40, 44), "chassis"),
+    (0.0, -NOSE_CAB_M, 3.425, 0.25, 1.45, (176, 52, 44), "cab"),
+    (-1.9, -NOSE_CAB_M, 2.55, 0.6, 2.5, (176, 52, 44), "roof"),
+    (-NOSE_CAB_M, -_ML, 3.325, 0.425, 3.075, (200, 62, 52), "bed"),
+),)
+
 LOAD_KINDS = ("coal", "load")
 BED_KINDS = ("bed", "deck")
 
@@ -244,7 +267,7 @@ VEHICLES = [
         # 手本は pak128 の Mail_Truck_2（34,12,11）の 2 倍
         "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
         "engine_type": "diesel", "freight": "Post", "payload": 30, "power": 55, "speed": 45, "gear": 50,
-        "weight": 3, "sound": "pak256_truck.wav", "cost": 573000, "runningcost": 41, "intro_year": 1920, "retire_year": 1965,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 573000, "runningcost": 41, "intro_year": 1947, "retire_year": 1965,
         "parts": [
             (0.0, 0.3, 2.3, (190, 52, 44), None, "cab"),  # 運転席
             (0.3, 1.0, 3.0, (200, 62, 52), (236, 220, 120), "van"),  # 荷台の箱
@@ -414,6 +437,64 @@ VEHICLES = [
         "player_body": True,  # 荷台の左右と後ろの板を会社の色1 にする
         "blender": True,  # 絵は Blender で描く（horse_wagon/blender/render_horse_wagon.py）
         "night_lights": True,  # 夜のランタンと後ろの赤い灯
+    },
+    {
+        "name": "pak256_horse_log_wagon", "dir": "horse_log_wagon", "stem": "horse_log_wagon", "title": "horse_log_wagon", "style": "horse",
+        "real_length_m": 6.67, "width_m": 2.0, "standards": "荷台違いの荷馬車",
+        "target_px": (56, 18, 21), "length": 5, "scale": HORSE_SCALE,
+        "engine_type": "bio", "freight": "Holz", "payload": 2, "power": 6, "speed": 10, "gear": 100,
+        "weight": 1, "cost": 22000, "runningcost": 8, "intro_year": 1900, "retire_year": 1925,
+        "boxes_rows": HORSE_LOG_ROWS,
+        "freight_types": ("Holz", "Bretter"),
+        "player_body": True,
+        "blender": True,  # 絵は Blender で描く（render_horse_log_wagon.py）
+        "night_lights": True,
+    },
+    {
+        "name": "pak256_horse_goods_wagon", "dir": "horse_goods_wagon", "stem": "horse_goods_wagon", "title": "horse_goods_wagon", "style": "horse",
+        "real_length_m": 6.67, "width_m": 2.0, "standards": "荷台違いの荷馬車",
+        "target_px": (56, 18, 21), "length": 5, "scale": HORSE_SCALE,
+        "engine_type": "bio", "freight": "Moebel", "payload": 2, "power": 6, "speed": 10, "gear": 100,
+        "weight": 1, "cost": 16000, "runningcost": 7, "intro_year": 1900, "retire_year": 1920,
+        "boxes_rows": HORSE_GOODS_ROWS,
+        "player_body": True,
+        "blender": True,  # 絵は Blender で描く（render_horse_goods_wagon.py）
+        "night_lights": True,
+    },
+    {
+        "name": "pak256_horse_steel_wagon", "dir": "horse_steel_wagon", "stem": "horse_steel_wagon", "title": "horse_steel_wagon", "style": "horse",
+        "real_length_m": 6.67, "width_m": 2.0, "standards": "荷台違いの荷馬車",
+        "target_px": (56, 18, 21), "length": 5, "scale": HORSE_SCALE,
+        "engine_type": "bio", "freight": "Stahl", "payload": 2, "power": 6, "speed": 10, "gear": 100,
+        "weight": 1, "cost": 10000, "runningcost": 4, "intro_year": 1900, "retire_year": 1925,
+        "boxes_rows": HORSE_STEEL_ROWS,
+        "player_body": True,
+        "blender": True,  # 絵は Blender で描く（render_horse_steel_wagon.py）
+        "night_lights": True,
+    },
+    {
+        "name": "pak256_horse_mail", "dir": "horse_mail", "stem": "horse_mail", "title": "horse_mail", "style": "horse",
+        "real_length_m": 6.67, "width_m": 2.0, "standards": "郵便馬車",
+        "target_px": (56, 20, 19), "length": 5, "scale": HORSE_SCALE,
+        "engine_type": "bio", "freight": "Post", "payload": 10, "power": 6, "speed": 12, "gear": 100,
+        "weight": 1, "cost": 40000, "runningcost": 10, "intro_year": 1900, "retire_year": 1920,
+        "boxes_rows": HORSE_MAIL_ROWS,
+        "player_sub": True,  # 荷室の車体は会社の色2（郵便のトラックと同じ決まり）
+        "player_body": True,
+        "blender": True,  # 絵は Blender で描く（render_horse_mail.py）
+        "night_lights": True,
+    },
+    {
+        "name": "pak256_mail_truck_1930", "dir": "mail_truck_1930", "stem": "mail_truck_1930", "title": "ボンネット型の郵便のトラック", "style": "boxes",
+        "real_length_m": 7.0, "width_m": 2.2, "standards": "郵便のトラック",
+        "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
+        "engine_type": "diesel", "freight": "Post", "payload": 30, "power": 45, "speed": 40, "gear": 50,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 480000, "runningcost": 35, "intro_year": 1920, "retire_year": 1955,
+        "boxes_rows": MAIL_1930_ROWS,
+        "player_body": True,  # 運転台と帯は会社の色1
+        "player_sub": True,  # 郵便の箱の車体は会社の色2
+        "blender": True,  # 絵は Blender で描く（mail_truck_1930/blender/render_mail_truck_1930.py。#1456）
+        "night_lights": True,
     },
     {
         "name": "pak256_coal_truck_2", "dir": "coal_truck_2", "stem": "coal_truck_2", "title": "石炭のトラック 2 形", "style": "boxes",

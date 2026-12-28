@@ -46,6 +46,7 @@ class TestBoxTrucks(unittest.TestCase):
         "pak256_log_truck_1930": ("log_truck_1930", ("Holz", "Bretter"), "Holz"),
         "pak256_steel_truck_1930": ("steel_truck_1930", None, "Stahl"),
         "pak256_furniture_truck_1930": ("furniture_truck_1930", None, "Moebel"),
+        "pak256_mail_truck_1930": ("mail_truck_1930", None, "Post"),
         "pak256_oil_truck": ("oil_truck", None, "Oel"),  # タンクの中は見えないので積んだ絵は空と同じ形（#1087）
     }
 
@@ -73,7 +74,9 @@ class TestBoxTrucks(unittest.TestCase):
             self.assertEqual(list(t["emptyimage"]), list(V.DIRECTIONS))
             for i, d in enumerate(V.DIRECTIONS):
                 self.assertEqual(t["emptyimage"][d], f"{stem}.0.{i}")
-            if types:
+            if n in NO_CARGO:
+                self.assertNotIn("freightimage", t)
+            elif types:
                 # 積み荷ごとの絵: freightimage[番号][向き] と freightimagetype[番号]（番号は 1 行目から）
                 self.assertEqual(list(t["freightimagetype"].values()), list(types), n)
                 self.assertEqual(len(t["freightimage"]), len(types), n)
@@ -133,7 +136,7 @@ class TestBoxTrucks(unittest.TestCase):
 
     def test_sheet_size_and_rows(self):
         for spec, _, img, _, types, _ in self.each():
-            rows = 1 + (len(types) if types else 1)
+            rows = 1 if spec["name"] in NO_CARGO else 1 + (len(types) if types else 1)
             self.assertEqual(len(spec["boxes_rows"]), rows, spec["name"])
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows), spec["name"])
 
@@ -191,10 +194,14 @@ class TestBoxTrucks(unittest.TestCase):
                     keys = {c[0] << 16 | c[1] << 8 | c[2] for c in colors}
                     n = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
                     # 実測は 259〜481（運転台だけ。荷台まで塗ると上の割合が大きく増える。実測の割合は 0.14〜0.32）
-                    self.assertGreater(n, 150, f"{spec['name']} 行{r} {d}: 運転台の会社の色1 が少ない")
+                    self.assertGreater(n, (80 if spec["name"] in NO_CARGO else 150), f"{spec['name']} 行{r} {d}: 運転台の会社の色1 が少ない")
                     total = sum(1 for p in cell.getdata() if p[3])
                     self.assertLess(n / total, 0.35, f"{spec['name']} 行{r} {d}: 会社の色1 が広すぎる（荷台まで塗っていないか）")
-                    self.assertFalse(keys & PLAYER2, f"{spec['name']} 行{r} {d}")
+                    self.assertEqual(bool(keys & PLAYER2), spec["name"] in NO_CARGO and spec.get("player_sub", False), f"{spec['name']} 行{r} {d}")
+
+
+# 積んだ絵の無いトラック（郵便。#1456）。会社の色2（箱の車体）を使う
+NO_CARGO = ("pak256_mail_truck_1930",)
 
 
 class TestHorseCarriages(unittest.TestCase):
@@ -204,6 +211,10 @@ class TestHorseCarriages(unittest.TestCase):
     CARRIAGES = {
         "pak256_horse_omnibus": ("horse_omnibus", None),
         "pak256_horse_wagon": ("horse_wagon", ("Kohle", "Eisenerz")),
+        "pak256_horse_log_wagon": ("horse_log_wagon", ("Holz", "Bretter")),
+        "pak256_horse_goods_wagon": ("horse_goods_wagon", None),
+        "pak256_horse_steel_wagon": ("horse_steel_wagon", None),
+        "pak256_horse_mail": ("horse_mail", None),
     }
 
     @classmethod
@@ -228,7 +239,7 @@ class TestHorseCarriages(unittest.TestCase):
             self.assertEqual(spec["length"], V.length_from_px(spec["target_px"][0]), n)
             for key in VALUE_KEYS:
                 self.assertEqual(t[key], spec[key], f"{n} {key}")
-            rows = 1 + len(types or ())
+            rows = len(spec["boxes_rows"])
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows), n)
             if types:
                 self.assertEqual(list(t["freightimagetype"].values()), list(types), n)
@@ -254,13 +265,14 @@ class TestHorseCarriages(unittest.TestCase):
         for spec, _, _, img, _, types in self.each():
             n = spec["name"]
             assert_clean(self, img, n, player_allow(spec) | NIGHT_LIGHTS)
-            for row in range(1 + len(types or ())):
+            for row in range(len(spec["boxes_rows"])):
                 for i, d in enumerate(V.DIRECTIONS):
                     colors = [p[:3] for p in self.cell(img, row, i).getdata() if p[3]]
                     keys = [c[0] << 16 | c[1] << 8 | c[2] for c in colors]
                     # 馬が車体を隠す手前向き（se）の荷馬車は、会社の色がほとんど見えない
                     self.assertGreater(sum(k in PLAYER1 for k in keys), 0, f"{n} {row} {d}: 会社の色1")
-                    self.assertFalse(set(keys) & PLAYER2, f"{n} {row} {d}")
+                    if d != "se":   # 郵便馬車の荷室の前の壁は木の色
+                        self.assertEqual(bool(set(keys) & PLAYER2), bool(spec.get("player_sub")), f"{n} {row} {d}: 会社の色2")
                     self.assertEqual(colors.count(HEAD_LIGHT), 0, f"{n} {row} {d}: 馬車に前照灯は無い")
                     tail = colors.count(TAIL_LIGHT)
                     if d in ("w", "n", "nw"):
@@ -277,7 +289,7 @@ class TestHorseCarriages(unittest.TestCase):
 
     def test_loaded_rows_differ_and_keep_the_lamps(self):
         for spec, _, _, img, _, types in self.each():
-            rows = 1 + len(types or ())
+            rows = len(spec["boxes_rows"])
             for i, d in enumerate(V.DIRECTIONS):
                 lamps = [{(x, y) for y in range(V.CELL) for x in range(V.CELL) if (p := self.cell(img, r, i).getpixel((x, y)))[3] and p[:3] in (TAIL_LIGHT, *WINDOW_LIGHT)}
                          for r in range(rows)]

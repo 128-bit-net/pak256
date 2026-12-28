@@ -769,6 +769,14 @@ pak256_horse_omnibus
 Horse Omnibus
 pak256_horse_wagon
 Horse Wagon
+pak256_horse_log_wagon
+Horse Timber Wagon
+pak256_horse_goods_wagon
+Horse Goods Wagon
+pak256_horse_steel_wagon
+Horse Steel Wagon
+pak256_horse_mail
+Horse Mail Coach
 pak256_bus_1930
 Bonnet Bus
 pak256_coal_truck_1930
@@ -783,6 +791,8 @@ pak256_city_bus
 City Bus
 pak256_mail_truck
 Mail Truck
+pak256_mail_truck_1930
+Bonnet Mail Truck
 pak256_post_truck
 Post Van
 pak256_coal_truck
