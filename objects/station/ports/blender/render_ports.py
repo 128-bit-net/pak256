@@ -27,7 +27,7 @@ import render  # noqa: E402
 import tool_art  # noqa: E402
 from greys import level_art  # noqa: E402
 from stop_sheet import SNOW, glow_sheet, lit_sheet  # noqa: E402
-from draw_ports import PORTS, icon_row  # noqa: E402
+from draw_ports import PORTS, icon_row, upper_row  # noqa: E402
 
 CELL = 256
 CLEAR = tool_art.CLEAR
@@ -61,8 +61,8 @@ def sheet(key, cells):
     o = PORTS[key]
     n = o["layouts"]
     rows = icon_row(o)
-    out = Image.new("RGB", (CELL * n, CELL * (rows + 1 + rows)), CLEAR)
-    for name, (col, row) in places(key).items():
+    out = Image.new("RGB", (CELL * n, CELL * (upper_row(o) + 2 if o.get("tall") else rows + 1 + rows)), CLEAR)
+    for name, (col, row) in {**places(key), **upper_places(key)}.items():
         out.paste(cells[name], (col * CELL, row * CELL))
     out.paste(tool_art.tool_icon(icon_art(key, cells), ICON_BG, key), (0, CELL * rows))
     return out
@@ -83,6 +83,14 @@ def places(key):
     top = icon_row(o) + 1
     out.update({f"{name}{SNOW}": (col, row + top) for name, (col, row) in list(out.items())})
     return out
+
+
+def upper_places(key):
+    """背の高い港（tall）の、上の段（セルの真上の 256px）の変種を置く升。床の光は掛からないので places と分ける。"""
+    o = PORTS[key]
+    if not o.get("tall"):
+        return {}
+    return {f"{i}_up{suffix}": (i, upper_row(o) + k) for k, suffix in enumerate(("", SNOW)) for i in range(o["layouts"])}
 
 
 def replace_icon(key, cells):
@@ -108,7 +116,7 @@ def main(argv=None):
     for key in a.keys or PORTS:
         work = os.path.join(os.path.abspath(a.work), key)
         icons = [f"icon_{k}" for k in range(PORTS[key]["tiles"])] if key == "large_jetty" else ["icon"]
-        cells = render.cells(os.path.join(HERE, f"{key}.py"), work, a.variants or (icons if a.icons_only else [*places(key), *icons]), a.blender)
+        cells = render.cells(os.path.join(HERE, f"{key}.py"), work, a.variants or (icons if a.icons_only else [*places(key), *upper_places(key), *icons]), a.blender)
         if a.variants:
             for name, im in cells.items():
                 im.save(os.path.join(work, f"{name}.png"))
@@ -119,7 +127,7 @@ def main(argv=None):
             print(f"[ports] {key}.png の道具の絵を替えた", flush=True)
             continue
         out = level_art(sheet(key, cells), f"station/ports/{key}")
-        out = lit_sheet(out, work, places(key), key in SIGN_KEYS)
+        out = lit_sheet(out, work, {**places(key), **upper_places(key)}, key in SIGN_KEYS)
         if PORTS[key].get("glow"):
             out, glow = glow_sheet(out, work, places(key))
             glow.save(os.path.join(PORTS_DIR, f"{key}_glow.png"))
