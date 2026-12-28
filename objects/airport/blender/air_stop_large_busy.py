@@ -4,13 +4,18 @@
 飛行機の胴（x = 0）と翼に掛からないよう、けん引車（高さ 1.5m）は今ある台車の列の前、階段車（高さ 2.75m）は搭乗橋の奥に置く。
 階段車は、車体も影（画面の右へ、高さの約 0.84 倍ずつ x・y に伸びる）も、どの向きでも升の縁の手前で終わる高さと位置にする。縁で切れると、隣のエプロンとの境に段が出る。
 飛行機はこの絵の上に描かれるので、背の高い物は胴より奥（x < 0）だけに置く。
+道具の絵（icon）だけは、48px で静かな方と見分けられるように、階段車と手荷物の列を大きくして手前に置く（#1494）。
 """
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import bpy  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+
 import air_stop_large as base  # noqa: E402
+from common import G  # noqa: E402
 from parts_airport import extrude_yz  # noqa: E402
 
 CELL, ORIGIN_Y, VARIANTS = base.CELL, base.ORIGIN_Y, base.VARIANTS
@@ -20,9 +25,28 @@ class Busy(base.Site):
     """元のモデルが finish で回す前に、部品を足す。"""
 
     def finish(self):
-        baggage_tractor(self, -7.6, 3.75)
-        stairs(self, -5.4, -5.3)
+        if self.icon:
+            carts = [o for o in self.P.children if o.name.startswith("cart")]
+            enlarge(carts + added(self, baggage_tractor, -7.6, 3.75), (-7.6, 3.75), (-6.0, 5.6), 1.7)
+            enlarge(added(self, stairs, 0.0, 0.0, "gsey"), (0.0, 0.0), (-0.4, 4.9), 2.2)
+        else:
+            baggage_tractor(self, -7.6, 3.75)
+            stairs(self, -5.4, -5.3)
         return super().finish()
+
+
+def added(sc, fn, *args):
+    """fn が場面に足した物の並び。"""
+    before = set(bpy.data.objects)
+    fn(sc, *args)
+    return [o for o in bpy.data.objects if o not in before]
+
+
+def enlarge(objects, src, dst, k):
+    """物を、地面の点 src を中心に k 倍して、src が dst に来るように動かす（道具の絵だけで使う）。"""
+    m = Matrix.Translation(Vector(G(*dst, 0))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-Vector(G(*src, 0)))
+    for o in objects:
+        o.matrix_basis = m @ o.matrix_basis
 
 
 def build(variant):
@@ -50,9 +74,9 @@ def baggage_tractor(sc, x, y):
     sc.cap(x - 0.52, x + 0.52, y + 0.70, y + 0.92, 1.50, 0.10, inset=0.02)
 
 
-def stairs(sc, x, y):
+def stairs(sc, x, y, side="offwhite"):
     """移動式の階段車（長さ 3.8m・幅 1.9m・踊り場の高さ 2.2m・手すりの上 2.75m）。-y へ上る。(x, y) は低い方の端の真ん中。
-    けこみ（暗い）と踏み面（明るい）が見えるように、低い方をカメラの側へ向ける。"""
+    けこみ（暗い）と踏み面（明るい）が見えるように、低い方をカメラの側へ向ける。side は両脇の板の材質。"""
     B, n, run, z0, z1, land = sc.B, 5, 2.6, 0.75, 2.2, 1.0
     end = y - run - land
     B(x - 0.95, x + 0.95, end + 0.05, y + 0.20, 0.42, 0.74, "gsey", name="stairbase")
@@ -66,7 +90,7 @@ def stairs(sc, x, y):
     B(x - 0.70, x + 0.70, end, y - run - 0.01, z1 - 0.14, z1 + 0.01, "white", name="landing")
     # 両脇の板。手前（+x）は段が見えるように低く、奥（-x）は手すりの高さ
     for xa, xb, up in ((x + 0.70, x + 0.88, 0.12), (x - 0.88, x - 0.70, 0.55)):
-        extrude_yz(sc, "stairside", [(y + 0.05, z0), (y - run, z1 - 0.36), (end, z1 - 0.36), (end, z1 + up), (y - run, z1 + up), (y + 0.05, z0 + 0.38 + up)], xa, xb, "offwhite")
+        extrude_yz(sc, "stairside", [(y + 0.05, z0), (y - run, z1 - 0.36), (end, z1 - 0.36), (end, z1 + up), (y - run, z1 + up), (y + 0.05, z0 + 0.38 + up)], xa, xb, side)
     B(x - 0.70, x + 0.88, end - 0.10, end, z1 - 0.36, z1 + 0.55, "offwhite", name="stairback")
     for xa in (x - 0.62, x + 0.62):                                         # 踊り場の支え
         B(xa - 0.15, xa + 0.15, end + 0.15, end + 0.45, 0.72, z1 - 0.14, "steel_lt", name="stairleg")

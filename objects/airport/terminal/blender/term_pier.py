@@ -138,3 +138,16 @@ def pier(s):
             s.end(lambda: s.b(a0, a1, y0, y1, HW - 0.02, HW + 0.15, "snow", name="deckext"))
     roof(s)
     s.ghost(-H, H, 0.0, HW)
+
+
+def icon_stands(s):
+    """道具の絵だけ: 舗装を両側へ広げ、駐機の位置へ入る黄色い線を引いて、棟の両側が駐機場だと見せる（#1494）。
+    奥（-y）は棟の高さに隠れるので、手前より広くする。"""
+    x0, x1, far, near = -T, 22.0, -23.0, 20.0
+    s.flat(x0, x1, far, -T, 0.0, "tpave")
+    s.flat(x0, x1, T, near, 0.0, "tpave")
+    s.flat(T, x1, -T, T, 0.0, "tpave")
+    for y0, y1, bar, xs in ((far, -H - 1.0, -17.6, (-6.6, 6.0, 17.6)), (H + 3.4, near, H + 4.2, (-6.6, 6.0))):
+        for x in xs:
+            s.flat(x - 0.8, x + 0.8, y0, y1, 0.03, "safety")
+            s.flat(x - 3.0, x + 3.0, bar - 0.8, bar + 0.8, 0.04, "safety")

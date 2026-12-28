@@ -33,6 +33,7 @@ ROOT = os.path.abspath(os.path.join(AIRPORT, "..", ".."))
 sys.path[:0] = [os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT, "tools")]
 import cells  # noqa: E402
 import lights  # noqa: E402
+import shadow  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import tool_art  # noqa: E402
@@ -184,19 +185,37 @@ def paste_row(out, row, images):
         out.paste(im, (i * CELL, row * CELL))
 
 
+def filled(img, left=True, right=True):
+    """升の端まで塗った舗装の下の 2 辺で 1 画素おきに空く画素を塞ぐ（shadow.fill_edge。空けると隣の歩道との間に芝が点線で見える。#1494）。
+    left・right は左下・右下の辺を塞ぐか（複数の升の建物は、内側の辺を塞ぐと隣の升の絵と重なるので、外側の辺だけ）。RGB の絵は透明色のまま返す。"""
+    if img.mode == "RGBA":
+        out = shadow.fill_edge(img)
+        half = img.width // 2
+        for keep, box in ((left, (0, 0, half, img.height)), (right, (half, 0, img.width, img.height))):
+            if not keep:
+                out.paste(img.crop(box), box)
+        return out
+    a = np.array(img.convert("RGBA"))
+    a[(a[..., :3] == CLEAR).all(2)] = 0
+    a = filled(Image.fromarray(a), left, right)
+    out = Image.new("RGB", img.size, CLEAR)
+    out.paste(a.convert("RGB"), (0, 0), a.getchannel("A"))
+    return out
+
+
 def assemble(key, work):
     """途中の絵からシートを組む。{書くファイル（objects/airport/ から）: 絵} を返す。"""
     if key in LIT:
         out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
         for r, w in ((0, ""), (1, "w")):
             pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained, floor=key in GLOW, unlit=key in UNLIT) for i in range(2 if key == "heliport_through" else 4)]
-            paste_row(out, r, [back for back, _ in pairs])
+            paste_row(out, r, [filled(back) for back, _ in pairs])
             paste_row(out, r + 3, [light for _, light in pairs])
         out.paste(level_greys(icon(work, "icon", key.startswith("air_stop_large"), key)), (0, CELL * 2))
         return {f"{key}/{key}.png": out}
     if key == "air_depot":
         out = Image.new("RGB", (CELL * 4, CELL * 4), CLEAR)
-        for r, images in ((0, [full(work, f"b{i}", CELL) for i in range(4)]), (1, [lit_front(work, f"f{i}") for i in range(4)]),
+        for r, images in ((0, [filled(full(work, f"b{i}", CELL)) for i in range(4)]), (1, [lit_front(work, f"f{i}") for i in range(4)]),
                           (3, [lit_front(work, f"f{i}w") for i in range(4)])):
             paste_row(out, r, images)
         out.paste(icon(work, "icon", False, key), (0, CELL * 2))
@@ -205,6 +224,8 @@ def assemble(key, work):
     for layout in range(4):
         for r, bay_row, name in ((0, 0, f"b{layout}"), (3, 1, f"f{layout}"), (7, 3, f"f{layout}w")):
             for (x, y), im in cut((grained if name[0] == "b" else lit_front)(work, name, CELL * 3), work, name).items():
+                if name[0] == "b":
+                    im = filled(im, left=y == 2, right=x == 2)
                 if (x, y) == large.WIDE_MOUTH[layout]:
                     bay.paste(im, (layout * CELL, bay_row * CELL))
                 else:
