@@ -1,6 +1,6 @@
 """斜面に置く転石 2 種のシートと表を書き出す（docs/scenery.md）。MIT License。
 
-形と描き方は rock_art.py。シートの並びは ../decor/ground_decor.py の open_sheet と同じ（夏と雪の 15 の形、RGBA）。
+形と描き方は rock_art.py。シートの並びは ../decor/ground_decor.py の open_sheet と同じ（夏と雪の坂の形ごと、RGBA）。
 
 使い方（書き出した表と PNG は git に入れる）:
     python -X utf8 objects/scenery/rocks/draw_rocks.py                     # シートと表

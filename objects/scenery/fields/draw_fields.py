@@ -1,6 +1,6 @@
 """地面の飾りの畑（畝の向き 2 つ）のシートと表を書き出す（docs/scenery.md）。MIT License。
 
-絵は field_art.py の模様を ../decor/ground_decor.py で平地と 1 段の坂 14 種に投影する（夏と雪）。
+絵は field_art.py の模様を ../decor/ground_decor.py で本体で作れる坂 65 種に投影する（夏と雪）。
 
 使い方（書き出した表と PNG は git に入れる）:
     python -X utf8 objects/scenery/fields/draw_fields.py
