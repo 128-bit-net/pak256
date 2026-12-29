@@ -117,6 +117,23 @@ class CheckTest(unittest.TestCase):
         self.assertIn("v0.1.0 の向き 0 の絵が、向き 1 の絵", swapped)
         self.assertEqual(self.shapes("pak256_house", building("pak256_house", pictures=[11, 12, 13, 14])), "")
 
+    def test_only_the_decided_swap_passes(self):
+        """#1550 で決めた向き i と i^8 の入れ替えだけを、入れ替える前の版との比べで通す。"""
+        old = list(range(1, 17))
+        swapped = old[8:] + old[:8]
+        other = [old[1], old[0]] + old[2:]
+        name, key = "pak256_train_station", "building pak256_train_station"
+        table = table_of(building(name, layouts=16, pictures=old))
+        self.assertEqual(check_names.check_shapes(table, objects(building(name, layouts=16, pictures=swapped))), [])
+        self.assertTrue(check_names.check_shapes(table, objects(building(name, layouts=16, pictures=other))))
+        # 一覧に無い名前は止める
+        table = table_of(building("h", layouts=16, pictures=old))
+        self.assertTrue(check_names.check_shapes(table, objects(building("h", layouts=16, pictures=swapped))))
+        # 入れ替えた後の版が表に入ったら、戻すと止める
+        table = table_of(building(name, layouts=16, pictures=swapped))
+        table["objects"][key]["last"] = "v0.25.0"
+        self.assertTrue(check_names.check_shapes(table, objects(building(name, layouts=16, pictures=old))))
+
     def test_drawing_shared_layouts_apart_passes(self):
         table = table_of(building("h", pictures=[1, 2, 1, 2]))
         self.assertEqual(check_names.check_shapes(table, objects(building("h", pictures=[1, 2, 3, 4]))), [])

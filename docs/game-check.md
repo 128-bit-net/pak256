@@ -1059,7 +1059,7 @@ gh api "https://uploads.github.com/repos/128-bit-net/pak256/releases/<release id
 
 - 下書きを REST で直す（`gh api -X PATCH .../releases/<release id>`）ときは、説明だけを直すときも `-f tag_name=v0.20.0 -f target_commitish=<タグのコミットの SHA>` を毎回付ける。v0.20.0 では、付けずに `draft`・`prerelease`・`body` を送った後で、`tag_name` が `untagged-…` になっていた（送る前は `v0.20.0`。`target_commitish` は `main` だったが、送る前の値は見ていない）。そのまま公開すると別の名前のタグができる。この後の `gh release download`・`upload` は `release not found` になった。
 - 公開の前に、`tag_name` が `v…` のタグ名であることを見る。
-- 公開した後は、添付（zip と検証マップ）の差し替えと追加、タグの打ち直し、同じ版の番号の使い回しはできない（Release は変えられない設定）。説明の直しと、プレリリースから正式版への切り替えはできる。添付 2 つ・`tag_name`・タグの指すコミット・`prerelease` を、公開の前に見る。
+- 公開した後は、添付（配布の zip・makeobj だけで組む zip・検証マップ）の差し替えと追加、タグの打ち直し、同じ版の番号の使い回しはできない（Release は変えられない設定）。説明の直しと、プレリリースから正式版への切り替えはできる。添付 3 つ（`pak256-<版>.zip`・`pak256-<版>-source.zip`・`pak256-<版>-checkmap.zip`）・`tag_name`・タグの指すコミット・`prerelease` を、公開の前に見る。
 - CI はタグ名に `-` が無いと正式版の扱いで下書きを作る（[layout.md](layout.md) の「配布の zip と CI」）。プレリリースで出す版は、`prerelease` が `true` であることを確かめる（直すときは `-F prerelease=true`）。
 
 ## 保存データの互換の確かめ

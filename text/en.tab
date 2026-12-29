@@ -613,6 +613,14 @@ pak256_train_station_wait
 Waiting Room Station
 pak256_train_station_wait_both
 Two-Platform Waiting Room Station
+pak256_train_station_open_wood
+Wooden Open Platform Station
+pak256_train_station_open_both_wood
+Wooden Open Two-Platform Station
+pak256_train_station_wait_wood
+Wooden Waiting Room Station
+pak256_train_station_wait_both_wood
+Wooden Two-Platform Waiting Room Station
 pak256_train_station_bridge
 Footbridge Station
 pak256_train_station_bridge_side
@@ -637,6 +645,14 @@ pak256_narrow_train_station_wait
 Narrow Gauge Waiting Room Station
 pak256_narrow_train_station_wait_both
 Narrow Gauge Two-Platform Waiting Room Station
+pak256_narrow_train_station_open_wood
+Narrow Gauge Wooden Open Platform Station
+pak256_narrow_train_station_open_both_wood
+Narrow Gauge Wooden Open Two-Platform Station
+pak256_narrow_train_station_wait_wood
+Narrow Gauge Wooden Waiting Room Station
+pak256_narrow_train_station_wait_both_wood
+Narrow Gauge Wooden Two-Platform Waiting Room Station
 pak256_wide_train_station_terminus
 Broad Gauge Terminal Station
 pak256_wide_train_station_terminus_wood
@@ -657,6 +673,14 @@ pak256_wide_train_station_wait
 Broad Gauge Waiting Room Station
 pak256_wide_train_station_wait_both
 Broad Gauge Two-Platform Waiting Room Station
+pak256_wide_train_station_open_wood
+Broad Gauge Wooden Open Platform Station
+pak256_wide_train_station_open_both_wood
+Broad Gauge Wooden Open Two-Platform Station
+pak256_wide_train_station_wait_wood
+Broad Gauge Wooden Waiting Room Station
+pak256_wide_train_station_wait_both_wood
+Broad Gauge Wooden Two-Platform Waiting Room Station
 pak256_station_house_small
 Small Station Building
 pak256_station_house_large

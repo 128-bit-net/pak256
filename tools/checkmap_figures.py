@@ -233,7 +233,9 @@ def stop(name, carrier, layouts, ends_only):
             fig.line("W", (0, y), (4, y), carrier)
         for x in (0, 1):
             fig.line("W", (x, 3), (x, 7), carrier)
-        spots = [(x, y) for y in (0, 1) for x in (0, 1, 2, 4)] + [(x, y) for x in (0, 1) for y in (3, 4, 5, 7)]
+        # 片側ホームは先に置いた方が奥のホームになる。駅は手前の線路を先に建てて、島式の並びにする（#1550）
+        front = (1, 0) if "_station" in name else (0, 1)
+        spots = [(x, y) for y in front for x in (0, 1, 2, 4)] + [(x, y) for x in front for y in (3, 4, 5, 7)]
     else:  # 48・80・112（斜め・坂に建つ物）。W7 の分岐でない所
         if layouts > 48:
             for s in W7_SLOPES:

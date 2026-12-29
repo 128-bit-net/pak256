@@ -95,7 +95,8 @@ function station_pair(n, house, x, y, terminus) {
     if (e != null) return "build_way: " + e;
   }
   local xs = terminus ? [0, 8] : [3, 4, 5];  // 行き止まりの駅は線路の端にだけ建つ
-  foreach (yy in [y, y + 1]) foreach (dx in xs) {
+  // 片側ホームは先に置いた方が奥のホームになる。手前の線路を先に建てて、島式の並びにする（#1550）
+  foreach (yy in [y + 1, y]) foreach (dx in xs) {
     local e = station_at(n, x + dx, yy);
     if (e != null) return e;
   }
