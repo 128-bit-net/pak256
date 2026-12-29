@@ -10,7 +10,9 @@ pageClass: value-list
 ほかの早見表: [車両](./values.md) ／ [道と線路](./values-ways.md)
 
 - 駅などの値は 1 升あたりです。「升」の列が 1×1 でない物は、升の数だけかかります。
-- dat に `cost` を書かないと、建設費は「pak の設定の倍率 × `level`」になります。`maintenance` を書かないと「1800 × `level`」です。容量は `level` × 32 です。
+- dat に `cost` を書かないと、建設費（dat の数）は次のとおりです。`maintenance` を書かないと「1800 × `level`」、容量は `level` × 32 です。
+  - 駅・停留所・港・駅の建物: pak の設定の倍率 × `level` × 100
+  - 車庫: pak の設定の車庫の値 × 100（`level` は関係しません）
 - 平らな岸の港（`type: dock`）は、本体が `level` から 1 を引いて数えます。
 
 節: [道路](#road) ／ [線路](#track) ／ [路面軌道](#tram) ／ [モノレールの軌道](#monorail) ／ [狭軌の線路](#narrow) ／ [広軌の線路](#wide) ／ [水路（港・海沿いと貨物の置き場）](#water) ／ [空](#air) ／ [信号と標識](#signs)

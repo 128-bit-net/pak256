@@ -42,33 +42,52 @@ class ValueListTest(unittest.TestCase):
         edit(values)
         return "\n".join(line for name, blocks in values.blocks().items() for line in L.differences(self.pages[name], blocks))
 
-    def rows(self, name):
-        lines = [ln for ln in self.pages[name].splitlines() if ln.startswith("| ")]
-        return [ln for ln in lines if not ln.startswith(("| 名前 ", "| --- ", "| dat の値 ")) and "画面の金額" not in ln]
-
-    def tables(self, name):
-        """印の中の行だけ。"""
-        out = []
-        for block in re.findall(r"<!-- 表: .*?-->(.*?)<!-- 表の終わり -->", self.pages[name], re.S):
-            out += [ln for ln in block.splitlines() if ln.startswith("| ") and not ln.startswith(("| 名前 ", "| --- "))]
-        return out
-
     def test_pages_match_the_tables(self):
         for name, blocks in self.values.blocks().items():
             self.assertEqual(L.differences(self.pages[name], blocks), [], f"頁と元が違う。{V.COMMAND} で書き直す")
 
-    def test_every_object_is_listed_once(self):
-        raw = raw_objects()
+    def section_names(self, page, section):
+        """節の表の行を見分ける組（名前と 2 列目の種類・道の種類）。"""
+        block = self.pages[page].split(L.marker(section))[1].split(L.END)[0]
+        return [tuple(ln.split(" | ")[:2]) for ln in block.splitlines() if ln.startswith("| ") and not ln.startswith(("| 名前 ", "| --- "))]
 
-        def count(pred):
-            return sum(1 for o in raw if pred(o))
-        self.assertEqual(len(self.tables("values.md")), count(lambda o: o[0] == "vehicle"))
-        self.assertEqual(len(self.tables("values-ways.md")),
-                         count(lambda o: o[0] in ("way", "bridge", "tunnel", "way-object") and o[2] != V.RIVER_STYPE))
-        buildings = count(lambda o: o[0] == "building" and o[1] in V.BUILDING_KINDS)
-        signs = count(lambda o: o[0] == "roadsign")
-        self.assertTrue(buildings and signs)
-        self.assertEqual(len(self.tables("values-buildings.md")), buildings + signs)
+    def test_every_object_is_listed_once(self):
+        """道具の読み方に頼らず数えた数と、種類ごとに合い、同じ節に同じ行が 2 度出ない。"""
+        raw = raw_objects()
+        kinds, names = {}, []
+        for page, blocks in self.values.blocks().items():
+            for section in blocks:
+                if section == "例":
+                    continue
+                found = self.section_names(page, section)
+                self.assertEqual(len(found), len(set(found)), f"{page} {section}")
+                names += found
+                for ln in self.pages[page].split(L.marker(section))[1].split(L.END)[0].splitlines():
+                    cells = ln.split(" | ")
+                    if page == "values.md" and ln.startswith("| ") and cells[0] not in ("| 名前", "| ---"):
+                        kinds["vehicle"] = kinds.get("vehicle", 0) + 1
+                    elif section == "信号と標識" and ln.startswith("| ") and cells[0] not in ("| 名前", "| ---"):
+                        kinds["roadsign"] = kinds.get("roadsign", 0) + 1
+                    elif ln.startswith("| ") and cells[0] not in ("| 名前", "| ---"):
+                        kinds[cells[1]] = kinds.get(cells[1], 0) + 1
+        want = {}
+        for obj, kind, stype in raw:
+            if obj in ("vehicle", "roadsign"):
+                key = obj
+            elif obj == "building" and kind in V.BUILDING_KINDS:
+                key = V.BUILDING_KINDS[kind]
+            elif obj in ("way", "bridge", "tunnel", "way-object") and stype != V.RIVER_STYPE:
+                key = {"bridge": "橋", "tunnel": "トンネル", "way-object": "架線"}.get(obj, "道")
+            else:
+                continue
+            want[key] = want.get(key, 0) + 1
+        got = dict(kinds)
+        got["道"] = sum(got.pop(k, 0) for k in ("地上", "高架", "滑走路", "重ね用", "地下"))
+        self.assertEqual(got, want)
+
+    def test_missing_intro_year_is_the_default(self):
+        self.assertEqual(V.intro({"name": "x"}), f"1900{V.DEFAULT}")
+        self.assertNotIn("2999", "".join(self.pages.values()))
 
     def test_changing_a_source_fails(self):
         def edit(kind, name, **new):

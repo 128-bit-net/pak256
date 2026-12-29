@@ -727,7 +727,7 @@ python -X utf8 tools/cost_sim.py --check   # 合っているかだけを見る
 
 ### 値の早見表の頁
 
-アドオンの作者向けの [車両](../site/spec/values.md)・[道と線路](../site/spec/values-ways.md)・[駅・車庫・信号](../site/spec/values-buildings.md) の表は、`tools/value_list.py` が `objects/`・`infra/` の表と `config/simuconf.tab` から書く（[#1559](https://github.com/128-bit-net/pak256/issues/1559)）。**車両・道・建物・信号の値、`simuconf.tab` の `cost_multiply_*`・`cost_depot_*`・`maintenance_building` を変えるときは、次を流して一緒にコミットする。** 忘れると CI の `test`（`tools/test_value_list.py`）が落ちる。
+アドオンの作者向けの [車両](../site/spec/values.md)・[道と線路](../site/spec/values-ways.md)・[駅・車庫・信号](../site/spec/values-buildings.md) の表は、`tools/value_list.py` が `objects/`・`infra/` の表と `config/simuconf.tab` から書く（[#1559](https://github.com/128-bit-net/pak256/issues/1559)）。**車両・道・建物・信号の値、`text/ja.tab` の名前、`config/speedbonus.tab`、貨物の表、`lstar.py`、`simuconf.tab` の `cost_multiply_*`・`cost_depot_*`・`maintenance_building` を変えるときは、次を流して一緒にコミットする。** 忘れると CI の `test`（`tools/test_value_list.py`）が落ちる。
 
 ```
 python -X utf8 tools/value_list.py           # 頁の表を書き直す

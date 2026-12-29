@@ -19,6 +19,8 @@ SPEC = os.path.join(L.ROOT, "site", "spec")
 PAGES = ("values.md", "values-ways.md", "values-buildings.md")
 COMMAND = "python -X utf8 tools/value_list.py"
 DEFAULT = "†"
+# 本体の makeobj が intro_year の無い物に入れる年（descriptor/intro_dates.h の DEFAULT_INTRO_YEAR）
+DEFAULT_INTRO_YEAR = 1900
 
 # 道の種類の節の呼び名（vehicle_list.WAYS に送電線を足す）
 WAY_NAMES = dict(L.WAYS, power="送電線")
@@ -34,6 +36,11 @@ BUILDING_KINDS = {"stop": "駅・停留所・空港", "habour": "港（斜面）
 EXCLUDED_BUILDINGS = ("hq", "res", "com", "ind", "cur", "tow", "mon", "fac")
 # 川（本体の決める道。プレーヤーは敷けない）
 RIVER_STYPE = "255"
+
+
+def intro(o):
+    """登場の年の書き方。dat に無ければ本体の既定に印を付ける。"""
+    return L.when(o, "intro") if "intro_year" in o else f"{DEFAULT_INTRO_YEAR}{DEFAULT}"
 
 
 class Values:
@@ -90,9 +97,9 @@ class Values:
 
     def way_rows(self, waytype):
         ways = [o for o in self.objs if self.is_way(o) and o["waytype"] == waytype]
-        for o in sorted(ways, key=lambda o: (self.way_kind(o)[0], int(o.get("intro_year", 0)), int(o.get("topspeed", 0)), o["name"])):
+        for o in sorted(ways, key=lambda o: (self.way_kind(o)[0], int(o.get("intro_year", DEFAULT_INTRO_YEAR)), int(o.get("topspeed", 0)), o["name"])):
             yield (self.source.ja(o["name"]), self.way_kind(o)[1], o["cost"], o["maintenance"], o.get("topspeed", "—"),
-                   L.when(o, "intro"), L.when(o, "retire"))
+                   intro(o), L.when(o, "retire"))
 
     # ---- 駅・港・駅の建物・車庫 ----
 
@@ -144,7 +151,7 @@ class Values:
                 o["capacity"] if "capacity" in o else f"{self.stored_level(o) * 32}{DEFAULT}")
             yield (self.source.ja(o["name"]), BUILDING_KINDS[o["type"]], cost, maint,
                    o["level"] if "level" in o else f"1{DEFAULT}", capacity, f"{size[0]}×{size[1]}", what or "—",
-                   L.when(o, "intro"), L.when(o, "retire"))
+                   intro(o), L.when(o, "retire"))
 
     # ---- 信号・標識 ----
 
@@ -153,7 +160,7 @@ class Values:
         signs = [o for o in self.objs if o["obj"] == "roadsign"]
         for o in sorted(signs, key=lambda o: (order.index(o["waytype"]), int(o["intro_year"]), int(o["cost"]), o["name"])):
             yield (self.source.ja(o["name"]), WAY_NAMES[o["waytype"]], o["cost"], o.get("maintenance", f"0{DEFAULT}"),
-                   L.when(o, "intro"), L.when(o, "retire"))
+                   intro(o), L.when(o, "retire"))
 
     # ---- 頁 ----
 
