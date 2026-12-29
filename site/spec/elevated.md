@@ -60,7 +60,7 @@ pak256 の物が入っている版は次のとおりです。
   - 効くのは、プレーヤーの表示の設定（no cut・all cut・pak dependence）が「pak dependence」（pak に従う。既定）のときだけです。
   - 橋の上には道・線路が載るので、橋の dat でなく上の道・線路の値が効きます。
   - 本家の makeobj はこのキーを pak に書きますが、OTRP の makeobj は書きません。
-  - 詳しくは、pak128 向けの道と線路のアドオン [AMI](https://github.com/128na/simutrans-addon-dev/tree/main/addons/ami) の文書 [床の下の切り取り](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md#床の下の切り取りclip_below)。
+  - 詳しくは、pak128 向けのインフラのアドオン集 [AMI](https://github.com/128na/simutrans-addon-dev/tree/main/addons/ami) の文書 [床の下の切り取り](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md#床の下の切り取りclip_below)。
 - **pak256 はどの高架も切ります**（dat に `clip_below` を書きません）。切らないと、床より高い建物の屋根が、床や走る車両の手前に描かれるためです。
   - 切ると、床の下の建物や木の上が水平に切れて見えます。`0` にすると丸ごと描かれます。
   - それでも pak256 が切るのは、建物が高いためです。2 段の高架の下には、絵が地面の線から 90px まで上に出る建物が建ちます（床は 64px）。
