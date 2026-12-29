@@ -739,7 +739,7 @@ OTRP の fork の `simmain.cc` を読み、v64 で起動して確かめた（202
 4. 映したい場所に画面を合わせて保存し、`demo/demo.sve` に置き換える。圧縮は gzip・bzip2・無圧縮のどれか（`tools/check_demo.py` が読める形）。
    - スクリプトの `world.save_game("<名前>")` でも保存できる（戻りは成功が `null`。2026-12-12、#505、OTRP v64、`tools/game.py` で開いたゲーム）。作業フォルダの `save/<名前>.sve` にできる。`game.py` は閉じると作業フォルダを消すので、閉じる前に写すか、`--keep` を付ける（残しても、同じポートで次に起動すると作り直して消えるので、その前に写す）。
      - 形式は bzip2 になる（本体の `config/simuconf.tab` の `saveformat`。検証環境の指定もコードの既定も bzip2）。`check_demo.py` と `demo_citycar.py` の読み方で読めた。
-     - 1 行目の pak の名前は、本体の `-objects` に渡した作業フォルダの pak のフォルダの名前になる。`game.py` では `--pak` を付けても常に `Simutrans 0.122.0.64-pak`（今の `demo.sve` は `-pak256`）。`-pak` の物を `demo.sve` に置いても、起動の画面に映った。
+     - 1 行目の pak の名前は、本体の `-objects` に渡した作業フォルダの pak のフォルダの名前になる。`game.py` では `--pak` を付けても常に `Simutrans 0.122.0.64-pak`（`demo.sve` は `-pak256` に書き直して置く）。`-pak` の物を `demo.sve` に置いても、起動の画面に映った。
      - 画面の位置は残る（升の単位。`gui.jump` で飛んだ所で確かめた）。拡大率は残らない（`gui.set_zoom(5)` のまま保存して読み直すと、位置は同じで、拡大率は起動の既定に戻った）。
 5. `python -X utf8 tools/build.py` の後、`python -X utf8 tools/check_demo.py` を流す。街の車の値は `python -X utf8 tools/demo_citycar.py` で確かめる（CI も同じものを流す。違えば `--write`。下の「街の車の値を合わせる」）。
 6. ゲームで確かめる: `-load` を付けずに起動して、地図が映ることを画面で見る（`tools/title_shot.py`。[game-check.md](game-check.md) の「起動の画面を撮る」）。保存データの中に手元のパスや個人の情報が無いことも見る。
@@ -773,6 +773,7 @@ CI が `tools/check_demo.py` を流し、`demo.sve` が使う `pak256_`・`ami_`
 | 道・橋・トンネルの最高速度、道と道の組に使う踏切（直前の版から） | 知らせるだけ |
 
 - 向きの並べ替えと途中への差し込みは、「前の版の番号の絵がその番号に無くなり、別の番号にある」で見る。並べ替えと描き直しを同時にした物は見つからないので、しない。
+- 例外は、片側ホームの駅の向き 0〜7 と 8〜15 の入れ替えだけ（[#1550](https://github.com/128-bit-net/pak256/issues/1550)。`check_names.py` の `SWAPPED` の名前を、v0.25.0 より前の版と比べるときに限る）。ほかの並べ替えは止める。
 - 送電線の system_type は比べない（本体の `leitung_t::rdwr` は名前だけで引く）。
 - 地面・GUI・煙の pak は物の名前が無いので、見ない。
 - pak は `makeobj list` でなく節を直に読む（`makeobj list` は `power.pak` の途中で一覧を打ち切り、`pak256_powerline`・`pak256_power_tunnel` が出ない。2026-12-29 に makeobj 60.12 で確かめた）。
