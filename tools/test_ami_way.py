@@ -701,7 +701,9 @@ class TrimEndsTest(unittest.TestCase):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
             again = sheet.copy()
-            ami_way_trim.trim(again, self.rail_only(name), ami_way_trim.has_apron(ami_way.load_spec(ami_way.specs()[name])))  # 切り替えの絵（10〜14 列）も含めて変わらない
+            spec = ami_way.load_spec(ami_way.specs()[name])
+            ami_way_trim.trim(again, self.rail_only(name), ami_way_trim.has_apron(spec),
+                              ami_way_trim.rail_offset(ami_way_hooks.dims_of(spec, ami_way.specs()[name])))  # 切り替えの絵（10〜14 列）も含めて変わらない
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
             if self.rail_only(name):
                 continue
@@ -770,8 +772,9 @@ class TrimEndsTest(unittest.TestCase):
                             for x, y in ends:
                                 self.assertTrue(any(m[x + a, y + b] != ami_way_trim.CLEAR for m in masks for a in (-1, 0, 1) for b in (-1, 0, 1)), (name, junction, x, y))
                             stray = [q for q in stray if q not in ends]
-                            self.assertEqual(len(stray), 20 if junction in ("new", "nsw", "nsew") and state == 2 else 0, (name, season, junction, state))
-                            self.assertTrue(all(222 <= y <= 223 for _, y in stray), (name, season, junction, state, stray))
+                            # 横向きのレールの頭を太くした（#1585）ので、新と十字は 1 画素長い
+                            self.assertEqual(len(stray), {"new": 21, "nsw": 20, "nsew": 21}.get(junction, 0) if state == 2 else 0, (name, season, junction, state))
+                            self.assertTrue(all(221 <= y <= 223 for _, y in stray), (name, season, junction, state, stray))
                             continue
                         self.assertEqual(stray, [], (name, season, junction, state))
 

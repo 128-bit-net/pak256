@@ -38,6 +38,7 @@ JUNCTION_NEIGHBOR = {"w": 2, "n": 0, "e": 1, "s": 1}  # T 字・十字の辺: �
 # 奥の角で側面の色が重なる所: (重なる曲がり, 左端の x, その辺の直線)。y は BACK_ROWS、幅は 4px
 BACK_CORNERS = (("sw", 204, "we"), ("ne", 304, "ns"))
 BACK_ROWS = range(210, 220)
+BOTTOM_ROW = 284  # 下側の横向きの枝の中心の行
 ELEVATED_SEASON_ROWS = (0, 8)  # 高架は手前の絵の行があるので、雪は 8 行下
 ELEVATED_BACK_ROWS = range(210, 226)  # 高架の側面の色の違いは y=224 まで出る
 # 分岐器の絵（10 列目から後）はレールを消した所があるので、直線のレール（y=218 から下）を写さない。角の点はそれより上
@@ -92,7 +93,7 @@ END_TIPS = (("n", "sw", 1, ((0, 2), (0, 7), (3, 5), (3, 7), (3, 9), (2, 10), (2,
 
 
 def _trim_end_tips(sheet, season, corners, lines):
-    """直線の端の角の、隣の曲がりの縁より外に出る画素を消す。"""
+    """直線の端の角の、隣の曲がりの縁より外に出る画素を消す。corners は曲がりの形（sw・ne の斜めのコマ）。"""
     for edge, turn, side, cells in END_TIPS:
         ox, oy = OFFSET[edge]
         mx, my = MID[edge]
@@ -110,6 +111,35 @@ def _trim_end_tips(sheet, season, corners, lines):
             for x, y in tips:
                 px[x, y] = CLEAR
             sheet.paste(cell, (col * CELL, (row + season) * CELL))
+
+
+# 画面で下側の横向きの枝の奥のレールは、本線の外側のレールを越えて道床の端まで伸びるので、外側のレールの先を本線のコマの画素にする（#1585）。
+# (本線, 枝の端の側（-1 は左・1 は右）, その端を持つ分岐のコマ)
+STUBS = (("ns", -1, ((3, 5), (3, 10), (3, 9), (3, 14))),
+         ("we", 1, ((3, 8), (3, 13), (3, 9), (3, 14))))
+UNIT_M = 2.64  # AMI の描く道具の 1 単位（m）。画面では、線路に直交する 1 単位が、x+2y（ns）・x-2y（we）で 25.6
+
+
+def _cut_stubs(sheet, season, lines, rail_m, back_row):
+    """rail_m はレールの中心の、線路の中心からの距離（m）。back_row は奥のレールを探す中心の行。"""
+    m = rail_m / UNIT_M
+    row0 = round(back_row - 7 * m)  # 奥のレールの行（中心の行から、1 単位で 7px 上）
+    for line, side, cells in STUBS:
+        for row, col in cells:
+            cell = _cell(sheet, row + season, col)
+            px = cell.load()
+            for y in range(row0 - 1, row0 + 2):
+                for x in range(150, 362):
+                    # 本線の外側のレール（1.5px ぶんの余り 2 を含む）より、枝の端の側
+                    over = 763.5 - 25.6 * m - 2 - (x + 2 * y) if line == "ns" else (x - 2 * y) - (-253.5 + 25.6 * m + 2)
+                    if over > 0 and (x - 256) * side > 0:
+                        px[x, y] = lines[line][x, y]
+            sheet.paste(cell, (col * CELL, (row + season) * CELL))
+
+
+def rail_offset(dims):
+    """way.json の dims から、レールの中心の、線路の中心からの距離（m）。"""
+    return (dims["rail.in"] + dims["rail.out"]) / 2
 
 
 def has_apron(spec):
@@ -133,10 +163,13 @@ def _cut(p, masks, apron):
     return p
 
 
-def trim(sheet, rail_only=False, apron=False):
+def trim(sheet, rail_only=False, apron=False, rail_m=None):
     """RGB の線路のシートを書き換える。rail_only はレールだけの絵（レールの端を切らないよう、T 字・十字の外の画素も隣との境では戻す）。"""
     for season in SEASON_ROWS:
         diagonals = [_cell(sheet, 2 + season, col).load() for col in range(4)]
+        # 直線の端の角は先に消す（曲がりと分岐はこの後の直線を基準に削るので、先に消すと 2 回流しても変わらない）
+        _trim_end_tips(sheet, season, {"sw": diagonals[0], "ne": diagonals[2]},
+                       {name: _cell(sheet, row + season, col).load() for name, (row, col) in LINE_CELL.items()})
         lines = {name: _cell(sheet, row + season, col).load() for name, (row, col) in LINE_CELL.items()}
         corners = {}
         for name, (diag_col, corner_col, reverse_col) in CORNERS.items():
@@ -178,10 +211,11 @@ def trim(sheet, rail_only=False, apron=False):
                             px[x, y] = source[x, y]
                 _keep_joins(px, orig, {edge: JUNCTION_NEIGHBOR[edge] for edge in name}, diagonals)
                 sheet.paste(cell, (col * CELL, (row + season) * CELL))
-        _trim_end_tips(sheet, season, corners, lines)
+        if rail_m:
+            _cut_stubs(sheet, season, lines, rail_m, BOTTOM_ROW)
 
 
-def trim_elevated(sheet):
+def trim_elevated(sheet, rail_m=None):
     """RGB の高架の線路のシートの、奥の絵の奥の角を書き換える。透明の画素はどちらの側も変えない。"""
     nw_col = CORNERS["nw"][1]
     targets = [((2, CORNERS[piece][1]), (line,), (piece,)) for piece, _, line in BACK_CORNERS]
@@ -203,14 +237,16 @@ def trim_elevated(sheet):
                         if px[x, y] != CLEAR and source[x, y] != CLEAR:
                             px[x, y] = source[x, y]
             sheet.paste(cell, (col * CELL, (row + season) * CELL))
+        if rail_m:
+            _cut_stubs(sheet, season, lines, rail_m, BOTTOM_ROW)
 
 
-def trim_file(path, kind, rail_only=False, apron=False):
+def trim_file(path, kind, rail_only=False, apron=False, rail_m=None):
     """path の線路のシートを書き換える。kind は way.json の track か elevated。"""
     with Image.open(path) as im:
         sheet = im.convert("RGB")
     if kind == "elevated":
-        trim_elevated(sheet)
+        trim_elevated(sheet, rail_m)
     else:
-        trim(sheet, rail_only, apron)
+        trim(sheet, rail_only, apron, rail_m)
     sheet.save(path)
