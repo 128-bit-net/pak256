@@ -9,6 +9,12 @@ function answer(q) {
   const model = q.model ?? calc.templateModel(data, q.template)
   if (q.ask === 'lstar') return q.months.map((ym) => calc.lstarDetail(data, model, ym))
   if (q.ask === 'summary') return calc.summarize(data, model, q.intro, q.retire)
+  if (q.ask === 'marks') {
+    // 頁の言葉（verdict）と、帯の絵の端、印の位置（丸めた % と丸める前の %）
+    const x = calc.lstar(data, model, q.ym)
+    const pct = calc.percent(x)
+    return { state: calc.verdict(pct, q.band), pct, raw: x * 100, edges: calc.bandEdges(q.band) }
+  }
   if (q.ask === 'range') return calc.costRange(data, model, q.ym, q.band)
   throw new Error(`知らない問い: ${q.ask}`)
 }

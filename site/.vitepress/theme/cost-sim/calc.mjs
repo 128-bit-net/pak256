@@ -125,6 +125,9 @@ export function pyRound(x) {
 // 表示と帯の判定に使う整数の %
 export const percent = (x) => pyRound(x * 100)
 
+// 帯を描く端。判定は整数の % なので、丸める前の値の印も判定どおりの側に乗るように、0.5 ずつ広げる
+export const bandEdges = (band) => [band[0] - 0.5, band[1] + 0.5]
+
 export function verdict(pct, band) {
   if (!band) return null
   return pct < band[0] ? 'cheap' : pct > band[1] ? 'expensive' : 'good'

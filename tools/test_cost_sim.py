@@ -44,7 +44,9 @@ class TestData(unittest.TestCase):
 
     def test_air_target_is_written_on_the_balance_page(self):
         with open(os.path.join(ROOT, "site", "spec", "balance.md"), encoding="utf-8") as f:
-            self.assertIn(f"約 {lstar.AIR_TARGET}%", f.read())
+            text = f.read()
+        self.assertIn(f"約 {lstar.AIR_TARGET}%", text)
+        self.assertIn(f"機関車 + 4 両は {lstar.LOCO_BAND[0]}〜{lstar.LOCO_BAND[1]}%", text)
 
 
 @unittest.skipIf(NODE is None and not os.environ.get("CI"), "Node が無い")
@@ -66,6 +68,13 @@ class TestSameAsLstar(unittest.TestCase):
         if len(rest) == 1 and head not in lstar.FORMATIONS:
             return lstar.lstar(vehicles, self.goods, self.bonus, head, rest[0][0], rest[0][1], ym)
         return lstar.lstar(vehicles, self.goods, self.bonus, head, None, 0, ym, tuple(map(tuple, rest)))
+
+    def model_of(self, t, vehicles):
+        """頁の model（calc.mjs の形）を、車両の表から作る。"""
+        return {"way": t["way"], "good": next(vehicles[n]["freight"] for n, _ in t["groups"] if vehicles[n].get("payload")),
+                "groups": [{"count": k, **{key: vehicles[n].get(key, 100 if key == "gear" else 0)
+                                           for key in ("payload", "speed", "power", "gear", "weight", "runningcost", "cost")}}
+                           for n, k in t["groups"]]}
 
     def months_of(self, template):
         start, end = lstar.months(self.vehicles[template["groups"][0][0]])
@@ -117,10 +126,7 @@ class TestSameAsLstar(unittest.TestCase):
                      payload=v.get("payload", 0) and rng.randint(1, 900))
             start, end = lstar.months(self.vehicles[name])
             ym = rng.randint(start, end)
-            model = {"way": t["way"], "good": next(vehicles[n]["freight"] for n, _ in t["groups"] if vehicles[n].get("payload")),
-                     "groups": [{"count": k, **{key: vehicles[n].get(key, 100 if key == "gear" else 0)
-                                                for key in ("payload", "speed", "power", "gear", "weight", "runningcost", "cost")}}
-                                for n, k in t["groups"]]}
+            model = self.model_of(t, vehicles)
             questions.append({"ask": "lstar", "model": model, "months": [ym]})
             want.append((t["id"], self.python(t, vehicles, ym)))
         for (template, w), (got,) in zip(want, run_page(questions)):
@@ -155,7 +161,21 @@ class TestSameAsLstar(unittest.TestCase):
             if first > 0:
                 self.assertLess(pct(t, q["ym"], first - 1), low, t["id"])
             self.assertGreater(pct(t, q["ym"], last + 1), high, t["id"])
+            self.check_marks(t, q, first, last)
         self.assertGreater(found, 40)
+
+    def check_marks(self, t, q, first, last):
+        """範囲の両端と 1 つ外で、言葉と、帯の絵の中か外かが合う。"""
+        costs = [c for c in (first - 1, first, last, last + 1) if c >= 0]
+        model = self.model_of(t, self.vehicles)
+        questions = [{"ask": "marks", "model": dict(model, groups=[dict(model["groups"][0], runningcost=c)] + model["groups"][1:]),
+                      "ym": q["ym"], "band": q["band"]} for c in costs]
+        for cost, got in zip(costs, run_page(questions)):
+            inside = first <= cost <= last
+            self.assertEqual(got["state"] == "good", inside, f"{t['id']} 運行費 {cost}: {got}")
+            self.assertEqual(got["state"], "good" if inside else "cheap" if cost < first else "expensive", t["id"])
+            for mark in (got["pct"], got["raw"]):
+                self.assertEqual(got["edges"][0] <= mark <= got["edges"][1], inside, f"{t['id']} 運行費 {cost}: {got}")
 
 
 if __name__ == "__main__":

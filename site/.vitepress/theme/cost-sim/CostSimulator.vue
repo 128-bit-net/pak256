@@ -3,7 +3,7 @@
 import { computed, reactive, ref } from 'vue'
 import data from './data.json'
 import {
-  bandOf, baseSpeed, capacity, costRange, costUpTo, goodOf, kind, lstar, lstarDetail, monthRange, per100, percent,
+  bandEdges, bandOf, baseSpeed, capacity, costRange, costUpTo, goodOf, kind, lstar, lstarDetail, monthRange, per100, percent,
   problems, purchaseCost, runningCost, summarize, templateModel, vehicleGroup, verdict, yearly,
 } from './calc.mjs'
 import YearChart from './YearChart.vue'
@@ -99,7 +99,11 @@ const result = computed(() => {
     const most = costUpTo(data, m, ym, band[1])
     why = most === null ? { zero: withCost(0) } : { most, low: withCost(most), high: withCost(most + 1) }
   }
+  // 機関車が客車を引く編成は帯が広いので、pak128 の多くが入る狭い帯の運行費も添える
+  const [head, ...cars] = m.groups
+  const isLoco = m.way === 'track' && kind(m.good) === 'passenger' && head.payload === 0 && head.power > 0 && cars.some((g) => g.payload > 0)
   return {
+    loco: isLoco ? costRange(data, m, ym, data.locoBand) : null,
     band, pct, speed, ym, range, why,
     state: verdict(pct, band),
     base: baseSpeed(data, m.way, ym),
@@ -178,6 +182,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
               <p v-else class="big words">ありません</p>
             </template>
             <p class="per">「自分の車両」1 両の <code>runningcost</code></p>
+            <p v-if="!isAir && result.speed < result.top && result.speed > 0" class="slow">出力が足りないので、{{ n(result.top) }} km/h でなく <strong>{{ n(result.speed) }} km/h</strong> で計算しています。「出力・重さ・ギア」を確かめてください。</p>
           </div>
           <div :class="['now', result.state ?? 'none']">
             <p class="verdict">
@@ -196,7 +201,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
         <div class="gauge" aria-hidden="true">
           <div class="pinrow"><span class="pin" :style="{ left: `${at(result.pct)}%`, transform: `translateX(-${at(result.pct)}%)` }">今 {{ pctText }}</span></div>
           <div class="bar">
-            <i v-if="result.band" class="zone" :style="{ left: `${at(result.band[0])}%`, width: `${at(result.band[1]) - at(result.band[0])}%` }" />
+            <i v-if="result.band" class="zone" :style="{ left: `${at(bandEdges(result.band)[0])}%`, width: `${at(bandEdges(result.band)[1]) - at(bandEdges(result.band)[0])}%` }" />
             <i v-if="scale.max > data.limit" class="over" :style="{ left: `${at(data.limit)}%` }" />
             <i v-if="isAir" class="aim" :style="{ left: `${at(data.airTarget)}%` }" />
             <i class="needle" :style="{ left: `${at(result.pct)}%` }" />
@@ -210,6 +215,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
           </p>
         </div>
 
+        <p v-if="result.loco" class="notice">pak128 の機関車 + 客車 4 両の多くは {{ data.locoBand[0] }}〜{{ data.locoBand[1] }}% です。この編成なら、運行費 <strong>{{ n(result.loco[0]) }}〜{{ n(result.loco[1]) }}</strong> にあたります。</p>
         <p v-if="result.why && 'zero' in result.why" class="notice">
           相手の車両の費用だけで、目安の上の {{ result.band[1] }}% を超えています（自分の車両の運行費が 0 でも {{ n(result.why.zero) }}%）。相手の車両の運行費を下げるか、定員や両数を見直してください。
         </p>
@@ -246,7 +252,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
           <label class="wide">手本を選ぶ
             <select :value="base" @change="load($event.target.value)">
               <option value="" disabled>選ぶと、下の値が入れ替わります</option>
-              <optgroup v-for="g in choices" :key="g.label" :label="g.label"><option v-for="t in g.items" :key="t.id" :value="t.id">{{ t.label }}</option></optgroup>
+              <optgroup v-for="g in choices" :key="g.label" :label="g.label"><option v-for="t in g.items" :key="t.id" :value="t.id">{{ t.label }}（{{ t.intro }} 年・{{ Math.min(...t.model.groups.map((v) => v.speed)) }} km/h）</option></optgroup>
             </select>
           </label>
         </div>
@@ -271,7 +277,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
             </p>
             <label v-for="f in FIELDS" :key="f.key"><span>{{ f.label }}<template v-if="f.key === 'payload'">（{{ good.unit }}）</template><template v-else-if="f.unit">（{{ f.unit }}）</template><code v-if="f.dat" class="row">{{ f.dat }}</code><small v-else class="row">{{ f.note }}</small></span>
               <input v-model.number="g[f.key]" type="number" required :min="f.min" step="1" inputmode="numeric" />
-              <small v-if="f.key === 'cost' && typeof g.cost === 'number'">{{ n(g.cost / 100) }} クレジット</small>
+              <small v-if="f.key === 'cost' && typeof g.cost === 'number'">${{ n(g.cost / 100) }}</small>
             </label>
           </div>
           <details>
@@ -328,11 +334,11 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
             <dt>収入</dt><dd class="b"><i class="rev" :style="{ width: `${trip.wRevenue}%` }" /></dd><dd class="v">{{ money(trip.revenue) }}</dd>
             <dt>費用</dt><dd class="b"><i class="cost" :style="{ width: `${trip.wCost}%` }" /></dd><dd class="v">{{ money(trip.cost) }}</dd>
           </dl>
-          <p class="profit"><span>{{ trip.profit > 0 ? '利益（黒字）' : trip.profit < 0 ? '損（赤字）' : '損得なし' }}</span><strong :class="{ minus: trip.profit < 0 }">{{ trip.profit < 0 ? '−' : '' }}{{ money(Math.abs(trip.profit)) }}</strong>クレジット</p>
+          <p class="profit"><span>{{ trip.profit > 0 ? '利益（黒字）' : trip.profit < 0 ? '損（赤字）' : '損得なし' }}</span><strong :class="{ minus: trip.profit < 0 }">{{ trip.profit < 0 ? '−' : '' }}${{ money(Math.abs(trip.profit)) }}</strong></p>
           <p class="payback">
             <template v-if="trip.purchase === 0">購入費が 0 なので、取り戻す分はありません。</template>
-            <template v-else-if="trip.tiles === null">この乗車率では、購入費 {{ n(trip.purchase / 100) }} クレジットを<strong>取り戻せません</strong>。</template>
-            <template v-else>購入費 {{ n(trip.purchase / 100) }} クレジットを取り戻すまでに、<strong>約 {{ n(trip.tiles) }} 升</strong>走ります。</template>
+            <template v-else-if="trip.tiles === null">この乗車率では、購入費 ${{ n(trip.purchase / 100) }} を<strong>取り戻せません</strong>。</template>
+            <template v-else>購入費 ${{ n(trip.purchase / 100) }} を取り戻すまでに、<strong>約 {{ n(trip.tiles) }} 升</strong>走ります。</template>
           </p>
           <p class="small">編成の全部の車両を合わせた、登場年の 1 月の値です。この年の基準の速さは {{ n(result.base) }} km/h、この編成は {{ n(trip.speed) }} km/h で計算しています。</p>
         </section>
@@ -367,6 +373,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
 .big em { font-style: normal; font-size: 0.5em; font-weight: 600; letter-spacing: 0; margin: 0 0.12em; vertical-align: 0.12em; }
 .sim .big.words { font-size: clamp(30px, 8cqi, 42px); letter-spacing: 0; }
 .per { font-size: 14px; color: var(--vp-c-text-2); }
+.slow { margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--vp-c-warning-1); }
 .now { align-self: end; padding: 14px 18px; border-radius: 8px; font-size: 15px; background: var(--c-soft); }
 .verdict { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
 .sim .now .verdict { margin-bottom: 4px; line-height: 1.4; }

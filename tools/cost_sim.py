@@ -61,6 +61,7 @@ def build_data():
                   for g in goods.values() if g["name"] != "None"],
         "speedbonus": {w: [list(p) for p in points] for w, points in bonus.items() if w != "air"},
         "bands": {f"{way}|{'passenger' if passenger else 'freight'}": list(b) for (way, passenger), b in lstar.BANDS.items()},
+        "locoBand": list(lstar.LOCO_BAND),
         "airKappa": [list(k) for k in lstar.AIR_KAPPA],
         "airDistance": lstar.AIR_DISTANCE,
         "lastYear": lstar.LAST_YEAR,

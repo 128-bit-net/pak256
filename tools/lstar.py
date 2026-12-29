@@ -81,6 +81,10 @@ BANDS = {("road", True): (22, 24), ("road", False): (18, 38), ("track", True): (
          ("monorail_track", True): (4, 6)}
 
 
+# 機関車 + 客車 4 両の、pak128 の多くが入る帯（%。合否には使わない。docs/balance.md の 5.2、site/spec/balance.md の表）
+LOCO_BAND = (21, 43)
+
+
 def band(vehicles, consist, first):
     """登場の月の L* が帯の「内」「下」「上」のどれか。比べる帯が無ければ None。"""
     h = vehicles[consist.head]

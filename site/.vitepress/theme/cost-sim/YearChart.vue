@@ -1,7 +1,7 @@
 <script setup>
 // 年ごとの L* の線。帯（登場年の目安）と、80%・100% の線を重ねる。
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { percent } from './calc.mjs'
+import { bandEdges, percent } from './calc.mjs'
 
 const props = defineProps({
   points: { type: Array, required: true }, // [[年, L*], …]
@@ -46,7 +46,9 @@ const xTicks = computed(() => {
 
 // 見ている年。線の上をなぞるか、矢印キーで動かす
 const picked = ref(first.value)
-watch([first, last], () => (picked.value = Math.min(last.value, Math.max(first.value, picked.value))))
+// 登場年を変えたら、見ている年も登場年に戻す（答えと同じ年の値を出す）
+watch(first, () => (picked.value = first.value))
+watch(last, () => (picked.value = Math.min(last.value, picked.value)))
 const now = computed(() => props.points[Math.min(props.points.length - 1, Math.max(0, picked.value - first.value))])
 function point(e) {
   const left = e.currentTarget.getBoundingClientRect().left
@@ -75,7 +77,7 @@ function key(e) {
         @pointermove="point" @pointerdown="point" @keydown="key"
       >
         <rect class="red" :x="M.left" :y="M.top" :width="width - M.left - M.right" :height="Math.max(0, y(limit) - M.top)" />
-        <rect v-if="band" class="band" :x="M.left" :y="y(band[1])" :width="width - M.left - M.right" :height="Math.max(2, y(band[0]) - y(band[1]))" />
+        <rect v-if="band" class="band" :x="M.left" :y="y(bandEdges(band)[1])" :width="width - M.left - M.right" :height="Math.max(2, y(bandEdges(band)[0]) - y(bandEdges(band)[1]))" />
         <g v-for="v in yTicks" :key="v">
           <line :class="['grid', { preferred: v === preferred, limit: v === limit }]" :x1="M.left" :x2="width - M.right" :y1="y(v)" :y2="y(v)" />
           <text :x="M.left - 8" :y="y(v) + 4" text-anchor="end">{{ v }}%</text>

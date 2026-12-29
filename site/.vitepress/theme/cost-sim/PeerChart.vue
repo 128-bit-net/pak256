@@ -1,6 +1,7 @@
 <script setup>
 // 同じ種類の手本の中での位置。1 行に 1 つの編成を、L* の小さい順に並べる。
 import { computed, ref } from 'vue'
+import { bandEdges } from './calc.mjs'
 
 const props = defineProps({
   peers: { type: Array, required: true }, // [{ id, label, intro, pct }]
@@ -27,7 +28,7 @@ const tie = computed(() => props.peers.some((p) => p.pct === props.own.pct))
       手本 {{ peers.length }} 件とこの編成を、黒字にしやすい順に並べると <strong>{{ index + 1 }} 番目</strong>です{{ tie ? '（同じ % の手本があります）' : '' }}。
       数字は、それぞれの登場年の損益分岐の乗車率です。
     </p>
-    <ol :style="band ? { '--b0': at(band[0]), '--b1': at(band[1]) } : {}" :class="{ banded: band }">
+    <ol :style="band ? { '--b0': at(bandEdges(band)[0]), '--b1': at(bandEdges(band)[1]) } : {}" :class="{ banded: band }">
       <li v-for="p in rows" :key="p.id" :class="{ own: p.own }">
         <span class="name">{{ p.label }}<small v-if="p.intro">{{ p.intro }} 年</small></span>
         <span class="track" aria-hidden="true"><i :style="{ left: at(p.pct) }" /></span>
