@@ -26,6 +26,7 @@ ART = (
     *(f"station/{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("open", "open_both", "wait", "wait_both")),
     "station/narrow_stops/narrow_train_station", "station/narrow_stops/narrow_freight_station",
     "station/wide_stops/wide_train_station", "station/wide_stops/wide_freight_station",
+    *(f"station/{d}_stops/{p}{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("train_station_wood", "train_station_both_wood", "train_station_terminus_wood", "freight_station_brick")),
     "station/monorail_stops/monorail_station", "station/monorail_stops/monorail_station_elev",
     "station/monorail_stops/monorail_freight_station",
     *(f"station/{g}_stops/{p}train_station_{k}" for g, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("terminus", "both", "bridge", "bridge_side")),

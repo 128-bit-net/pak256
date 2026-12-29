@@ -32,7 +32,9 @@ STOPS = {
     **rs.variants("maglev_track", "wide_", "広軌の"),   # 行き止まり・両側ホーム・跨線橋（#1086）
     **rs.side_bridge("maglev_track", "wide_", "広軌の"),   # 跨線橋の駅（片側ホーム。#1505）
     **rs.platforms("maglev_track", "wide_", "広軌の"),   # 屋根の無いホーム・待合室のあるホーム（#1303・#1381）
+    **rs.old("maglev_track", "wide_", "広軌の"),   # 1900〜1949 年の古い姿（#1520）
 }
+rs.modern(STOPS, "wide_")
 
 
 def main():
