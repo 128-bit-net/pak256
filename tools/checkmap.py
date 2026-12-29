@@ -9,6 +9,8 @@
     python -X utf8 tools/checkmap.py --zip --version v0.20.0                  … 作った出力から、Release に添付する zip
     python -X utf8 tools/checkmap.py --check-zip --env <検証環境> --port <ポート> --version v0.20.0 --pak <版の pak>
                                                                              … 添付する zip に手元のパスや名前が無く、ゲームで開けるか
+    python -X utf8 tools/checkmap.py --env <検証環境> --port <ポート> --version v0.20.0 --reuse [保存データ] --drive left --shots 48 c3
+                                                                             … 作り直さず、何も消さずに、保存データから撮る
 
 出力は work/checkmap/<版>/。置けなかった物が 1 件でもあれば終了コード 1。
 """
@@ -1123,15 +1125,32 @@ def combo_shots(g, shots, only=()):
                 g.capture_at(os.path.join(shots, f"combo_{n}_{k:02d}{suffix}.png"), x + dx + i, y + j, zoom=FULL_ZOOM)
 
 
-def shoot_combos(a, sve, name, out, only=()):
-    """保存データを開き直して、組み合わせの区画を撮る。駅・港・空港の名札は駅の屋根と停車場に重なるので消す。
-    a.night なら夜にして shots_night/ に撮る（昼の画面は残す）。"""
-    shots = os.path.join(out, "shots_night" if a.night else "shots")
+def reuse_shots_dir(g, a, out):
+    """--reuse で撮る画面の置き場。通行の向きで分けて、前の画面を上書きしない（右側は shots/、左側は shots_left/。
+    夜は shots_night…/。--drive left-signals は shots_left_signals/）。"""
+    if a.drive == "left-signals":
+        side = "_left_signals"
+    else:
+        side = "_left" if g.sq("return settings.get_drive_on_left()") == "true" else ""
+    shots = os.path.join(out, ("shots_night" if a.night else "shots") + side)
     os.makedirs(shots, exist_ok=True)
+    return shots
+
+
+def shoot_combos(a, sve, name, out, only=(), reuse=False):
+    """保存データを開き直して、組み合わせの区画を撮る。駅・港・空港の名札は駅の屋根と停車場に重なるので消す。
+    a.night なら夜にして shots_night/ に撮る（昼の画面は残す）。
+    reuse（--reuse）なら、通行の向きを a.drive にし（無ければ保存データのまま）、置き場を reuse_shots_dir にする。"""
+    if not reuse:
+        shots = os.path.join(out, "shots_night" if a.night else "shots")
+        os.makedirs(shots, exist_ok=True)
     dest = load_env(a.env, os.path.join(ROOT, "work", "checkmap", "shoot"), sve)
     try:
         with game.Game(dest, name, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak,
-                       rewrite_roads=False, simuconf_extra=["show_names = 0"], night=a.night) as g:
+                       rewrite_roads=False, simuconf_extra=["show_names = 0"], night=a.night,
+                       drive=a.drive if reuse else None) as g:
+            if reuse:
+                shots = reuse_shots_dir(g, a, out)
             if a.night:
                 g.pause_at_night()  # 暗くなっていなければ、撮る前に止まる
             combo_shots(g, shots, only)
@@ -1139,10 +1158,45 @@ def shoot_combos(a, sve, name, out, only=()):
         shutil.rmtree(dest, ignore_errors=True)
 
 
-def shoot(g, rows, out, only=()):
+def reuse_shoot(a, sve, name, out, rows):
+    """--reuse: 作り直さずに、保存データ sve を開いて a.shots の区画を撮る（空なら全部）。
+    作り直すときと同じく、全部の物の区画は名札を出したまま、組み合わせの区画は名札を消して撮る。
+    消すのは、撮り直す組み合わせの区画の同じ置き場の画像だけ（combo_shots）。一覧と保存データは書かない。"""
+    sections = [n for n in a.shots if not n.startswith("c")]
+    if sections or not a.shots:
+        dest = load_env(a.env, os.path.join(ROOT, "work", "checkmap", "shoot"), sve)
+        try:
+            with game.Game(dest, name, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak,
+                           rewrite_roads=False, drive=a.drive) as g:
+                g.sq("gui.close_all_windows(); return 1")
+                shoot(g, rows, out, sections, reuse_shots_dir(g, a, out))
+        finally:
+            shutil.rmtree(dest, ignore_errors=True)
+    if not a.shots or any(n.startswith("c") for n in a.shots):
+        shoot_combos(a, sve, name, out, a.shots, reuse=True)
+
+
+def reuse_source(reuse, default):
+    """--reuse で開く保存データを (パス, 本体に渡す名前) にする。使えなければ ValueError。
+    reuse が空なら default（作り済みの出力の保存データ）。撮る道具が消すフォルダの中の物は受けない。"""
+    path = os.path.abspath(reuse or default)
+    name, ext = os.path.splitext(os.path.basename(path))
+    if not os.path.isfile(path):
+        raise ValueError(f"保存データが無い: {path}（--reuse は作り直さない。先に --reuse 無しで作るか、パスを渡す）")
+    if ext != ".sve" or "." in name:
+        raise ValueError(f"保存データの名前は、点の無い名前に .sve: {path}")
+    real = os.path.normcase(os.path.realpath(path))
+    for parts in (("checkmap", "shoot"), ("checkmap", "dat"), ("checkmap", "old"), ("game",)):
+        gone = os.path.normcase(os.path.realpath(os.path.join(ROOT, "work", *parts)))
+        if real.startswith(gone + os.sep):
+            raise ValueError(f"この道具が作り直すフォルダの中の保存データは使えない（消える）: {path}")
+    return path, name
+
+
+def shoot(g, rows, out, only=(), shots=None):
     """全体の見渡しと、区画ごとの画面を out/shots/ に撮る。only（区画の番号）があれば、その区画の画面だけ。
-    組み合わせの区画は、保存の後に shoot_combos で撮る。"""
-    shots = os.path.join(out, "shots")
+    組み合わせの区画は、保存の後に shoot_combos で撮る。shots は置き場（無ければ out/shots/）。"""
+    shots = shots or os.path.join(out, "shots")
     os.makedirs(shots, exist_ok=True)
     if only:
         for chunk, name in views(rows):
@@ -1439,6 +1493,9 @@ def main():
     ap.add_argument("--no-build", action="store_true", help="pak を組み直さない（組んだ直後だけ）")
     ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48 c5。組み合わせは c1〜c10。踏切の区画は crossing）を渡すと、その区画だけ。c だけを渡し、保存データがあれば、作り直さずに撮る")
     ap.add_argument("--night", action="store_true", help="組み合わせの区画を夜にして shots_night/ に撮る（--shots に c の番号だけを渡す）")
+    ap.add_argument("--reuse", nargs="?", const="", metavar="保存データ",
+                    help="地図を作り直さず、出力を消さずに、保存データを開いて --shots の区画を撮る。パスを省くと work/checkmap/<版>/ の物")
+    ap.add_argument("--drive", choices=game.DRIVE_SIDES, help="--reuse で撮るときの通行の向き（省くと保存データのまま）")
     ap.add_argument("--port-range")
     ap.add_argument("--mcp-client")
     a = ap.parse_args()
@@ -1449,6 +1506,10 @@ def main():
     if a.night and (a.plan or a.zip or a.check_zip or not a.shots
                     or not all(re.fullmatch(r"c\d+", n) for n in a.shots)):
         ap.error("--night は撮るときの組み合わせの区画だけ（--shots c1 c5 のように c の番号を渡す。--plan・--zip・--check-zip とは使わない）")
+    if a.reuse is not None and (a.plan or a.zip or a.check_zip or a.shots is None):
+        ap.error("--reuse は --shots と一緒に使う（--plan・--zip・--check-zip とは使わない）")
+    if a.drive and a.reuse is None:
+        ap.error("--drive は --reuse と一緒に使う（地図を作るときは右側通行）")
     if a.check_zip:
         return check_attachment(a)
     start = time.monotonic()
@@ -1460,6 +1521,11 @@ def main():
             sys.exit(f"[checkmap] zip を作らない: {ex}")
         print(f"[checkmap] {os.path.relpath(path, ROOT)}")
         return 0
+    if a.reuse is not None:  # 組む・作る前に止める
+        try:
+            source = reuse_source(a.reuse, os.path.join(out, save_name(a.version) + ".sve"))
+        except ValueError as ex:
+            ap.error(str(ex))
     if not a.plan and not a.no_build and not a.pak:
         subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build.py")], check=True, stdout=subprocess.DEVNULL)
     # 置く物はこのリポジトリの dat から拾う（--pak を使うときは、同じ版をチェックアウトして流す）
@@ -1478,6 +1544,10 @@ def main():
     ja = ja_names()
     name = save_name(a.version)
     sve = os.path.join(out, name + ".sve")
+    if a.reuse is not None:
+        reuse_shoot(a, *source, out, rows)
+        print(f"[checkmap] 作り直さずに撮った（{time.monotonic() - start:.0f} 秒）。出力: {os.path.relpath(out, ROOT)}")
+        return 0
     if not a.plan and only_combos(a.shots) and os.path.isfile(sve):
         shoot_combos(a, sve, name, out, a.shots)
         print(f"[checkmap] 保存データから組み合わせの区画を撮り直した（{time.monotonic() - start:.0f} 秒）。出力: {os.path.relpath(out, ROOT)}")

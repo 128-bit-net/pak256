@@ -919,6 +919,12 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 **夜の灯りを見る**なら、`--night --shots c6 c7` のように `c` の番号に `--night` を足す。保存データを開き直して夜に固定し、画面が暗いことを確かめてから、`shots_night/` に撮る（昼の `shots/` は残る。保存データが無ければ全部を作り直し、昼の画面は撮らない）。前の版と並べるときは、前の版の Release の検証マップの zip の `.sve` を `work/checkmap/<前の版>/` に置き、今の道具に `--version <前の版>` と `--pak <前の版の配布の zip を展開した pak256/>` を足して撮って、同じ名前の画像を左右に並べる（前の版のタグの道具には `--night` が無い。撮る位置は今の並びなので、組み合わせの区画の並びを変えた版との間ではずれる）。
 
+**作り直さずに撮る**（#1579）: `--reuse` を足すと、地図を作り直さず、一覧も保存データも書かず、保存データを開いて `--shots` の区画を撮る（番号を省くと全部）。パスを省くと `work/checkmap/<版>/` の保存データ、渡すとその `.sve`（名前に点を使わない。道具が作り直すフォルダ（`work/checkmap/shoot`・`dat`・`old`、`work/game`）の中の物は受けない）を開く。通行の向きは保存データのままで、`--drive left`（`left-signals` は信号も左、`right`）で切り替える。画面は右側通行なら `shots/`、左側通行なら `shots_left/`（`--drive left-signals` は `shots_left_signals/`、夜は `shots_night…/`）に撮り、前の出力は残る。同じ置き場の同じ区画の画面だけは撮り直す。撮る位置は今の dat の並びなので、保存データを作ったときと同じ版・同じ `--prev` で流す。
+
+```
+python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポート> --version v0.20.0 --reuse --drive left --shots crossing 24
+```
+
 地図の中に名前の看板は立てない（[#1382](https://github.com/128-bit-net/pak256/issues/1382)）。どこに何があるかは、`index.tsv`（区画・番号 `no`・名前・訳・向き・座標 `x`・`y`、雪の側の x は `snow_x`）で引く。座標は物を置き始めるタイルで、物はそこから東と南にある（車両は停車場）。区画の始まりの座標は `index.md` の表にある。トンネルの中だけの道（`system_type` 64）は画面に写らないので、ゲームで地下表示に切り替えて見る。
 
 **終了コード**: 置けなかった物か、食い違い（読み込みと 12 か月の前後の違い、踏切のログ）が 1 件でもあれば 1。食い違いは `index.md` に出る。`missing.tsv` と `index.md` を読み、道具の置き方の漏れか、pak の誤りか、本体の制限かを分ける。
