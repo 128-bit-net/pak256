@@ -152,7 +152,7 @@ class KindTest(unittest.TestCase):
         """自前の橋の表と dat には、1 本の長さの上限がある。無いと 1 回押すだけで数百升伸びる（#1364）。"""
         found = ami_way.specs()
         bridges = {n: p for n, p in found.items() if ami_way.load_spec(p)["kind"] in ami_way.BRIDGE_KINDS}
-        self.assertEqual(len(bridges), 6, sorted(bridges))
+        self.assertEqual(len(bridges), 7, sorted(bridges))
         for name, path in bridges.items():
             with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
                 self.assertIn("\nmax_length=64\n", f.read().replace("\r", ""), name)
@@ -455,7 +455,7 @@ class CommittedTest(unittest.TestCase):
                         sides.add((u + 2 * v - 896 if face == "w" else 2 * v - u - 384) > 0)
                     self.assertEqual(sides, {False, True}, (name, face, end, season))
             checked += 1
-        self.assertEqual(checked, 6)  # 線路・路面軌道・モノレール・狭軌・広軌・運河
+        self.assertEqual(checked, 7)  # 線路・高速の線路・路面軌道・モノレール・狭軌・広軌・運河
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_monorail_bridge_ends_have_the_way(self):
@@ -582,7 +582,7 @@ class SeamTest(unittest.TestCase):
         def bottoms(folder, name):
             return edges(folder, name, (1, 3), 3)   # 手前の絵（夏・雪）の下端
 
-        for folder, name in (("road", "pak256_road_tunnel"), ("rail", "pak256_rail_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"),
+        for folder, name in (("road", "pak256_road_tunnel"), ("rail", "pak256_rail_tunnel"), ("rail", "pak256_rail_fast_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"),
                              ("wide", "pak256_wide_rail_tunnel"), ("monorail", "pak256_monorail_track_tunnel"), ("canal", "pak256_canal_tunnel")):
             wing = ami_way.ami_way_mound.Shape.around({"road": 4.66, "canal": 3.60}.get(folder, 1.70), 1.5, 2.9).wing
             for season in (0, 4):
@@ -598,6 +598,7 @@ class SeamTest(unittest.TestCase):
         for folder, name, points, limit in (
                 ("road", "pak256_road_bridge", ((3932, 766), (3933, 771), (3939, 772)), 6),
                 ("rail", "pak256_rail_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14),
+                ("rail", "pak256_rail_fast_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14),
                 ("narrow", "pak256_narrow_rail_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14),
                 ("wide", "pak256_wide_rail_bridge", ((3912, 754), (3924, 754), (3936, 754)), 14)):
             im = self.sheet(folder, name)
@@ -687,7 +688,7 @@ class TrimEndsTest(unittest.TestCase):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
             again = sheet.copy()
-            ami_way_trim.trim(again, self.rail_only(name))  # 切り替えの絵（10〜14 列）も含めて変わらない
+            ami_way_trim.trim(again, self.rail_only(name), ami_way_trim.has_apron(ami_way.load_spec(ami_way.specs()[name])))  # 切り替えの絵（10〜14 列）も含めて変わらない
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
             if self.rail_only(name):
                 continue
@@ -800,9 +801,22 @@ class TrimEndsTest(unittest.TestCase):
             self.assertEqual(sheet.getpixel((col * size + x, row * size + y)), want, rail_only)
 
     @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_turns_gravel_over_the_apron_into_earth(self):
+        """路肩のある線路は、形のコマが土だけの所の砂利を土の色にする。路肩の無い線路は変えない（#1511）。"""
+        size, clear, gravel, earth = ami_way.CELL_SIZE, ami_way_trim.CLEAR, (110, 110, 100), (130, 100, 75)
+        (row, col), x, y = ami_way_trim.JUNCTIONS["sew"][0], 170, 221
+        for apron, want in ((False, gravel), (True, earth)):
+            sheet = Image.new("RGB", (15 * size, 8 * size), clear)
+            sheet.putpixel((col * size + x, row * size + y), gravel)
+            line_row, line_col = ami_way_trim.LINE_CELL["we"]
+            sheet.putpixel((line_col * size + x, line_row * size + y), earth)
+            ami_way_trim.trim(sheet, apron=apron)
+            self.assertEqual(sheet.getpixel((col * size + x, row * size + y)), want, apron)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
     def test_committed_elevated_sheet_has_clean_back_corners(self):
         """高架の奥の角は、分岐器の絵も含めて直線か北西の曲がりの画素になっている（#527）。"""
-        self.assertEqual([name for name, _ in self.trimmed("elevated")], ["pak256_narrow_rail_elev", "pak256_rail_elev", "pak256_wide_rail_elev"])
+        self.assertEqual([name for name, _ in self.trimmed("elevated")], ["pak256_narrow_rail_elev", "pak256_rail_elev", "pak256_rail_fast_elev", "pak256_wide_rail_elev"])
         for name, stem in self.trimmed("elevated"):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
@@ -1384,7 +1398,7 @@ class HooksTest(unittest.TestCase):
 
         found = ami_way.specs()
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel", "wide/pak256_wide_rail_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "rail/pak256_rail_fast_tunnel", "road/pak256_road_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel", "wide/pak256_wide_rail_tunnel"):
             with open(os.path.join(root, "infra", name.split("/")[0], "dims.json"), encoding="utf-8") as f:
                 dims = json.load(f)
             half = dims.get("tunnel.expressway_bore_half", dims.get("tunnel.bore_half")) / 2.64 - 0.005
@@ -1416,7 +1430,7 @@ class HooksTest(unittest.TestCase):
         辺の画素が上下の面より暗い所を数える。直す前は 19、直した後は角の 1 つだけ。"""
         from PIL import Image
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel", "wide/pak256_wide_rail_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "rail/pak256_rail_fast_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel", "wide/pak256_wide_rail_tunnel"):
             with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
                 gray = im.convert("L")
             for row in (0, 2):
@@ -1439,7 +1453,7 @@ class HooksTest(unittest.TestCase):
         def median(im, row, xs, ys):
             return statistics.median(sum(im.getpixel((5 * 512 + x, row * 512 + y))) / 3 for x in xs for y in ys)
 
-        for name in ("rail/pak256_rail_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel", "wide/pak256_wide_rail_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "rail/pak256_rail_fast_tunnel", "monorail/pak256_monorail_track_tunnel", "narrow/pak256_narrow_rail_tunnel", "wide/pak256_wide_rail_tunnel"):
             with Image.open(os.path.join(root, "infra", *name.split("/"), name.split("/")[1] + ".png")) as im:
                 sheet = im.convert("RGB")
             for row in (0, 2):
@@ -1523,7 +1537,7 @@ class HooksTest(unittest.TestCase):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         rows = {"": 0, "l": 4, "r": 8, "m": 12}
         clear = np.array((231, 255, 255))
-        for name in ("rail/pak256_rail_tunnel", "road/pak256_road_tunnel", "narrow/pak256_narrow_rail_tunnel", "wide/pak256_wide_rail_tunnel"):
+        for name in ("rail/pak256_rail_tunnel", "rail/pak256_rail_fast_tunnel", "road/pak256_road_tunnel", "narrow/pak256_narrow_rail_tunnel", "wide/pak256_wide_rail_tunnel"):
             folder = os.path.join(root, "infra", *name.split("/"))
             self.assertEqual(ami_way.mouth_ends(os.path.join(folder, name.split("/")[1] + ".dat")), ("", "l", "r", "m"), name)
             with Image.open(os.path.join(folder, name.split("/")[1] + ".png")) as im:
@@ -1697,6 +1711,12 @@ class HooksTest(unittest.TestCase):
         rail = dims("rail")
         self.assertEqual((rail["rail.ballast_top_half"], rail["rail.ballast_bottom_half"]), (2.5, 3.1))
         self.assertEqual(dims("crossing")["crossing.panel_half"], rail["rail.ballast_top_half"])
+        # 低速の線路（#1511）は、道床の幅のほかは標準軌と同じ寸法
+        light = dims(os.path.join("rail", "pak256_rail_light"))
+        width = ("rail.ballast_top_half", "rail.ballast_bottom_half")
+        self.assertEqual({k: v for k, v in light.items() if k not in width}, {k: v for k, v in rail.items() if k not in width})
+        for key in width:
+            self.assertLess(light[key], rail[key], key)
 
     def test_crossing_values_match_the_standard(self):
         """踏切の寸法（site/spec/rail.md の「踏切」。#436）。変えるときは規格の表も直す。"""
@@ -1886,7 +1906,7 @@ class HooksTest(unittest.TestCase):
         # (行, 列, 外した画素, その隣の残る画素)。行は l の 6・7、r の 10・11、m の 14・15（奥・手前の順）
         spots = [(row, 3, (129, 193), (130, 193)) for row in (6, 7, 14, 15)]
         spots += [(row, 4, (382, 193), (381, 193)) for row in (10, 11, 14, 15)]
-        for folder, name in (("rail", "pak256_rail_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"), ("wide", "pak256_wide_rail_tunnel")):
+        for folder, name in (("rail", "pak256_rail_tunnel"), ("rail", "pak256_rail_fast_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"), ("wide", "pak256_wide_rail_tunnel")):
             with Image.open(os.path.join(root, "infra", folder, name, name + ".png")) as im:
                 im = im.convert("RGB")
                 at = lambda row, col, xy: im.getpixel((col * 512 + xy[0], row * 512 + xy[1]))
@@ -2016,7 +2036,7 @@ class MoundTest(unittest.TestCase):
                 KindTest().load(bad)
         found = ami_way.specs()
         tunnels = [n for n, p in found.items() if ami_way.load_spec(p)["kind"] in ami_way.TUNNEL_KINDS]
-        self.assertEqual(len(tunnels), 6)
+        self.assertEqual(len(tunnels), 7)
         for name in tunnels:  # 坑口は全部この形
             self.assertTrue(ami_way.load_spec(found[name]).get("mound"), name)
             self.assertIsNotNone(ami_way.done_state(name, found, "1" * 40)["climate"], name)
@@ -2054,7 +2074,7 @@ class MoundTest(unittest.TestCase):
         areas = {face: self.unground(c, "nw") for face, c in self.CORNERS.items()}
         self.assertEqual({face: int(a.sum()) > 1500 for face, a in areas.items()}, {"n": False, "s": True, "e": True, "w": False})
         tunnels = [p for p in ami_way.specs().values() if ami_way.load_spec(p)["kind"] in ami_way.TUNNEL_KINDS]
-        self.assertEqual(len(tunnels), 6)
+        self.assertEqual(len(tunnels), 7)
         for path in tunnels:
             base = os.path.join(os.path.dirname(path), os.path.basename(os.path.dirname(path)))
             with Image.open(base + ".png") as im:
@@ -2134,7 +2154,7 @@ class MoundTest(unittest.TestCase):
                         joined = end in ("m", "r" if self.FAR[face] > 0 else "l")
                         self.assertEqual(bool(cell[self.pixel(face, 0.0, 4.9 * self.FAR[face], M.TOP - 0.25)]), joined, where)
                         self.assertTrue(cell[self.pixel(face, 0.0, 0.0, M.TOP - 0.15)], where)
-        self.assertEqual(checked, 6)
+        self.assertEqual(checked, 7)
 
     def test_committed_seen_mouths_hide_the_bank(self):
         """コミットした 6 種の手前を向く口（n・w）の手前の絵は、口の升の車両が坂の面の上に出る所を塞ぐ（#1420）。
@@ -2158,7 +2178,7 @@ class MoundTest(unittest.TestCase):
                         # 口の面から奥へ (s)、横 (t)、高さ (z)。盛りだけだった前の絵では、10 より奥が抜ける
                         for point in ((5.0, 0.0, 2.8), (10.0, 0.0, 2.8), (11.0, -1.2, 2.0), (11.0, 1.2, 2.8), (12.0, 0.0, 2.0), (13.0, 0.0, 1.0)):
                             self.assertTrue(cell[self.pixel(face, *point)], (name, face, end, season, point))
-        self.assertEqual(checked, 6)
+        self.assertEqual(checked, 7)
 
     def test_apply_repaints_only_the_outside(self):
         """計算で作った箱の坑口を塗り替える。壁の低い所・穴の中は同じ画素のまま、外形の外へ出ず、車両の届く所は隠したまま、
@@ -2686,11 +2706,13 @@ class RenderTest(IconFixture):
     def finishing(self, name):
         """name を描いて、灰色そろえと角の切り取りの呼び出しを記録する。返すのは rail_leveler の偽物と、その返り値。"""
         leveled = object()
+        self.aprons = []
 
         def level(stage, mask=None, level=None, outside=None):
             self.calls.append(("level", mask and os.path.basename(mask), level, outside))
 
-        def trim(stage, kind, rail_only=False):
+        def trim(stage, kind, rail_only=False, apron=False):
+            self.aprons.append(apron)
             self.calls.append(("trim", kind, rail_only))
 
         with mock.patch.object(ami_way, "level_sheet", level), mock.patch.object(ami_way.ami_way_trim, "trim_file", trim), \
@@ -2708,6 +2730,10 @@ class RenderTest(IconFixture):
             self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "level", "trim", "way_icons"], name)
             self.assertEqual(self.calls[2][1:], (None, ami_way_hooks.level_track, None), name)
             self.assertEqual(self.calls[3][1:], ("track", rail_only), name)
+            self.assertEqual(self.aprons, [False], name)
+        self.thing("pak256_rail_branch_x", {"kind": "track", "trim_ends": True, "look": "branch"})
+        self.finishing("pak256_rail_branch_x")
+        self.assertEqual(self.aprons, [True])
 
     def test_floor_track_is_levelled_outside_the_deck_parts(self):
         self.thing("pak256_rail_elev_x", {"kind": "elevated"})

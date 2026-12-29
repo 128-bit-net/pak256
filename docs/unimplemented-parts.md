@@ -59,7 +59,7 @@ B と C の境（1 章の基準の当てはめ）: 速さや車種の幅が減�
 | 電気機関車・蒸気機関車・電車（`track` の `electric` 140・`steam` 48・`electrified_track` 6、`tram_track` 77 → 2、`road` の `electric` 32・`steam` 3、`water` の `steam` 20・`sail` 5） | | `track` は蒸気 1・電気 2（機関車）と電車 2 世代（電動車と付随車。#714・#735）。路面電車 2。道路の電気と蒸気・船の蒸気と帆は 0 | 車種と時代の幅。pak256 の線路（`waytype: track`）の車両は 19 両（2026-12-20 に yaml を数えた。蒸気機関車 1・電気機関車 2・ディーゼル機関車 2・気動車 2・電車の電動車 2・無動力 10）。足りないのは、道路の電気（トロリーバス）と蒸気、船の蒸気と帆 |
 | 車両の数（`road` 238 → 8、`air` 116 → 12、`water` 52 → 13（大型客船 `pak256_liner`、#667。押し船・はしけ 5 種・油槽船・雑貨船・郵便船、#1277）、`monorail` 22 → 1。pak256 の数は 2026-12-20 の yaml（`water` は 2026-12-26）） | | | 時代の幅。ほか、トラック・飛行機の積み荷ごとの種類（船は今ある貨物を全部運べる。船の世代 2 以降は無い） |
 | 産業の連鎖（65 → 6）と貨物（38 → 7） | | | 連鎖の数。1 本ずつ足せる |
-| 線路の速さの段（`way` の `track` 40 → 3。pak128 は平地 14・高架 14・路面軌道 12、60〜400 km/h。pak256 は平地・高架・路面軌道が各 1） | | | 速さの幅 |
+| 線路の速さの段（`way` の `track` 40 → 5。pak128 は平地 14・高架 14・路面軌道 12、60〜400 km/h。pak256 は平地・高架が各 2（160 と 240。#1522）・路面軌道が 1） | | | 速さの幅 |
 | リニア（maglev）の線路・橋 | 有（`maglevtrack_*`。pak128 の dat は `waytype=monorail_track` で書く） | 0 | 作らないと決めた物（判断 67。[roadmap.md](roadmap.md)）。狭軌（narrowgauge）の物は pak128 の dat に見つからなかったが、pak256 では作る（[#365](https://github.com/128-bit-net/pak256/issues/365)。地上の道・橋・高架・トンネル・車庫は `infra/narrow/`、信号は `objects/signal/narrow_signal/`、駅は `objects/station/narrow_stops/`）。広軌（maglev の枠）も作る（[#366](https://github.com/128-bit-net/pak256/issues/366)。地上の道・橋・高架・トンネル・車庫は `infra/wide/`、信号は `objects/signal/wide_signal/`、駅は `objects/station/wide_stops/`） |
 | 空港・港の細かい物（空港の建物 `extension` 約 20、滑走路灯、港の貨物の桟橋 4 など） | | | pak256 は自前の空港・港が既にある（[airport.md](airport.md)） |
 | 運河の段（`canal_020`・`canal_030` → `pak256_canal`） | 2 | 1 | 幅だけ |

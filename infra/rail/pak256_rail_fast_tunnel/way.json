@@ -1,0 +1,15 @@
+{
+  "kind": "tunnel",
+  "base": "ami_rail_ballast_tunnel",
+  "look": "slab",
+  "drop": 4,
+  "mound": true,
+  "dat": {
+    "intro_year": 2000,
+    "topspeed": 240,
+    "cost": 160000,
+    "maintenance": 2300,
+    "way": "pak256_rail_fast"
+  },
+  "dims": "../dims.json"
+}
