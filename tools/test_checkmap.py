@@ -273,7 +273,7 @@ class ComboWiringTest(unittest.TestCase):
 
             g = Game()
             if saved == "None":
-                checkmap.save_map(g, [], "x")
+                self.assertEqual(checkmap.save_map(g, [], "x"), ({}, {}, {}))
             else:
                 with self.assertRaises(RuntimeError):
                     checkmap.save_map(g, [], "x")
