@@ -56,6 +56,7 @@ CROSSING_LINE = re.compile(r"ERROR: crossing_t::finish_rd:\s+way/ground missing 
 BAD_CROSSING = re.compile(r"disjoint diagonal legs|requested for waytypes|tile stays without crossing")
 SCENARIO = "load-check"
 TIMEOUT = 180
+SETTLE = 3
 
 
 class Scan:
@@ -232,6 +233,11 @@ def run_game(work, timeout=TIMEOUT):
                 if MARK_DONE in read(scenario_log) or "FATAL ERROR" in read(out_path):
                     break
                 time.sleep(0.5)
+            # 終わりの行の直後に落ちる物も拾うので、少し待ってから、自分で終わったかを見る
+            try:
+                proc.wait(SETTLE)
+            except subprocess.TimeoutExpired:
+                pass
             code = proc.poll()
         finally:
             # 終わりの命令が無いので、止める。先に TERM を送ると、本体は出力を書き出して終わる

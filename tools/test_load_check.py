@@ -153,6 +153,9 @@ class GameTest(unittest.TestCase):
         self.assertIn("FATAL ERROR: x", log)
         self.assertLess(seconds, 10)
 
+    def test_exit_after_start(self):
+        self.assertEqual(self.run_game("", code=-11)[2], -11)
+
     def main(self, log, code=None):
         with tempfile.TemporaryDirectory() as build:
             os.makedirs(os.path.join(build, "pak"))
