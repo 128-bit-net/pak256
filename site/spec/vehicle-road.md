@@ -151,6 +151,8 @@ freightimage[nw]=truck.1.7
 
 ## この pak の値の例
 
+費用の一覧は [値の早見表：車両](./values.md#road) にあります。
+
 費用・性能・定員などは pak128 の手本の値を元にしています。参考です（合わせる必要はありません）。
 
 - [道路の車両](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E9%81%93%E8%B7%AF%E3%81%AE%E8%BB%8A%E4%B8%A1)

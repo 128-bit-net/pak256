@@ -121,11 +121,22 @@ pak256 の物の登場年は、次のとおりです。
 
 ## 費用と性能
 
-`cost`・`runningcost`・`maintenance`・`level` などの値の目安は**未定**です。自由に決めて構いません。pak256 の今の値は、次の文書を参考にできます。
+値は自由に決めて構いません。合わせないと動かない、という決まりはありません。pak256 の今の値は、早見表で比べられます。
 
-- 各物の値の表: [docs/](https://github.com/128-bit-net/pak256/tree/main/docs) の各文書
-- 車両と道の値の決め方: [docs/balance.md](https://github.com/128-bit-net/pak256/blob/main/docs/balance.md)
-- 車両の収支の目安: [値の釣り合い](./balance.md)・[収支を試す](./cost.md)
+- [値の早見表：車両](./values.md)
+- [値の早見表：道と線路](./values-ways.md)
+- [値の早見表：駅・車庫・信号](./values-buildings.md)
+
+pak256 の値の決め方は、次のとおりです。
+
+| 物 | 決め方 |
+|---|---|
+| 車両 | pak128 の値を写すか、収支の目安から決めます（[値の釣り合い](./balance.md)・[収支を試す](./cost.md)） |
+| 道・橋・トンネル・架線 | おもに pak128 の同じ役の物の値を写します（[docs/balance.md](https://github.com/128-bit-net/pak256/blob/main/docs/balance.md) の 1.4） |
+| 駅・停留所・港 | `cost` と `maintenance` は書かず、`level` で決めます（[値の早見表：駅・車庫・信号](./values-buildings.md)） |
+| 車庫 | pak128 の設定の車庫の値と維持費を元にします（[docs/balance.md](https://github.com/128-bit-net/pak256/blob/main/docs/balance.md) の 1.4） |
+| 信号・標識 | おもに pak128 の値に寄せた仮の値です（[値の早見表：駅・車庫・信号](./values-buildings.md#signs)） |
+| 街の建物・産業の `level`・`chance`・生産量 | 目安は**未定**です |
 
 ## 書き方の癖
 

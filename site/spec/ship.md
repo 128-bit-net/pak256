@@ -426,6 +426,8 @@ backimage[3][0][0][0][0]=pier.0.3
 
 ## この pak の値の例
 
+費用の一覧は [値の早見表：車両](./values.md#water)（船）・[駅・車庫・信号](./values-buildings.md#water)（港と車庫） にあります。
+
 費用・性能・定員などは参考です（合わせる必要はありません）。車両の値の目安は [値の釣り合い](./balance.md)。
 
 - [船](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E8%88%B9)
