@@ -19,7 +19,7 @@ SPEC = os.path.join(L.ROOT, "site", "spec")
 PAGES = ("values.md", "values-ways.md", "values-buildings.md")
 COMMAND = "python -X utf8 tools/value_list.py"
 DEFAULT = "†"
-# 本体の makeobj が intro_year の無い物に入れる年（descriptor/intro_dates.h の DEFAULT_INTRO_YEAR）
+# 本体の makeobj が intro_year の無い物に入れる年（descriptor/intro_dates.h の DEFAULT_INTRO_DATE）
 DEFAULT_INTRO_YEAR = 1900
 
 # 道の種類の節の呼び名（vehicle_list.WAYS に送電線を足す）
@@ -142,7 +142,7 @@ class Values:
     def building_rows(self, waytype):
         order = list(BUILDING_KINDS)
         group = [o for o in self.buildings() if o.get("waytype") == waytype]
-        for o in sorted(group, key=lambda o: (order.index(o["type"]), int(o["intro_year"]), int(o.get("level", 1)), o["name"])):
+        for o in sorted(group, key=lambda o: (order.index(o["type"]), int(o.get("intro_year", DEFAULT_INTRO_YEAR)), int(o.get("level", 1)), o["name"])):
             cost, maint = self.price(o)
             size = [int(n) for n in o["dims"].split(",")[:2]]
             what = "・".join(label for key, label in (("enables_pax", "旅客"), ("enables_post", "郵便"), ("enables_ware", "貨物"))
@@ -158,7 +158,7 @@ class Values:
     def sign_rows(self):
         order = list(WAY_NAMES)
         signs = [o for o in self.objs if o["obj"] == "roadsign"]
-        for o in sorted(signs, key=lambda o: (order.index(o["waytype"]), int(o["intro_year"]), int(o["cost"]), o["name"])):
+        for o in sorted(signs, key=lambda o: (order.index(o["waytype"]), int(o.get("intro_year", DEFAULT_INTRO_YEAR)), int(o["cost"]), o["name"])):
             yield (self.source.ja(o["name"]), WAY_NAMES[o["waytype"]], o["cost"], o.get("maintenance", f"0{DEFAULT}"),
                    intro(o), L.when(o, "retire"))
 

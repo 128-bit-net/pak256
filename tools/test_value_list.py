@@ -54,14 +54,13 @@ class ValueListTest(unittest.TestCase):
     def test_every_object_is_listed_once(self):
         """道具の読み方に頼らず数えた数と、種類ごとに合い、同じ節に同じ行が 2 度出ない。"""
         raw = raw_objects()
-        kinds, names = {}, []
+        kinds = {}
         for page, blocks in self.values.blocks().items():
             for section in blocks:
                 if section == "例":
                     continue
                 found = self.section_names(page, section)
                 self.assertEqual(len(found), len(set(found)), f"{page} {section}")
-                names += found
                 for ln in self.pages[page].split(L.marker(section))[1].split(L.END)[0].splitlines():
                     cells = ln.split(" | ")
                     if page == "values.md" and ln.startswith("| ") and cells[0] not in ("| 名前", "| ---"):
