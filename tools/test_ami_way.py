@@ -2731,13 +2731,25 @@ class RenderTest(IconFixture):
             self.calls.append(("way_icons", n, self.read(stage)))
 
         with mock.patch.object(ami_way, "run_blender", fake), mock.patch.object(ami_way, "draw_icons", icons), \
-                mock.patch.object(ami_way.way_icons, "write", small_icon), \
+                mock.patch.object(ami_way.way_icons, "write", small_icon), mock.patch.object(ami_way, "compose_bridge_walls") as walls, \
                 mock.patch("sys.stdout", new_callable=io.StringIO) as shown:
             ami_way.render("ami", {"E": "1"}, "blender", name, self.sheet)
+        self.walls = walls
         return shown.getvalue()
 
     def out(self, name):
         return os.path.join(self.work, "out", name)
+
+    def test_bridge_sheet_gets_the_wall_in_front(self):
+        for name, kind, called in (("pak256_bridge_x", "bridge", True), ("pak256_bridge_y", "road_bridge", True),
+                                   ("pak256_road_y", "road", False)):
+            folder = self.thing(name, {"kind": kind})
+            with mock.patch.object(ami_way, "rail_leveler", return_value=None), mock.patch.object(ami_way, "level_sheet"):  # 色そろえ（#954・#988）はここでは見ない
+                self.render(name)
+            with self.subTest(kind):
+                self.assertEqual(self.walls.called, called)
+                if called:
+                    self.assertEqual(self.walls.call_args[0][1], os.path.join(folder, name + ".dat"))
 
     def test_plain_sheet_gets_icons_and_replaces_the_old_one(self):
         folder = self.thing("pak256_road_x", {"kind": "road"})

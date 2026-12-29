@@ -22,6 +22,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path[:0] = [os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT, "tools")]
+import ami_way_hooks  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import way_icons  # noqa: E402
@@ -193,6 +194,7 @@ def assemble(work, folder):
     os.makedirs(folder, exist_ok=True)
     name = os.path.basename(TARGET)
     path = os.path.join(folder, name + ".png")
+    sheet = ami_way_hooks.bridge_wall_front(sheet, text)  # 橋の端の欄干の下の壁を手前の絵にも写す（#1556）
     Image.fromarray(sheet).save(path, optimize=True)
     with open(os.path.join(folder, name + ".dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write(f"# {name}: objects/bridge/stone_arch/blender/render_stone_arch.py が書き出す。手で直さない\n" + text)
