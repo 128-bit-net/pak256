@@ -91,8 +91,8 @@ jobs:
       - name: 初期マップの物が pak にあるか検査する
         run: python -X utf8 tools/check_demo.py
 
-      # 遊ぶ人の保存データも物を名前で引く。前の版の Release の zip と比べ、消えた名前を止める（消してよい物は tools/removed_names.txt）
-      - name: 前の版から物の名前が消えていないか検査する
+      # 遊ぶ人の保存データも物を名前で引く。公開した版の表（tools/released_objects.json）と比べ、消えた名前・壊れる変更を止める（消してよい物は tools/removed_names.txt）
+      - name: 前の版の地図が壊れる変更が無いか検査する
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -X utf8 tools/check_names.py

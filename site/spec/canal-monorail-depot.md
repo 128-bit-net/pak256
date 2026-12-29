@@ -3,7 +3,7 @@
 このページは、次の 3 つの決まりです。
 - 運河（`obj=way`、`waytype=water`）、高架の運河、運河の橋（`obj=bridge`）、運河のトンネル（`obj=tunnel`）
 - 跨座式モノレール（`obj=way`、`waytype=monorail_track`）
-- 車庫 7 つ（`obj=building`、`type=depot`。道路・線路・狭軌・広軌・路面軌道・運河・モノレール）
+- 車庫 8 つ（`obj=building`、`type=depot`。道路（2 つ。れんがの 1900 年ごろの車庫を含む）・線路・狭軌・広軌・路面軌道・運河・モノレール）
 
 関連する頁は次のとおりです。
 - 船と運河の船着き場: [船・港](./ship.md)
