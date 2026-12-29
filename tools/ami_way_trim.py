@@ -98,6 +98,8 @@ def _trim_end_tips(sheet, season, corners, lines):
         mx, my = MID[edge]
         curve = corners[turn]
         xs = [x + ox for y in range(my - 12 - oy, my + 3 - oy) for x in range(mx - 40 - ox, mx + 40 - ox) if curve[x, y] != CLEAR]
+        if not xs:  # 曲がりを描いていないシート
+            continue
         limit = max(xs) if side > 0 else min(xs)
         neighbor = lines[STRAIGHT[edge][1]]
         tips = [(x, y) for y in range(my - 30, my + 30) for x in range(mx - 40, mx + 40)
