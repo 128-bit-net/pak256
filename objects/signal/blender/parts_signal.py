@@ -232,6 +232,9 @@ class Head:
         s = length * 0.6
         band = [q(s, -h), q(s + 0.55, -h), q(s + 0.55, h), q(s, h)]
         self.prism(pts, face, face + 0.01, M["white"], name="arm_back")   # 板は薄くする（厚いと、裏の縁に表の色が、表の縁に白が混じる）
+        if not self.front:   # 裏を見せる向き（s・e）の腕だけ、下の縁に 1px ほどの暗い線。白い裏が雪の地面に溶けるため（#1571）
+            end = length - 0.7 if kind == "P" else length   # P は尖る手前まで
+            self.prism([q(0, -h), q(end, -h), q(end, -h + 0.18), q(0, -h + 0.18)], face - 0.02, face - 0.01, M["black"], name="back_edge")
         self.prism(pts, face + 0.01, face + 0.02, M["red" if kind == "R" else "yellow"], name="arm_face")
         self.prism(band, face + 0.02, face + 0.03, M["white" if kind == "R" else "black"], name="band_face")
         self.prism(band, face - 0.01, face, M["black"], name="band_back")
