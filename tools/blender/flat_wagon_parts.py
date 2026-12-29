@@ -1,7 +1,7 @@
 """平らな荷台の荷馬車 3 種（長物・雑貨・鋼材。horse_log_wagon・horse_goods_wagon・horse_steel_wagon）が共有する部品（#1456）。MIT License。
 
 `blender -b -P tools/blender/run.py -- ...` の中だけで読み込む（bpy が要る）。座標はモデルの座標（親のローカル。m。拡大の前）: x = 前、y = 右、z = 上。
-馬 2 頭・御者・車輪・腰掛け・ランタンは荷馬車（objects/vehicle/road/horse_wagon）と同じ値。違うのは荷台だけで、`build_wagon(kind, row, d)` の kind で選ぶ:
+馬 2 頭・御者・車輪・腰掛け・ランタンの高さは荷馬車（objects/vehicle/road/horse_wagon）と同じ値。違うのは荷台だけで、`build_wagon(kind, row, d)` の kind で選ぶ:
 - "log": 車輪の上に渡した厚い板の荷台と、左右 4 本ずつの高い支柱。積んだ絵は丸太の俵積み（Holz）と、帯で締めた製材の束（Bretter）。
 - "goods": 車輪の上の荷台に、低い柵（柱と横木 1 本。すき間から床と向こうが見える。石炭の荷馬車の深い箱と見分ける）。積んだ絵は木箱・包み・たる（Moebel）。
 - "steel": 車輪の間に落とした低い床（鉄の縁に暗い板）と、木の枕 3 本。積んだ絵はコイル 2 本（Stahl）。
@@ -38,7 +38,6 @@ def wagon_materials():
     m["deck"] = mat("flat_deck", (0.36, 0.245, 0.145), rough=0.8, noise=(7.0, 0.16))
     m["gap"] = mat("flat_gap", (0.185, 0.118, 0.066), rough=0.85)
     m["stake"] = mat("flat_stake", (0.66, 0.50, 0.29), rough=0.6, noise=(6.0, 0.08))
-    m["plate"] = mat("flat_plate", (0.105, 0.115, 0.130), rough=0.6, metal=0.15, noise=(5.0, 0.05))
     m["steel"] = mat("flat_steel", (0.46, 0.475, 0.49), rough=0.5, metal=0.2)
     m.update(steel_loads.materials("flat_load"))
     m["pseam"] = mat("flat_pseam", (0.44, 0.31, 0.135), rough=0.8)
@@ -50,8 +49,24 @@ def wagon_materials():
     return m
 
 
+FAR = {"w": 1, "sw": 1, "n": -1, "ne": -1}         # 横と斜め後ろの向きで、奥になる側
+
+
+def lanterns(P, m, kind, d):
+    """腰掛けの両端のランタン。高さは荷馬車と同じ（柱で上げると、真横で奥の灯が御者の頭の上に浮き、灯りが縦に 2 つ並ぶ）。
+    高い荷を積む log・goods は、真後ろから荷の横に見えるように外へ出す。奥の灯は横で御者に、斜め後ろで荷に隠れるので、その向きは空の車でも置かない（空と積んだ絵で灯りをそろえる）"""
+    tall = kind != "steel"
+    y = 1.0 if tall else 0.88
+    for s in (-1, 1):
+        if tall and s == FAR.get(d):
+            continue
+        lantern(P, m, f"{s}", -3.30, s * y, SEAT + 0.12, size=0.12)
+        if tall:                          # 腰掛けの端から灯を支える腕
+            box(f"larm{s}", -3.34, -3.26, *side_y(s, y, -0.24, 0.0), SEAT + 0.02, SEAT + 0.08, m["iron"], parent=P)
+
+
 def running_gear(P, m):
-    """馬・御者・腰掛け・前の足の板・ランタン・車輪（どの荷台でも同じ）"""
+    """馬・御者・腰掛け・前の足の板・車輪（どの荷台でも同じ）"""
     hands = (-2.86, 0.0, 2.18)
     team(P, m, "walk", hands, -3.5, coats=("chestnut", "bay"))
     person(P, m, "carter", -3.34, 0.0, SEAT, (0.520, 0.480, 0.400), hat="cap", hands=hands)
@@ -59,9 +74,6 @@ def running_gear(P, m):
     box("boot", -3.54, -3.18, -0.64, 0.64, 0.92, SEAT + 0.01, m["wood"], bevel=0.02, parent=P)
     box("foot", -3.22, -2.80, -0.66, 0.66, 1.14, 1.24, m["wood"], parent=P)
     box("toe", -2.84, -2.785, -0.645, 0.645, 1.18, 1.48, m["rim"], bevel=0.02, parent=P)
-    for s in (-1, 1):
-        box(f"lpost{s}", -3.33, -3.27, *side_y(s, 0.92, 0.0, 0.07), SEAT, SEAT + 0.66, m["iron"], parent=P)
-        lantern(P, m, f"{s}", -3.30, s * 0.95, SEAT + 0.66, size=0.12)      # 柱で上げる（低いと、荷の山に隠れて夜の灯が欠ける）
     for k, (x, rad) in enumerate(WHEELS):
         box(f"axle{k}", x - 0.07, x + 0.07, -0.86, 0.86, rad - 0.07, rad + 0.07, m["iron"], parent=P)
         for s in (-1, 1):
@@ -147,10 +159,10 @@ def log_bed(P, m, row):
     box("sillr", XR - 0.012, XR + 0.08, -HW + 0.05, HW - 0.05, HIGH - 0.095, top - 0.045, m["pc"], parent=P)
     for z in (top + 0.12, top + 0.40):    # 前の守りの枠（低い 2 段の横木）
         box(f"headbar{z:.2f}", XF - 0.10, XF - 0.01, -HW + 0.06, HW - 0.06, z, z + 0.14, m["rim"], parent=P)
-    for k in range(4):                    # 支柱: 床から立つ木の柱（縁の会社の色の板には重ねない。板が点線に切れる）
+    for k in range(4):                    # 支柱: 床の縁の内側から立つ木の柱（外の面をランタンより内に置く。真後ろで灯を隠さない。縁の会社の色の板には重ねない。板が点線に切れる）
         x = XR + 0.16 + (XF - XR - 0.30) * k / 3
         for s in (-1, 1):
-            box(f"stake{s}{k}", x - 0.075, x + 0.075, *side_y(s, HW, -0.12, 0.022), top - 0.03, 2.46, m["stake"], bevel=0.015, parent=P)
+            box(f"stake{s}{k}", x - 0.075, x + 0.075, *side_y(s, HW, -0.15, -0.05), top - 0.03, 2.46, m["stake"], bevel=0.015, parent=P)
     tail_light(P, m, 1.0)
     if row == "Bretter":
         x0, x1, hw, zt = XF - 0.18, XR + 0.14, 0.78, top + 0.86
@@ -255,9 +267,9 @@ def steel_bed(P, m, row):
     xm, gap = (XF + XR) / 2, COIL_R + 0.05
     for tag, xa, xb in (("f", gap + 0.28, gap + 0.62), ("m", -0.21, 0.21), ("r", -gap - 0.62, -gap - 0.28)):
         box(f"chock{tag}", xm + xa, xm + xb, -0.68, 0.68, top - 0.02, top + 0.13, m["chock"], parent=P)   # コイルを受ける枕。床より少し明るい太い帯 3 本（低い四角。高いくさびは真横でまだらに見える）
-    x, rad = WHEELS[1]                    # 床より上に出る後ろの車輪の、内側の覆い（無いと、横から奥の車輪の上が床に重なる）
+    x, rad = WHEELS[1]                    # 後ろの車輪は床より上に出る。奥の車輪の裏にも輪と輻を付ける（無いと、横から荷台に載った黒い塊に見える）
     for s in (-1, 1):
-        hull(f"guard{s}", [(x + a, s * y, z) for a, z in ((-0.66, top), (0.66, top), (0.40, 1.38), (-0.40, 1.38)) for y in (0.815, 0.865)], m["plate"], P)
+        spoke_wheel(P, m, f"back{s}", x, -s, -0.84, rad, spokes=10)
     if row != "empty":
         for i, x in enumerate((xm + gap, xm - gap)):
             steel_loads.coil(P, m, i, x, top + 0.03, COIL_R, COIL_HW, SCALE[0] / SCALE[2])
@@ -270,6 +282,7 @@ def build_wagon(kind, row, d):
     P = place(f"horse_{kind}_wagon", d, SCALE)
     m = wagon_materials()
     running_gear(P, m)
+    lanterns(P, m, kind, d)
     BEDS[kind](P, m, row)
     player_paint(P, {m["pc"]: 0}, steps=dict(FACE_STEPS, top=5, bottom=3))
     return P

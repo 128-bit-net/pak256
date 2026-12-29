@@ -178,12 +178,12 @@ def _horse_row(*args):
 
 
 HORSE_LOG_ROWS = (
-    _horse_row(0.45, 2.75, 2.4, -3.9, 2.05, 0.375, 2.4, -0.025, -3.1),   # 空（支柱）
-    _horse_row(0.45, 2.75, 2.4, -3.2, 1.95, 0.375, 2.45, -0.05, -3.1),   # Holz
-    _horse_row(0.45, 2.75, 2.4, -3.9, 2.05, 0.375, 2.4, -0.025, -3.1),   # Bretter
+    _horse_row(0.45, 2.4, 2.4, -3.9, 2.05, 0.375, 2.4, -0.025, -3.1),   # 空（支柱）
+    _horse_row(0.45, 2.4, 2.4, -3.2, 1.95, 0.375, 2.45, -0.05, -3.1),   # Holz
+    _horse_row(0.45, 2.4, 2.4, -3.9, 2.05, 0.375, 2.4, -0.025, -3.1),   # Bretter
 )
-HORSE_GOODS_ROWS = (_horse_row(0.425, 2.775, 2.275, -3.5, 2.575, 0.4, 1.925, 0.0, -3.1), _horse_row(0.45, 2.75, 2.4, -3.9, 2.325, 0.4, 2.225, -0.075, -3.1))
-HORSE_STEEL_ROWS = (_horse_row(0.45, 2.75, 2.4, -4.4, 2.05, 0.375, 1.0, -0.025, -3.1), _horse_row(0.45, 2.75, 2.4, -3.9, 2.1, 0.35, 1.575, 0.0, -3.1))
+HORSE_GOODS_ROWS = (_horse_row(0.425, 2.35, 2.275, -3.5, 2.575, 0.4, 1.925, 0.0, -3.1), _horse_row(0.45, 2.4, 2.4, -3.9, 2.325, 0.4, 2.225, -0.075, -3.1))
+HORSE_STEEL_ROWS = (_horse_row(0.45, 2.4, 2.4, -4.4, 2.05, 0.375, 1.0, -0.025, -3.1), _horse_row(0.45, 2.4, 2.4, -3.9, 2.1, 0.35, 1.575, 0.0, -3.1))
 HORSE_MAIL_ROWS = (_horse_row(1.2, 1.95, 2.05, -3.1, 2.675, 0.45, 2.65, -0.1, -1.45),)
 
 # ボンネット型の郵便のトラック（#1456）。前の輪の帯・低い鼻・屋根・郵便の箱。描いた絵の外接に合わせた
@@ -441,7 +441,7 @@ VEHICLES = [
     {
         "name": "pak256_horse_log_wagon", "dir": "horse_log_wagon", "stem": "horse_log_wagon", "title": "horse_log_wagon", "style": "horse",
         "real_length_m": 6.67, "width_m": 2.0, "standards": "荷台違いの荷馬車",
-        "target_px": (56, 18, 21), "length": 5, "scale": HORSE_SCALE,
+        "target_px": (56, 18, 18), "length": 5, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Holz", "payload": 2, "power": 6, "speed": 10, "gear": 100,
         "weight": 1, "cost": 22000, "runningcost": 8, "intro_year": 1900, "retire_year": 1925,
         "boxes_rows": HORSE_LOG_ROWS,
@@ -453,7 +453,7 @@ VEHICLES = [
     {
         "name": "pak256_horse_goods_wagon", "dir": "horse_goods_wagon", "stem": "horse_goods_wagon", "title": "horse_goods_wagon", "style": "horse",
         "real_length_m": 6.67, "width_m": 2.0, "standards": "荷台違いの荷馬車",
-        "target_px": (56, 18, 21), "length": 5, "scale": HORSE_SCALE,
+        "target_px": (56, 18, 18), "length": 5, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Moebel", "payload": 2, "power": 6, "speed": 10, "gear": 100,
         "weight": 1, "cost": 16000, "runningcost": 7, "intro_year": 1900, "retire_year": 1920,
         "boxes_rows": HORSE_GOODS_ROWS,
@@ -464,7 +464,7 @@ VEHICLES = [
     {
         "name": "pak256_horse_steel_wagon", "dir": "horse_steel_wagon", "stem": "horse_steel_wagon", "title": "horse_steel_wagon", "style": "horse",
         "real_length_m": 6.67, "width_m": 2.0, "standards": "荷台違いの荷馬車",
-        "target_px": (56, 18, 21), "length": 5, "scale": HORSE_SCALE,
+        "target_px": (56, 18, 18), "length": 5, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Stahl", "payload": 2, "power": 6, "speed": 10, "gear": 100,
         "weight": 1, "cost": 10000, "runningcost": 4, "intro_year": 1900, "retire_year": 1925,
         "boxes_rows": HORSE_STEEL_ROWS,
