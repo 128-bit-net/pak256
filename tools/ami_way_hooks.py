@@ -171,8 +171,8 @@ def bridge_wall_front(rgb, dat_text, size=512, clear=(231, 255, 255)):
             ys, xs = ys - size // 8 - dz, xs - side * size // 4
             keep = (ys >= 0) & (ys < size) & (xs >= 0) & (xs < size)
             farther[ys[keep], xs[keep]] = True
-        # 前に写した壁で、今は後から描かれる物の下になった画素は消す（鉄橋は元の橋の絵に桁を足して組む）。欄干の下の端より上は残す
-        front[covered & (y > top[None, :] + size // 128) & (front == back).all(axis=2)] = clear
+        # 前に写した壁で、今は後から描かれる物の下になった画素は消す（鉄橋は元の橋の絵に桁を足して組む）。欄干は高さ 15px まであるので、そこまでは残す
+        front[covered & (y > top[None, :] + size // 32 - 1) & (front == back).all(axis=2)] = clear
         wall &= ~covered & ~farther
         front[wall] = back[wall]
     return out

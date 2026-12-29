@@ -230,6 +230,9 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
   - 尾根をまたぐ所の高架が抜けて見えるのは、この回り道。南北に長い尾根なら、通しの 1 回で全部の升に敷けて、つながり（`get_way_dirs`）も切れない。尾根の上の升は地面の高さ + 2（#454）。
 - **橋は先に架けてから、approach（橋頭へ続く道）を敷く。** `tool_build_bridge` は始点の升に道があると `First click has side effects` と返して断る（#634、OTRP v64）。橋が架からなかったときは、戻りの文字列を見る。場面の例は [narrow_stage2_scene.nut](records/2026-12-18_narrowgauge-stage2-screens/narrow_stage2_scene.nut) の `bridge()`（橋を架けてから approach を敷く順）。
 - **道を敷いた升の隣の地形は、後から上げると坂が 1 升ずれる**（#1522。2026-12-29、OTRP）。トンネルの山は、口へ続く道を敷く前に `grid_raise` する。後から上げると口の坂が 1 升先にできて、トンネルが掘られないまま道がつながらない（戻りは成功のまま。`build_wayobj` が `Ways not connected` を返して分かる）。
+- **橋の 2 段の端（`ramp2`・`start2`）の作り方**（[#1556](https://github.com/128-bit-net/pak256/issues/1556)。2026-12-30、OTRP v64_3）:
+  - `ramp2` は、平地の橋の下を別の道が横切るようにしてから架ける（`way_height_clearance = 2` で桁が 2 段上がる）。
+  - `start2` は、両側の升に `tool_setslope` の `"" + slope.all_up_slope` を 2 回使って 2 段の台地を作り、端の升を台地の側が高い 2 段の坂（西 `"56"`・東 `"24"`・北 `"72"`・南 `"8"`）にする。座標は `square_x(x, y).get_ground_tile()` で渡し、坂の升から台地へ道を敷いてから、坂の升 1 点の `tool_build_bridge` の `work(pl, pos, "<橋の name>")` で架ける。2 点の指定は `First click has side effects` で失敗する。
 - **走る速さを測る橋は、坂の岸から架ける**（#1522。2026-12-29）。平らな地面の 2 点に架けると、両端の上り下りで超高速の電車 4 両が 69〜185km/h に落ちた。2 段の台の坂に掛けると 240km/h のままだった。
 - **坂の岸からの橋は、座標 1 点の `command_x(tool_build_bridge).work(pl, coord3d, "<橋の name>")` で架ける**（#1163）。座標を 2 点渡すと `First click has side effects` で断られる。
 - **台地の上に高架の端を置くときは、`coord3d` の z を始点・終点それぞれの升の地面の高さにする。** 違うと `work` は空文字 `""` を返して敷けない。始点と終点の高さが違うとき（片方が平地、片方が台地の上）は、同じ z を渡す `Game.road` では敷けないので、`command_x` を `Game.sq` で直に呼ぶ。地面の高さは `square_x(x,y).get_ground_tile().z`（#454）。#435 で「2 段の台地の上は敷けない」と見えたのは、台地の上にも z=0 を渡していたため。
