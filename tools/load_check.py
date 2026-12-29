@@ -42,7 +42,8 @@ ALLOWED_ERRORS = {
 }
 
 # 本体の警告のうち、読み込みの不足を意味するもの
-BAD_WARNINGS = re.compile(r"is overlaid|\.\.\. failed!|skipping unknown .*-node|not found, cannot guess")
+# 「No desc for」は、名前で引けなかった貨物。貨物だけは、無くても代わりの物が返り、引く確かめ（is_valid）を通る
+BAD_WARNINGS = re.compile(r"is overlaid|\.\.\. failed!|skipping unknown .*-node|not found, cannot guess|No desc for")
 
 MARK_DONE = "LOADCHECK done"
 MARK_MISSING = "LOADCHECK missing "
@@ -263,8 +264,10 @@ def main(argv=None):
         expected = prepare(work, args.data, args.sim, result.objects, build=args.build)
         log, seconds, code = run_game(work)
         found = log_problems(log, expected)
-        print(f"[load_check] 本体: {seconds:.1f} 秒、名前で引いた物 {expected} 個"
-              + ("" if code is None else f"、本体が終了コード {code} で終わった"))
+        # 本体を終わらせる命令は無いので、自分で終わったのは落ちたとき
+        if code is not None:
+            found.append(f"本体が自分で終わった（終了コード {code}）")
+        print(f"[load_check] 本体: {seconds:.1f} 秒、名前で引いた物 {expected} 個")
         if found:
             print("[load_check] 本体の出力の終わり:")
             print("\n".join(log.splitlines()[-30:]))

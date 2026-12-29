@@ -56,7 +56,7 @@ jobs:
       - name: 道具の版を読む
         run: |
           grep -E '^[A-Z0-9_]+=' ci.env >> "$GITHUB_ENV"
-          grep -qE '^PYTHON_VERSION=.+' ci.env && grep -qE '^MAKEOBJ_TAG=.+' ci.env
+          grep -qE '^PYTHON_VERSION=.+' ci.env && grep -qE '^MAKEOBJ_TAG=.+' ci.env && grep -qE '^OTRP_COMMIT=[0-9a-f]{40}$' ci.env
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
