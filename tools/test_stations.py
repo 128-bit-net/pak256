@@ -16,7 +16,8 @@ LAYOUTS = 8  # 停留所の向きの数（バス停と路面電車の停留所�
 # 線路・モノレール・狭軌の駅は 16 通り（8〜15 は線路の奥のホーム。#481）
 FOLDER_LAYOUTS = {"road_stops": 8, "rail_stops": 16, "tram_stops": 8, "monorail_stops": 16, "narrow_stops": 16, "wide_stops": 16}
 # 1 枚の升に両側のホームがある駅（#1086）は、名前の終わりで向きの数が決まる（行き止まりは 4、ほかは 8。奥のホームの向きは無い）
-VARIANT_LAYOUTS = {"train_station_terminus": 4, "train_station_both": 8, "train_station_bridge": 8}
+VARIANT_LAYOUTS = {"train_station_terminus": 4, "train_station_both": 8, "train_station_bridge": 8,
+                   "train_station_terminus_wood": 4, "train_station_both_wood": 8}
 # 形の違う駅（#1303。狭軌・広軌は #1381）の両側の物
 PLATFORM_BOTH = ("train_station_open_both", "train_station_wait_both")
 PLATFORMS = ("train_station_open", "train_station_wait", *PLATFORM_BOTH)
@@ -124,7 +125,8 @@ SNOW_ROW = 3  # シートの雪の絵の最初の行（draw_stops.py）
 # 雪が載らず、雪の季節も夏の絵を指す後ろの絵の向き（モノレールは柱の脚だけ、高架の旅客の駅はホームの床だけ）
 SUMMER_BACK = {"monorail_station": range(8), "monorail_station_elev": range(8), "train_station_elev": (0, 1)}
 # 街灯の下の床の光（#1288）の絵を持つ停留所。ここに無い物の表に光の絵があれば落ちる
-_GAUGE_GLOW = ("train_station", "freight_station", "train_station_terminus", "train_station_both", "train_station_bridge", "train_station_bridge_side")
+_GAUGE_GLOW = ("train_station", "freight_station", "train_station_terminus", "train_station_both", "train_station_bridge", "train_station_bridge_side",
+               "train_station_wood", "freight_station_brick", "train_station_terminus_wood", "train_station_both_wood")
 GLOW_STOPS = {"bus_stop", "bus_stop_both", "tram_stop", "tram_stop_both", "bus_stop_wood", "bus_stop_both_wood", "tram_stop_wood", "tram_stop_both_wood", "monorail_station", "monorail_station_elev", "monorail_freight_station", *_GAUGE_GLOW, *PLATFORMS,
               *(f"{g}_{k}" for g in ("narrow", "wide") for k in (*_GAUGE_GLOW, *PLATFORMS))}
 
@@ -560,7 +562,8 @@ class StationTest(unittest.TestCase):
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
                     # 屋根なし・待合室の絵は、描き直すと誤差を超える画素が 1 個出ることがある
                     # 片側ホームの跨線橋の駅（#1505）は向きが 16 個で細い部材が多く、描画の誤差の画素が列に 1 個ほど散る
-                    stray = 16 if role == "train_station_bridge_side" else 1 if role in PLATFORMS else 0
+                    # 古い姿の駅（#1520）は灰がかった石と木の色が段の境に近く、点が数個散る（測った最大は両側の駅の 5 個）
+                    stray = 16 if role == "train_station_bridge_side" else 1 if role in PLATFORMS else 8 if role.endswith("_wood") else 0
                     self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top, stray=stray)
                 if role in PLATFORMS:
                     r, gr, b = sheet.getpixel((96, 512 + 10))
@@ -800,6 +803,11 @@ NIGHT_CELLS = {
         ("open", _RAIL), ("wait", _FREIGHT), ("open_both", [["C"] * 8, ["C"] * 8, _NONE8]), ("wait_both", [["Cw"] * 8, ["Cw"] * 8, _NONE8]))},
     "monorail_stops/monorail_freight_station": [["."] * 6 + ["Cw"] * 2, ["w", "w", "Cw", "Cw", "w", "w", ".", "."], ["."] * 8],
     "rail_stops/freight_station": _FREIGHT, "narrow_stops/narrow_freight_station": _FREIGHT, "wide_stops/wide_freight_station": _FREIGHT,
+    # 1900 年ごろの駅（#1520）。升の分け方と灯りの段は今の駅と同じ
+    **{f"{d}_stops/{p}{k}": v for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k, v in (
+        ("train_station_wood", _RAIL), ("freight_station_brick", _FREIGHT),
+        ("train_station_terminus_wood", [["Cw", "Cw", "C", "C"], ["C", "C", "Cw", "Cw"], ["."] * 4]),
+        ("train_station_both_wood", [["C"] * 8, ["C"] * 8, _NONE8]))},
     "road_stops/bus_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "road_stops/bus_stop_both": [["C"] * 8, ["C"] * 8, _NONE8], "tram_stops/tram_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "tram_stops/tram_stop_both": [["C"] * 8, ["C"] * 8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
     "road_stops/bus_stop_wood": [_EAVE + _NONE8, _NONE8 + _EAVE, ["."] * 16], "road_stops/bus_stop_both_wood": [_EAVE, _EAVE, _NONE8],
@@ -975,6 +983,7 @@ class LevelTest(unittest.TestCase):
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               **{p + k: 4 if k in PLATFORM_BOTH else 2 for p in ("", "narrow_", "wide_") for k in PLATFORMS},  # #1303・#1381
               **{p + "train_station_bridge_side": 2 for p in ("", "narrow_", "wide_")},  # 片側ホームの跨線橋の駅（#1505）
+              **{p + k: 2 for p in ("", "narrow_", "wide_") for k in ("train_station_wood", "freight_station_brick")},  # 1900 年ごろの駅（#1520）。今の駅と同じ
               "station_house_small": 2, "station_house_large": 8, "station_shelter": 1,
               **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")},
               **{"cargo_yard" + k: 1 for k in CARGO_YARDS},

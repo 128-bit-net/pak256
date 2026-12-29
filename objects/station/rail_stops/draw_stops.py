@@ -49,6 +49,31 @@ def platforms(waytype, prefix="", gauge=""):
     ) for kind, note in (("open", "屋根の無いホームの駅"), ("wait", "待合室のあるホームの駅")) for both in (False, True)}
 
 
+def old(waytype, prefix="", gauge=""):
+    """1900〜1949 年の古い姿（#1520。れんがの台と木の上屋）の STOPS の項。引数は variants と同じ。
+    今の通常・両側・行き止まり・貨物は 1950 年から（今の名前・値・絵は変えない）。"""
+    pax = {"waytype": waytype, "enables_pax": 1, "enables_post": 1, "intro_year": 1900, "retire_year": 1950}
+    rows = (("train_station_wood", pax, 2, None, "駅（旅客・郵便）の古い姿。れんがの台に、木の柱とスレートの屋根の上屋"),
+            ("train_station_both_wood", pax, 4, 8, "両側にホームのある駅（旅客・郵便）の古い姿"),
+            ("train_station_terminus_wood", pax, 4, 4, "行き止まりの駅（旅客・郵便）の古い姿"),
+            ("freight_station_brick", {"waytype": waytype, "enables_ware": 1, "intro_year": 1900, "retire_year": 1950}, 2, None,
+             "貨物の駅の古い姿。れんがの台に、木の戸の倉庫と荷"))
+    return {prefix + key: dict(
+        name=f"pak256_{prefix}{key}",
+        dat={**dat, "level": level},
+        note=gauge + note,
+        glow=True,
+        **({"layouts": n} if n else {}),
+    ) for key, dat, level, n, note in rows}
+
+
+def modern(stops, prefix=""):
+    """古い姿のある今の物（通常・両側・行き止まり・貨物）の登場を 1950 年にする（#1520）。"""
+    for key in ("train_station", "train_station_both", "train_station_terminus", "freight_station"):
+        stops[prefix + key]["dat"]["intro_year"] = 1950
+    return stops
+
+
 def side_bridge(waytype, prefix="", gauge=""):
     """片側ホームの跨線橋の駅（#1505）の STOPS の項。引数は variants と同じ。向きは片側の駅と同じ 16 通り。"""
     key = f"{prefix}train_station_bridge_side"
@@ -87,7 +112,9 @@ STOPS = {
     **side_bridge("track"),
     **platforms("track"),
     **variants("track"),
+    **old("track"),
 }
+modern(STOPS)
 
 
 def fmt(v):

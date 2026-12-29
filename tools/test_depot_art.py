@@ -27,14 +27,15 @@ from specialcolors import PLAYER1, PLAYER2, SPECIAL, TRANSPARENT  # noqa: E402
 CLEAR = (231, 255, 255)
 CX, CY = 128, 192                    # モデルのセルの中の、タイルの中心
 TILE, PXU, PXZ = 26.4, 128 / 26.4, 64 / 10.78   # タイルの辺（m）・水平 1m の横の px（縦はその半分）・高さ 1m の px
-FOLDER = {"rail": "rail", "road": "road", "tram": "tram", "canal": "canal", "monorail": "monorail", "narrow": "narrow", "wide": "wide"}
+FOLDER = {"rail": "rail", "road": "road", "road_brick": "road", "tram": "tram", "canal": "canal", "monorail": "monorail", "narrow": "narrow", "wide": "wide"}
 DOOR_KIND = {"narrow": "rail", "wide": "rail"}
+SAME = {"road_brick": "road"}          # 同じ道の 1900 年の古い姿（#1520）は、道と口の値をもとの種類と同じにする
 # 奥の絵の床を描かない、道の中心からの幅（m。画面の奥の側, 手前の側）。道の絵の幅から、道床の裾に重ねる分を引いた値
-WAY_HALF = {"rail": (2.5, 2.8), "road": (8.8, 8.8), "tram": (1.5, 1.6), "canal": (9.9, 9.9), "monorail": (3.2, 1.2), "narrow": (2.5, 2.8), "wide": (2.5, 2.8)}
+WAY_HALF = {"rail": (2.5, 2.8), "road": (8.8, 8.8), "road_brick": (8.8, 8.8), "tram": (1.5, 1.6), "canal": (9.9, 9.9), "monorail": (3.2, 1.2), "narrow": (2.5, 2.8), "wide": (2.5, 2.8)}
 # 入口の壁がタイルの中ほどにある種類の、壁の外の面の位置（中心から入口の側へ m）と、壁の口の半幅。壁から奥では、床は口の幅より外（壁の足元は道の縁に載る）
-INNER_WALL = {"road": (6.9, 7.5), "canal": (3.4, 6.0)}
+INNER_WALL = {"road": (6.9, 7.5), "road_brick": (12.5, 7.5), "canal": (3.4, 6.0)}
 # 口の面（道の中心から口までの m）と、その面で手前の絵が塞いでよい割合。道路は屋根の柱の内側、運河はクレーンのけたの下を見る
-MOUTH = {"rail": 12.7, "road": 13.0, "tram": 12.7, "canal": 12.1, "monorail": 12.3, "narrow": 12.5, "wide": 12.6}
+MOUTH = {"rail": 12.7, "road": 13.0, "road_brick": 13.0, "tram": 12.7, "canal": 12.1, "monorail": 12.3, "narrow": 12.5, "wide": 12.6}
 PLACE = (((1, 0), (0, 1)), ((0, 1), (1, 0)), ((1, 0), (0, -1)), ((0, -1), (1, 0)))   # parts_airport.PLACE_OPEN と同じ
 
 
@@ -155,7 +156,7 @@ class DepotSheets(unittest.TestCase):
         """入口が手前の向き（0・1）で、口の面の、入口の幅と高さの中を、手前の絵が塞がない（枠の縁の 2px は数えない）。"""
         for key in rd.THINGS:
             d = load(FOLDER[key])
-            wide, high = (d[f"depot.{DOOR_KIND.get(key, key)}.door_{c}"] for c in "wh")
+            wide, high = (d[f"depot.{DOOR_KIND.get(key, SAME.get(key, key))}.door_{c}"] for c in "wh")
             half = wide / 2
             for layout, snow in ((0, False), (0, True), (1, False), (1, True)):
                 with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
