@@ -1,0 +1,59 @@
+# v0.25.0 の版の確かめの途中経過（74f7c1cf）
+
+2026-12-30。[#1529](https://github.com/128-bit-net/pak256/issues/1529)。締めが 12-31 の正午になり、公開の準備はその後に行うことになったので、途中で区切った。**下の結果はすべて 74f7c1cf から組んだ物**で、締めたコミットで中身が変わる物は確かめ直す。
+
+本体は OTRP v64_3（`sim-WinGDI64-OTRPv64_3.exe`、SHA-256 の先頭 a4075cda0082）。
+
+## zip
+
+- 手元で組んだ配布の zip と source の zip を、CI（run 52538124376）の artifact と比べた。違うのはどちらも `readme.txt` の版の表記だけ（配布 241 ファイル、source 1181 ファイル）。
+- 配布の zip は 67,982,863 バイト（v0.24.0 は 56,242,299）。pak は 217 個で 276,038,598 バイト（v0.24.0 は 201 個で 235,037,673）。
+- `source_zip.py --check` は 217 個の pak がバイトで一致。
+- pak の中の物は v0.24.0 の 439 件から 503 件（増えた 64 件）。
+
+## release_check.py
+
+`--new` に上の zip、`--prev` に v0.24.0 の zip。全段 ok。どの「置く」場面も運んだ数 0 の編成は無い。前の版の保存データと `demo.sve` で、今の版のログにだけ増えた Warning・ERROR は無い。
+
+- 段ごとの秒: new-ship 245・new-land 283・new-freight 321・new-narrow 266・new-wide 271・new-extra 320（3 並列で 641）、prev-ship 282・prev-land 292・prev-freight 375（同 375）、load-prev-ship 214・load-prev-freight 215・load-prev-land 215・load-new-ship 216・load-new-land 217・load-new-freight 217・demo-prev 29・demo-new 29・title 42・summary 2（同 476）。
+- land の保存データで `end_maintenance` だけが前後で違う（前の版 1675700、今の版 1676140）。今の版の値は、両方の版の読み込み直後の `maintenance` と同じ。原因は調べていない。
+- 撮った画面 45 枚を開いて見て、不具合は無し。片面ホームの駅が線路の反対側へ移って見える（#1550 で決めた変更）。橋とトンネル、飛行機は画面にはっきり写っていない。
+
+## 検証マップ
+
+`checkmap.py --version v0.25.0 --prev v0.24.0 --shots`。物 503（置く 428・置かない 75）、置けなかった物 0、食い違い 1（終了コード 1）。画面 672 枚は撮っただけで、見ていない。
+
+- 食い違いは「読み込みで 15-01 の街の車が 1 台から 0 台になった」。読み直すと車は区画の輪の道を走っていて、升の北の縁（y=138）にもいる。`checkmap.py` の `cell_query` は y+1 から数えるので、そこにいる車を数えない（読んで確かめた）。道具の数え方の問題と判断した。このままでは `checkmap.py --zip` が食い違いを理由に添付の zip を作らない。
+- v0.24.0 の検証マップの撮影（並べる側）は途中で止めた。
+
+## 足した物の撤去（スクリプトで代えた）
+
+検証マップの 00 区画の「新規」64 件を、`tool_remover` で撤去した。農家と納屋は公共プレーヤーで撤去した（普通の会社では断られる）。
+
+- 1 回目は 15 件が残った（農家と納屋 2 件は持ち主の違い、ほかは台本の繰り返し 8 回の上限）。15 件は条件を直して流し直した。
+- 車両は撤去の対象にならないので、確かめていない。
+- メニューのボタンから置く確かめはしていない。
+
+## 描き直しの検査
+
+- 空港 2 本・ターミナル・鉄橋・車庫の 5 本: 差は無い（406.9・17.9・369.4・169.6・670.8 秒）。
+- 街の建物: house_small・house_wide・row_house・apartment・shop・farmhouse・barn の 7 本は差は無い。house_porch・house_annex・house_veranda・house_hip は流していない（途中で止めた）。
+- 港・停留所・駅舎・護岸・建設中・炭鉱・道路の車両の 14 本と、自前のインフラ（路面軌道 2・車庫 3）は流していない。
+- `render_rail` は、#1524 の検査で差が無く、その後の #1550 の変更は説明文だけなので省く。
+
+## 見せる場面
+
+撮った分（絵の判断はしていない）: 空港（昼・夜・動き）、山里、港（昼・雪・夜）、古い停留所（昼）、古い車庫とホーム（昼の途中まで）。残り: 古い停留所の雪・夜、車庫とホームの雪・夜、屋根なしと待合のホーム、道具の欄、畑・茂み・岩、石の路面軌道、鉄橋、1900 年の街、片面ホームの並び、前の版との並び。
+
+## ci.env の版
+
+`MAKEOBJ_TAG` 125.0（本家の新しいリリースは 125.0.1）、`PYTHON_VERSION` 3.12（サポートは 2028-10-31 まで）、`DOCS_LINT_REF` v1.1.0（最新）、`NODE_VERSION` 22（サポートは 2027-04-30 まで。LTS は 24）。上げるなら別の PR。
+
+## サイトの画像
+
+- 差し替えた 15 枚（開いて見て、本文と合うことを確かめた）: play-depot・play-stop・play-buy・play-schedule・play-station（1930 年・年代を使う設定）、gui-screen-toolbar・gui-infra-icons・building-town・building-winter・road-citycars・air-apron・air-large-airliner・air-apron-edge・air-apron-edge-night（年代を使わない設定）。
+- 撮影は済み、切り出しと見比べが残る 5 枚（site は前の画像のまま）: road-vehicles・scale-road・rail-tram・road-tram・air-full。
+- station-position は図を描き直しても画素が同じだった。
+- `spec/gui.md` の線路のアイコンの説明に「トレッスル橋」を足した。
+- play-station はホームが線路の奥側に写る（#1550）。
+- 検証環境の `ja.tab` に OTRP の訳が無く、車庫の窓の一部が英語になるので、環境の写しに本体の `ja.OTRP.tab` を足して撮った。
