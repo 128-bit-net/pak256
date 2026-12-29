@@ -33,6 +33,7 @@ EXCEPTIONS = {
     "city/town_towers/slab_flats": (18, 7),     # 同上
     "industry/coal_chain/coal_mine": (12, 5),   # 日陰の土の差 13〜16 の画素だけが直り、灰緑の点が混ざる
     "station/ports/quay": (12, 5),              # 倉庫の茶色の壁（差 15〜18）の一部の画素だけが灰色に寄る
+    "station/ports/quay_brick": (12, 5),        # 岸壁と同じ床（れんがの上屋。#1476）
     "station/ports/quay_plain": (12, 5),        # 岸壁と同じ床。幅を変えると升の境で色がずれる
     "station/ports/quay_crane": (12, 5),
     "station/ports/quay_moor": (12, 5),         # 同上

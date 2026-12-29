@@ -115,23 +115,30 @@ def truck_back(cv, axis, s, n):
 STOPS = {
     "bus_stop": dict(
         name="pak256_bus_stop", back=bus_back, front=near_walk, layouts=16,
-        dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
+        dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1950},
         note="バス停。旅客と郵便。道路の片側に会社の色の屋根の待合（高さ 2.9m）のある歩道、反対の側に低い歩道。向き 0〜7 は待合が奥、8〜15 は手前",
         glow=True,
     ),
     "truck_stop": dict(
         name="pak256_truck_stop", back=truck_back, front=near_walk, layouts=8,
-        dat={"waytype": "road", "enables_ware": 1, "level": 3, "intro_year": 1900},
+        dat={"waytype": "road", "enables_ware": 1, "level": 3, "intro_year": 1950},
         note="トラックの荷役所。貨物。道路の奥の側に高さ 1m の積み降ろし場と会社の色の屋根の小屋と木箱、手前の側に低い歩道",
     ),
 }
+
+# 1900〜1949 年の古い姿（#1476）。値は今の物と同じで、名前・絵・建てられる年だけが違う。今の物は 1950 年から
+OLD_YEARS = {"intro_year": 1900, "retire_year": 1950}
+STOPS["bus_stop_wood"] = dict(STOPS["bus_stop"], name="pak256_bus_stop_wood", dat=dict(STOPS["bus_stop"]["dat"], **OLD_YEARS),
+                              note="バス停（木造）。れんがの腰と板壁の待合小屋。破風と軒の縁が会社の色。向き 0〜7 は待合が奥、8〜15 は手前")
+STOPS["truck_stop_brick"] = dict(STOPS["truck_stop"], name="pak256_truck_stop_brick", dat=dict(STOPS["truck_stop"]["dat"], **OLD_YEARS),
+                                 note="トラックの荷役所（れんが）。れんがの積み降ろし場と荷小屋。破風と軒の縁が会社の色")
 
 
 # 両側に待合室のあるバス停（#1319）。絵は描かず、バス停のシートの升を組む: 後ろ = 向き 0〜7 の後ろ（奥の待合室）、前 = 向き 8〜15 の前（手前の待合室）。
 # バス停の絵を描き直したら、このスクリプトを流し直す。値段と容量は level 4（pak128 の旅客と郵便の両方を扱う大きいバス停）。
 BOTH = dict(
     name="pak256_bus_stop_both", layouts=LAYOUTS, png="draw_stops.py（バス停の絵を組む） ",
-    dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 4, "intro_year": 1900},
+    dat={"waytype": "road", "enables_pax": 1, "enables_post": 1, "level": 4, "intro_year": 1950},
     note="両側に待合室のあるバス停。旅客と郵便。1 車線の道の奥と手前の両方に会社の色の屋根の待合室がある",
     glow=True,
 )
@@ -139,6 +146,10 @@ BOTH = dict(
 
 ICON_NEAR_SHIFT = (-64, -32)   # 道具の絵: 手前の待合室を、道と直交する向きに画面で左上へ寄せる
 ICON_CROP = (38, 90, 166, 218)  # 道具の絵: 2 つの待合室の所を切り出す
+
+
+BOTH_OLD = dict(BOTH, name="pak256_bus_stop_both_wood", dat=dict(BOTH["dat"], **OLD_YEARS),
+                png="draw_stops.py（木造のバス停の絵を組む） ", note="両側に待合室のあるバス停（木造）。旅客と郵便")
 
 
 def both_sheet(path=None, icon_shift=ICON_NEAR_SHIFT, icon_crop=ICON_CROP):
@@ -273,9 +284,11 @@ def table(key, o):
 
 
 def main():
-    both_sheet().save(os.path.join(HERE, "bus_stop_both.png"))
-    both_glow().save(os.path.join(HERE, "bus_stop_both_glow.png"))
-    for key, o in (*STOPS.items(), ("bus_stop_both", BOTH)):
+    for base, key in (("bus_stop", "bus_stop_both"), ("bus_stop_wood", "bus_stop_both_wood")):
+        path = os.path.join(HERE, f"{base}.png")
+        both_sheet(path).save(os.path.join(HERE, f"{key}.png"))
+        both_glow(path).save(os.path.join(HERE, f"{key}_glow.png"))
+    for key, o in (*STOPS.items(), ("bus_stop_both", BOTH), ("bus_stop_both_wood", BOTH_OLD)):
         out = HERE
         with open(os.path.join(out, f"{key}.yaml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(table(key, o))
