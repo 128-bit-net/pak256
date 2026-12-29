@@ -463,6 +463,10 @@ pak256_rail_depot
 車庫
 pak256_rail_catenary
 線路の架線
+pak256_narrow_catenary
+狭軌の架線
+pak256_wide_catenary
+広軌の架線
 pak256_rail_overlay
 標準軌のレール（重ね用）
 pak256_tram_track
