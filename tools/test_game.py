@@ -1489,7 +1489,6 @@ class DriveLangTest(unittest.TestCase):
         self.assertTrue(g.state["signals_on_left"])
 
     def test_left_signals_stops_when_signals_box_stays_off(self):
-        g_holder = []
         original = self.fake
 
         def fake(**kw):
@@ -1504,7 +1503,6 @@ class DriveLangTest(unittest.TestCase):
                 return sq(code, **k)
 
             g.sq = stubborn
-            g_holder.append(g)
             return g
 
         self.fake = fake
