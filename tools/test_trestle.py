@@ -70,7 +70,9 @@ class TrestleTest(unittest.TestCase):
                         if (y < CELL and x < CELL) or (y < CURSOR_SIGN and CELL <= x < 2 * CELL):  # アイコンとカーソルの印
                             continue
                         p, q = old[x, y], got[x, y]
-                        if p != CLEAR and (q == CLEAR or (not steel(p) and p != q)):
+                        # 端の手前の絵の壁（#1556）は、足した桁の下になる画素を消してある（塗り替えで奥と同じ色になる欄干の画素も数 px）
+                        wall = q == CLEAR and y // CELL in (5, 7, 13, 15) and (steel(p) or p == old[x, y - 4 * CELL])
+                        if p != CLEAR and not wall and (q == CLEAR or (not steel(p) and p != q)):
                             changed.append((x, y))
                         if (p != CLEAR or y // CELL != 8) and q != CLEAR and blue(q):  # 雪の桁（行 8）の足した雪の影は青みがあってよい
                             left.append((x, y))

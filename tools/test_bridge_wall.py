@@ -33,7 +33,7 @@ class BridgeWallTest(unittest.TestCase):
                 text = f.read()
             with self.subTest(name):
                 diff = int((ami_way_hooks.bridge_wall_front(rgb, text) != rgb).any(axis=2).sum())
-                self.assertEqual(diff, 0, f"{name}: 手前の絵に欄干の下の壁が無い（ami_way_hooks.bridge_wall_front_file を掛ける）")
+                self.assertEqual(diff, 0, f"{name}: 手前の絵に欄干の下の壁が無い（ami_way_hooks.bridge_wall_front を掛ける）")
         self.assertIn("pak256_road_bridge", names)
 
 

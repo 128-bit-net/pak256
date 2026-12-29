@@ -119,18 +119,6 @@ def bridge_wall_front(rgb, dat_text, size=512, clear=(231, 255, 255)):
     return out
 
 
-def bridge_wall_front_file(sheet, dat):
-    """橋のシート sheet（PNG）を、同じ物の dat に沿って bridge_wall_front で書き換える。"""
-    import numpy as np
-    from PIL import Image
-
-    with Image.open(sheet) as im:
-        rgb = np.array(im.convert("RGB"))
-    with open(dat, encoding="utf-8") as f:
-        text = f.read()
-    Image.fromarray(bridge_wall_front(rgb, text)).save(sheet, optimize=True)
-
-
 def pass_dims(spec, spec_path, out, env):
     """way.json の dims（値か、way.json からの相対のファイル）と橋の pier_box を out/dims.json に書き、env の SHEET_DIMS で渡す。
     どちらも無ければ、親の環境に残った SHEET_DIMS を外すだけ。AMI の寸法は import render で決まるので、その前に呼ぶ。"""

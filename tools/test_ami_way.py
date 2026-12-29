@@ -2654,7 +2654,7 @@ class RenderTest(IconFixture):
             self.calls.append(("way_icons", n, self.read(stage)))
 
         with mock.patch.object(ami_way, "run_blender", fake), mock.patch.object(ami_way, "draw_icons", icons), \
-                mock.patch.object(ami_way.way_icons, "write", small_icon), \
+                mock.patch.object(ami_way.way_icons, "write", small_icon), mock.patch.object(ami_way, "compose_bridge_walls"), \
                 mock.patch("sys.stdout", new_callable=io.StringIO) as shown:
             ami_way.render("ami", {"E": "1"}, "blender", name, self.sheet)
         return shown.getvalue()
