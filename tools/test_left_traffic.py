@@ -17,9 +17,12 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import left_traffic  # noqa: E402  （objects/signal を sys.path に足す）
+import build  # noqa: E402
+import datgen  # noqa: E402
 import draw_signal  # noqa: E402
 import package  # noqa: E402
 import signal_layout as L  # noqa: E402
+import specialcolors  # noqa: E402
 
 MAKEOBJ = shutil.which(os.environ.get("MAKEOBJ", "makeobj"))
 CLEAR = (231, 255, 255)
@@ -67,8 +70,46 @@ class LeftArtTest(unittest.TestCase):
                 side_a = only_a.nonzero()[1].mean() - x
                 side_b = only_b.nonzero()[1].mean() - x
                 self.assertLess(side_a * side_b, 0, msg + f" の腕の側（右用 {side_a:.1f}・左用 {side_b:.1f}）")
+            for i in range(len(L.DIRS)):   # 左用でも、青と黄は腕が上がる（止まれと進めの取り違えを拾う）
+                stop = drawn(cell(left, 0, i)).nonzero()[0].mean()
+                for state in range(1, L.states(spec)):
+                    up = drawn(cell(left, 0, state * len(L.DIRS) + i)).nonzero()[0].mean()
+                    self.assertLess(up, stop - 0.5, f"{spec['key']}: 向き {i} の状態 {state} で腕が上がっていない")
             for col in (0, 1):   # 道具の絵とカーソル
                 self.assertFalse(np.array_equal(cell(right, 1, col), cell(left, 1, col)), f"{spec['key']}.1.{col}")
+
+
+    def test_same_special_colors_as_right(self):
+        """特別な色（夜に光る色など）は、今の絵と同じ色だけを使う。"""
+        def used(folder, key):
+            im = load(folder, key)
+            codes = set(np.unique((im[..., 0] << 16) | (im[..., 1] << 8) | im[..., 2]).tolist())
+            return codes & set(specialcolors.SPECIAL_COLORS)
+
+        for spec in left_traffic.SPECS:
+            self.assertEqual(used(left_traffic.ART, spec["key"]), used(os.path.join(L.HERE, spec["folder"]), spec["key"]), spec["key"])
+
+
+class StageTest(unittest.TestCase):
+    def test_stage_takes_left_art(self):
+        """組む前の置き場は、左用の PNG と、左用の絵から測ったカーソルの dat。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = left_traffic.stage(tmp)
+            for spec in left_traffic.SPECS:
+                key = spec["key"]
+                art = os.path.join(left_traffic.ART, f"{key}.png")
+                with open(os.path.join(dst, f"{key}.png"), "rb") as a, open(art, "rb") as b:
+                    self.assertEqual(a.read(), b.read(), key)
+                with open(os.path.join(dst, f"{key}.dat"), encoding="utf-8") as f:
+                    text = f.read()
+                self.assertIn(f"cursor={draw_signal.cursor_value(spec, art)}\n", text, key)
+
+    def test_redraw_check_looks_at_left_art(self):
+        import redraw_check
+        import redraw_select
+
+        self.assertIn("left_traffic", redraw_check.BLENDER_OUTPUT_DIRS)
+        self.assertIn("left_traffic", redraw_select.OUTPUTS["objects/signal/blender/render_signals.py"])
 
 
 class TableTest(unittest.TestCase):
@@ -84,9 +125,10 @@ class TableTest(unittest.TestCase):
 
 class ZipTest(unittest.TestCase):
     def test_distribution_zip_does_not_take_left_art(self):
-        """配布の zip は build/pak/ の pak だけを集める。差し替えの pak と絵の置き場はその外にある。"""
+        """配布の zip は build/pak/ の pak だけ、makeobj だけで組む zip は build/dat/・dat_infra/ だけを集める。差し替えの置き場はその外にある。"""
         for path in (left_traffic.WORK, left_traffic.DIST, left_traffic.ART):
-            self.assertNotEqual(os.path.commonpath([path, os.path.join(package.BUILD, "pak")]), os.path.join(package.BUILD, "pak"))
+            for taken in (os.path.join(package.BUILD, "pak"), build.DAT_OUT, build.INFRA_DAT_OUT):
+                self.assertNotEqual(os.path.commonpath([path, taken]), taken, path)
         self.assertNotEqual(left_traffic.DIST, package.DIST)
         objects = os.path.join(left_traffic.ROOT, "objects")
         self.assertNotEqual(os.path.commonpath([left_traffic.ART, objects]), objects)   # objects/ に置くと build.py が拾う

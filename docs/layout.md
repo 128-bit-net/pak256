@@ -11,6 +11,7 @@ config/               設定ファイル（simuconf.tab など。#3）
 text/                 物の名前の訳と街の名前（#10）
 sound/                車両と産業の効果音と sound.tab（sound.md。#175）
 demo/                 初期マップ demo.sve（下の「初期マップ」。#79）
+left_traffic/         左側通行用の差し替えの絵（配布の zip に入れない。下の「左側通行の差し替え pak」。#1553）
 tools/                道具（下の「道具」）
 docs/                 文書（README に載せる画像は docs/images/）
 site/                 公開する説明書のサイトの元（下の「公開のサイト」。#200）
@@ -303,7 +304,7 @@ python -X utf8 tools/redraw_check.py --content --changed
 
 ## Blender で描く物を描き直して差を確かめる
 
-`python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。街の建物の `render_buildings.py`・車両の `blender/render_*.py`・`infra/` に絵を置く車庫の `render_depots.py` など）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/`・`infra/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
+`python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。街の建物の `render_buildings.py`・車両の `blender/render_*.py`・`infra/` に絵を置く車庫の `render_depots.py` など）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/`・`infra/`・`left_traffic/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
 
 - **差が無い絵は残さない**（[#1143](https://github.com/128-bit-net/pak256/issues/1143)）: 描き直して「差なし」とした PNG は、流す前の中身に戻す。作業ツリーに残るのは差のある絵だけ。描くスクリプトが失敗したときの絵は、そのまま残る。
 - **場面が同じ物は描かない**: `--changed` では、場面の中身が基点と同じ物は描かずに済ませる（[blender-art.md](blender-art.md) の「場面が同じ物は描かない」）。
