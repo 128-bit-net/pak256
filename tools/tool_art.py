@@ -33,6 +33,8 @@ FOCUS = {
     "freight_station": (0.645, 0.765, 0.53),
     "narrow_freight_station": (0.645, 0.765, 0.53),
     "wide_freight_station": (0.645, 0.765, 0.53),
+    **{f"{g}train_station_wood": (0.637, 0.755, 0.559) for g in ("", "narrow_", "wide_")},      # 1900〜1949 年の古い姿（#1520）
+    **{f"{g}freight_station_brick": (0.645, 0.755, 0.53) for g in ("", "narrow_", "wide_")},
     "train_station_elev": (0.60, 0.755, 0.545),
     "freight_station_elev": (0.605, 0.75, 0.50),
     "monorail_station": (0.645, 0.75, 0.70),
@@ -41,7 +43,11 @@ FOCUS = {
     "bus_stop": (0.350, 0.584, 0.354),
     "truck_stop": (0.335, 0.590, 0.400),
     "tram_stop": (0.400, 0.543, 0.256),
+    "bus_stop_wood": (0.350, 0.575, 0.354),      # 1900〜1949 年の古い姿（#1476）
+    "truck_stop_brick": (0.335, 0.585, 0.400),
+    "tram_stop_wood": (0.400, 0.535, 0.256),
     # 港
+    "quay_brick": (0.635, 0.680, 0.635),
     "quay": (0.635, 0.692, 0.635),
     "quay_busy": (0.575, 0.703, 0.66),
     "quay_moor": (0.500, 0.716, 0.920),

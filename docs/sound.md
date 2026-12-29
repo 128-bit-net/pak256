@@ -9,15 +9,15 @@
 - `sound/` に WAV と `sound.tab` を置く。配布の zip の `pak256/sound/` に入る。
 - WAV は PCM 16bit・モノラル・22050Hz で、チャンクは `fmt `（16 バイト）と `data` だけにする。`test_sounds.py` が形と、dat の `sound=` が指すファイルがあることを検査する。
 - ファイル名は `pak256_` で始め、英字の小文字と `_` にする。
-- 本体は、起動の引数に `-sound` が無いと消音で始まる。`-mute` を付けると音を読み込まない。`tools/install_local.py` が作る `play.bat` は `-sound` を付ける。
+- 本体は、起動の引数に `-sound` が無いと消音で始まる。`-mute` を付けると音を読み込まない。`tools/install_local.py --play-bat` が作る `play.bat` は `-sound` を付ける。
 
 ## 今の音
 
 | ファイル | 使う物 | 中身 |
 |---|---|---|
-| （音なし） | `pak256_horse_omnibus`・`pak256_horse_wagon` | 蹄の音に合う音が無いので付けない（自動車の発車の音は付けない。#1410） |
+| （音なし） | `pak256_horse_omnibus`・`pak256_horse_wagon`・`pak256_horse_log_wagon`・`pak256_horse_goods_wagon`・`pak256_horse_steel_wagon`・`pak256_horse_mail` | 蹄の音に合う音が無いので付けない（自動車の発車の音は付けない。#1410） |
 | `pak256_bus.wav` | `pak256_bus`・`pak256_bus_1930`・`pak256_city_bus` | 空気ブレーキを抜く音とディーゼルの発車 |
-| `pak256_truck.wav` | `pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck_1930`・`pak256_log_truck_1930`・`pak256_furniture_truck_1930`・`pak256_steel_truck_1930`・`pak256_coal_truck`・`pak256_oil_truck`・`pak256_log_truck`・`pak256_steel_truck`・`pak256_furniture_truck`・`pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2` | 低いディーゼルの発車 |
+| `pak256_truck.wav` | `pak256_mail_truck`・`pak256_mail_truck_1930`・`pak256_post_truck`・`pak256_coal_truck_1930`・`pak256_log_truck_1930`・`pak256_furniture_truck_1930`・`pak256_steel_truck_1930`・`pak256_coal_truck`・`pak256_oil_truck`・`pak256_log_truck`・`pak256_steel_truck`・`pak256_furniture_truck`・`pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2` | 低いディーゼルの発車 |
 | `pak256_railcar.wav` | `pak256_railcar`・`pak256_railcar_2`・`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_steam_loco`・`pak256_steam_loco_1900`・`pak256_electric_loco`・`pak256_electric_loco_2`・`pak256_emu`・`pak256_emu_2`・`pak256_express_emu_lead`・`pak256_express_emu_tail`・`pak256_wide_diesel_loco_2`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_railcar`・`pak256_narrow_diesel_loco`・`pak256_narrow_railcar`（仮。蒸気の汽笛は別の音を作るときに替える。電車の付随車は動力が無いので音を書かない） | 短い汽笛と機関の音 |
 | `pak256_tram.wav` | `pak256_tram_1900`・`pak256_tram`・`pak256_city_tram`・`pak256_lowfloor_tram_front`・`pak256_lowfloor_tram_middle`・`pak256_lowfloor_tram_rear` | 鐘を 2 回 |
 | `pak256_monorail.wav` | `pak256_monorail`・`pak256_monorail_cargo_motor` | 上がっていくモーターの唸り |

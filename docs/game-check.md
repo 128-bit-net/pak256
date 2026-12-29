@@ -105,6 +105,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 ## やること・やらないこと
 
 - 検証環境から写すのは、実行ファイル・DLL・`config/`・`font/`・`themes/`・`text/`・`script/`・`music/` と、指定した保存データだけ。**`settings.xml` は写さない**（本体が送信用の記録を持ち、起動のたびに使用状況を外へ送るため）。`pak128` などの絵・`addons/` も写さない。検証環境には書かない。
+- 本体の実行ファイルの名前は `game.EXE`（`sim-WinGDI64-OTRPv64_3.exe`）。前の版と比べる・前の版でそろえ続けるときは、環境変数 `PAK256_GAME_EXE` に検証環境の中の別の実行ファイル名を渡す（`release_check.py`・`checkmap.py`・`title_shot.py`・`install_local.py` にも効く。1 つの比べに版を混ぜない）。
 - 手元で組んだ pak（`build/pak/` の物。`--pak` を付けたときはそのフォルダの pak）と `config/`・`text/`・`sound/` を、作業フォルダの `pak/` に入れる（配布の zip の `pak256/` と同じ中身）。
 - `config/simuconf.tab`（本体の物と pak の物の両方）の末尾に `day_night_shift = 0` を足し、昼夜の切り替えを止める。昼まで早送りして撮り直さない。`--night` のときは、代わりに夜を固定する 2 行を先頭に足す（下の「夜の画面」）。
 - 写した保存データの街の道路・街どうしの道路の名前を、pak の `config/simuconf.tab` の指定に書き換える（下の「保存データの道路名」）。
@@ -114,6 +115,8 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 - **本体が FATAL ERROR・通知の窓で止まったら、待たずに閉じて失敗で終わる**（[#132](https://github.com/128-bit-net/pak256/issues/132)・[#142](https://github.com/128-bit-net/pak256/issues/142)）。本体は、起動した後の失敗では「PRESS ANY KEY」の画面のまま残って MCP に答えない。起動の途中の失敗（pak が無いなど）では「Fatal Error」の通知の窓（`dr_fatal_notify`）が出る。`game.py` は MCP の答えや `settle` を待つ間も起動のログ（`game.log`）を見て、`FATAL ERROR` か `dr_fatal_notify: ERROR:` が出ていたら、起動した PID を閉じ、その行から後ろのエラーの文を出して終了コード 1 で終わる。起動の待ち・Squirrel・撮影・`settle`・`--interactive` の見張りで同じ。ほかの道具から `Game` を使うときは `game.GameFatalError`（`RuntimeError` の一種）が上がる。見るのはこの 2 つの文だけ。フォントが無いときなど、ほかの `dr_fatal_notify` は本体のソースを読んで同じ文が出ると見ている（実機で確かめたのは `ground.Outside.pak` を抜いた起動だけ）。
 
 - 画面は `Game.capture`（本体の `capture_screen`）で撮る。PowerShell の画面全体の撮影は真っ黒になる。
+- **作業フォルダは `with` を抜けると消える**（コマンドでは `--keep`、`Game` では `keep=True` で残す）。ゲームの中で保存した物（`world.save_game("名前")` の `save/名前.sve`）を後で読むときは、残す指定をして起動する（[#1520](https://github.com/128-bit-net/pak256/issues/1520)）。
+- **街を先に建てると、撮るまでの待ち（`settle`・`wait_month`）の間に街が育ち、後から置く予定の升を先に使う**。置く物がある升は、街を作る前か、待ちに入る前に置く（[#1520](https://github.com/128-bit-net/pak256/issues/1520)）。
 
 ### 道具が行っていること（作業フォルダを手で組むとき）
 
@@ -239,7 +242,7 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - `run_squirrel` に渡す文字列の中に改行を入れない。呼ぶ側で書いた `\n` が本物の改行になって、コンパイルが通らない（`Game.sq` は流す前に止める。2026-11-25、#59）。
 - **文字列と数値の連結はエラーにならない**（#586）。`""+5` は `5` になり、小数・`true`・`null`・`coord`・`coord3d`・配列・テーブル・`player_x(0)` も文字列になる。`-` は文字列に使えない（`arith op - on between …` のエラー）。
 - **1 タイルより大きい建物の透け**は、夏の月に、草の土地と砂漠に塗り替えた土地で同じ建物を撮り、敷地の菱形の中で食い違う画素を数えると拾える（どちらも夏の絵なので、食い違いは地面の透け。建物の雪の絵は雪の気候と雪線の上でしか出ないので、草と雪の土地では比べられない。#1286 で書き直した手順で、ゲームではまだ流していない。前の手順の道具の例は [holes_check.py](records/2026-12-22_furniture-redraw/holes_check.py)）。2 倍の拡大だけに出る 1 画素の透けは問題にしない（2026-12-22、ユーザー「マージ、今後も同じ」。#883）。等倍で出る物は別。
-- 地面の物を植える `tool_build_groundobj` に pak に無い名前を渡すと、エラーを返さず exe が落ちる。先に `makeobj list` で名前を確かめる（AMI の [script-api.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/script-api.md) の 13 章。OTRP v64.1 で確かめた物で、pak256 では試していない）。
+- 地面の物を植える `tool_build_groundobj` に pak に無い名前を渡すと、OTRP v64 はエラーを返さず exe が落ちる。v64_3 は空の文字列（失敗）を返して落ちない（2026-12-29、pak256 で両方の版を確かめた）。前の版も使うので、先に `makeobj list` で名前を確かめる。
 - 街は `command_x(tool_add_city).work(pl, coord3d)`。最後の引数の文字列は省いてよい（2026-11-25、#11）。
 - **街の建物は、人口が増えると建て替わる。** 大きさを比べる撮影では、撮る直前に `find_object(mo_building).get_desc().get_name()` を読み直す（`change_size` と早送りの後、同じ升が集合住宅から事務所に替わった。2026-12-27、#1309）。
 - 街は旅客などの輸送が無いと育たない。輸送の無い確かめでは `city_list_x()` の `change_size` で人口を足し、PR にそう書く（2026-11-25、#7〜#9）。
@@ -627,10 +630,11 @@ with Game(env, "flat_1024_left_3", 47880, drive="right") as g:   # 起動の後�
 python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47880 --drive right --script course.nut --capture out/a.png
 ```
 
-- `--drive right`・`Game(drive="right")`: 設定の窓（`gui.open_dialog_tool(27)`）を開き、`drive_left` と `signals_on_left` のチェックを外す。`--drive left` は `drive_left` を付ける（`signals_on_left` は保存データのまま。`drive_left` が既に 1 なら窓を開かない）。省くと保存データのまま（今までと同じ）。
+- `--drive right`・`Game(drive="right")`: 設定の窓（`gui.open_dialog_tool(27)`）を開き、`drive_left` と `signals_on_left` のチェックを外す。`--drive left` は `drive_left` を付ける（`signals_on_left` は保存データのまま。`drive_left` が既に 1 なら窓を開かない）。`--drive left-signals`・`Game(drive="left-signals")` は `drive_left` と `signals_on_left` の両方を付け、窓を開き直して 2 つのチェックの画素を確かめる（#1545）。省くと保存データのまま（今までと同じ）。
+- **切り替える前に置いてあった信号と標識は、切り替えただけでは移さない前提で扱う**（保存して開き直すと移る。開き直さないときの位置は見ていない。#1545）。左に立った形を撮るときは、切り替えた後に置くか、保存して開き直す。
 - 通行の向きはスクリプトから書けないので、窓のチェックの画素を読んで `gui.click` で押す（ほかの設定には `settings.set_foot_path_weight`・`set_traffic_level` のように書ける物がある。本体の `script/api/api_settings.cc`。ある設定はそちらを使う）。設定の窓の値は、窓を閉じるまで効かない。押した後に窓を閉じ、`settings.get_drive_on_left()` で確かめて、狙いと違えば `RuntimeError` で止まる（起動の失敗として扱い、ゲームは閉じる）。窓の高さが足りない・チェックの色が読めないときも止まる。
-- 確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、窓のチェックを押したことしか確かめていない。
-- 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。本体の版を上げるときも測り直す。窓の別のタブや別の部品が、チェックの色（付いた・付いていない）と同じ画素になる所に当たると、誤って押すことがある。押した後の確かめは `drive_left` だけなので、ほかの設定の誤変更は見ていない。
+- `get_drive_on_left()` で確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、`left-signals` は窓を開き直してチェックの画素を読み、`right` は窓のチェックを押したことしか確かめていない。
+- 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。本体の版を上げるときも測り直す（OTRP v64_3 は、設定の窓の位置と大きさ・2 つのチェックの位置が v64 と同じ。2026-12-29、#1531）。窓の別のタブや別の部品が、チェックの色（付いた・付いていない）と同じ画素になる所に当たると、誤って押すことがある。押した後の確かめは、`right`・`left` では `drive_left` だけ（`left-signals` は 2 つのチェックを読み直す）で、ほかの設定の誤変更は見ていない。
 - **`--drive` を使うと、起動の中で窓の撮影（`Game.capture`）と `gui.click` が入る。** 手前に出す起動（`--front`）では、クリックの後、マウスは窓のあった位置に残る（窓を閉じると、そこは地図の上）。最小化の起動では、切り替えの後に世界の外へ動かす（上の「窓を出さない起動」）。その後の `Game.capture` は、マウスの升の印を消して撮る（下の「マウスの升の印が写らないようにする」）。
 - `tools/vehicle_check/` の走らせる道具（`run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`narrow_run.py`・`wide_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py`・`slope_run.py`）も `--drive`・`--lang` を受ける（`narrow_run.py`・`wide_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py` は既定が right）。`run.py` が撮る名前の先頭の left・right は、実際の向き。
 - `--lang <コード>`・`Game(lang="en")`: 本体の `-lang`（2〜3 文字の英字）。省くと `ja`。`-lang` を付けないと起動の言語選びの画面で止まるので、必ず何かが付く。`en` で起動して、画面の下の状態の帯と窓が英語になることを確かめた。
@@ -815,7 +819,7 @@ python -X utf8 tools/install_local.py <テストプレイのフォルダ>       
 python -X utf8 tools/install_local.py <テストプレイのフォルダ> --zip <配布の zip>  # Release の zip などを直接入れる
 ```
 
-- 入れ先の形: `<dest>/<本体の実行ファイル>`・`<dest>/pak256/`（この道具が入れる）・`<dest>/play.bat`（無ければ作る。`-singleuser -objects pak256/ -sound` を付けて起動する。`-sound` が無いと効果音が消音で始まる（[sound.md](sound.md)）。音楽の `-midi` は付けない。既にあれば触らず、`-objects pak256/` や `-sound` が無ければ注意を出す）。`save/`・`settings.xml` には触らない。
+- 入れ先の形: `<dest>/<本体の実行ファイル>`・`<dest>/pak256/`（この道具が入れる）・`<dest>/play.bat`（`--play-bat` を付けたときだけ、無ければ作る。`-singleuser -objects pak256/ -sound` を付けて起動する。`-sound` が無いと効果音が消音で始まる（[sound.md](sound.md)）。音楽の `-midi` は付けない。既にあれば触らず、`--play-bat` の有無にかかわらず `-objects pak256/` や `-sound` が無ければ注意を出す）。`save/`・`settings.xml` には触らない。
 - `pak256/VERSION` に入れた物の版の名前を書く（手元で組んだ物は `local-<短いコミット>`、作業ツリーに変更があれば `-dirty`。zip は `zip-<zip のファイル名>`）。
 - `package.py` は通さない（配布用の許諾の検査・zip への固めと展開は、ゲームで試すだけの用途に要らないため。`build.py` の後の `build/pak/` と `config/`・`text/`・`sound/`・`demo/demo.sve` を、配布の zip と同じ一覧から直接入れる）。
 - 許諾の文（`LICENSE.md`・`CREDITS.md`・`LICENSES/`。`package.py` が zip に入れる物）も入れ替える（#244）。zip のときは zip にある物をそのまま入れ、無い物は古い物も残さない。`build/pak/` のときは、リポジトリの `LICENSE.md`・`CREDITS.md`・`LICENSES/` のうち、有る物を入れる。AMI を同梱していた版の `ami_license.txt` は消す。
@@ -998,7 +1002,7 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
 - 出力は `work/release_check/`（`--work` で変える）: `summary.txt`、`screens/` の絵、`logs/` の段ごとのログと本体のログ、`results/` の値。流し直す段の前の出力は消える。**絵は開いて見る**（起動と `demo.sve` に「足りない物」の窓が出ていないか、橋や線路の抜けがないか）。
 - 置いた場面の絵は、`<側>_<場面>_<番号>.png` が場面の中の場所ごと、番号の無い `<側>_<場面>.png` が最後の場所（保存して読み込んだ絵もここ）。
 - 置いた後の編成の数が決まり（land 11・ship 3・freight 5・narrow 4・wide 4・extra 7）と違うと、置き損ねとして段が失敗する。
-- **旅客の駅の周りには、街の建物を並べる**（[station_houses.nut](../tools/vehicle_check/station_houses.nut)。land の線路・路面電車・信号・モノレール、narrow・wide・extra）。駅が拾うのは周り `station_coverage` 升（検証の地図 `flat_1024_left_3.sve` は 2。pak256 の `simuconf.tab` は 3 だが、読み込んだ地図は保存した値で動く）で、街が建てる建物はそこにほとんど入らない。建物が無い駅には客も行き先も無く、運んだ数と収入が 0 になる（2026-12-20、#771: 狭軌の上の駅と信号の周回・モノレールの高架・トンネル・曲がりの駅は建物 0 軒だった。`tools/vehicle_check/air_run.py` の空港と同じ）。車両の不具合を見る前に、駅の範囲の建物と街の有無を数える。建物が 1 軒も置けない停留所があると段が失敗する。`narrow_run.py`・`wide_run.py` の周回も同じ物を置く（`--snow` は街が無いので置かない）。
+- **旅客の駅の周りには、街の建物を並べる**（[station_houses.nut](../tools/vehicle_check/station_houses.nut)。land の線路・路面電車・信号・モノレール、narrow・wide・extra）。駅が拾うのは周り `station_coverage` 升（検証の地図 `flat_1024_left_3.sve` は 2。pak256 の `simuconf.tab` は 3 だが、読み込んだ地図は保存した値で動く）で、街が建てる建物はそこにほとんど入らない。建物が無い駅には客も行き先も無く、運んだ数と収入が 0 になる（2026-12-20、#771: 狭軌の上の駅と信号の周回・モノレールの高架・トンネル・曲がりの駅は建物 0 軒だった。`tools/vehicle_check/air_run.py` の空港と同じ）。車両の不具合を見る前に、駅の範囲の建物と街の有無を数える。建物が 1 軒も置けず、先に街が建てた建物も無い停留所があると段が失敗する。`narrow_run.py`・`wide_run.py` の周回も同じ物を置く（`--snow` は街が無いので置かない）。
 - **全部で約 25 分かかる**（3 並列。段ごとの秒からの見積もり。[記録](records/2026-12-20_release-check-scenes.md)）。1 本のコマンドが 15 分を超えないように、背景で次の 3 回に分けて順に流す（呼び出す側の `timeout` は各回 20 分）。
 
   | 回 | `--only` | 所要の目安 |
@@ -1055,14 +1059,14 @@ gh api "https://uploads.github.com/repos/128-bit-net/pak256/releases/<release id
 
 - 下書きを REST で直す（`gh api -X PATCH .../releases/<release id>`）ときは、説明だけを直すときも `-f tag_name=v0.20.0 -f target_commitish=<タグのコミットの SHA>` を毎回付ける。v0.20.0 では、付けずに `draft`・`prerelease`・`body` を送った後で、`tag_name` が `untagged-…` になっていた（送る前は `v0.20.0`。`target_commitish` は `main` だったが、送る前の値は見ていない）。そのまま公開すると別の名前のタグができる。この後の `gh release download`・`upload` は `release not found` になった。
 - 公開の前に、`tag_name` が `v…` のタグ名であることを見る。
-- 公開した後は、添付（zip と検証マップ）の差し替えと追加、タグの打ち直し、同じ版の番号の使い回しはできない（Release は変えられない設定）。説明の直しと、プレリリースから正式版への切り替えはできる。添付 2 つ・`tag_name`・タグの指すコミット・`prerelease` を、公開の前に見る。
+- 公開した後は、添付（配布の zip・makeobj だけで組む zip・検証マップ）の差し替えと追加、タグの打ち直し、同じ版の番号の使い回しはできない（Release は変えられない設定）。説明の直しと、プレリリースから正式版への切り替えはできる。添付 3 つ（`pak256-<版>.zip`・`pak256-<版>-source.zip`・`pak256-<版>-checkmap.zip`）・`tag_name`・タグの指すコミット・`prerelease` を、公開の前に見る。
 - CI はタグ名に `-` が無いと正式版の扱いで下書きを作る（[layout.md](layout.md) の「配布の zip と CI」）。プレリリースで出す版は、`prerelease` が `true` であることを確かめる（直すときは `-F prerelease=true`）。
 
 ## 保存データの互換の確かめ
 
 版を出す前に、前の版の保存データが読めることを確かめる。いつもの場面の読み込みの比べは、上の `release_check.py` が行う。下は、版ごとに足す確かめと読み方（例: [v0.4.0 の記録](records/2026-11-26_v040-check.md)）。保存データを読み込む側は、道路名の書き換えを止める（`--keep-save-roads`・`Game(..., rewrite_roads=False)`。遊ぶ人の読み込みと同じにする）。
 
-1. **物の名前を先に見る。** 前の版から消えた・変わった名前は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、main の CI で `build` が走った直近の実行（文書だけの push では飛ぶ）の、`build` のログの `[check_names]` の行（比べた版・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` を読む。一覧で通した物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
+1. **物の名前を先に見る。** 前の版から消えた・変わった名前や、大きさ・向き・道の種類の変化は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、main の CI で `build` が走った直近の実行（文書だけの push では飛ぶ）の、`build` のログの `[check_names]` の行（知らせ・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` のうち前の版の後に足した行を読む。その行の物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
 2. **無くなる物を置いた保存データを作る。** 前の版の zip の中身だけで起動し（`Game(build=…, root=…)`）、いつもの運送の場面に加えて、無くなる物を置き、それを使う路線も出して、`world.save_game` で保存する。いつもの場面のスクリプトを流すだけでは、消える物を確かめたことにならない。
 3. **保存データを渡す。** 検証環境には書かない。実行ファイル・DLL・`config/` などを写した環境を作業フォルダに作り、その `save/` に置いて `--env` に渡す（記録の `mkenv.py`）。
 4. **今の版で読み込み、走らせる。** 本体が止まらないか、置いた升の物（建物・車庫は `mo_depot_road`・`mo_depot_rail`・木）、停留所の一覧、編成と収入を、読み込みの前後で比べる。同じ位置の画面も撮る。物が消えるときは、代わりの物を置き直して直るかを見る。
@@ -1100,7 +1104,7 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 
 `tools/test_check_demo.py`: `check_demo.py` の保存データの名前の読み方（長さつきの名前・圧縮の形）と `makeobj list` の読み方、コミットしてある `demo/demo.sve` が読めること。
 
-`tools/test_check_names.py`: `check_names.py` の前の版の選び方、(種類, 名前) の比べと消してよい物の一覧、zip の `pak256/` 直下の pak だけを読むこと、前の版が無いときに通り、取れないときと前の版の物が 0 個のときに失敗すること、タグの CI ではそのタグより小さい版と比べること。
+`tools/test_check_names.py`: 合成した pak と表で、`check_names.py` が名前の消失・大きさ・道の種類・向きの減りと並べ替え・差し込み・道と橋とトンネルと踏切の最後の 1 つで落ち、描き直しだけなら通ること、最高速度と踏切は知らせるだけなこと。表に無い版は取って比べること、版の並べ方（タグの CI ではそのタグより小さい版）、表と消してよい物の一覧が読めること、取れないときに失敗すること。
 
 `tools/test_package.py`: `package.py` の入れる物（`demo/demo.sve` が無ければ止まること）と、`build.py` が makeobj の `Warning`・`ERROR` の行で（終了コードが 0 でも）止まること。
 

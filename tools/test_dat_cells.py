@@ -49,6 +49,7 @@ INTENTIONAL = [
     ("pak256_office_tower_curved", "frontimage", 10, "一番奥の升（西向きを除く）は屋上だけ、東向きと西向きの前の広場の側の升は広場と低層部の庭だけで、夜の灯りが無い（#1052）"),
     ("pak256_canal_bridge", "frontimage", 4, "直線の手前の欄干は、船着き場の板に重なるので持たない（夏・雪の南北と東西。#1308）"),
     ("pak256_tram_stop", "frontimage", 16, "反対の側には何も置かないので、向き 0〜7 の手前の絵は夏も雪も空（#1461）"),
+    ("pak256_tram_stop_wood", "frontimage", 16, "同上（木造の停留所。#1476）"),
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
       for w in ("narrow_rail", "rail", "road", "wide_rail", "canal") for key in ("frontpillar", "frontimage2", "frontpillar2")),
@@ -77,7 +78,10 @@ INTENTIONAL = [
     *((f"pak256_{n}", "frontimage", 16, _LAYERS) for n in (
         "freight_station", "freight_station_elev", "monorail_station", "narrow_freight_station", "narrow_train_station",
         "train_station", "train_station_elev", "train_station_open", "train_station_wait", "wide_freight_station", "wide_train_station", "monorail_station_elev",
-        "narrow_train_station_open", "narrow_train_station_wait", "wide_train_station_open", "wide_train_station_wait")),
+        "train_station_wood", "freight_station_brick", "narrow_train_station_wood", "narrow_freight_station_brick", "wide_train_station_wood", "wide_freight_station_brick",
+        "narrow_train_station_open", "narrow_train_station_wait", "wide_train_station_open", "wide_train_station_wait",
+        "train_station_open_wood", "train_station_wait_wood", "narrow_train_station_open_wood", "narrow_train_station_wait_wood",
+        "wide_train_station_open_wood", "wide_train_station_wait_wood")),
     ("pak256_monorail_station_elev", "backimage", 32, _LAYERS + "。手前のホームの向きは後ろの絵も床の光も空（#1288）"),
     ("pak256_monorail_station", "backimage", 16, _GLOW),
     ("pak256_monorail_freight_station", "backimage", 16, _GLOW),

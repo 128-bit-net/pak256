@@ -49,7 +49,7 @@ class VehicleListTest(unittest.TestCase):
         for key, value in (("speed", "41"), ("payload", "70"), ("intro_year", "1948"), ("retire_year", "1964"), ("freight", "Post")):
             self.assertIn("元から作ると: | バス |", self.changed(lambda s: s.vehicles["pak256_bus"].update({key: value})), key)
         self.assertIn("| 大きいバス |", self.changed(lambda s: s.names.update(pak256_bus="大きいバス")))
-        self.assertIn("| 新しい車庫 |", self.changed(lambda s: s.names.update(pak256_road_depot="新しい車庫")))
+        self.assertIn("| 新しい車庫 か ", self.changed(lambda s: s.names.update(pak256_road_depot="新しい車庫")))
         self.assertIn("| バス |", self.changed(lambda s: s.vehicles.pop("pak256_bus")))
         self.assertIn(f"全部で {len(self.source.vehicles) + 1} 種類",
                       self.changed(lambda s: s.vehicles.update(new=dict(s.vehicles["pak256_bus"]))))

@@ -23,7 +23,7 @@ PORTS = {
         name="pak256_quay", level=6,  # ゲームでは 5。makeobj 60.12 は type=dock の level を 1 引いて書く（docs/stations.md）
         type="dock", layouts=4, front=False,
         note="岸壁。水に面した平らな土地に建てる。地面の高さの舗装と、水の側の縁石・上屋・係船柱",
-        glow=True,
+        glow=True, intro_year=1950,
     ),
     "canal_wharf": dict(
         name="pak256_canal_wharf", level=2, type="stop", layouts=8, front=True,
@@ -53,6 +53,13 @@ PORTS.update({
     "large_berth_busy": dict(PORTS["large_berth"], name="pak256_large_berth_busy", intro_year=1950,
                              note="大型船の船着き場（荷役中）。大型船の船着き場に荷の山とパレットを足した物"),
 })
+
+
+# 上屋の無い 2 種とクレーンは 1900 年からのまま。上屋のある岸壁は 1950 年からで、1949 年まではれんがの上屋（#1476）
+for _k in ("quay_plain", "quay_moor", "quay_crane"):
+    PORTS[_k]["intro_year"] = 1900
+PORTS["quay_brick"] = dict(PORTS["quay"], name="pak256_quay_brick", intro_year=1900, retire_year=1950,
+                           note="岸壁（れんがの上屋）。水の側の縁石・れんがの上屋・係船柱")
 
 
 def icon_row(port):
@@ -99,6 +106,7 @@ def table(key, o):
         "enables_ware: 1",
         f"level: {o['level']}",  # pak128 の同じ役の港の値（docs/stations.md）
         f"intro_year: {o.get('intro_year', 1900)}",
+        *([f"retire_year: {o['retire_year']}"] if "retire_year" in o else []),
         "noinfo: 1",
         f"dims: 1,{o.get('tiles', 1)},{o['layouts']}",
         f"icon: \"> {key}.{icon_row(o)}.0\"",
