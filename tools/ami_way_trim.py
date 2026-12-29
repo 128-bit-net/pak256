@@ -85,6 +85,31 @@ def _back_patch(piece, line, straight, turns):
     return piece in turns and ("nw" in turns or line in straight)
 
 
+# 直線の端の角のうち、隣が縦向きの曲がりだと草の上にとがって残る所（#1585）: (辺, つながる曲がり, 外の向き, その辺を持つコマ)。
+# 曲がりの縁より外の画素を消す。直線が隣に来る時は、隣の直線が同じ所を描いている画素だけを消すので、直線どうしは欠けない
+END_TIPS = (("n", "sw", 1, ((0, 2), (0, 7), (3, 5), (3, 7), (3, 9), (2, 10), (2, 12), (2, 14), (3, 10), (3, 12), (3, 14))),
+            ("w", "ne", -1, ((0, 3), (0, 6), (3, 6), (3, 8), (3, 9), (2, 11), (2, 13), (2, 14), (3, 11), (3, 13), (3, 14))))
+
+
+def _trim_end_tips(sheet, season, corners, lines):
+    """直線の端の角の、隣の曲がりの縁より外に出る画素を消す。"""
+    for edge, turn, side, cells in END_TIPS:
+        ox, oy = OFFSET[edge]
+        mx, my = MID[edge]
+        curve = corners[turn]
+        xs = [x + ox for y in range(my - 12 - oy, my + 3 - oy) for x in range(mx - 40 - ox, mx + 40 - ox) if curve[x, y] != CLEAR]
+        limit = max(xs) if side > 0 else min(xs)
+        neighbor = lines[STRAIGHT[edge][1]]
+        tips = [(x, y) for y in range(my - 30, my + 30) for x in range(mx - 40, mx + 40)
+                if (x - limit) * side > 0 and neighbor[x - ox, y - oy] != CLEAR]
+        for row, col in cells:
+            cell = _cell(sheet, row + season, col)
+            px = cell.load()
+            for x, y in tips:
+                px[x, y] = CLEAR
+            sheet.paste(cell, (col * CELL, (row + season) * CELL))
+
+
 def has_apron(spec):
     """way.json の中身 spec の線路が、路肩の土を持つか。"""
     return spec.get("look") == "branch"
@@ -151,6 +176,7 @@ def trim(sheet, rail_only=False, apron=False):
                             px[x, y] = source[x, y]
                 _keep_joins(px, orig, {edge: JUNCTION_NEIGHBOR[edge] for edge in name}, diagonals)
                 sheet.paste(cell, (col * CELL, (row + season) * CELL))
+        _trim_end_tips(sheet, season, corners, lines)
 
 
 def trim_elevated(sheet):
