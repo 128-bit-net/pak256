@@ -47,8 +47,8 @@ KNOWN_CALLS = {
     "objects/river/draw_river.py": {
         "importlib.util.spec_from_file_location(name, os.path.join(OBJECTS, *path))",
     },
-    "objects/signal/rail_signal/draw_signal.py": {
-        "Image.open(os.path.join(SIGNAL_ROOT, spec['folder'], f'{key}.png'))",
+    "objects/signal/rail_signal/draw_signal.py": {   # カーソルの高さを測るシート（自分の物のフォルダの PNG。左側通行用は tools/left_traffic.py が渡す。#1553）
+        "Image.open(sheet_path or os.path.join(SIGNAL_ROOT, spec['folder'], f'{key}.png'))",
     },
     "objects/signal/road_sign/draw_road_sign.py": {
         "Image.open(os.path.join(HERE, f'{key}.png'))",
