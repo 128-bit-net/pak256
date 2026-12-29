@@ -72,6 +72,65 @@ def bridge_front(text):
     return "\n".join(out)
 
 
+BRIDGE_WALL_KEYS = re.compile(r"^front(start|ramp)(2?)\[([nsew])\]\[([01])\]=[^,\s]+?\.(\d+)\.(\d+)(?:,|$)", re.M)
+BRIDGE_WALL_KINDS = ("bridge", "road_bridge")  # 運河の橋は手前の絵が槽の壁を持ち、モノレールの橋は手前の欄干が無い
+BRIDGE_WALL_NEIGHBORS = {"e": ("ew", 1), "s": ("ns", -1)}  # 画面の手前に続く端の向き → (隣の直線の絵の向き, 画面の左右)
+
+
+def bridge_wall_front(rgb, dat_text, size=512, clear=(231, 255, 255)):
+    """橋の端の升の手前の絵（frontstart・frontramp とそれぞれの 2）に、欄干の下の壁の面も入れた写しを返す（#1556）。
+    手前の欄干だけを車の手前に描くと、上り口で車の下側が欄干の下の壁の面に重なる。欄干の下の壁は、奥の絵の同じ画素を
+    手前の絵にも写す（奥の絵のセルは BRIDGE_FRONT_ROW 行上）。
+    手前に続く端（e・s）は、隣の升の直線の桁が壁の上に描かれるので、その画素は写さない（車のいないときの見た目を変えないため）。
+    隣の升は、画面で横に size/4、下に size/8（1 タイル）ずれ、高さの段（size/16）の分だけ上がる。何度掛けても同じ絵になる。"""
+    import numpy as np
+
+    def cell(sheet, row, col):
+        return sheet[row * size:(row + 1) * size, col * size:(col + 1) * size]
+
+    out = rgb.copy()
+    for kind, double, face, season, row, col in BRIDGE_WALL_KEYS.findall(dat_text):
+        front = cell(out, int(row), int(col))  # out の窓。書き換えは out に入る
+        back = cell(rgb, int(row) - BRIDGE_FRONT_ROW, int(col))
+        rail = (front != clear).any(axis=2)
+        bottom = np.where(rail.any(axis=0), size - 1 - rail[::-1].argmax(axis=0), size)  # 欄干の無い列は写さない
+        top = np.where(rail.any(axis=0), rail.argmax(axis=0), size)
+        y = np.arange(size)[:, None]
+        wall = (y > bottom[None, :]) & (back != clear).any(axis=2)
+        covered = np.zeros((size, size), bool)  # 後から描かれる物の下の画素
+        if face in BRIDGE_WALL_NEIGHBORS:
+            axis, side = BRIDGE_WALL_NEIGHBORS[face]
+            dz = 0 if kind == "start" else size // 16 * (2 if double else 1)
+            dx, dy = side * size // 4, size // 8 - dz
+            for key in (f"backimage[{axis}]", f"backpillar[{axis[1]}]"):
+                m = re.search(rf"^{re.escape(key)}\[{season}\]=[^,\s]+?\.(\d+)\.(\d+)(?:,|$)", dat_text, re.M)
+                ys, xs = np.nonzero((cell(rgb, int(m[1]), int(m[2])) != clear).any(axis=2))
+                ys, xs = ys + dy, xs + dx
+                keep = (ys >= 0) & (ys < size) & (xs >= 0) & (xs < size)
+                covered[ys[keep], xs[keep]] = True
+        else:  # 手前に続く低い側の端は、地面の道の升が後から描かれる。その菱形に入る画素（角の数 px）は写さない
+            side = -1 if face == "n" else 1
+            x = np.arange(size)[None, :]
+            covered = np.abs(x - size / 2 - side * size / 4) / (size / 4) + np.abs(y - size / 2 - size / 8) / (size / 8) <= 1 + 8 / size * 2
+        # 前に写した壁で、今は後から描かれる物の下になった画素は消す（鉄橋は元の橋の絵に桁を足して組む）。欄干は残す
+        front[covered & (y > top[None, :] + size // 128) & (front == back).all(axis=2)] = clear
+        wall &= ~covered
+        front[wall] = back[wall]
+    return out
+
+
+def bridge_wall_front_file(sheet, dat):
+    """橋のシート sheet（PNG）を、同じ物の dat に沿って bridge_wall_front で書き換える。"""
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(sheet) as im:
+        rgb = np.array(im.convert("RGB"))
+    with open(dat, encoding="utf-8") as f:
+        text = f.read()
+    Image.fromarray(bridge_wall_front(rgb, text)).save(sheet, optimize=True)
+
+
 def pass_dims(spec, spec_path, out, env):
     """way.json の dims（値か、way.json からの相対のファイル）と橋の pier_box を out/dims.json に書き、env の SHEET_DIMS で渡す。
     どちらも無ければ、親の環境に残った SHEET_DIMS を外すだけ。AMI の寸法は import render で決まるので、その前に呼ぶ。"""

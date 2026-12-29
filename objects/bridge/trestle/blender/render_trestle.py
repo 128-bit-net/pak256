@@ -23,6 +23,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path[:0] = [os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT, "tools")]
+import ami_way_hooks  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import way_icons  # noqa: E402
@@ -152,6 +153,7 @@ def main(argv=None):
         Image.fromarray(assemble(np.array(Image.open(sheet_path(source)).convert("RGB")), work)).save(path, optimize=True)
         write_dat(source, target)
         name = os.path.basename(target)
+        ami_way_hooks.bridge_wall_front_file(path, os.path.join(ROOT, target, name + ".dat"))  # 桁を足した後の隣に合わせる（#1556）
         way_icons.write(path, name, {name: os.path.join(ROOT, target, "way.json")})   # 使うのは置き場のフォルダだけ
         print(f"[trestle] {os.path.relpath(path, ROOT)} を書いた", flush=True)
 

@@ -796,6 +796,8 @@ def render(ami, env, blender, name, found):
             extend_mouths(stage, name, found)
         if spec["kind"] == "monorail_bridge":
             extend_bridge_ends(stage, name, found)
+        if spec["kind"] in ami_way_hooks.BRIDGE_WALL_KINDS:  # 橋の端の欄干の下の壁を手前の絵にも写す（#1556）
+            ami_way_hooks.bridge_wall_front_file(stage, os.path.join(os.path.dirname(path), name + ".dat"))
         # AMI のアイコンの後に重ねる（カーソルは道の絵だけで作る。pak256 の 48px のアイコンは下で脚ごと描く）
         if "pier" in spec:
             compose_piers(stage, name, spec, found, os.path.join(out, "src256"),
