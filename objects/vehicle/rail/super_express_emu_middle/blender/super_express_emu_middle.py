@@ -14,8 +14,8 @@ ORIGIN_Y = 320
 VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS（dat の emptyimage の順）
 REAL_LENGTH_M = 20.0
 WIDTH_M = 2.8
-HEIGHT_M = 3.72
-FLOOR_M = 0.42
+HEIGHT_M = 3.53
+FLOOR_M = 0.34
 BOGIE_WIDTH_M = 2.2
 
 

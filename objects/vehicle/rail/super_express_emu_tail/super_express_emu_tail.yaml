@@ -1,4 +1,4 @@
-# 240km/h の超高速の電車の後ろの先頭車（#1522）。値は docs/records/2026-12-29_high-speed-rail.md。PNG は super_express_emu_tail/blender/render_super_express_emu_tail.py（Blender）が書き出す。
+# 超高速の電車の後ろの先頭車。この表は draw_trains.py が、PNG は super_express_emu_tail/blender/render_super_express_emu_tail.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
 # 実物 20m ÷ 1.65 = 12.12 → length 12（docs/vehicles.md）。
 # 線路の車両は 512 のセルに描く（気動車と同じ。cell_size と、各絵の位置合わせ）。
 obj: vehicle

@@ -208,6 +208,12 @@ class TestLimit(unittest.TestCase):
         peak = max(x for _, x in lstar.series(self.vehicles, self.goods, self.bonus, c))
         self.assertLessEqual(peak * 100, LIMIT)
 
+    def test_shortest_super_express_emu_stays_within_the_limit(self):
+        c = lstar.Consist("super_express_emu 3 両", "pak256_super_express_emu_lead",
+                          extra=(("pak256_super_express_emu_middle", 1), ("pak256_super_express_emu_tail", 1)))
+        peak = max(x for _, x in lstar.series(self.vehicles, self.goods, self.bonus, c))
+        self.assertLessEqual(peak * 100, LIMIT)
+
     def broken(self, name, change):
         vehicles = copy.deepcopy(self.vehicles)
         change(vehicles[name])

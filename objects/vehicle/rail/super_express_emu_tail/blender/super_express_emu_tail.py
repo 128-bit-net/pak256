@@ -15,7 +15,7 @@ VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONSï¼ˆdat ã
 REAL_LENGTH_M = 20.0
 WIDTH_M = 2.8
 HEIGHT_M = 5.08
-FLOOR_M = 0.42
+FLOOR_M = 0.34
 BOGIE_WIDTH_M = 2.2
 
 

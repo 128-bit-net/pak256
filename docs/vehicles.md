@@ -195,16 +195,20 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_express_emu_lead` | 高速の電車の先頭車 / High-speed EMU Head Car | `Passagiere` | 20m・2.8m・3.6m（パンタグラフ込み 5.08m） | 12 | 41 | 160 | 840 | 136 | 34 | 12694000 | 130 | 1990 |
 | `pak256_express_emu_middle` | 高速の電車の中間車 / High-speed EMU Middle Car | `Passagiere` | 20m・2.8m・3.72m | 12 | 63 | 160 | 0 | 100 | 29 | 2943000 | 22 | 1990 |
 | `pak256_express_emu_tail` | 高速の電車の後ろの先頭車 / High-speed EMU Tail Car | `Passagiere` | 20m・2.8m・3.6m（パンタグラフ込み 5.08m） | 12 | 60 | 160 | 840 | 136 | 44 | 14885000 | 185 | 1990 |
+| `pak256_super_express_emu_lead` | 超高速の電車の先頭車 / Super Express EMU Head Car | `Passagiere` | 20m・2.8m・3.5m（パンタグラフ込み 5.08m） | 12 | 23 | 240 | 1200 | 167 | 46 | 29124000 | 169 | 2000 |
+| `pak256_super_express_emu_middle` | 超高速の電車の中間車 / Super Express EMU Middle Car | `Passagiere` | 20m・2.8m・3.5m | 12 | 63 | 240 | 600 | 167 | 42 | 26487500 | 137 | 2000 |
+| `pak256_super_express_emu_tail` | 超高速の電車の後ろの先頭車 / Super Express EMU Tail Car | `Passagiere` | 20m・2.8m・3.5m（パンタグラフ込み 5.08m） | 12 | 56 | 240 | 1200 | 167 | 46 | 38930000 | 226 | 2000 |
 | `pak256_electric_loco_2` | 電気機関車 2 形 / Electric Locomotive Mk II | `None` | 13.2m・2.4m・5.1m（パンタグラフ込み） | 8 | 0 | 120 | 2208 | 100 | 120 | 57442000 | 236 | 1956 |
 
 - **高速の電車**（`pak256_express_emu_lead`・`middle`・`tail`。[#1089](https://github.com/128-bit-net/pak256/issues/1089)）: 先頭車 → 中間車（1 両以上）→ 後ろの先頭車の順にだけつながる。動力は両端の先頭車。登場 1990、引退なし。値は pak128 の `Haru-IR4` を写し、速さは線路の制限の 160km/h に下げた（手本は 180）。大きさは 20m・2.8m・3.6m（`length` 12）。先頭車は前照灯だけ、後ろの先頭車は尾灯だけが光る。絵は Blender（`tools/blender/express_emu_parts.py`）。
+- **超高速の電車**（`pak256_super_express_emu_lead`・`middle`・`tail`。[#1522](https://github.com/128-bit-net/pak256/issues/1522)）: 先頭車 → 中間車（1 両以上）→ 後ろの先頭車の順にだけつながる。中間車にも動力があり、3〜12 両は満員でも 240km/h（机の値）。登場 2000、引退なし。手本は pak128 の `Haru_E3_KOMACHI`（1996 年。速さは 275 を線路の 240 にした。中間車は付随車と動力の中間車の平均。`runningcost` は 0.6 倍。[balance.md](balance.md) の 1.1）。先頭車は前照灯だけ、後ろの先頭車は尾灯だけが光る。絵は Blender（`tools/blender/super_express_emu_parts.py`）。
 
 - 値の手本は上の「値の手本」。
 - 気動車は動力あり（`engine_type: diesel`。架線の要らない種類にした）、付随車は動力なし。#46 の時点の連結の指定は付随車の `constraint[prev]`（気動車と付随車）だけだった。#250 で、機関車と郵便車も付随車の前に付けてよいことにした（下の「連結」の表。先頭にはならない）。気動車 1 両だけの編成も、ゲームで走って往復した（`rail_run.py --trailer 0`）。気動車だけが煙 `pak256_smoke_diesel` を出す（[smoke.md](smoke.md)）。気動車の発車の音は [sound.md](sound.md)（付随車は先頭にならないので付けない）。
 - **大きさと描き方**: 20m → `length=12`、512 のセル。車輪の下端は地面の高さ（`tools/vehicles.py` の `RAIL_WHEEL_DROP_PX = 0`）。線路の中心に描く（`footprint(…, centered=True)`）。気動車は両端に運転席（前面ガラス）、付随車は両端に貫通扉の窓。クリーム色の車体に緑の帯、床の下に暗い台車の帯。幅と高さは、描いた値で 3.9m・4.3m。
 - **機関車・郵便車・貨車**（[#250](https://github.com/128-bit-net/pak256/issues/250)。機関車でけん引する編成。貨物は [goods.md](goods.md)）。絵は、機関車・郵便車・貨車が Blender（`draw_trains.py` の箱は表と外接の検査用）。`draw_trains.py` の辞書に 1 件ずつ足した（`style` は `loco`・`mailvan`・`wagon`・`steam`。客車は `coach`）。
   - **積む物**: 機関車は貨物を積まない（`freight: None`・`payload: 0`）。郵便車は `Post`、石炭の貨車は `Kohle`（同じ分類の `Eisenerz` も積める）、鋼材の貨車は `Stahl` だけ、長物用の貨車は `Holz`（同じ分類の `Bretter` も積める。[goods.md](goods.md)）、混載用の貨車は `Moebel`。
-  - **連結**: 先頭になれるのは機関車（ディーゼル・蒸気・電気）と気動車（どれも指定が無い）、高速の電車の先頭車（前に何もつながない）。郵便車・貨車・付随車は先頭にならない。次の組み合わせにした（`constraint[prev]`。本体は前後の両方の指定を見る）。一覧は手で書かず、`draw_trains.py` の `couple` が辞書の `role` と `PREV_ROLES` から表の並び順で埋める（狭軌・広軌も同じ）。
+  - **連結**: 先頭になれるのは機関車（ディーゼル・蒸気・電気）と気動車（どれも指定が無い）、高速の電車・超高速の電車の先頭車（前に何もつながない）。郵便車・貨車・付随車は先頭にならない。次の組み合わせにした（`constraint[prev]`。本体は前後の両方の指定を見る）。一覧は手で書かず、`draw_trains.py` の `couple` が辞書の `role` と `PREV_ROLES` から表の並び順で埋める（狭軌・広軌も同じ）。
     | 後ろにつなぐ車両 | 前に付けてよい車両 |
     |---|---|
     | 郵便車 | 機関車（ディーゼル・蒸気・電気）・気動車・付随車・客車（2 種）・郵便車 |

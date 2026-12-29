@@ -22,7 +22,8 @@ YEARS = range(1930, 2041)
 NO_RETIRE = 3000
 RAIL_LIKE = ("track", "narrowgauge_track", "maglev_track")
 RAIL_ROLES = ("railcar", "railcar_trailer", "loco", "mailvan", "coach", "wagon", "emu", "emu_trailer",
-              "express_lead", "express_middle", "express_tail")  # 高速の電車（#1089。並びの決まった編成）
+              "express_lead", "express_middle", "express_tail",  # 高速の電車（#1089。並びの決まった編成）
+              "super_lead", "super_middle", "super_tail")  # 超高速の電車（#1522）
 WAYTYPES = RAIL_LIKE + ("road", "water", "tram_track", "monorail_track", "air")
 # 引退年が後継の 5〜10 年後の決まりに合わない車両（docs/vehicle-eras.md の 2.3 の 2）。値は引退年
 NO_SUCCESSOR = {
@@ -34,7 +35,8 @@ NO_SUCCESSOR = {
 # 今の車両の後継に数えない車両（置き換えずに並ぶ物。今の車両の引退年は変えない。#1089）
 ALONGSIDE = {"pak256_lowfloor_tram_front", "pak256_lowfloor_tram_middle", "pak256_lowfloor_tram_rear"}
 # 1930 年より後に始まる役（電車の電動車と付随車は 1950 年から。docs/vehicle-eras.md の 3.1 の順 4）
-LATER_ROLES = {"emu": 1950, "emu_trailer": 1950, "express_lead": 1990, "express_middle": 1990, "express_tail": 1990}
+LATER_ROLES = {"emu": 1950, "emu_trailer": 1950, "express_lead": 1990, "express_middle": 1990, "express_tail": 1990,
+               "super_lead": 2000, "super_middle": 2000, "super_tail": 2000}
 # 1930 年より後に始まる飛行機の役（郵便は貨物ドローンだけで 2025 年から #1081。家具は大型の貨物ドローンだけで 2035 年から #1169）
 LATER_GROUPS = {"air の Post": 2025, "air の Moebel": 2035}
 # 車両が 1 つも無くなっても落ちるように、要る役を決めておく（車両の名前ではないので、車両を足しても書き足さない）
@@ -106,7 +108,7 @@ def role_errors(v):
     role = v["role"]
     if role not in RAIL_ROLES:
         return [f"{name}: role が決まっていない（{role}）"]
-    powered = role in ("loco", "railcar", "emu", "express_lead", "express_tail")
+    powered = role in ("loco", "railcar", "emu", "express_lead", "express_tail", "super_lead", "super_middle", "super_tail")
     ok = (v["power"] > 0) == powered
     if role == "loco":
         ok = ok and v["payload"] == 0 and v["freight"] == "None" and v["engine"] in ("steam", "diesel", "electric")
@@ -117,7 +119,7 @@ def role_errors(v):
     else:
         ok = ok and (role != "railcar" or v["engine"] == "diesel")  # 電気の旅客の自走車は emu
         ok = ok and v["freight"] == "Passagiere" and (role not in ("emu", "emu_trailer") or v["power"] == 0 or v["engine"] == "electric")
-        ok = ok and (role not in ("express_lead", "express_tail") or v["engine"] == "electric")
+        ok = ok and (role not in ("express_lead", "express_tail", "super_lead", "super_middle", "super_tail") or v["engine"] == "electric")
     return [] if ok else [f"{name}: role {role} と表の中身が合わない"]
 
 
