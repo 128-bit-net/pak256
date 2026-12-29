@@ -28,6 +28,18 @@
 - 鋼材の空車の奥の黒い塊は、後輪の内側の覆いの板だった。板をやめて輪と輻にした。
 - 長物と雑貨は、W・N・SW・NE で奥の灯りを描かない（荷に隠れる）。
 
+## 本番の画面
+
+灯りを直した後の絵（pak は 008709d2）。
+
+- [1900 年の街の通り](2026-12-29_early-road-cargo/town1900.jpg)
+- [積んだ絵 8 方向](2026-12-29_early-road-cargo/loaded.jpg)・[空の絵 8 方向](2026-12-29_early-road-cargo/empty.jpg)
+- [夜](2026-12-29_early-road-cargo/night.jpg)・[郵便馬車の坂](2026-12-29_early-road-cargo/slope_mail.jpg)
+
+## 短い距離の収入
+
+停留所の間が 4 升だと、鋼材は `steel_truck_1930` でも収入 0（28 単位を運んで 0）で、`horse_steel_wagon` は 27 単位で 4。ほかの荷は 0 にならない。鋼材だけの新しい現象ではない（2026-12-29、走行 30 か月の合計）。
+
 ## ゲームでの確かめ
 
 `addon_check`（`sim-WinGDI64-OTRPv64.exe`、SHA256 `ed296001d3049fb0fe48a50a6de6cd20d9117b03ef237ce0a0dd90dd5dda893c`）。
