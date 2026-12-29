@@ -1508,7 +1508,8 @@ class PortTest(unittest.TestCase):
         for folder, prefix in (("rail_stops", ""), ("narrow_stops", "narrow_"), ("wide_stops", "wide_")):
             d = os.path.join(ROOT, "objects", "station", folder)
             for base, old in (("train_station", "train_station_wood"), ("train_station_both", "train_station_both_wood"),
-                              ("train_station_terminus", "train_station_terminus_wood"), ("freight_station", "freight_station_brick")):
+                              ("train_station_terminus", "train_station_terminus_wood"), ("freight_station", "freight_station_brick"),
+                              *((f"train_station_{k}", f"train_station_{k}_wood") for k in ("open", "open_both", "wait", "wait_both"))):   # ホームは #1524
                 a, b = (yaml.safe_load(open(os.path.join(d, prefix + k + ".yaml"), encoding="utf-8")) for k in (base, old))
                 self.assertEqual((a["intro_year"], a.get("retire_year")), (1950, None), prefix + base)
                 self.assertEqual((b["name"], b["intro_year"], b["retire_year"]), ("pak256_" + prefix + old, 1900, 1950), prefix + old)
