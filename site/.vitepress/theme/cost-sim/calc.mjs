@@ -202,6 +202,14 @@ export function costUpTo(data, model, ym, pct) {
   return max < 0 ? null : max
 }
 
+// 2 つの運行費の範囲 [下, 上] の重なり。無ければ null
+export function overlap(a, b) {
+  if (!a || !b) return null
+  const low = Math.max(a[0], b[0])
+  const high = Math.min(a[1], b[1])
+  return low <= high ? [low, high] : null
+}
+
 // 乗車率 load（0〜1）で 100 升走るときの収入・費用・利益（クレジット）。維持費は入らない
 export function per100(data, model, ym, load) {
   const speed = model.way === 'air' ? topSpeed(model) : speedKmh(data, model, load)
@@ -222,13 +230,15 @@ export function problems(data, model, intro, retire) {
       if (typeof v !== 'number' || !Number.isFinite(v)) out.push(`${who}${label}に数を入れてください。`)
       else if (v < 0) out.push(`${who}${label}は 0 以上にしてください。`)
       else if (key !== 'weight' && !Number.isInteger(v)) out.push(`${who}${label}は整数にしてください。`)
-      else if (v > 1e9 || (key === 'count' && v > 100) || (key === 'speed' && v > 10000) || (key === 'weight' && v > 100000))
+      else if (v > 1e9 || (key === 'count' && v > 100) || (key === 'speed' && v > 10000) || ((key === 'weight' || key === 'payload') && v > 100000))
         out.push(`${who}${label}が大きすぎます。`)
     }
     if (g.speed === 0) out.push(`${who}最高速度は 1 以上にしてください。`)
     if (g.count === 0) out.push(`${who}両数は 1 以上にしてください。`)
   })
   if (!out.length && capacity(model) === 0) out.push('定員（積む量）が 0 です。客か貨物を積む車両がないと、収入がありません。')
+  if (!out.length && model.way !== 'air' && model.groups.every((g) => g.power === 0))
+    out.push('どの車両にも出力がなく、走れません。「出力・重さ・ギア」に出力を入れるか、機関車を「相手の車両」に足してください。')
   if (!Number.isInteger(intro) || intro < 1700 || intro > 2999) out.push('登場する年は 1700〜2999 の整数にしてください。')
   else if (retire != null && (!Number.isInteger(retire) || retire <= intro || retire > 2999))
     out.push('引退する年は、登場する年より後の整数にしてください（引退しないなら空欄）。')

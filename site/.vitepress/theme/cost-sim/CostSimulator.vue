@@ -3,7 +3,7 @@
 import { computed, reactive, ref } from 'vue'
 import data from './data.json'
 import {
-  bandEdges, bandOf, baseSpeed, capacity, costRange, costUpTo, goodOf, kind, lstar, lstarDetail, monthRange, per100, percent,
+  bandEdges, bandOf, baseSpeed, capacity, costRange, costUpTo, goodOf, kind, lstar, lstarDetail, monthRange, overlap, per100, percent,
   problems, purchaseCost, runningCost, summarize, templateModel, vehicleGroup, verdict, yearly,
 } from './calc.mjs'
 import YearChart from './YearChart.vue'
@@ -53,7 +53,14 @@ const edited = computed(() => {
 
 // 相手の車両
 const adding = ref('')
-const addable = computed(() => Object.entries(data.vehicles).filter(([, v]) => v.way === form.way))
+// 運ぶ物の違う車両は足せない（定員と重さは、選んだ「運ぶ物」1 つで数えるため）
+const addable = computed(() => Object.entries(data.vehicles).filter(([, v]) => v.way === form.way && (v.payload === 0 || v.good === form.good)))
+// 乗り物の種類を変えたら、前の車両の値は残さず、その種類の最初の手本にする
+function changeWay() {
+  adding.value = ''
+  const first = templates.find((t) => t.way === form.way)
+  if (first) load(first.id)
+}
 function add() {
   if (adding.value === '') return
   form.groups.push(
@@ -101,7 +108,9 @@ const result = computed(() => {
   }
   // 機関車が客車を引く編成は帯が広いので、pak128 の多くが入る狭い帯の運行費も添える
   const [head, ...cars] = m.groups
-  const isLoco = m.way === 'track' && kind(m.good) === 'passenger' && head.payload === 0 && head.power > 0 && cars.some((g) => g.payload > 0)
+  // 21〜43% は客車 4 両の数なので、4 両のときだけ添える
+  const isLoco = m.way === 'track' && kind(m.good) === 'passenger' && head.payload === 0 && head.power > 0 &&
+    cars.every((g) => g.payload > 0) && cars.reduce((a, g) => a + g.count, 0) === 4
   return {
     // 目安に入る範囲と、pak128 の多くが入る帯の両方に入る運行費
     loco: isLoco && range ? overlap(range, costRange(data, m, ym, data.locoBand)) : null,
@@ -116,14 +125,6 @@ const result = computed(() => {
     sum: summarize(data, m, form.intro, retire.value),
   }
 })
-
-// 2 つの運行費の範囲 [下, 上] の重なり。無ければ null
-function overlap(a, b) {
-  if (!b) return null
-  const low = Math.max(a[0], b[0])
-  const high = Math.min(a[1], b[1])
-  return low <= high ? [low, high] : null
-}
 
 const STATES = {
   cheap: { mark: '↓', word: '安すぎる' },
@@ -239,8 +240,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
         </p>
         <p v-if="own.runningcost === 0" class="notice warn">運行費が 0 です。0 だと、自分の車両は走っても費用がかかりません。{{ runningCost(model) === 0 ? '1 人でも乗れば黒字になり、損益分岐の乗車率は 0% です。' : '' }}</p>
         <p v-if="!isAir && result.speed < result.top" class="notice warn">
-          <template v-if="form.groups.every((g) => g.power === 0)">編成のどの車両にも出力がなく、走れません。「出力・重さ・ギア」に出力を入れるか、機関車を「相手の車両」に足してください。</template>
-          <template v-else>出力が足りず、{{ n(result.speed) }} km/h までしか出ません（最高速度は {{ n(result.top) }} km/h）。遅いと運賃が下がるので、目安の運行費も下がります。</template>
+          出力が足りず、{{ n(result.speed) }} km/h までしか出ません（最高速度は {{ n(result.top) }} km/h）。<template v-if="good.speedBonus > 0">遅いと運賃が下がるので、目安の運行費も下がります。</template>
         </p>
       </template>
       <div v-else role="alert">
@@ -248,7 +248,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
         <ul class="errors"><li v-for="e in errors" :key="e">{{ e }}</li></ul>
       </div>
     </section>
-    <p class="uncounted"><strong>数えていない物:</strong> 道と駅の維持費、空で戻る便、坂、待ち時間、道の速さの制限。実際の利益は、ここの計算より小さくなります。</p>
+    <p class="uncounted"><strong>数えていない物:</strong> 道と駅の維持費、船の固定費（大型の客船など）、空で戻る便、坂、待ち時間、道の速さの制限。実際の利益は、ここの計算より小さくなります。</p>
 
     <div class="columns">
       <!-- 入れる値 -->
@@ -256,7 +256,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
         <h2 id="sim-inputs">車両の値</h2>
         <div class="fields">
           <label class="wide">乗り物の種類
-            <select v-model="form.way" @change="base = ''"><option v-for="(label, id) in data.ways" :key="id" :value="id">{{ label }}</option></select>
+            <select v-model="form.way" @change="changeWay"><option v-for="(label, id) in data.ways" :key="id" :value="id">{{ label }}</option></select>
           </label>
           <label class="wide">手本を選ぶ
             <select :value="base" @change="load($event.target.value)">
@@ -292,7 +292,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
           <details>
             <summary>出力・重さ・ギア</summary>
             <p v-if="isAir" class="small">飛行機では、計算に効きません。</p>
-            <p v-else class="small">足りないと最高速度まで出ず、運賃が下がります。</p>
+            <p v-else class="small">足りないと最高速度まで出ません。<template v-if="good.speedBonus > 0">遅いと運賃が下がります。</template></p>
             <div class="fields three">
               <label v-for="f in POWER" :key="f.key"><span>{{ f.label }}<template v-if="f.unit">（{{ f.unit }}）</template></span>
                 <input v-model.number="g[f.key]" type="number" required :min="f.min" :step="f.step ?? 1" inputmode="decimal" />

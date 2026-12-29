@@ -38,9 +38,16 @@ class TestData(unittest.TestCase):
                          f"data.json が元と違う。{cost_sim.COMMAND} で書き直す")
 
     def test_templates_cover_every_consist(self):
+        """編成と付ける車両の組が、一度も一緒に走れない組を除いて、全部手本にある。"""
         vehicles = lstar.load_vehicles()
-        heads = {t["groups"][0][0] for t in cost_sim.build_data()["templates"]}
-        self.assertEqual(heads, {c.head for c in lstar.consists(vehicles)})
+        want = set()
+        for c in lstar.consists(vehicles):
+            for car in c.cars or (None,):
+                names = [c.head] + ([car] if car else []) + [n for n, _ in c.extra]
+                retire = vehicles[c.head].get("retire_year")
+                if retire is None or retire > max(vehicles[n]["intro_year"] for n in names):
+                    want.add("+".join(names))
+        self.assertEqual({t["id"] for t in cost_sim.build_data()["templates"]}, want)
 
     def test_air_target_is_written_on_the_balance_page(self):
         with open(os.path.join(ROOT, "site", "spec", "balance.md"), encoding="utf-8") as f:
@@ -131,6 +138,88 @@ class TestSameAsLstar(unittest.TestCase):
             want.append((t["id"], self.python(t, vehicles, ym)))
         for (template, w), (got,) in zip(want, run_page(questions)):
             self.assertEqual(got["lstar"], w, template)
+
+    def test_band_and_verdict_match_lstar(self):
+        """帯の選び方と、言葉が、lstar.band の「内・下・上」と合う。"""
+        templates = {t["id"]: t for t in self.data["templates"]}
+        picked, want = [], []
+        for c in lstar.consists(self.vehicles):
+            for car in c.cars[:1] or (None,):
+                ids = [c.head] + ([car] if car else []) + [n for n, _ in c.extra]
+                t = templates.get("+".join(ids))
+                if t is None:
+                    continue
+                one = lstar.Consist(c.label, c.head, (car,) if car else (), c.count, c.extra)
+                first = lstar.series(self.vehicles, self.goods, self.bonus, one)
+                if not first or first[0][0] != t["intro"] * 12:
+                    continue
+                picked.append({"ask": "band", "template": t["id"]})
+                want.append((t, first[0][0], lstar.band(self.vehicles, one, first[0][1])))
+        self.assertGreater(len(picked), 90)
+        bands = run_page(picked)
+        marks = run_page([{"ask": "marks", "template": t["id"], "ym": ym, "band": b or [0, 0]} for (t, ym, _), b in zip(want, bands)])
+        words = {"cheap": "下", "good": "内", "expensive": "上"}
+        for (t, _, w), band, mark in zip(want, bands, marks):
+            self.assertEqual(None if band is None else words[mark["state"]], w, t["id"])
+
+    def test_costs_up_to_a_percent(self):
+        """飛行機と帯の無い種類の答え（L* が何 % 以下になる運行費の最大）。"""
+        picked = []
+        for t in self.data["templates"]:
+            ym = lstar.months(self.vehicles[t["groups"][0][0]])[0]
+            picked.extend({"ask": "upto", "template": t["id"], "ym": ym, "pct": p} for p in (lstar.PREFERRED_LIMIT, lstar.LIMIT))
+        templates = {t["id"]: t for t in self.data["templates"]}
+        for q, got in zip(picked, run_page(picked)):
+            t = templates[q["template"]]
+            name = t["groups"][0][0]
+
+            def pct(cost):
+                vehicles = dict(self.vehicles)
+                vehicles[name] = dict(vehicles[name], runningcost=cost)
+                return round(self.python(t, vehicles, q["ym"]) * 100)
+
+            if got is None:
+                self.assertGreater(pct(0), q["pct"], t["id"])
+            else:
+                self.assertLessEqual(pct(got), q["pct"], t["id"])
+                self.assertGreater(pct(got + 1), q["pct"], t["id"])
+
+    def test_100_tiles(self):
+        """乗車率が L* なら利益は 0。満員の収入は費用 ÷ L*。"""
+        questions = [{"ask": "per100", "template": t["id"], "ym": t["intro"] * 12} for t in self.data["templates"]]
+        for t, got in zip(self.data["templates"], run_page(questions)):
+            if got["lstar"] > 1:
+                continue
+            even, full = got["even"], got["full"]
+            self.assertAlmostEqual(even["profit"], 0, delta=even["cost"] * 1e-9 + 1e-9, msg=t["id"])
+            if not any(self.vehicles[n].get("freight") not in (None, "None", "Passagiere", "Post") for n, _ in t["groups"]):
+                self.assertAlmostEqual(full["revenue"], full["cost"] / got["lstar"], delta=full["cost"] * 1e-6, msg=t["id"])
+
+    def test_yearly_and_overlap(self):
+        t = self.data["templates"][0]
+        head = self.vehicles[t["groups"][0][0]]
+        (got,) = run_page([{"ask": "yearly", "template": t["id"], "intro": head["intro_year"], "retire": head.get("retire_year")}])
+        self.assertEqual(got[0][0], head["intro_year"])
+        self.assertEqual(got[-1][0], head["retire_year"] - 1 if head.get("retire_year") else lstar.LAST_YEAR)
+        for year, x in got:
+            self.assertEqual(x, self.python(t, self.vehicles, year * 12), year)
+        got = run_page([{"ask": "overlap", "template": t["id"], "a": [10, 20], "b": b} for b in ([15, 30], [21, 30], None)])
+        self.assertEqual(got, [[15, 20], None, None])
+
+    def test_problems(self):
+        """おかしい値には文が出て、手本のままなら出ない。"""
+        templates = {t["id"]: t for t in self.data["templates"]}
+        good = [{"ask": "problems", "template": t["id"], "intro": t["intro"], "retire": t["retire"]} for t in templates.values()]
+        self.assertEqual([p for p in run_page(good) if p], [])
+        base = self.model_of(templates["pak256_bus"], self.vehicles)
+        bad = []
+        for key, value in (("runningcost", -5), ("runningcost", ""), ("payload", 0), ("payload", 10 ** 8), ("power", 0),
+                           ("speed", 0), ("count", 0), ("runningcost", 1.5)):
+            model = dict(base, groups=[dict(base["groups"][0], **{key: value})])
+            bad.append({"ask": "problems", "model": model, "intro": 1947, "retire": None})
+        bad.append({"ask": "problems", "model": base, "intro": 1963, "retire": 1947})
+        for q, got in zip(bad, run_page(bad)):
+            self.assertTrue(got, q)
 
     def test_cost_range_matches_the_band(self):
         """目安に入る運行費の両端は帯の内で、1 つ外は帯の外（lstar.py で数える）。"""

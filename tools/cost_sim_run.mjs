@@ -15,6 +15,16 @@ function answer(q) {
     const pct = calc.percent(x)
     return { state: calc.verdict(pct, q.band), pct, raw: x * 100, edges: calc.bandEdges(q.band) }
   }
+  if (q.ask === 'band') return calc.bandOf(data, model.way, model.good)
+  if (q.ask === 'upto') return calc.costUpTo(data, model, q.ym, q.pct)
+  if (q.ask === 'per100') {
+    // 乗車率を L* にしたときと、満員のときの 100 升
+    const { lstar: x } = calc.lstarDetail(data, model, q.ym)
+    return { lstar: x, even: calc.per100(data, model, q.ym, Math.min(x, 1)), full: calc.per100(data, model, q.ym, 1) }
+  }
+  if (q.ask === 'problems') return calc.problems(data, model, q.intro, q.retire)
+  if (q.ask === 'yearly') return calc.yearly(data, model, q.intro, q.retire)
+  if (q.ask === 'overlap') return calc.overlap(q.a, q.b)
   if (q.ask === 'range') return calc.costRange(data, model, q.ym, q.band)
   throw new Error(`知らない問い: ${q.ask}`)
 }
