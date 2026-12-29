@@ -62,12 +62,15 @@ def arc(cx, cz, r, a0, a1, n=16):
 class Head:
     """柱の足元 (gx, gy)（ゲームの座標。m）に立つ信号 1 本。direction は進む向き、axis・front・away は signal_layout の決まり。"""
 
-    def __init__(self, gx, gy, axis, near, front, style):
+    def __init__(self, gx, gy, axis, near, front, style, mirror=False):
+        """mirror は、腕を線路の側へ出す（左側通行用の差し替え。本体が offset_left で柱を線路の反対の脇へ移すと、外へ出る。#1553）。"""
         self.o = (gx, gy)
         self.axis, self.front, self.style = axis, front, style
         self.f = 1 if front else -1
         side = 1 if near else -1
         self.away = -side if axis == "EW" else side   # 線路と反対の側の x の符号
+        if mirror:
+            self.away = -self.away
         self.M = materials()
 
     def _v(self, x, d, z):

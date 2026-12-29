@@ -37,14 +37,15 @@ def placed_cells(spec):
     return [(row, col, k * left * LEFT_SHIFT[d][0], k * left * LEFT_SHIFT[d][1]) for row, col, d in cells for k in (0, 1)]
 
 
-def cursor_value(spec):
+def cursor_value(spec, sheet_path=None):
     """`cursor:` の値。カーソルの絵が置く絵に重ならないように上へ逃がす（tool_art.cursor_above。#1162）。"""
     key = spec["key"]
-    with Image.open(os.path.join(SIGNAL_ROOT, spec["folder"], f"{key}.png")) as sheet:
+    with Image.open(sheet_path or os.path.join(SIGNAL_ROOT, spec["folder"], f"{key}.png")) as sheet:
         return f"{key}.1.1,0,{tool_art.cursor_above(sheet.convert('RGB'), placed_cells(spec))}"
 
 
-def table(spec):
+def table(spec, sheet_path=None):
+    """sheet_path は、カーソルの高さを測るシート（既定は物のフォルダの PNG。左側通行用の差し替えは tools/left_traffic.py）。"""
     key, kind = spec["key"], KINDS[spec["kind"]]
     states = kind["states"]
     script = "" if spec["folder"] == "rail_signal" else "../rail_signal/"
@@ -71,7 +72,7 @@ def table(spec):
         f"cost: {kind['cost']}",
         f"maintenance: {kind['cost']}",
         f'icon: "> {key}.1.0"',
-        f"cursor: {cursor_value(spec)}",
+        f"cursor: {cursor_value(spec, sheet_path)}",
         "image:",
     ]
     for i in range(states * len(DIRS)):

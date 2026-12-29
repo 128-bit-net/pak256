@@ -150,7 +150,7 @@ KNOWN_CALLS = {
         "Image.open(os.path.join(work, f'{v}_raw.png'))",
     },
     "objects/signal/blender/render_signals.py": {   # --icons-only が読むのは自分の書くシート（変われば出力の対応で選ばれる）
-        "Image.open(os.path.join(SIGNAL_ROOT, s['folder'], f\"{s['key']}.png\"))",
+        "Image.open(os.path.join(current, f\"{s['key']}.png\"))",
     },
     "objects/station/cargo_yard/blender/render_yard.py": {   # 作業フォルダの途中の絵
         "Image.open(os.path.join(work, f'{v}_glow.png'))",
@@ -326,6 +326,7 @@ INPUTS = {
 OUTPUTS = {
     "objects/bridge/trestle/blender/render_trestle.py": (
         "infra/narrow/pak256_narrow_rail_bridge_trestle", "infra/rail/pak256_rail_bridge_trestle"),
+    "objects/signal/blender/render_signals.py": ("left_traffic",),
     "objects/station/rail_stops/blender/render_rail.py": (
         "objects/station/monorail_stops", "objects/station/narrow_stops", "objects/station/wide_stops"),
 }

@@ -127,6 +127,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `source_zip.py` | `build/dat/`・`build/dat_infra/` の dat と PNG を、makeobj だけで pak を組める zip にまとめる（下の「makeobj だけで組む zip」） |
 | `source_readme.txt` | makeobj だけで組む zip の `readme.txt` の元 |
 | `test_source_zip.py` | `source_zip.py` の検査（小さい物の zip を広げ、中のスクリプトで組み直して同じ pak になること） |
+| `left_traffic.py`・`left_traffic_readme.txt`・`test_left_traffic.py` | 左側通行で遊ぶ人向けの、腕木式の信号の差し替え pak と zip（下の「左側通行の差し替え pak」）と、その説明の元と検査 |
 | `zip_readme.txt` | 配布の zip の `pak256/readme.txt` の元（`{version}` が版の名前になる） |
 | `test_check_zip.py` | `check_zip.py` の検査（合成した pak と zip で、抜けた物・道・道路名を見つけること） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
@@ -575,6 +576,19 @@ python -X utf8 tools/source_zip.py <版の名前> --check
 - スクリプトは `build.py` と同じく、`.dat` を名前の順に渡し、`Warning`・`ERROR` の行で止まる。
 - `--check` は zip を空のフォルダに広げて組み、`build/pak/` とバイトまで比べる。CI ではタグのときだけ付ける。PR では `test_source_zip.py` が小さい物で同じことを見る。
 - CI の artifact は `pak256-source-zip`。大きさは約 160MB（2026-12-29。ほとんどが描いたシートの PNG）。
+
+### 左側通行の差し替え pak
+
+腕木式の信号の絵は右側通行に合わせてあり、信号を左に立てる地図では腕が線路の側へ出る（本体は `offset_left` で絵をずらすだけで、左用の絵は makeobj が状態を持つ信号に書かない）。腕を反対へ出した絵を、今の信号と同じ名前の pak にして、左側通行で遊ぶ人だけが `addons/pak256/` に足す（[#1553](https://github.com/128-bit-net/pak256/issues/1553)）。
+
+```
+python -X utf8 tools/left_traffic.py <版の名前>
+```
+
+- 左用の絵は `left_traffic/rail_semaphore/` の PNG だけ。`objects/signal/blender/render_signals.py` が、今の絵と一緒に描く（腕の向きだけが違う）。`objects/` に置かないのは、`build.py` が拾って同じ名前の物が 2 つになるため。
+- 表は持たない。今の信号の表を作る `draw_signal.table` から組むときに作り、違うのはカーソルの高さだけ。
+- `dist/left_traffic/pak256-<版の名前>-left-traffic.zip` を作る。中は `addons/pak256/`（pak と、`pak256_left_traffic/` の説明・許諾の文）。配布の zip と makeobj だけで組む zip には入らない。
+- CI は組まない（`test_left_traffic.py` が makeobj で組んで形を見る）。Release への添付はしていない。
 
 ### 手元で流すテスト
 
