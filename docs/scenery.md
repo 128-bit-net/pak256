@@ -55,4 +55,6 @@
 - 手で置く建物は `general_tool[22],<アイコンの番号>,,0<向き><名前>`（`0` は気候を見る指定、次の字は向き 0〜3。`A` は向きを道に合わせる自動で、ここでは使わない）。向きごとに行とアイコンを 1 つずつ作る（農家は 68〜71 番、納屋は 72〜75 番。アイコンの角の矢印が入口の向き）。
 - 地面の飾りの欄の名前が表にあることと引数の書き方は [`tools/test_scenery.py`](../tools/test_scenery.py)、建物の向きの行とアイコンの番号は [`tools/test_town_buildings.py`](../tools/test_town_buildings.py) が見る。
 - 段（`toolbar[N]`）の番号の付け方は [config.md](config.md) の「`menuconf.tab`」。
-- 名前は pak にある物にする。無い名前の行を押すと本体が落ちうる（コードの読み）。
+- 名前は pak にある物にする。無い名前の行で地面の飾りを置くと、本体の版で動きが違う（2026-12-29、`tool_build_groundobj` に `00,pak256_no_such_groundobj` を渡して、`demo.sve` で確かめた）。
+  - OTRP v64 は本体が落ちる。
+  - OTRP v64_3 は置けないだけで、本体は動き続ける（`simtool.cc` の `tool_plant_groundobj_t::work` が、無い名前を断る）。
