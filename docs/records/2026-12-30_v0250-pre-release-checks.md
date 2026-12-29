@@ -28,10 +28,10 @@
 
 ## 足した物の撤去（スクリプトで代えた）
 
-検証マップの 00 区画の「新規」64 件を、`tool_remover` で撤去した。農家と納屋は公共プレーヤーで撤去した（普通の会社では断られる）。
+検証マップの 00 区画の「新規」64 件のうち 40 件を `tool_remover` で撤去して、40 件とも消えた。残り 24 件は流していない（台本が 900 秒の上限で止まった）。農家と納屋は公共プレーヤーで撤去した（普通の会社では断られる）。
 
-- 1 回目は 15 件が残った（農家と納屋 2 件は持ち主の違い、ほかは台本の繰り返し 8 回の上限）。15 件は条件を直して流し直した。
-- 車両は撤去の対象にならないので、確かめていない。
+- 1 回目は 40 件のうち 15 件が残った（農家と納屋 2 件は持ち主の違い、ほかは台本の繰り返し 8 回の上限）。15 件は条件を直して流し直し、全部消えた。
+- 流していない物: pak256_bush_broadleaf・pak256_bush_broadleaf_sparse・pak256_field_greens_fall・pak256_field_greens_rise・pak256_horse_goods_wagon・pak256_horse_log_wagon・pak256_horse_mail・pak256_horse_steel_wagon・pak256_mail_truck_1930・pak256_rock_boulders・pak256_rock_boulders_scattered・pak256_rock_outcrop・pak256_truck_stop_brick・pak256_undergrowth_grass・pak256_undergrowth_grass_sparse・pak256_wide_freight_station_brick・pak256_wide_train_station_both_wood・pak256_wide_train_station_bridge_side・pak256_wide_train_station_open_both_wood・pak256_wide_train_station_open_wood・pak256_wide_train_station_terminus_wood・pak256_wide_train_station_wait_both_wood・pak256_wide_train_station_wait_wood・pak256_wide_train_station_wood
 - メニューのボタンから置く確かめはしていない。
 
 ## 描き直しの検査
