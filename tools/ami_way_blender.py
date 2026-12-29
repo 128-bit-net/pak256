@@ -376,6 +376,25 @@ def road_profile(name, **extra):
     return profile
 
 
+def flatten_curb_sides(ob):
+    """縁石のメッシュの、道に沿う長い縦の面のうち、法線が ±Y の面（dat の ew の向きの道）を、上の頂点を下の頂点の高さに下げて無くす
+    （pak256 #1589）。0.15m の面は画面で 1px に満たず、ew の手前の縁石で点の列になる。ns の向きの面は線に見えるので残す。
+    下げた面の数を返す。"""
+    me = ob.data
+    me.update()
+    at = lambda v: (round(v.co.x, 3), round(v.co.y, 3))
+    low = {}
+    for v in me.vertices:
+        low[at(v)] = min(v.co.z, low.get(at(v), v.co.z))
+    faces = [f for f in me.polygons if abs(f.normal.y) > 0.9  # 斜めの道の面（±45 度）と、縁石の端の小さな面は変えない
+             and max(me.vertices[i].co.x for i in f.vertices) - min(me.vertices[i].co.x for i in f.vertices) > 1.0]
+    flat = {at(me.vertices[i]) for f in faces for i in f.vertices}
+    for v in me.vertices:
+        if at(v) in flat:
+            v.co.z = low[at(v)]
+    return len(faces)
+
+
 def deck_curb():
     """差し替え: 高架・橋の道路の床に、舗装の端の縁石と歩道を描く（pak256 #423。規格は site/spec/elevated.md の「断面」: 縁石 8.8〜9.0、
     縁石の外 9.0〜12.0 が歩道）。AMI の paved_edge・road_curb は壁の無い地上の道路だけで、壁のある描き分け（高架・橋）の
@@ -384,6 +403,7 @@ def deck_curb():
     scope = R.road_sheet.__globals__
     build = scope["build_road"]
     done = []
+    flattened = []
 
     state = {"snow": False}
 
@@ -394,7 +414,9 @@ def deck_curb():
         if prof is not None:
             kw["prof"] = dict(prof, paved_edge=True, road_curb=True, edge_line=False)
             done.append(1)
-        return build(*args, **kw)
+        obs = build(*args, **kw)
+        flattened.extend(flatten_curb_sides(ob) for ob in obs if ob.name.startswith("edge_curb"))
+        return obs
 
     scope["build_road"] = with_curb
     # AMI の assemble は舗装の端より外を、壁を含む全部の部品から削る。壁（欄干。床の端 12.0）は残し、舗装と縁石だけを削る
@@ -427,7 +449,7 @@ def deck_curb():
     scope["build_base"] = snow_base
 
     def check():
-        if not (done and trimmed and based):
+        if not (done and trimmed and based and sum(flattened)):
             raise SystemExit("[ami_way] 床の縁石の差し替えが当たらない（AMI の build_road・_trim_outside・build_base の呼び方が変わった）")
 
     return check

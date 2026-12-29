@@ -36,6 +36,7 @@ BRACKET = TILE / 2  # 持ち送りの間隔。柱型 1 つおきの真下（全�
 STIFFENER = TILE / 8  # 主桁の補剛材の間隔
 POST = 0.42  # 親柱の、橋に沿う長さ
 POST_RISE = 0.10  # 親柱が壁より高い分
+TUCK = 0.02  # 道路の橋の、坂から始まる端の躯体の横の面を桁より内へ寄せる量
 # 橋の端の升の名前 → 陸の側の辺。坂（up*）は低い側、坂から始まる端（start_*）は、名前の反対の側
 LAND_EDGE = {"up12": (0, -1), "up9": (1, 0), "up3": (0, 1), "up6": (-1, 0), "start_n": (0, -1), "start_s": (0, 1), "start_e": (-1, 0), "start_w": (1, 0)}
 # 自分の材質の名前の頭（own_mask が白く描く）。tunnel_floor_dark は広い坑口の線路の口の中の床（#1007）
@@ -416,6 +417,14 @@ def install(R, profile, road, bridge, sidewalk=None, slab=False):
         bm.free()
         hits.add("footing")
 
+    def tuck(ob, edge, half):
+        """ob の、道の中心から half の位置の横の面を TUCK だけ内へ寄せる（edge は陸の側の辺の向き）"""
+        axis = 0 if edge[0] == 0 else 1
+        for v in ob.data.vertices:
+            if abs(v.co[axis]) > half - TUCK:
+                v.co[axis] -= math.copysign(TUCK, v.co[axis])
+        hits.add("tuck")
+
     def extras(name, obs):
         """壁と同じ組み立て方で作る、足す部品。分岐では、壁と同じく、ほかの線路の通り道に入る所が削られる（corridor）"""
         part, paths, args, kw = last["call"]
@@ -445,6 +454,11 @@ def install(R, profile, road, bridge, sidewalk=None, slab=False):
                 for ob in assemble([dataclasses.replace(part, name="plate", corridor=None, shape=plate(s, end, move), material=look.wall())], paths, *args, **kw):
                     weld(beside, ob)
                     hits.add("plate")
+        if bridge and road and edge:
+            # 坂から始まる端の躯体の横の面は、桁の面と同じ位置にあり、まだらに混ざる（pak256 #1589）。少し内へ寄せて桁を通す。
+            # 線路の橋は混ざりが 3 倍でも見えないので、そのまま
+            for ob in [o for o in obs if o.name.startswith("startbody")]:
+                tuck(ob, edge, look.wu + look.ww)
         if bridge and edge:
             for ob in obs + out:
                 if ob.name.startswith(("base", "elev_body", "lip")):
@@ -498,7 +512,7 @@ def install(R, profile, road, bridge, sidewalk=None, slab=False):
         profile["mat_skin"] = dict(profile.get("mat_skin") or {}, pier=look.bridge_pier())
 
     def check():
-        if hits != {"wall", "body", "base"} | ({"post", "footing", "plate"} if bridge else set()):
+        if hits != {"wall", "body", "base"} | ({"post", "footing", "plate"} if bridge else set()) | ({"tuck"} if bridge and road else set()):
             raise SystemExit(f"[ami_way] 床まわりの差し替えが当たらない（AMI の床の描き方が変わった）: {sorted(hits)}")
     return check
 
