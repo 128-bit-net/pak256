@@ -336,6 +336,7 @@ ERAS = {
     "pak256_workshop_vault": ("ind", 1, 100, 1950, None),
 }
 
+
 class TownBuildingEraTest(unittest.TestCase):
     def test_types_levels_and_years(self):
         self.assertEqual({d["name"]: (d["type"], d["level"], d["chance"], d["intro_year"], d.get("retire_year"))
@@ -346,6 +347,8 @@ class TownBuildingEraTest(unittest.TestCase):
         self.assertEqual({d["name"]: (d["type"], d.get("passengers"), d["chance"], d["intro_year"]) for _, d in buildings()
                           if d["name"] in ("pak256_farmhouse", "pak256_barn")},
                          {n: ("cur", 0, 0, 1900) for n in ("pak256_farmhouse", "pak256_barn")})
+        # build_time を書くと、名所ではなく都市内施設になる（docs/buildings.md）。
+        self.assertEqual([d["name"] for _, d in buildings() if d["name"] in ("pak256_farmhouse", "pak256_barn") and "build_time" in d], [])
 
     def test_hand_placed_buildings_have_a_tool_each(self):
         """道具の欄は、物ごとに 1 行で、向きは置くたびに乱数（A。#1544）。"""
