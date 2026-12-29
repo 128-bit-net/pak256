@@ -61,7 +61,8 @@ FORMATIONS = {
 FORMATION_PARTS = {n for _, cars in FORMATIONS.values() for n, _ in cars}
 
 # κ = 走った升 ÷ 運賃の升。飛行機のほかは 1（docs/balance.md の 5.1。測ったのは鉄道だけで、ほかは仮定）。
-# 飛行機は停留所の間 90 升の実測を、最高速さの級で当てる（docs/records/2026-12-19_air-kappa.md・2026-12-19_air-generations.md）
+# 飛行機は停留所の間 AIR_DISTANCE 升の実測を、最高速さの級で当てる（docs/records/2026-12-19_air-kappa.md・2026-12-19_air-generations.md）
+AIR_DISTANCE = 90
 AIR_KAPPA = ((400, 1.74), (700, 1.87), (None, 2.05))
 # 引退年の無い車両を見る最後の年（docs/balance.md の 5.3。その年の 12 月まで）。引退年のある車両は、買える月まで:
 # 本体は引退の月（指定が無ければ引退年の 1 月）から買えなくする（descriptor/obj_base_desc.h の is_available）

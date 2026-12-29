@@ -22,7 +22,11 @@ COMMAND = "python -X utf8 tools/cost_sim.py"
 
 
 def templates(vehicles, names):
-    """lstar.py の数える編成を、手本の一覧にする。付ける車両の候補が 2 つあれば、1 つずつ別の手本にする。"""
+    """lstar.py の数える編成を、手本の一覧にする。付ける車両の候補が 2 つあれば、1 つずつ別の手本にする。
+
+    intro は編成の全部の車両がそろう年（lstar.py の最初の月と同じになる）、retire は先頭の車両の引退年。
+    一度も一緒に走れない組は出さない。
+    """
     out = []
     for c in lstar.consists(vehicles):
         head = vehicles[c.head]
@@ -35,7 +39,12 @@ def templates(vehicles, names):
             if c.extra:
                 groups += [[n, k] for n, k in c.extra]
                 label += f"（{1 + sum(k for _, k in c.extra)} 両の編成）"
-            out.append({"id": "+".join(n for n, _ in groups), "label": label, "way": head["waytype"], "groups": groups})
+            intro = max(vehicles[n]["intro_year"] for n, _ in groups)
+            retire = head.get("retire_year")
+            if retire is not None and retire <= intro:
+                continue
+            out.append({"id": "+".join(n for n, _ in groups), "label": label, "way": head["waytype"], "groups": groups,
+                        "intro": intro, "retire": retire})
     return out
 
 
@@ -53,6 +62,7 @@ def build_data():
         "speedbonus": {w: [list(p) for p in points] for w, points in bonus.items() if w != "air"},
         "bands": {f"{way}|{'passenger' if passenger else 'freight'}": list(b) for (way, passenger), b in lstar.BANDS.items()},
         "airKappa": [list(k) for k in lstar.AIR_KAPPA],
+        "airDistance": lstar.AIR_DISTANCE,
         "lastYear": lstar.LAST_YEAR,
         "limit": lstar.LIMIT,
         "airLimit": lstar.AIR_LIMIT,

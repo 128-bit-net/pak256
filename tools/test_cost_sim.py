@@ -51,6 +51,10 @@ class TestData(unittest.TestCase):
 class TestSameAsLstar(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # node が読む 2 つは、pick_tests --record の表に入るように、ここでも開く
+        for path in (RUNNER, os.path.join(os.path.dirname(cost_sim.OUT), "calc.mjs")):
+            with open(path, "rb") as f:
+                f.read()
         cls.vehicles, cls.goods, cls.bonus = lstar.load_vehicles(), lstar.load_goods(), lstar.load_speedbonus()
         with open(cost_sim.OUT, encoding="utf-8") as f:
             cls.data = json.load(f)

@@ -72,7 +72,7 @@
 | `length` | 省くと 8。[車両の大きさ](./vehicle-size.md) の「長さ」 |
 | `emptyimage[向き]`・`freightimage[向き]` | 絵 |
 | `freight`・`payload` | 運ぶ貨物の名前と量 |
-| `speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 性能と費用。運行費・定員・速さの目安は [値の釣り合い](./balance.md) |
+| `speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 性能と費用。運行費・定員・速さの目安は [値の釣り合い](./balance.md)。運行費は [収支を試す](./cost.md) で出せます |
 | `intro_year`・`retire_year` | 登場と引退 |
 | `constraint[prev][N]`・`constraint[next][N]` | 連結できる車両。書き方は [線路の車両](./vehicle-rail.md) の「dat のキー」と同じ |
 | `smoke`・`sound` | [煙](./smoke.md) と発車の [音](./sound.md)（物があるとき） |

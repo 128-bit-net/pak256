@@ -141,7 +141,7 @@ pak256 の物と同じ道でつながるように、幅と中心を合わせま�
 | `length`・`cell_size` | 飛行機。上の「飛行機」 |
 | `constraint[prev][0]`・`constraint[next][0]` | 1 機で飛ぶ飛行機は `none` |
 | `emptyimage[向き]` | 飛行機の絵 |
-| `freight`・`payload`・`speed`・`power`・`gear`・`weight`・`runningcost` | 飛行機の性能。運行費・定員・速さの目安は [値の釣り合い](./balance.md) |
+| `freight`・`payload`・`speed`・`power`・`gear`・`weight`・`runningcost` | 飛行機の性能。運行費・定員・速さの目安は [値の釣り合い](./balance.md)。運行費は [収支を試す](./cost.md) で出せます |
 | `type` | 駅は `stop`、格納庫は `depot` |
 | `enables_pax`・`enables_post`・`level` | 駅で扱う物と大きさ |
 | `dims` | `1,1,4` |

@@ -212,7 +212,7 @@ pak256 の今の港の高さ（水面からの高さ）です。
 | `length`・`cell_size` | 船。上の「船の大きさ」 |
 | `emptyimage[向き]`・`freightimage[向き]` | 船の絵 |
 | `freight`・`payload` | 船が運ぶ貨物の名前と量 |
-| `engine_type`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 船の性能と費用。運行費・定員・速さの目安は [値の釣り合い](./balance.md) |
+| `engine_type`・`speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 船の性能と費用。運行費・定員・速さの目安は [値の釣り合い](./balance.md)。運行費は [収支を試す](./cost.md) で出せます |
 | `smoke`・`sound` | [煙](./smoke.md) と発車の [音](./sound.md)（物があるとき） |
 | `enables_pax`・`enables_post`・`enables_ware` | 港で扱う物。`1` で扱う |
 | `level` | 港の大きさの元の値 |
