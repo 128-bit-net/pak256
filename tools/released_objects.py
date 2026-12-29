@@ -26,8 +26,9 @@ VERSION_TAG = re.compile(r"^v(\d+(?:\.\d+)*)(-.*)?$")
 
 
 def version_key(tag):
+    """並べる順の鍵。同じ番号なら、プレリリース（接尾辞つき）が正式版より前。版のタグでなければ None。"""
     m = VERSION_TAG.match(tag)
-    return tuple(int(n) for n in m[1].split(".")) if m else None
+    return (tuple(int(n) for n in m[1].split(".")), m[2] is None, m[2] or "") if m else None
 
 
 def version_tags(tags, current=None):
@@ -67,13 +68,22 @@ def empty_table():
 
 
 def add_version(table, tag, objects):
-    """版の物を表に足す。版は番号の小さい順に足す（"last" と "shapes" の終わりが新しい物になる）。"""
-    if table["versions"] and version_key(tag) <= version_key(table["versions"][-1]):
-        raise ValueError(f"{tag} は表の {table['versions'][-1]} より前なので足せない（--rebuild で作り直す）")
+    """版の物を表に足す。"shapes" は形の違いを並べ、"last"・"extra"・"shapes" の終わりは番号のいちばん大きい版の物。
+
+    表の版より前の番号（古い系列の直しの版）を後から足してもよい。
+    """
+    if tag in table["versions"]:
+        raise ValueError(f"{tag} は表にある")
     if not objects:
         raise ValueError(f"{tag} の pak から物を 1 つも読めない")
     for (kind, name), (shape, extra) in objects.items():
-        entry = table["objects"].setdefault(f"{kind} {name}", {"first": tag, "shapes": []})
+        entry = table["objects"].setdefault(f"{kind} {name}", {"first": tag, "last": tag, "shapes": []})
+        if version_key(tag) < version_key(entry["first"]):
+            entry["first"] = tag
+        if version_key(tag) < version_key(entry["last"]):
+            if shape not in entry["shapes"]:
+                entry["shapes"].insert(0, shape)
+            continue
         entry["last"] = tag
         if shape in entry["shapes"]:
             entry["shapes"].remove(shape)
@@ -81,7 +91,7 @@ def add_version(table, tag, objects):
         entry.pop("extra", None)
         if extra:
             entry["extra"] = extra
-    table["versions"].append(tag)
+    table["versions"] = sorted(table["versions"] + [tag], key=version_key)
 
 
 def save(table, path=TABLE):

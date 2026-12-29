@@ -2,13 +2,14 @@
 
 保存データは物を名前で引くので、物を消す・名前を変えると、前の版の保存データでその物が欠ける。
 名前が同じでも、建物の大きさ・向きの数、道の種類を変えると、置いてある物が壊れる。
-ある種類の道か橋が 1 つも無くなると、それを敷いた地図は開けなくなる。
+ある種類の道・橋・踏切が 1 つも無くなると、それを置いた地図は開けなくなる。
 公開した全部の版（プレリリースも）の物は tools/released_objects.json に持ち、build/pak/ と比べる。
 
 止める（終了コード 1）:
 - 名前の (種類, 名前) が消えた。消してよい物は tools/removed_names.txt に理由と一緒に書くと通る。
 - 同じ名前のまま、建物・産業の大きさ、向きの数の減り・並べ替え、道の種類（waytype・system_type）、乗り降りの建物の種類が変わった。
-- 道か橋の種類ごとの数が 0 になった。道具の欄に出る（アイコンのある）物が 0 になった。removed_names.txt に書いても止める。
+- 道・橋・トンネルの種類ごと、踏切の道の組ごとの数が 0 になった。道と橋は、道具の欄に出る（アイコンのある）物が 0 になった。
+  removed_names.txt に書いても止める。
 知らせるだけ: 道・橋・トンネルの最高速度と、道と道の組に使う踏切が、直前の版から変わった。
 
 表に無い公開済みの版があれば、その zip を取って比べる（tools/released_objects.py で表に足す）。
@@ -31,9 +32,10 @@ import released_objects  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALLOW = os.path.join(ROOT, "tools", "removed_names.txt")
 PAK_OUT = os.path.join(ROOT, "build", "pak")
-# 数える種類（本体が、名前の無い物の代わりを選ぶ単位）
-COUNTED = ("way", "bridge")
-TRAM_SYSTEM = 7  # 本体の way_desc.h の type_tram。道路に重ねるので踏切にならない
+# 数える種類（本体が、名前の無い物の代わりを選ぶ単位。1 つも無いと地図が開けないか、別の種類の物に替わる）
+COUNTED = ("way", "bridge", "tunnel", "crossing")
+# 道具の欄から消える（アイコンが無くなる）のも止める種類
+MENU = ("way", "bridge")
 
 
 def read_allow(path=ALLOW):
@@ -80,36 +82,45 @@ def check_shapes(table, new):
                         found.append(f"{name}: 向きの数が {value} から {shape.get(field)} に減った")
                 elif field != "icon" and shape.get(field) != value:
                     found.append(f"{name}: {field} が {value} から {shape.get(field)} に変わった")
+        if key[0] in ("building", "factory") and "type" in shape and any("type" not in old for old in entry["shapes"]):
+            found.append(f"{name}: 建物の種類が車庫・停留所などに変わった")
         before = entry.get("extra", {}).get("pictures")
-        for i, picture in enumerate(extra.get("pictures", [])):
-            if before and i < len(before) and picture != before[i] and picture in before:
-                found.append(f"{name}: 向き {i} の絵が、{entry['last']} の向き {before.index(picture)} の絵になった（並べ替え）")
+        now = extra.get("pictures", [])
+        for i, picture in enumerate(before or []):
+            if i < len(now) and now[i] != picture and picture in now:
+                found.append(f"{name}: {entry['last']} の向き {i} の絵が、向き {now.index(picture)} の絵になった（並べ替え・差し込み）")
         problems += dict.fromkeys(found)
     return problems
 
 
 def groups(items):
-    """{(種類, waytype, system_type): (数, アイコンのある数)}。items は (種類, 形の値)。"""
+    """{(種類, waytype, 踏切は相手の waytype・ほかは system_type): (数, アイコンのある数)}。items は (種類, 形の値)。"""
     out = {}
     for kind, shape in items:
         if kind in COUNTED:
-            key = (kind, shape["waytype"], shape.get("system", 0))
+            if kind == "crossing":
+                key = (kind, *sorted((shape["waytype"], shape["waytype2"])))
+            else:
+                key = (kind, shape["waytype"], shape.get("system", 0))
             count, icons = out.get(key, (0, 0))
-            out[key] = (count + 1, icons + bool(shape["icon"]))
+            out[key] = (count + 1, icons + bool(shape.get("icon")))
     return out
 
 
 def check_groups(table, new):
-    """道と橋の種類が無くなる、道具の欄から消える変更を、文の一覧で返す。"""
+    """道・橋・トンネル・踏切の種類が無くなる、道と橋が道具の欄から消える変更を、文の一覧で返す。"""
     before = groups((key[0], shape) for key, entry in old_keys(table).items() for shape in entry["shapes"])
     now = groups((key[0], value[0]) for key, value in new.items())
     problems = []
     for key, (_, had_icon) in sorted(before.items()):
         count, icons = now.get(key, (0, 0))
-        label = f"{key[0]} の waytype {key[1]}・system_type {key[2]}"
+        if key[0] == "crossing":
+            label = f"waytype {key[1]} と {key[2]} の踏切"
+        else:
+            label = f"{key[0]} の waytype {key[1]}・system_type {key[2]}"
         if count == 0:
-            problems.append(f"{label} が 1 つも無い。敷いてある地図が開けなくなる")
-        elif had_icon and icons == 0:
+            problems.append(f"{label} が 1 つも無い。置いてある地図が開けないか、別の物に替わる")
+        elif key[0] in MENU and had_icon and icons == 0:
             problems.append(f"{label} が道具の欄から消える（アイコンのある物が無い）")
     return problems
 
@@ -152,8 +163,9 @@ def notices(table, new):
     for key in sorted(set(before) & set(new)):
         old, now = before[key].get("extra", {}).get("speed"), new[key][1].get("speed")
         if key[0] != "crossing" and old != now:
-            out.append(f"{key[0]} {key[1]} の最高速度が {old} から {now} に変わった"
-                       "（置いてある地上の道と高架は前の速さのまま。橋とトンネルの上は新しい速さ）")
+            effect = ("置いてある地上の道と高架は前の速さのまま。橋とトンネルの上は、橋・トンネルの速さのまま"
+                      if key[0] == "way" else "置いてある橋・トンネルの上にも新しい速さが効く")
+            out.append(f"{key[0]} {key[1]} の最高速度が {old} から {now} に変わった（{effect}）")
     old_pairs = crossing_pairs((k[0], k[1], e["shapes"][-1], e.get("extra", {})) for k, e in before.items())
     new_pairs = crossing_pairs((k[0], k[1], v[0], v[1]) for k, v in new.items())
     for pair in sorted(set(old_pairs) & set(new_pairs)):
@@ -216,7 +228,7 @@ def main(argv=None):
         errors.append(f"名前が同じまま、置いてある物が壊れる変更（{len(broken)} 件）。別の名前で足し、古い物は隠して残す:\n"
                       + "\n".join("    " + p for p in broken))
     if lost:
-        errors.append(f"道か橋の種類が無くなる（{len(lost)} 件。removed_names.txt に書いても通らない）:\n"
+        errors.append(f"道・橋・トンネル・踏切の種類が無くなる（{len(lost)} 件。removed_names.txt に書いても通らない）:\n"
                       + "\n".join("    " + p for p in lost))
     if errors:
         sys.exit("[check_names] " + "\n".join(errors))

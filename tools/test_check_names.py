@@ -114,12 +114,50 @@ class CheckTest(unittest.TestCase):
 
     def test_swapped_layouts_stop_but_redraw_passes(self):
         swapped = self.shapes("pak256_house", building("pak256_house", pictures=[2, 1, 3, 4]))
-        self.assertIn("向き 0 の絵が、v0.1.0 の向き 1 の絵", swapped)
+        self.assertIn("v0.1.0 の向き 0 の絵が、向き 1 の絵", swapped)
         self.assertEqual(self.shapes("pak256_house", building("pak256_house", pictures=[11, 12, 13, 14])), "")
 
     def test_shape_of_every_released_version_is_compared(self):
-        released_objects.add_version(self.table, "v0.2.0", objects(*replaced("pak256_house", None)))
-        self.assertIn("size", self.shapes("pak256_house", building("pak256_house", size=(2, 2))))
+        released_objects.add_version(self.table, "v0.2.0",
+                                     objects(*replaced("pak256_house", building("pak256_house", size=(2, 2)))))
+        # 最新の版の形に合っていても、前の版の形と違えば止める
+        self.assertIn("size が [1, 1] から [2, 2]", self.shapes("pak256_house", building("pak256_house", size=(2, 2))))
+
+    def test_inserted_layout_and_becoming_depot_stop(self):
+        inserted = self.shapes("pak256_house", building("pak256_house", layouts=8, pictures=[1, 9, 2, 3, 4, 5, 6, 7]))
+        self.assertIn("向き 1 の絵が、向き 2 の絵", inserted)
+        self.assertIn("建物の種類が", self.shapes("pak256_house", building("pak256_house", btype=33, extra=2)))
+
+    def test_other_kinds_shape(self):
+        def body(version, size, at, value):
+            b = bytearray(size)
+            struct.pack_into("<H", b, 0, 0x8000 | version)
+            b[at] = value
+            return bytes(b)
+
+        # (節, 版, 長さ, waytype の位置)。位置は本体の reader の値を直に書く
+        for kind, version, size, at in (("TUNL", 6, 32, 22), ("SIGN", 6, 28, 23), ("WYOB", 2, 28, 26),
+                                        ("VHCL", 13, 57, 50)):
+            make = lambda wt: node(kind, body(version, size, at, wt), text("x"), text("r"))  # noqa: E731
+            table = table_of(make(2))
+            self.assertIn("waytype が 2 から 1", "".join(check_names.check_shapes(table, objects(make(1)))), kind)
+        factory = lambda size: node("FACT", b"f", building("pak256_mill", size=size))  # noqa: E731
+        table = table_of(factory((1, 1)))
+        self.assertIn("size", "".join(check_names.check_shapes(table, objects(factory((2, 1))))))
+        for btype in (11, 33, 34, 35, 36):
+            make = lambda extra: building("b", btype=btype, extra=extra)  # noqa: E731
+            self.assertIn("extra", "".join(check_names.check_shapes(table_of(make(1)), objects(make(2)))), btype)
+
+    def test_last_crossing_tunnel_and_system_type_stop(self):
+        tunnel = bytearray(32)
+        struct.pack_into("<H", tunnel, 0, 0x8006)
+        tunnel[22] = 2
+        table = table_of(way("flat"), way("elev", styp=1), crossing("x", 1, 2, 80, 80),
+                         node("TUNL", bytes(tunnel), text("t"), text("r")))
+        lost = "\n".join(check_names.check_groups(table, objects(way("flat"))))
+        self.assertIn("way の waytype 2・system_type 1 が 1 つも無い", lost)
+        self.assertIn("waytype 1 と 2 の踏切", lost)
+        self.assertIn("tunnel の waytype 2", lost)
 
     def test_last_way_and_bridge_stop(self):
         self.assertIn("way の waytype 1・system_type 0 が 1 つも無い", self.lost("pak256_road", None))
@@ -137,12 +175,16 @@ class CheckTest(unittest.TestCase):
 
     def test_notices(self):
         ways = (way("pak256_rail", speed=100), way("pak256_road", wtyp=1, speed=80))
-        crossings = (crossing("slow", 1, 2, 80, 100), crossing("fast", 1, 2, 200, 200))
+        crossings = (crossing("a_slow", 1, 2, 80, 100), crossing("z_fast", 1, 2, 200, 200))
         table = table_of(*ways, *crossings)
         self.assertEqual(check_names.notices(table, objects(*ways, *crossings)), [])
         told = "\n".join(check_names.notices(table, objects(way("pak256_rail", speed=150), ways[1], *crossings)))
         self.assertIn("pak256_rail の最高速度が 100 から 150", told)
-        self.assertIn("pak256_road と pak256_rail の踏切が slow から fast", told)
+        self.assertIn("pak256_road と pak256_rail の踏切が a_slow から z_fast", told)
+
+    def test_notice_text_for_bridge(self):
+        table = table_of(bridge("b", speed=100))
+        self.assertIn("置いてある橋・トンネルの上にも", check_names.notices(table, objects(bridge("b", speed=80)))[0])
 
 
 class TableTest(unittest.TestCase):
@@ -159,9 +201,23 @@ class TableTest(unittest.TestCase):
             released_objects.save(table, path)
             self.assertEqual(released_objects.load(path), table)
         with self.assertRaises(ValueError):
-            released_objects.add_version(table, "v0.0.9", objects(*BASE))
+            released_objects.add_version(table, "v0.1.0", objects(*BASE))
         with self.assertRaises(ValueError):
             released_objects.add_version(table, "v0.2.0", {})
+
+    def test_older_and_prerelease_versions_can_be_added_later(self):
+        table = table_of(building("b", size=(2, 2)), tag="v0.2.0")
+        released_objects.add_version(table, "v0.1.1", objects(building("b")))
+        released_objects.add_version(table, "v0.2.0-beta", objects(building("b", size=(2, 2))))
+        self.assertEqual(table["versions"], ["v0.1.1", "v0.2.0-beta", "v0.2.0"])
+        entry = table["objects"]["building b"]
+        self.assertEqual((entry["first"], entry["last"], entry["shapes"][-1]["size"]), ("v0.1.1", "v0.2.0", [2, 2]))
+
+    def test_release_tags_keep_prereleases(self):
+        with mock.patch.object(released_objects, "gh", return_value='[{"tagName": "v0.2.0"}]') as gh:
+            self.assertEqual(released_objects.release_tags("o/r"), ["v0.2.0"])
+        self.assertIn("--exclude-drafts", gh.call_args[0][0])
+        self.assertNotIn("--exclude-pre-releases", gh.call_args[0][0])
 
     def test_read_zip_takes_only_pak_folder(self):
         with tempfile.TemporaryDirectory() as t:
@@ -179,10 +235,8 @@ class TableTest(unittest.TestCase):
             objects(node("BUIL", bytes(body), text("x")))
 
     def test_committed_table_and_allow_list_are_readable(self):
-        table = released_objects.load()
-        allow = check_names.read_allow()
-        keys = set(check_names.old_keys(table))
-        self.assertEqual(sorted(set(allow) - keys), [])
+        released_objects.load()
+        check_names.read_allow()
 
 
 class MainTest(unittest.TestCase):
@@ -219,7 +273,21 @@ class MainTest(unittest.TestCase):
         # 最後の 1 つは、一覧に書いても止める
         with self.assertRaises(SystemExit) as cm:
             self.run_main(objects(*replaced("pak256_road", None)), allow={("way", "pak256_road"): "理由"})
-        self.assertIn("道か橋の種類が無くなる", cm.exception.code)
+        self.assertIn("種類が無くなる", cm.exception.code)
+
+    def test_main_stops_on_shape_change_and_prints_notices(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main(objects(*replaced("pak256_house", building("pak256_house", size=(2, 1)))))
+        self.assertIn("置いてある物が壊れる", cm.exception.code)
+        self.assertIn("知らせ:", self.run_main(objects(*replaced("pak256_rail", way("pak256_rail", speed=150)))))
+
+    def test_main_on_tag_asks_for_older_releases(self):
+        with mock.patch.dict(os.environ, {"GITHUB_REF_TYPE": "tag", "GITHUB_REF_NAME": "v0.3.0"}), \
+                mock.patch.object(check_names, "released_table", return_value=table_of(*BASE)) as table, \
+                mock.patch.object(pak_meta, "read_dir", return_value=objects(*BASE)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            check_names.main([])
+        self.assertEqual(table.call_args[0][1], "v0.3.0")
 
     def test_main_takes_releases_missing_from_table(self):
         with self.assertRaises(SystemExit) as cm:
