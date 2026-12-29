@@ -18,7 +18,7 @@ PNG は blender/render_rail.py（Blender。#847・#848）が描く。狭軌・�
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LAYOUTS = 16  # 片側の駅の向きの数（後ろの 8 は線路の奥のホーム）。ほかの数の物は layouts を持つ
+LAYOUTS = 16  # 片側の駅の向きの数（シートの列の後ろの 8 は線路の奥のホーム。向きとの対応は column_of）。ほかの数の物は layouts を持つ
 HEADER = "# 駅（docs/stations.md）。この表は draw_stops.py、PNG は rail_stops/blender/render_rail.py が書き出す。"
 
 # 1 枚の升に両側のホームがある駅（#1086）: 名前 → (向きの数, 説明)。狭軌・広軌も同じ

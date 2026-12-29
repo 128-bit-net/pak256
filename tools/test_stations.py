@@ -280,7 +280,7 @@ class StationTest(unittest.TestCase):
         self.assertEqual(found, GLOW_STOPS)
 
     def test_monorail_freight_crane_cells(self):
-        """貨物の駅でクレーンのある升は、単独と南・東の端だけ。北・西の端と長い駅の中間は無い升。置き場の側と桁の向きは向きの通り（#1080）。"""
+        """貨物の駅でクレーンのある升は、単独と南・東の端だけ。北・西の端と長い駅の中間は無い升。置き場の側と桁の向きは絵の番号の通り（#1080。向きとの対応は column_of）。"""
         mod = monorail_stop_script()
         for i in range(16):
             side, axis, crane = mod.D.FREIGHT_COLUMNS[mod.freight_column(i)]
@@ -320,7 +320,7 @@ class StationTest(unittest.TestCase):
                     self.assertEqual(bad[:5], [], f"{sheet}: {row} 行 {col} 列が道路に掛かる（{len(bad)} 画素）")
 
     def test_side_bridge_has_columns_on_the_side_without_platform(self):
-        """片側ホームの跨線橋の駅（#1505）は、ホームの無い側にも地面から立つ柱が 2 本ある。向き 0〜7 は c の負の側を後ろの絵に、8〜15 は正の側を前の絵に描く。"""
+        """片側ホームの跨線橋の駅（#1505）は、ホームの無い側にも地面から立つ柱が 2 本ある。シートの列 0〜7 は c の負の側を後ろの絵に、8〜15 は正の側を前の絵に描く。"""
         from PIL import Image
         layout = rail_layout()
         for folder, prefix in GAUGES:
@@ -358,7 +358,7 @@ class StationTest(unittest.TestCase):
     def test_rail_passenger_roof_joins(self):
         """旅客の駅の屋根は、隣へ続く側はタイルの端まで届き、連なりの端の側は手前で終わる（#850）。くり返す物の間隔はタイルをまたいでも同じ。
 
-        手前の向き（0〜7）の前の絵で、屋根の外の側の縁の帯（会社の色1）が、タイルの端の近くにあるかを見る（モノレールは、屋根の無い所にホームの床が写るので、画素の有無では見分けられない）。
+        手前のホーム（シートの列 0〜7）の前の絵で、屋根の外の側の縁の帯（会社の色1）が、タイルの端の近くにあるかを見る（モノレールは、屋根の無い所にホームの床が写るので、画素の有無では見分けられない）。
         """
         from PIL import Image
         layout, mono = rail_layout(), monorail_stop_script().D
