@@ -6,8 +6,8 @@
 種類（kind）。どれも密と、同じ形で位置の違うまばら（_sparse）があり、混ぜて置くと 1 升ごとのくり返しが目立たない。
     bush_broadleaf     丸く茂った常緑の低木。大きい株に小さい株が寄り添い、重なって 1 つの塊に見える
     undergrowth_grass  丈の高い草むら。細い葉の束が同じ方向へなびき、薄い所と端は芝に溶ける
-密の茂みの場所は両方向に 1 周期のむらの濃い所（grove）、まばらの茂みの群れ（flock）と草むらの濃い所は PLANS に手で並べる。どちらも升の辺をまたいで隣の升へ続く。
-どの升が描くかの境は、升の辺でなく 1m ほど曲がりくねった線にする（settle。辺がまっすぐな筋に見えず、1 升だけでも菱形に見えない）。
+密の茂みの場所は両方向に 1 周期のむらの濃い所（grove）、まばらの茂みの群れ（flock）と草むらの濃い所は PLANS に手で並べる。密の茂みと草は升の辺をまたいで隣の升へ続き、まばらの茂みは升の中に収まる。
+密の茂みと草は、どの升が描くかの境を、升の辺でなく 1m ほど曲がりくねった線にする（settle。辺がまっすぐな筋に見えず、1 升だけでも菱形に見えない）。
 株は 1 つの升が全部を描く（升の外へ 3m ほど出る）。
 """
 import functools
@@ -93,7 +93,7 @@ def grove(rng, share):
     at = rng.random((6000, 2)) * TILE_M
     deep = f[grid_index(at[:, 0], at[:, 1])] - low
     at, deep = at[deep > 0], deep[deep > 0]
-    rng.random(len(at))
+    rng.random(len(at))    # 上と同じく、使わない乱数を空ける
     radius = np.clip((0.45 + 1.35 * smooth(0, 1.6, deep)) * rng.uniform(0.62, 1.38, len(at)), 0.42, 1.85)
     kept = []
     for n in np.argsort(-radius, kind="stable"):
@@ -205,7 +205,7 @@ def meadow(pts, rng, patches, snow):
         keep[keep] = company(root[keep]) >= SNOW_GRASS["company"]  # 離れた束は点に見えるので除く
     gy, gx = np.gradient(soften(thick, 0.30), 0.1)                 # 草むらの盛り上がりの向き（日なたの側と陰の側を分ける）
     face = unit(np.stack([0.1 - 0.4 * gx, -0.1 - 0.4 * gy, np.full(gx.shape, 0.99)], -1))[i, j]
-    seeds = rng.integers(0, 2 ** 31, n)                            # 束ごとの乱数。夏と雪で束の形がそろう
+    seeds = rng.integers(0, 2 ** 31, n)                            # 束ごとの乱数。夏と雪で同じ束になる（高さは雪の濃さで決まるので違う）
     s = np.linspace(0, 1, 16)
     for k in np.nonzero(keep)[0]:
         own_rng = np.random.default_rng(seeds[k])
@@ -228,7 +228,7 @@ def meadow(pts, rng, patches, snow):
             bow = 0.15 * lean * s + 0.85 * lean * s ** 1.8
             if snow:
                 t = (0.16 + 0.22 * d) * (1 - s) + (0.60 + 0.26 * d) * s + own
-            else:                                                  # 薄い所は根元も明るく、芝となじむ
+            else:                                                  # 薄い所は葉先を暗くして、芝となじむ
                 t = 0.20 * (1 - s) + (0.61 + 0.31 * d) * s ** 0.9 + own + 0.10 * spear * s
             pts.add(at, foot[0] + np.cos(a) * bow, foot[1] + np.sin(a) * bow, up * np.sin(np.pi * 0.54 * s),
                     0.076 * (1 - 0.40 * s), (0.1, -0.1, 0.99) if snow else face[k], t, hue, 0.62 * s)

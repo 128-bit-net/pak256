@@ -27,7 +27,7 @@
 
 - 坂の形・光・影・坂ごとの明るさは [`objects/scenery/decor/ground_decor.py`](../objects/scenery/decor/ground_decor.py) が持つ。物の側は、1 升ぶんの模様（色と高さ m。両方向に 1 周期）を返す関数を書き、`sheet()` で夏と雪の 15 の形のシート、`table()` で表（YAML）を出す。畑は [`objects/scenery/fields/`](../objects/scenery/fields/) の 2 本（`field_art.py` が模様、`draw_fields.py` が書き出し）が例。茂みや岩も同じ部品で作る。
 - 地面が透ける飾り（茂み・下草のように、升を塗りつぶさない物）は、面の模様と高さでなく、葉の小さな塊（点）を 3D の位置に置いて `open_sheet()` で描く。点の位置・高さ・根元・半径・色の形は `ground_decor.stand()` の説明にある。株は根元の地面の高さに立つので、坂で引き伸ばされない。影は木と同じ半透明の黒で、升の中だけに落とす。出る PNG は RGBA。
-- 茂みと丈の高い草は [`objects/scenery/shrubs/`](../objects/scenery/shrubs/) の 2 本（`shrub_art.py` が形、`draw_shrubs.py` が書き出し）。本体は坂と季節だけで絵を選び、升ごとに絵を変えられないので、くり返しは、密とまばら（`_sparse`）の 2 つを作って混ぜて置くことと、株を升の辺をまたがせることで弱める。
+- 茂みと丈の高い草は [`objects/scenery/shrubs/`](../objects/scenery/shrubs/) の 2 本（`shrub_art.py` が形、`draw_shrubs.py` が書き出し）。本体は坂と季節だけで絵を選び、升ごとに絵を変えられないので、くり返しは、密とまばら（`_sparse`）の 2 つを作って混ぜて置くことと、株を升の辺をまたがせる（密の茂みと草）ことで弱める。
   - 密の茂みは、株の大小をつけて塊の形を崩す。大株を抑えて面を一様に埋めると、混ぜて置いたとき升の菱形が濃い塊で出る。まばらの茂みは、小株をばらまくと斜めの列に見えるので、群れで置く。雪の草は、夏の束の一部を残す（[精細化の記録](records/2026-12-29_shrubs-refine-round1.md)）。
 - 地面の飾りの升に木も植える物は、`table(..., trees_on_top=1)` にする。木は飾りの後に描かれるので、木がいつも手前になる。飾りは 1 升に 1 つで、木の上限（`max_no_of_trees_on_square`）は飾りも数えるので、飾りのある升は木が 1 本少なくなる（OTRP で、木を 3 回植えて 3 回目が断られた。2026-12-29）。
 - 岩も地面が透けるが、点でなく専用の描き方を持つ。場所は [`objects/scenery/rocks/`](../objects/scenery/rocks/)。転石は `rock_art.py`（形と描き方）と `draw_rocks.py`（書き出し）。`ground_decor` の坂の形と地面の高さを使い、岩 1 個を平面で囲んだ多面体にして、坂ごとに面の光と影を計算する（1 枚の絵を坂へ倒すと、層や割れ目の向きが斜面に合わない）。名前は `pak256_rock_boulders`（大きい岩に寄り添うかたまり）と `pak256_rock_boulders_scattered`（小ぶりな岩の散らばり）。同じ大岩が並ばないよう、2 つを混ぜて、まばらに置く。
