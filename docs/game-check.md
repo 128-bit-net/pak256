@@ -114,6 +114,8 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 - **本体が FATAL ERROR・通知の窓で止まったら、待たずに閉じて失敗で終わる**（[#132](https://github.com/128-bit-net/pak256/issues/132)・[#142](https://github.com/128-bit-net/pak256/issues/142)）。本体は、起動した後の失敗では「PRESS ANY KEY」の画面のまま残って MCP に答えない。起動の途中の失敗（pak が無いなど）では「Fatal Error」の通知の窓（`dr_fatal_notify`）が出る。`game.py` は MCP の答えや `settle` を待つ間も起動のログ（`game.log`）を見て、`FATAL ERROR` か `dr_fatal_notify: ERROR:` が出ていたら、起動した PID を閉じ、その行から後ろのエラーの文を出して終了コード 1 で終わる。起動の待ち・Squirrel・撮影・`settle`・`--interactive` の見張りで同じ。ほかの道具から `Game` を使うときは `game.GameFatalError`（`RuntimeError` の一種）が上がる。見るのはこの 2 つの文だけ。フォントが無いときなど、ほかの `dr_fatal_notify` は本体のソースを読んで同じ文が出ると見ている（実機で確かめたのは `ground.Outside.pak` を抜いた起動だけ）。
 
 - 画面は `Game.capture`（本体の `capture_screen`）で撮る。PowerShell の画面全体の撮影は真っ黒になる。
+- **作業フォルダは `with` を抜けると消える**（コマンドでは `--keep`、`Game` では `keep=True` で残す）。ゲームの中で保存した物（`world.save_game("名前")` の `save/名前.sve`）を後で読むときは、残す指定をして起動する（[#1520](https://github.com/128-bit-net/pak256/issues/1520)）。
+- **街を先に建てると、撮るまでの待ち（`settle`・`wait_month`）の間に街が育ち、後から置く予定の升を先に使う**。置く物がある升は、街を作る前か、待ちに入る前に置く（[#1520](https://github.com/128-bit-net/pak256/issues/1520)）。
 
 ### 道具が行っていること（作業フォルダを手で組むとき）
 
