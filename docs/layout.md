@@ -737,7 +737,8 @@ OTRP の fork の `simmain.cc` を読み、v64 で起動して確かめた（202
 1. OTRP v64_3 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
 2. 後で消すつもりの物（仮の停留所・駅・見本の物）を置かない。pak から消すと、地図のその物が欠ける。
 3. 建てた直後の建物は、ゲームを進めて建設中の絵が終わってから保存する。
-4. 映したい場所に画面を合わせて保存し、`demo/demo.sve` に置き換える。圧縮は gzip・bzip2・無圧縮のどれか（`tools/check_demo.py` が読める形）。
+4. 映したい場所に画面を合わせ、保存の前に `debug.set_game_speed(1)` で等速に戻して、画面の右下が `T=1.00` であることを確かめる（`set_game_speed(0)` は止まらずに 1/16 になり、速さは保存データに入る。#1581）。
+   保存して、`demo/demo.sve` に置き換える。圧縮は gzip・bzip2・無圧縮のどれか（`tools/check_demo.py` が読める形）。
    - スクリプトの `world.save_game("<名前>")` でも保存できる（戻りは成功が `null`。2026-12-12、#505、OTRP v64、`tools/game.py` で開いたゲーム）。作業フォルダの `save/<名前>.sve` にできる。`game.py` は閉じると作業フォルダを消すので、閉じる前に写すか、`--keep` を付ける（残しても、同じポートで次に起動すると作り直して消えるので、その前に写す）。
      - 形式は bzip2 になる（本体の `config/simuconf.tab` の `saveformat`。検証環境の指定もコードの既定も bzip2）。`check_demo.py` と `demo_citycar.py` の読み方で読めた。
      - 1 行目の pak の名前は、本体の `-objects` に渡した作業フォルダの pak のフォルダの名前になる。`game.py` では `--pak` を付けても常に `Simutrans 0.122.0.64-pak`（`demo.sve` は `-pak256` に書き直して置く）。`-pak` の物を `demo.sve` に置いても、起動の画面に映った。
