@@ -923,6 +923,26 @@ def snapshot(g, numbered):
             g.sq("debug.set_game_speed(1); return 1")
 
 
+def save_map(g, numbered, name):
+    """数えてから保存して、保存の直前の snapshot を返す。数える間と保存の間は、一時停止したまま時間を進めない。
+
+    数えた後に時間を進めてから保存すると、その間に消えた車が「数えたのに保存データに無い」になり、開き直した後の
+    食い違いになる（#1580。降雪側の街の車 1 台が、数えた後・保存の前に消えた。消した仕組みは分かっていない）。
+    呼ぶ前の停止の状態は、保存の後に戻す。"""
+    was_paused = g.sq("return debug.is_paused() ? 1 : 0") == "1"
+    try:
+        if not was_paused:
+            g.sq("debug.pause(); return 1")
+        state = snapshot(g, numbered)
+        saved = g.sq(f'return world.save_game("{name}")', timeout=600)
+        if saved != "None":
+            raise RuntimeError(f"save_game が失敗: {saved}")
+        return state
+    finally:
+        if not was_paused:
+            g.sq("debug.set_game_speed(1); return 1")
+
+
 def cell_name(rows, k):
     key = k.split("@")[0]
     return f"組み合わせ {key[1:]}" if key.startswith("c") else rows[int(key[1:])]["no"]
@@ -1470,10 +1490,7 @@ def main():
             ng, shapes, ids = lay(g, rows, combo_houses(items))
             check_convoys(g, [(f"i{n}", r) for n, r in enumerate(rows)], ids, ng)
             g.sq("gui.close_all_windows(); return 1")
-            saved_state = snapshot(g, [(f"i{n}", r) for n, r in enumerate(rows)])
-            saved = g.sq(f'return world.save_game("{name}")', timeout=600)
-            if saved != "None":
-                raise RuntimeError(f"save_game が失敗: {saved}")
+            saved_state = save_map(g, [(f"i{n}", r) for n, r in enumerate(rows)], name)
             shutil.copyfile(os.path.join(g.work, "save", name + ".sve"), sve)
             if a.shots is not None:
                 shoot(g, rows, out, a.shots)

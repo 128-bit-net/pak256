@@ -251,6 +251,36 @@ class ComboWiringTest(unittest.TestCase):
             self.assertEqual(g.paused, was, (was, fail))
             self.assertTrue(g.during and all(g.during), (was, fail, g.during))
 
+    def test_save_map_keeps_the_game_paused_until_saved(self):
+        """数えた後に時間を進めてから保存すると、その間に消えた車が食い違いになる（#1580）。"""
+        for was, saved in ((False, "None"), (False, "失敗"), (True, "None")):
+            class Game(FakeGame):
+                paused = was
+                at_save = None
+
+                def sq(self, code, player_nr=0, timeout=60):
+                    super().sq(code, player_nr, timeout)
+                    if "is_paused" in code:
+                        return "1" if self.paused else "0"
+                    if "debug.pause()" in code:
+                        self.paused = True
+                    elif "set_game_speed(1)" in code:
+                        self.paused = False
+                    elif "save_game" in code:
+                        self.at_save = (self.paused, sum("set_game_speed" in c for c, _ in self.calls))
+                        return saved
+                    return ""
+
+            g = Game()
+            if saved == "None":
+                checkmap.save_map(g, [], "x")
+            else:
+                with self.assertRaises(RuntimeError):
+                    checkmap.save_map(g, [], "x")
+            # 保存の時点で停止していて、数えてから保存までに一度も時間を進めていない
+            self.assertEqual(g.at_save, (True, 0), (was, saved))
+            self.assertEqual(g.paused, was, (was, saved))
+
     def test_reopen_reports_unknown_citycar_in_log(self):
         line = "Warning: private_car_t::rdwr(): Object 'x' not found in table, trying random stadtauto object type"
         with tempfile.TemporaryDirectory() as d:
