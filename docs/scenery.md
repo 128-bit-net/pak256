@@ -1,6 +1,6 @@
 # 地面の飾りの決まり
 
-畑・茂み・岩のように、遊ぶ人が好きな升に 1 つずつ置く景観の物は、地面の飾り（`obj=ground_obj`）で作る。手で置く古い農家と納屋は住宅（`res`、`chance=0`。[buildings.md](buildings.md) の「手で置く古い農家と納屋」）で作る。形を選んだ理由と比べた表は[記録](records/2026-12-28_scenery-placement.md)。
+畑・茂み・岩のように、遊ぶ人が好きな升に 1 つずつ置く景観の物は、地面の飾り（`obj=ground_obj`）で作る。手で置く古い農家と納屋は名所（`cur`、`passengers=0`、`chance=0`。[buildings.md](buildings.md) の「手で置く古い農家と納屋」）で作る。形を選んだ理由と比べた表は[記録](records/2026-12-28_scenery-placement.md)。
 
 本体の動きの正は、AMI の [way-addon.md「地面の物」](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md#地面の物ground_obj2026-12-251332)。ここは pak256 で作るときの決まりを書く。「コードの読み」と書いた所はゲームで見ていない。本家 125.0.1 では動かしていない。
 
@@ -52,8 +52,8 @@
 
 - 物 1 つにアイコンが 1 つ要る。アイコンの番号が無い行と、pak にアイコンが無い番号の行は欄に出ない。
 - 置き場は、特殊の段（`toolbar[11]`）の中の「景観ツール」（`toolbar[14]`）。畑のアイコンは 66・67 番、茂みと草は 76〜79 番、岩は 80〜82 番、段の入口は 65 番。
-- 手で置く建物は `general_tool[22],<アイコンの番号>,,0<向き><名前>`（`0` は気候を見る指定、次の字は向き 0〜3。`A` は向きを道に合わせる自動で、ここでは使わない）。向きごとに行とアイコンを 1 つずつ作る（農家は 68〜71 番、納屋は 72〜75 番。アイコンの角の矢印が入口の向き）。
-- 地面の飾りの欄の名前が表にあることと引数の書き方は [`tools/test_scenery.py`](../tools/test_scenery.py)、建物の向きの行とアイコンの番号は [`tools/test_town_buildings.py`](../tools/test_town_buildings.py) が見る。
+- 手で置く建物は `general_tool[22],<アイコンの番号>,,0A<名前>`（`0` は気候を見る指定、`A` は名所では向きが置くたびに乱数）。物ごとに行とアイコンを 1 つ（農家は 68 番、納屋は 72 番。69〜71・73〜75 番は空き）。
+- 地面の飾りの欄の名前が表にあることと引数の書き方は [`tools/test_scenery.py`](../tools/test_scenery.py)、建物の行とアイコンの番号は [`tools/test_town_buildings.py`](../tools/test_town_buildings.py) が見る。
 - 段（`toolbar[N]`）の番号の付け方は [config.md](config.md) の「`menuconf.tab`」。
 - 名前は pak にある物にする。無い名前の行で地面の飾りを置くと、本体の版で動きが違う（2026-12-29、`tool_build_groundobj` に `00,pak256_no_such_groundobj` を渡して、`demo.sve` で確かめた）。
   - OTRP v64 は本体が落ちる。
