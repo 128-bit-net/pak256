@@ -44,7 +44,7 @@
 - 起動に -singleuser・-set_workdir・-lang ja・-objects・-load・-mcp-port を付ける。言語は --lang・Game(lang=…)（#245）。
 - 窓は最小化して非アクティブで起動し、作業中の窓から最前面を奪わない。画面で見るときは --front・Game(front=True)・
   環境変数 PAK256_GAME_FRONT=1（#522。docs/game-check.md の「窓を出さない起動」）。
-- 通行の向きは保存データのまま。--drive right|left・Game(drive="right")で、起動の後に設定の窓で切り替え、get_drive_on_left() で確かめる（#245）。
+- 通行の向きは保存データのまま。--drive right|left|left-signals・Game(drive="right")で、起動の後に設定の窓で切り替え、get_drive_on_left() で確かめる（#245）。
 - ゲームは起動したときの PID で閉じる（実行ファイルの名前では止めない）。閉じた後に tasklist で残りを確かめ、残ったら知らせる。
 - MCP のポートは必ず明示する。範囲の既定は pak256 の作業者全体の範囲（PORT_MIN〜PORT_MAX = 47800〜47999）で、作業者ごとに進捗管理から割り当てられる範囲は、その中の一部。
   別の範囲を割り当てられた作業者は、--port-range・Game(port_range=…)・環境変数 PAK256_PORT_RANGE のどれかで範囲を渡す（"下限-上限"。#128）。
