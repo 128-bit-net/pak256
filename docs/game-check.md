@@ -105,7 +105,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 ## やること・やらないこと
 
 - 検証環境から写すのは、実行ファイル・DLL・`config/`・`font/`・`themes/`・`text/`・`script/`・`music/` と、指定した保存データだけ。**`settings.xml` は写さない**（本体が送信用の記録を持ち、起動のたびに使用状況を外へ送るため）。`pak128` などの絵・`addons/` も写さない。検証環境には書かない。
-- 本体の実行ファイルの名前は `game.EXE`（`sim-WinGDI64-OTRPv64_3.exe`）。前の版と比べる・前の版でそろえ続けるときは、環境変数 `PAK256_GAME_EXE` に検証環境の中の別の実行ファイル名を渡す（`release_check.py`・`checkmap.py`・`title_shot.py`・`install_local.py` にも効く。1 つの比べに版を混ぜない）。
+- 本体の実行ファイルの名前は `game.EXE`（`sim-WinGDI64-OTRPv64_3_1.exe`）。前の版と比べる・前の版でそろえ続けるときは、環境変数 `PAK256_GAME_EXE` に検証環境の中の別の実行ファイル名を渡す（`release_check.py`・`checkmap.py`・`title_shot.py`・`install_local.py` にも効く。1 つの比べに版を混ぜない）。
 - 手元で組んだ pak（`build/pak/` の物。`--pak` を付けたときはそのフォルダの pak）と `config/`・`text/`・`sound/` を、作業フォルダの `pak/` に入れる（配布の zip の `pak256/` と同じ中身）。
 - `config/simuconf.tab`（本体の物と pak の物の両方）の末尾に `day_night_shift = 0` を足し、昼夜の切り替えを止める。昼まで早送りして撮り直さない。`--night` のときは、代わりに夜を固定する 2 行を先頭に足す（下の「夜の画面」）。
 - 写した保存データの街の道路・街どうしの道路の名前を、pak の `config/simuconf.tab` の指定に書き換える（下の「保存データの道路名」）。

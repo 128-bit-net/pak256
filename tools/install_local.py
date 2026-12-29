@@ -1,7 +1,7 @@
 """手元で組んだ pak（または配布の zip）を、テストプレイのフォルダの pak256/ に入れる道具（#38）。MIT License。
 
 テストプレイのフォルダの形（本体の実行ファイルの横に pak256/ を置く）:
-    <dest>/sim-WinGDI64-OTRPv64_3.exe
+    <dest>/sim-WinGDI64-OTRPv64_3_1.exe
     <dest>/pak256/          この道具が入れる（*.pak・config/・text/・sound/・demo.sve・VERSION。VERSION は入れた物の版の名前。
                             許諾の文 LICENSE.md・CREDITS.md・LICENSES/ も入れる）
     <dest>/play.bat         --play-bat を付けたときだけ、無ければ作る（-singleuser -objects pak256/ -sound を付けて起動する）。

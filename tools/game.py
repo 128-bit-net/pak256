@@ -84,7 +84,7 @@ import package  # noqa: E402
 
 # 本体の実行ファイルの名前（検証環境の直下）。前の版と比べる・前の版でそろえ続けるときは、環境変数 EXE_ENV で替える（#1531）
 EXE_ENV = "PAK256_GAME_EXE"
-EXE = os.environ.get(EXE_ENV) or "sim-WinGDI64-OTRPv64_3.exe"
+EXE = os.environ.get(EXE_ENV) or "sim-WinGDI64-OTRPv64_3_1.exe"
 # 検証環境から写す物（フォルダ）。pak128 などの絵と addons/ は写さない。pak の側は install_pak で入れる
 ENV_DIRS = ("config", "font", "themes", "text", "script", "music")
 PAK_DIR = "pak"
