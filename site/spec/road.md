@@ -11,6 +11,7 @@ pak256 の道路は **片側 1 車線** です（広い車線。街の道路と�
 1. 絵では変えられない本体の決まりを読みます（[本体が決めていること](#本体が決めていること)）。
 2. 幅は [断面](#断面) の値に合わせて描きます。
 3. 路面軌道を作るときは [路面軌道](#路面軌道) の値に合わせます。
+4. dat を書きます（[dat の例](#dat)）。組んでゲームで確かめる手順は [組み方とゲームでの確かめ方](./dat.md#組み方) です。
 
 <!-- 確かめた場所: 街どうしの道路の年代は config/simuconf.tab の intercity_road。車線の数を比べた 5 つの案は docs/records/2026-12-08_road-lanes.md（#381）。描き直しは #386 と docs/records/2026-12-08_road-1lane.md -->
 
@@ -178,6 +179,55 @@ v0.25.0 から（v0.24.0 までの版にはありません）。目地で区切�
 <!-- 確かめた場所: infra/tram/dims.json の tram.edge_in・bed_half。AMI の描く道具の注では、帯は約 1.5px で見える -->
 
 <!-- 確かめた場所: 画面は 2026-12-22 に撮った物（右側通行。#914、docs/records/2026-12-22_spec-screens/）。ほかの画面は docs/records/2026-12-08_tram.md。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。一部の画面は #1270（2026-12-26。docs/records/2026-12-26_1270-screens.md）で撮り直した -->
+
+## dat の例 {#dat}
+
+道路を 1 種だけ足す、いちばん小さい例です。`example_road.dat` と `road.png` を同じフォルダに置き、[組み方とゲームでの確かめ方](./dat.md#組み方) のとおりに組みます。
+
+`road.png` の並びは、[線路の例](./rail.md#dat) と同じ 2048×1024px です。図の線路を道路に替えて描きます。足せる絵（斜め・手前・雪）も同じです。
+
+```
+obj=way
+name=example_road
+copyright=あなたの名前
+waytype=road
+system_type=0
+intro_year=1900
+cost=8000
+maintenance=220
+topspeed=40
+icon=> road.0.0
+cursor=road.0.1
+image[-]=road.1.0
+image[n]=road.1.1
+image[e]=road.1.2
+image[ne]=road.1.3
+image[s]=road.1.4
+image[ns]=road.1.5
+image[se]=road.1.6
+image[nse]=road.1.7
+image[w]=road.2.0
+image[nw]=road.2.1
+image[ew]=road.2.2
+image[new]=road.2.3
+image[sw]=road.2.4
+image[nsw]=road.2.5
+image[sew]=road.2.6
+image[nsew]=road.2.7
+imageup[3]=road.3.0
+imageup[6]=road.3.1
+imageup[9]=road.3.2
+imageup[12]=road.3.3
+imageup2[3]=road.3.4
+imageup2[6]=road.3.5
+imageup2[9]=road.3.6
+imageup2[12]=road.3.7
+```
+
+- `cost` と `maintenance` は、画面の金額そのままではありません（[値の読み方](./values.md#reading)）。上の値は pak256 の街の道路と同じです。
+- 上の例は、街が自分で敷く道路にはなりません。歩道も付きません。
+
+<!-- 確かめた場所: この dat と仮の絵を makeobj 60.12 で組み（警告なし）、OTRP v64_3 で直線と 1 段・2 段の坂に敷いた（2026-12-30、#1595） -->
 
 ## 確かめていないこと
 
