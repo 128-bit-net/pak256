@@ -75,6 +75,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 | `road_cobble` | 無い（石畳の手本が pak128 に無い。上の例外） | 10000 | 180 |
 | `narrow_rail`（地上） | 無い（低速の線路より安くする。上の例外） | 8000 | 180 |
 | `road_dirt` | `Road_030`（pak128 の土の道） | 1500 | 130 |
+| `road_concrete`（コンクリートの道。#1530） | `Road_070` | 14000 | 390 |
 | `road_inter` | `Highway_110` | 44000 | 1200 |
 | `road_bridge` | `Highway_110_Bridge` | 130000 | 2100 |
 | `road_bridge_stone`（石のアーチの道路橋。40km/h、1900〜1930 年。#1512） | 低速の道路橋。値は [speed-classes.md](speed-classes.md) | 56000 | 1300 |
