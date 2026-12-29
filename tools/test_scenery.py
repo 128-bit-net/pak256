@@ -20,6 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # general_tool[44],<アイコン>,<説明>,<引数>,<名前>。引数の 2 文字（気候・向き）の後が名前
 TOOL_LINE = re.compile(r"^\s*toolbar\[\d+\]\[\d+\]\s*=\s*general_tool\[44\]((?:,[^,#]*)*)")
 sys.path.insert(0, os.path.join(ROOT, "objects", "scenery", "decor"))
+sys.path.insert(0, os.path.join(ROOT, "objects", "scenery", "rocks"))
 import ground_decor as G  # noqa: E402
 
 # 本体は引数の 1 文字目を 0 か 1 と読み、4 文字目からを名前にする
@@ -181,6 +182,24 @@ class SceneryTest(unittest.TestCase):
                         low = np.where(opaque.any(0), lowest - bottom, 0)
                         # 辺をまたぐ株は下へ出る。高さ 1 段の半分まで（行と列の取り違えは 1 段ずれる）
                         self.assertLessEqual(low[16:G.CELL - 16].max(), G.STEP // 2)
+
+
+class OutcropBandTest(unittest.TestCase):
+    """露岩の帯（outcrop_art.bands）は、高さの違う辺の真ん中だけを通る。隣の升の帯とつながるのは、この決まりだけが理由。"""
+
+    def test_bands_cross_only_sloping_edges(self):
+        import outcrop_art as O  # noqa: E402
+
+        n, mid = O.N, O.N // 2
+        # 辺の真ん中の点（行, 列）と、その辺の両端の角。角は sw, se, ne, nw の順
+        edges = (((n - 1, mid), 0, 1), ((mid, n - 1), 1, 2), ((0, mid), 2, 3), ((mid, 0), 3, 0))
+        for slope in sorted(SLOPES - {0}):              # 平地の岩は辺に届かない丸い床
+            h = G.corners(slope)
+            bands = O.bands(slope)
+            for at, a, b in edges:
+                with self.subTest(slope=slope, edge=(a, b)):
+                    crossing = any(abs(down[at]) < 0.6 for down, _ in bands)
+                    self.assertEqual(crossing, h[a] != h[b])
 
 
 class OpenDecorTest(unittest.TestCase):
