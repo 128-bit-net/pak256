@@ -36,6 +36,7 @@ export default defineConfig({
           { text: 'dat の共通のキー', link: '/spec/dat' },
           { text: '値の釣り合い（収支のレンジ）', link: '/spec/balance' },
           { text: '収支を試す', link: '/spec/cost' },
+          { text: '値の早見表', link: '/spec/values' },
         ],
       },
       {
