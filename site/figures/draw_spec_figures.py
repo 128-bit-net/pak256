@@ -874,6 +874,104 @@ def smoke_frames():
     img.save(os.path.join(OUT, "smoke-frames.png"), optimize=True)
 
 
+# 画面の辺の中点。菱形の半分の幅を 1 とした向き（n=右上、e=右下、s=左下、w=左上）
+EDGE = {"n": (0.5, -0.25), "e": (0.5, 0.25), "s": (-0.5, 0.25), "w": (-0.5, -0.25)}
+CORNERS = {"n": ((0, -0.5), (1, 0)), "e": ((1, 0), (0, 0.5)), "s": ((0, 0.5), (-1, 0)), "w": ((-1, 0), (0, -0.5))}
+
+
+def sheet_frame(cols, rows, title):
+    """シートと同じ並びの枠。列と行の番号を外側に書き、(img, d, セルの左上を返す関数) を返す。"""
+    size, left, top = 132, 46, 66
+    img = Image.new("RGB", (left + size * cols + 8, top + size * rows + 8), BG)
+    d = ImageDraw.Draw(img)
+    text(d, (8, 8), title, 17)
+    for c in range(cols):
+        text(d, (left + size * c + size // 2, top - 8), "列 %d" % c, anchor="md")
+    for r in range(rows):
+        text(d, (left - 6, top + size * r + size // 2), "行 %d" % r, anchor="rm")
+
+    def at(r, c):
+        x, y = left + size * c, top + size * r
+        d.rectangle([x, y, x + size, y + size], fill=(255, 255, 255), outline=CELL, width=1)
+        return x, y
+
+    return img, d, at
+
+
+def sheet_tile(d, x, y, label, links="", high=None, arrow=None):
+    """1 セル。links は線がつながる辺、high は高い側、arrow は橋が伸びる向き。"""
+    cx, cy, a = x + 66, y + 70, 54
+
+    def p(v):
+        return (cx + v[0] * a, cy + v[1] * a)
+
+    d.polygon([p((0, -0.5)), p((1, 0)), p((0, 0.5)), p((-1, 0))], fill=GROUND, outline=INK)
+    if high:
+        d.line([p(v) for v in CORNERS[high]], fill=MARK, width=6)
+    for k in links:
+        d.line([p((0, 0)), p(EDGE[k])], fill=INK, width=7)
+    if arrow:
+        dx, dy = EDGE[arrow]
+        tip = p((dx, dy))
+        d.line([p((0, 0)), tip], fill=DIM, width=5)
+        ux, uy = dx / math.hypot(dx, dy), dy / math.hypot(dx, dy)
+        for side in (-1, 1):
+            d.line([tip, (tip[0] - ux * 13 - side * uy * 8, tip[1] - uy * 13 + side * ux * 8)], fill=DIM, width=4)
+    text(d, (x + 66, y + 8), label, 15, anchor="ma")
+
+
+def sheet_note(d, x, y, lines):
+    for i, line in enumerate(lines):
+        text(d, (x + 66, y + 48 + i * 22), line, 15, anchor="ma")
+
+
+def way_sheet():
+    """線路・道路の dat の例の PNG の並び（8 列 × 4 行）。"""
+    img, d, at = sheet_frame(8, 4, "黒い線は道がつながる辺、赤い辺は坂の高い側")
+    sheet_note(d, *at(0, 0), ["道具の絵", "（左上の", "48×48）"])
+    x, y = at(0, 1)
+    sheet_tile(d, x, y, "カーソル", "ns")
+    sheet_note(d, x, y + 58, ["16px 上"])
+    for c in range(2, 8):
+        sheet_note(d, *at(0, c), ["空き"])
+    keys = "- n e ne s ns se nse w nw ew new sw nsw sew nsew".split()
+    for i, k in enumerate(keys):
+        x, y = at(1 + i // 8, i % 8)
+        sheet_tile(d, x, y, "image[%s]" % k, "" if k == "-" else k)
+        if k == "-":
+            d.line([(x + 54, y + 76), (x + 78, y + 64)], fill=INK, width=7)
+            sheet_note(d, x, y + 58, ["短い線路"])
+    for two in (0, 1):
+        for i, (n, high) in enumerate(((3, "s"), (6, "e"), (9, "w"), (12, "n"))):
+            x, y = at(3, two * 4 + i)
+            links = "ns" if high in "ns" else "ew"
+            sheet_tile(d, x, y, "imageup%s[%d]" % ("2" if two else "", n), links, high=high)
+            sheet_note(d, x, y + 58, ["2 段" if two else "1 段"])
+    img.save(os.path.join(OUT, "way-sheet.png"), optimize=True)
+
+
+def bridge_sheet():
+    """橋の dat の例の PNG の並び（8 列 × 3 行）。"""
+    img, d, at = sheet_frame(8, 3, "黒い線は橋の床、青い矢印は橋が伸びる向き、赤い辺は上る側")
+    sheet_note(d, *at(0, 0), ["道具の絵", "（左上の", "48×48）"])
+    x, y = at(0, 1)
+    sheet_tile(d, x, y, "カーソル", "ns")
+    sheet_note(d, x, y + 58, ["16px 上"])
+    sheet_tile(d, *at(0, 2), "backimage[ns]", "ns")
+    sheet_tile(d, *at(0, 3), "backimage[ew]", "ew")
+    for c, k in ((4, "s"), (5, "w")):
+        x, y = at(0, c)
+        sheet_tile(d, x, y, "backpillar[%s]" % k)
+        d.rectangle([x + 58, y + 72, x + 74, y + 108], fill=(120, 110, 100), outline=INK)
+    sheet_note(d, *at(0, 6), ["空のセル", "（front… が", "指す）"])
+    sheet_note(d, *at(0, 7), ["空き"])
+    for r, two in ((1, ""), (2, "2")):
+        for i, k in enumerate("nsew"):
+            sheet_tile(d, *at(r, i), "backstart%s[%s]" % (two, k), "ns" if k in "ns" else "ew", arrow=k)
+            sheet_tile(d, *at(r, 4 + i), "backramp%s[%s]" % (two, k), "ns" if k in "ns" else "ew", high=k)
+    img.save(os.path.join(OUT, "bridge-sheet.png"), optimize=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     smoke_position()
@@ -906,6 +1004,8 @@ def main():
     scale()
     vehicle_position()
     vehicle_directions()
+    way_sheet()
+    bridge_sheet()
     print("OK:", os.path.normpath(OUT))
 
 

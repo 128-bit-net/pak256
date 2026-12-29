@@ -8,6 +8,8 @@
 - 床の端に低い欄干を立てます。
 - 高架の柱は、高架の道の絵に描きます。
 
+dat の書き方は [dat の例](#dat)、組んでゲームで確かめる手順は [組み方とゲームでの確かめ方](./dat.md#組み方) です。
+
 寸法は [断面](#断面)、柱は [高架の柱](#高架の柱) にまとめています。橋とトンネルの決まりは [共通の決まり](#共通の決まり) を見てください。モノレールの桁と柱は [運河・モノレール・車庫](./canal-monorail-depot.md) にもあります。
 
 pak256 の物が入っている版は次のとおりです。
@@ -219,6 +221,100 @@ pak256 の物が入っている版は次のとおりです。
 - 斜めの線路の信号は、斜め用の絵で床の上に立ちます（[信号](./signal.md)）。
 
 <!-- 確かめた場所: #330、#329。欄干の 2 つの見え方は直さない（docs/records/2026-12-04_rail-rest.md）。斜めと曲がりの形は AMI の描く道具の形のまま -->
+
+## dat の例 {#dat}
+
+橋を 1 種だけ足す、いちばん小さい例です。`example_bridge.dat` と `bridge.png` を同じフォルダに置き、[組み方とゲームでの確かめ方](./dat.md#組み方) のとおりに組みます。橋の絵は道の絵の代わりに描かれるので、線路の橋はレールも橋の絵に描きます。架けた橋へは [線路の例](./rail.md#dat) や pak256 の線路をつなぎます。
+
+`bridge.png` は **2048×768px** の PNG です。256px のセルを、横に 8 個・縦に 3 個並べます。
+
+![橋の例の PNG の並び。8 列 × 3 行の枠に、橋の床・柱・坂に掛ける端・平地からの上りを描いた図](/spec/bridge-sheet.png)
+
+<a href="/pak256/spec/bridge-sheet.png" target="_blank">図を大きく開く</a>
+
+| キー | 描く物 |
+|---|---|
+| `backimage[ns]`・`[ew]` | 橋の途中の床（南北と東西） |
+| `backpillar[s]`・`[w]` | 柱の 1 段分（南北の橋と東西の橋） |
+| `backstart[n]`・`[s]`・`[e]`・`[w]` | 坂に掛ける端。文字は、その端から橋が伸びる向き（`[n]` は左下が高い坂に置き、右上へ伸びる） |
+| `backramp[n]`・`[s]`・`[e]`・`[w]` | 平らな地面からの上り。文字の側へ上がる |
+| キーの後ろに `2` が付く物 | 2 段の高さの絵（`ramp2` が無いと、道をまたげない） |
+| `front…` | 車両より手前に描く部分。無いときは空のセルを指す（書かないと makeobj が警告を出す） |
+
+絵を描く位置は、セルの地面の菱形（上の頂点 (128,128)、下の頂点 (128,256)）が基準です。橋の高さへは、ゲームが持ち上げます。
+
+- 途中の床（`backimage`）: 地面の菱形と同じ位置に描きます。`backimage2` は 2 段の高さの橋の床で、例は 1 段と同じ絵を指します。
+- 坂に掛ける端（`backstart`）: 床は途中の床と同じ位置です。床の下に支えを足します。
+- 平地からの上り（`backramp`）: 文字の側の辺を 32px（`backramp2` は 64px）持ち上げた床を描きます。
+- 柱（`backpillar`）: 菱形の中心 (128,192) から下へ 32px が 1 段分です。
+
+```
+obj=bridge
+name=example_bridge
+copyright=あなたの名前
+waytype=track
+intro_year=1900
+cost=70000
+maintenance=1500
+topspeed=80
+pillar_distance=2
+max_length=64
+icon=> bridge.0.0
+cursor=bridge.0.1
+backimage[ns]=bridge.0.2
+backimage[ew]=bridge.0.3
+backpillar[s]=bridge.0.4
+backpillar[w]=bridge.0.5
+backstart[n]=bridge.1.0
+backstart[s]=bridge.1.1
+backstart[e]=bridge.1.2
+backstart[w]=bridge.1.3
+backramp[n]=bridge.1.4
+backramp[s]=bridge.1.5
+backramp[e]=bridge.1.6
+backramp[w]=bridge.1.7
+backimage2[ns]=bridge.0.2
+backimage2[ew]=bridge.0.3
+backpillar2[s]=bridge.0.4
+backpillar2[w]=bridge.0.5
+backstart2[n]=bridge.2.0
+backstart2[s]=bridge.2.1
+backstart2[e]=bridge.2.2
+backstart2[w]=bridge.2.3
+backramp2[n]=bridge.2.4
+backramp2[s]=bridge.2.5
+backramp2[e]=bridge.2.6
+backramp2[w]=bridge.2.7
+frontimage[ns]=bridge.0.6
+frontimage[ew]=bridge.0.6
+frontstart[n]=bridge.0.6
+frontstart[s]=bridge.0.6
+frontstart[e]=bridge.0.6
+frontstart[w]=bridge.0.6
+frontramp[n]=bridge.0.6
+frontramp[s]=bridge.0.6
+frontramp[e]=bridge.0.6
+frontramp[w]=bridge.0.6
+frontpillar[s]=bridge.0.6
+frontpillar[w]=bridge.0.6
+frontimage2[ns]=bridge.0.6
+frontimage2[ew]=bridge.0.6
+frontstart2[n]=bridge.0.6
+frontstart2[s]=bridge.0.6
+frontstart2[e]=bridge.0.6
+frontstart2[w]=bridge.0.6
+frontramp2[n]=bridge.0.6
+frontramp2[s]=bridge.0.6
+frontramp2[e]=bridge.0.6
+frontramp2[w]=bridge.0.6
+frontpillar2[s]=bridge.0.6
+frontpillar2[w]=bridge.0.6
+```
+
+- 高架の道は `obj=way` で、[線路の例](./rail.md#dat) の dat の `system_type=0` を `system_type=1` にします。絵は高架の床を描きます。
+- `cost` と `maintenance` の読み方は [値の読み方](./values.md#reading) です。
+
+<!-- 確かめた場所: この dat と仮の絵を makeobj 60.12 で組み（警告なし）、OTRP v64_3 で平らな地面からと坂から橋を架けた（2026-12-30、#1595）。キーの順は本体の descriptor/writer/bridge_writer.cc、向きは descriptor/bridge_desc.cc の get_start・get_ramp。高架の道の 1 行も同じ日に敷いた -->
 
 ## 高架の柱
 

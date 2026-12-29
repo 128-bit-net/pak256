@@ -255,6 +255,40 @@ pak256 の運河は 1 種、モノレールは跨座式の 1 種です。懸垂�
 - **壁の厚み**: 種類ごとに違います（0.32〜0.42）。
 <!-- 確かめた場所: objects/station/depots/blender/ の各モデルの W・H・T と parts_depot.py の TOP（2026-12-23、#956） -->
 
+### dat の例 {#dat}
+
+線路の車庫を 1 つ足す、いちばん小さい例です。`example_depot.dat` と `depot.png` を同じフォルダに置き、[組み方とゲームでの確かめ方](./dat.md#組み方) のとおりに組みます。
+
+`depot.png` は **1536×256px** の PNG です。256px のセルを横に 6 個並べます。左から、道具の絵・カーソル・向き 0〜3 の絵です。
+
+```
+obj=building
+name=example_depot
+copyright=あなたの名前
+type=depot
+waytype=track
+intro_year=1900
+cost=850000
+maintenance=1800
+noinfo=1
+noconstruction=1
+needs_ground=1
+dims=1,1,4
+icon=> depot.0.0
+cursor=depot.0.1
+backimage[0][0][0][0][0][0]=depot.0.2
+backimage[1][0][0][0][0][0]=depot.0.3
+backimage[2][0][0][0][0][0]=depot.0.4
+backimage[3][0][0][0][0][0]=depot.0.5
+```
+
+- 向きの番号は、車庫に向かう線路がある側です。0 は左下（`s`）、1 は右下（`e`）、2 は右上（`n`）、3 は左上（`w`）です。
+- 道路の車庫は `waytype=road`、運河は `water`、モノレールは `monorail_track` にします。
+- 車両より手前に描く部分は `frontimage[…]` で足せます。
+- 運河・モノレールの道の dat は、[線路の例](./rail.md#dat) の `waytype` を `water`・`monorail_track` に替えます。橋は [橋の例](./elevated.md#dat) の `waytype` を替えます。
+
+<!-- 確かめた場所: この dat と仮の絵を makeobj 60.12 で組み（警告なし）、OTRP v64_3 で線路の 4 向きの行き止まりに置いて、向きの番号の絵が出ることを見た。waytype を water・monorail_track に替えた道も敷いた（2026-12-30、#1595） -->
+
 ### 入口
 
 入口は、中を通る物から決めます。半幅は入口の中心から片側、高さは地面か水面からです。
