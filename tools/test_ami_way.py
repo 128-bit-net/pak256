@@ -746,6 +746,22 @@ class TrimEndsTest(unittest.TestCase):
                                 self.assertEqual(pixel(3 + season, col, x, y), want, (name, season, col, x, y))
 
     @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_stops_the_flat_branch_at_the_outer_rail(self):
+        """下側の横向きの枝の奥のレールは、本線の外側のレールより先が本線のコマの画素になる（#1585）。手前の行と内側は残る。"""
+        size, rail_m = ami_way.CELL_SIZE, 0.75
+        sheet = Image.new("RGB", (15 * size, 8 * size), ami_way_trim.CLEAR)
+        line, branch = (90, 90, 90), (200, 200, 200)
+        row = 282  # 標準軌の奥のレールの行
+        for x, y, color in ((180, row, line), (200, row, line)):
+            sheet.putpixel((2 * size + x, y), color)  # 本線（ns）
+        for x in (180, 200):
+            sheet.putpixel((5 * size + x, 3 * size + row), branch)  # 分岐 nse
+        ami_way_trim._cut_stubs(sheet, 0, {"ns": sheet.crop((2 * size, 0, 3 * size, size)).load(),
+                                           "we": sheet.crop((3 * size, 0, 4 * size, size)).load()}, rail_m, ami_way_trim.BOTTOM_ROW)
+        self.assertEqual(sheet.getpixel((5 * size + 180, 3 * size + row)), line)
+        self.assertEqual(sheet.getpixel((5 * size + 200, 3 * size + row)), branch)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
     def test_switched_cells_have_no_stray_pixels(self):
         """切り替わった絵（値 1・2）の画素は、直線か、そのセルに残る曲がりの絵にある画素だけ（消した向きの色が出っ張らない。#581）。"""
         size = ami_way.CELL_SIZE
@@ -2803,7 +2819,7 @@ class RenderTest(IconFixture):
         def level(stage, mask=None, level=None, outside=None):
             self.calls.append(("level", mask and os.path.basename(mask), level, outside))
 
-        def trim(stage, kind, rail_only=False, apron=False):
+        def trim(stage, kind, rail_only=False, apron=False, rail_m=None):
             self.aprons.append(apron)
             self.calls.append(("trim", kind, rail_only))
 
