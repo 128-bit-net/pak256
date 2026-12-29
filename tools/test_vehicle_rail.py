@@ -199,12 +199,12 @@ class TestRailVehicles(RailChecks):
         wide = load_module("draw_wide_coupling", "vehicle", "wide", "draw_wide.py")
         for specs in (self.mod.VEHICLES, narrow.VEHICLES, wide.VEHICLES):
             for back in specs:
-                if back["role"].startswith("express_"):
+                if back["role"].startswith(("express_", "super_")):
                     continue  # 高速の電車は並びが決まっている（test_express_emu_formation）
                 if back["role"] in leads:
                     self.assertNotIn("constraint_prev", back, back["name"])
                     continue
-                want = [front["name"] for front in specs if not front["role"].startswith("express_") and may_follow(front, back)]
+                want = [front["name"] for front in specs if not front["role"].startswith(("express_", "super_")) and may_follow(front, back)]
                 self.assertEqual(back.get("constraint_prev"), want, back["name"])  # 並びは表の順
 
     def test_express_emu_formation(self):
@@ -215,6 +215,15 @@ class TestRailVehicles(RailChecks):
         self.assertEqual((middle["constraint_prev"], tail["constraint_prev"]), ([lead["name"], middle["name"]], [middle["name"]]))
         self.assertEqual((middle["constraint_next"], tail["constraint_next"]), ([middle["name"], tail["name"]], ["none"]))
         self.assertEqual((middle["power"], lead["power"] > 0, tail["power"] > 0), (0, True, True))
+
+    def test_super_express_emu_formation(self):
+        # 超高速の電車（#1522）: 並びは高速の電車と同じ。中間車も動力を持つ
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        lead, middle, tail = (by_name[f"pak256_super_express_emu_{p}"] for p in ("lead", "middle", "tail"))
+        self.assertEqual((lead["constraint_prev"], lead["constraint_next"]), (["none"], [middle["name"]]))
+        self.assertEqual((middle["constraint_prev"], tail["constraint_prev"]), ([lead["name"], middle["name"]], [middle["name"]]))
+        self.assertEqual((middle["constraint_next"], tail["constraint_next"]), ([middle["name"], tail["name"]], ["none"]))
+        self.assertEqual((middle["power"] > 0, lead["power"] > 0, tail["power"] > 0), (True, True, True))
 
     def test_loco_mail_van_and_wagons(self):
         # 機関車・郵便車・貨車（#250）。機関車だけが動力・音・煙を持って先頭になり、郵便車・貨車は機関車（などの後ろ）にしかつながらない。
@@ -436,9 +445,10 @@ class TestRailVehicles(RailChecks):
             if not spec.get("night_lights"):
                 continue
             seen += 1
-            bare = spec["role"] in ("coach", "emu_trailer", "railcar_trailer", "express_middle")
+            bare = spec["role"] in ("coach", "emu_trailer", "railcar_trailer", "express_middle", "super_middle")
             # 高速の電車（#1089）は運転台が前の端か後ろの端の 1 つだけ: 先頭車は前照灯だけ、後ろの先頭車は尾灯だけ
-            one_end = {"express_lead": (lamp, ("s", "se", "e")), "express_tail": (tail, ("w", "n", "nw"))}.get(spec["role"])
+            front, back = (lamp, ("s", "se", "e")), (tail, ("w", "n", "nw"))
+            one_end = {"express_lead": front, "super_lead": front, "express_tail": back, "super_tail": back}.get(spec["role"])
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * CELL, 0, (i + 1) * CELL, CELL))
                 colors = {p[:3] for p in cell.getdata() if p[3]}
@@ -485,6 +495,7 @@ class TestRailVehicles(RailChecks):
                  "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon", "pak256_wide_mixed_wagon", "pak256_narrow_mixed_wagon",  # 貨車 5 形（側面が色1。#819）
                  "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon",  # 狭軌の石炭と木材の貨車（#826）
                  "pak256_express_emu_lead", "pak256_express_emu_middle", "pak256_express_emu_tail",  # 高速の電車（#1089）
+                 "pak256_super_express_emu_lead", "pak256_super_express_emu_middle", "pak256_super_express_emu_tail",  # 超高速の電車（#1522）
                  "pak256_oil_wagon",  # 石油のタンク車（胴の帯が色1。#1087）
                  "pak256_steel_wagon"}  # 鋼材の貨車（側ばりと両端の板が色1。#1185）
         self.assertEqual({s["name"] for s, _ in specs}, names)
