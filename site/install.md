@@ -21,6 +21,8 @@ OTRP は [配布元の Releases](https://github.com/teamhimeh/simutrans/releases
 └─ …
 ```
 
+乗り物や建物を足すアドオンは、pak とは別の場所に置きます。[アドオンの入れ方](./addons.md) を読んでください。
+
 ## ゲームの画面での操作
 
 - **pak を選ぶ**: 起動の画面で pak を選ぶように出たら、`pak256` を選びます。
