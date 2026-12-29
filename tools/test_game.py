@@ -1478,6 +1478,16 @@ class DriveLangTest(unittest.TestCase):
         self.assertEqual(len(self.clicks(g)), 1)
         self.assertEqual((g.state["drive_left"], g.state["signals_on_left"]), (True, False))
 
+    def test_left_signals_sets_both(self):
+        g = self.run_set("left-signals", left=False, signals=False)
+        self.assertEqual(len(self.clicks(g)), 2)
+        self.assertEqual((g.state["drive_left"], g.state["signals_on_left"]), (True, True))
+
+    def test_left_signals_on_left_map_still_checks_signals(self):
+        g = self.run_set("left-signals", left=True, signals=False)
+        self.assertEqual(len(self.clicks(g)), 1)
+        self.assertTrue(g.state["signals_on_left"])
+
     def test_left_already_left_does_not_open_window(self):
         g = self.run_set("left", left=True)
         self.assertEqual(g.log, ["return settings.get_drive_on_left()"])

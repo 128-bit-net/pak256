@@ -104,7 +104,8 @@ DIALOGS = {
     "list_halt": 14, "list_convoi": 15, "list_town": 16, "list_goods": 17, "list_factory": 18, "list_curiosity": 19,
 }
 DEFAULT_LANG = "ja"  # 起動の言語（-lang。無いと言語選びの画面で止まる）
-DRIVE_SIDES = ("left", "right")  # 通行の向き。None は保存データのまま
+# 通行の向き。None は保存データのまま。left は drive_left だけ、left-signals は信号も左（signals_on_left も 1）
+DRIVE_SIDES = ("left", "left-signals", "right")
 SETTINGS_DIALOG = 27  # 設定の窓（gui.open_dialog_tool の番号。「全般」のタブに drive_left・signals_on_left のチェックがある）
 # 設定の窓の上端から、チェックの y（x は左端から 14）。1600x900 の画面で測った値（docs/records/ の撮影スクリプトと同じ）
 DRIVE_BOXES = {"drive_left": 135, "signals_on_left": 157}
@@ -272,7 +273,7 @@ def add_pak_argument(ap):
 def add_drive_arguments(ap):
     """ゲームを起動する道具に共通の --drive・--lang・--front（Game(…) に渡す。game_options が辞書にする）。"""
     ap.add_argument("--drive", choices=DRIVE_SIDES, help="通行の向き。省くと保存データのまま。right は設定の窓で drive_left・"
-                                                          "signals_on_left を 0 にし、left は drive_left を 1 にする（切り替わらなければ止まる）")
+                                                          "signals_on_left を 0 にし、left は drive_left を 1 に、left-signals は両方を 1 にする（切り替わらなければ止まる）")
     ap.add_argument("--lang", default=DEFAULT_LANG, help=f"本体の言語（-lang に渡す。既定は {DEFAULT_LANG}）")
     ap.add_argument("--front", action="store_true", help="ゲームの窓を手前に出して起動する（画面で見たいとき）。"
                                                           f"省くと最小化して非アクティブで起動する（環境変数 {FRONT_ENV}=1 でも同じ）")
@@ -668,10 +669,12 @@ def drive_wants(drive):
     """通行の向きに合わせて押す前に付けたい・外したいチェックの一覧 {名前: 付ける(True)か外す(False)}。
 
     right は drive_left と signals_on_left を外す（信号は進む向きの右。pak256 の設定と同じ）。left は drive_left だけ付ける
-    （signals_on_left は保存データのまま）。
+    （signals_on_left は保存データのまま）。left-signals は両方を付ける。
     """
     if check_drive(drive) == "left":
         return {"drive_left": True}
+    if drive == "left-signals":
+        return {"drive_left": True, "signals_on_left": True}
     return {"drive_left": False, "signals_on_left": False}
 
 
@@ -1099,14 +1102,15 @@ class Game:
         time.sleep(CURSOR_WAIT)
 
     def set_drive(self, side, tries=8):
-        """通行の向きを切り替える（"right" か "left"）。設定の窓のチェックを押し、窓を閉じて、get_drive_on_left() で確かめる。
+        """通行の向きを切り替える（"right"・"left"・"left-signals"）。設定の窓のチェックを押し、窓を閉じて、get_drive_on_left() で確かめる。
 
         スクリプトから設定を書く手は無いので、窓を開いてチェックの画素を読み、押す（#245）。窓の値は閉じるまで効かない。
-        right は drive_left・signals_on_left を外す。left は drive_left を付ける。切り替わらなければ RuntimeError。
+        right は drive_left・signals_on_left を外す。left は drive_left を、left-signals は両方を付ける。切り替わらなければ
+        RuntimeError。signals_on_left は読む API が無いので、押した後に窓を開き直して、チェックの画素を読み直して確かめる。
         """
         wants = drive_wants(side)
-        want_left = side == "left"
-        if want_left and self.sq("return settings.get_drive_on_left()") == "true":
+        want_left = side != "right"
+        if side == "left" and self.sq("return settings.get_drive_on_left()") == "true":
             return
         from PIL import Image  # 道具の他の部分は Pillow が無くても動く
         shot = os.path.join(self.work, "drive_setting.png")
@@ -1136,10 +1140,35 @@ class Game:
         now = self.sq("return settings.get_drive_on_left()")
         if now != ("true" if want_left else "false"):
             raise RuntimeError(f"通行の向きが {side} に切り替わらなかった（get_drive_on_left() = {now}）")
+        if side == "left-signals":
+            self._check_boxes(shot, wants)
         try:
             os.remove(shot)
         except OSError:
             pass
+
+    def _check_boxes(self, shot, wants):
+        """設定の窓を開き直し、チェックの画素が wants のとおりかを確かめる（signals_on_left は読む API が無い）。"""
+        from PIL import Image
+        self.sq(f"gui.close_all_windows(); gui.open_dialog_tool({SETTINGS_DIALOG}); return 1")
+        state = None
+        for _ in range(8):
+            time.sleep(1.5)
+            box = self.sq('local r=""; foreach (w in gui.get_windows()) if (w.top) r=w.bounds.x+","+w.bounds.y+","+w.bounds.h; return r')
+            if not box:
+                continue
+            wx, wy, wh = (int(v) for v in box.split(","))
+            if wh < SETTINGS_MIN_H:
+                continue
+            self.capture(shot, keep_mark=True)
+            with Image.open(shot) as im:
+                state = read_boxes(im.convert("RGB"), wx, wy)
+            if state is not None:
+                break
+        self.sq("gui.close_all_windows(); return 1")
+        time.sleep(1.5)
+        if state is None or any(state[name] != on for name, on in wants.items()):
+            raise RuntimeError(f"設定の窓のチェックが狙いと違う: {state}（狙いは {wants}）")
 
     def log_tail(self, n=600):
         """起動のログ（game.log）の末尾。作業フォルダは失敗の後に消えるので、メッセージに入れて残す。"""

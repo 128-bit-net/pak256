@@ -630,9 +630,9 @@ with Game(env, "flat_1024_left_3", 47880, drive="right") as g:   # 起動の後�
 python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47880 --drive right --script course.nut --capture out/a.png
 ```
 
-- `--drive right`・`Game(drive="right")`: 設定の窓（`gui.open_dialog_tool(27)`）を開き、`drive_left` と `signals_on_left` のチェックを外す。`--drive left` は `drive_left` を付ける（`signals_on_left` は保存データのまま。`drive_left` が既に 1 なら窓を開かない）。省くと保存データのまま（今までと同じ）。
+- `--drive right`・`Game(drive="right")`: 設定の窓（`gui.open_dialog_tool(27)`）を開き、`drive_left` と `signals_on_left` のチェックを外す。`--drive left` は `drive_left` を付ける（`signals_on_left` は保存データのまま。`drive_left` が既に 1 なら窓を開かない）。`--drive left-signals`・`Game(drive="left-signals")` は `drive_left` と `signals_on_left` の両方を付け、窓を開き直して 2 つのチェックの画素を確かめる（#1545）。省くと保存データのまま（今までと同じ）。
 - 通行の向きはスクリプトから書けないので、窓のチェックの画素を読んで `gui.click` で押す（ほかの設定には `settings.set_foot_path_weight`・`set_traffic_level` のように書ける物がある。本体の `script/api/api_settings.cc`。ある設定はそちらを使う）。設定の窓の値は、窓を閉じるまで効かない。押した後に窓を閉じ、`settings.get_drive_on_left()` で確かめて、狙いと違えば `RuntimeError` で止まる（起動の失敗として扱い、ゲームは閉じる）。窓の高さが足りない・チェックの色が読めないときも止まる。
-- 確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、窓のチェックを押したことしか確かめていない。
+- `get_drive_on_left()` で確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、`left-signals` は窓を開き直してチェックの画素を読み、`right` は窓のチェックを押したことしか確かめていない。
 - 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。本体の版を上げるときも測り直す（OTRP v64_3 は、設定の窓の位置と大きさ・2 つのチェックの位置が v64 と同じ。2026-12-29、#1531）。窓の別のタブや別の部品が、チェックの色（付いた・付いていない）と同じ画素になる所に当たると、誤って押すことがある。押した後の確かめは `drive_left` だけなので、ほかの設定の誤変更は見ていない。
 - **`--drive` を使うと、起動の中で窓の撮影（`Game.capture`）と `gui.click` が入る。** 手前に出す起動（`--front`）では、クリックの後、マウスは窓のあった位置に残る（窓を閉じると、そこは地図の上）。最小化の起動では、切り替えの後に世界の外へ動かす（上の「窓を出さない起動」）。その後の `Game.capture` は、マウスの升の印を消して撮る（下の「マウスの升の印が写らないようにする」）。
 - `tools/vehicle_check/` の走らせる道具（`run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`narrow_run.py`・`wide_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py`・`slope_run.py`）も `--drive`・`--lang` を受ける（`narrow_run.py`・`wide_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py` は既定が right）。`run.py` が撮る名前の先頭の left・right は、実際の向き。
