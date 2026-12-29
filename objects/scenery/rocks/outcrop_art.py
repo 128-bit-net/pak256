@@ -36,7 +36,6 @@ SNOW_SUN, SNOW_SHADE = np.array((192, 202, 217.)), np.array((158, 172, 194.))
 AMBIENT = 0.62
 EDGE = 0.70                           # 升の辺での帯の太り（升の中が 1）。どの坂も同じにして隣とそろえる
 COST = 500                            # 置くときと撤去のときの費用
-CLIMATES = "temperate,mediterran,tropic,desert,tundra,rocky,arctic"
 
 
 # ---------------------------------------------------------------- 升で一周する面
@@ -366,7 +365,7 @@ def main():
         return
     header = "# 斜面に置く岩（露岩）。この表と PNG は outcrop_art.py が書き出す。直すときはスクリプトを直して流し直す。"
     with open(os.path.join(HERE, "rock_outcrop.yaml"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(G.table("pak256_rock_outcrop", "rock_outcrop", COST, CLIMATES, header, trees_on_top=1))
+        f.write(G.table("pak256_rock_outcrop", "rock_outcrop", COST, header, trees_on_top=1))
 
 
 if __name__ == "__main__":

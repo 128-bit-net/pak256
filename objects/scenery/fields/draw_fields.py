@@ -18,7 +18,6 @@ import ground_decor  # noqa: E402
 OPTIONS = {"light": 2, "join": 1, "edge": 1, "vary": 2, "snow": 1, "leaf": 1, "soil": 2}
 CROP = "greens"                # 名前の作物の部分。後で足す作物は別の語にする
 COST = 500                     # 置くときと撤去のときの費用
-CLIMATES = "temperate,mediterran,tropic,desert,tundra,rocky,arctic"
 AXES = {"rise": "葉物・右上がりの畝", "fall": "葉物・右下がりの畝"}
 
 
@@ -31,7 +30,7 @@ def main():
         image.save(os.path.join(HERE, stem + ".png"))
         header = f"# 畑（{label}）。この表と PNG は draw_fields.py が書き出す。直すときはスクリプトを直して流し直す。"
         with open(os.path.join(HERE, stem + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(ground_decor.table(name, stem, COST, CLIMATES, header))
+            f.write(ground_decor.table(name, stem, COST, header))
 
 
 if __name__ == "__main__":
