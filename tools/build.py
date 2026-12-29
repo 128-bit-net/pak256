@@ -92,8 +92,13 @@ def dat_files(dat_dir):
     return sorted(n for n in os.listdir(dat_dir) if n.lower().endswith(".dat") and os.path.isfile(os.path.join(dat_dir, n)))
 
 
+def pak_name(rel):
+    """物のフォルダ（objects/ か infra/ からの相対）の pak のファイル名。"""
+    return rel.replace(os.sep, ".").replace("/", ".") + ".pak"
+
+
 def makeobj(rel, dat_dir):
-    pak = os.path.join(PAK_OUT, rel.replace(os.sep, ".").replace("/", ".") + ".pak")
+    pak = os.path.join(PAK_OUT, pak_name(rel))
     # 相対のパスで渡す（makeobj の出力に手元の絶対パスを出さないため）
     rel_dir = os.path.relpath(dat_dir, ROOT).replace(os.sep, "/")
     dats = dat_files(dat_dir)

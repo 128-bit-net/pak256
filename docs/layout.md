@@ -124,6 +124,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_pakimage.py` | `pakimage.py` の検査（pak の読み方。makeobj があれば、組んで取り出した画素が元の PNG と合うことも） |
 | `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
 | `check_zip.py` | 配布の zip の実物の中身と、起動に要る道・`simuconf.tab` の道路名の検査（下の「配布の zip の検査」。CI で流す） |
+| `source_zip.py` | `build/dat/`・`build/dat_infra/` の dat と PNG を、makeobj だけで pak を組める zip にまとめる（下の「makeobj だけで組む zip」） |
+| `source_readme.txt` | makeobj だけで組む zip の `readme.txt` の元 |
+| `test_source_zip.py` | `source_zip.py` の検査（小さい物の zip を広げ、中のスクリプトで組み直して同じ pak になること） |
 | `zip_readme.txt` | 配布の zip の `pak256/readme.txt` の元（`{version}` が版の名前になる） |
 | `test_check_zip.py` | `check_zip.py` の検査（合成した pak と zip で、抜けた物・道・道路名を見つけること） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
@@ -544,7 +547,7 @@ pak256/CREDITS.md
 CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.github/workflows/docs-lint.yml`（全部の PR と main への push。版は `ci.env`）。
 
 - PR と main への push では、`changes` のジョブの後に、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
-  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」）。zip は artifact `pak256-zip` に置く。
+  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」） → `tools/source_zip.py`（下の「makeobj だけで組む zip」）。配布の zip は artifact `pak256-zip`、makeobj だけで組む zip は `pak256-source-zip` に置く。
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 2 組に分けて 2 本のジョブ（`test (1)`・`test (2)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。`--shard` の分母はジョブの数（`strategy.job-total`）で、組を増やすときは `ci.yml` の matrix に番号を足す。#746）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。描き直しが `.md` を開いたら失敗にする。
 - **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
@@ -555,7 +558,23 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
 - 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 4 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
-- `v*` のタグを打つと、同じ zip を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+- `v*` のタグを打つと、同じ zip と、下の「makeobj だけで組む zip」を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+
+### makeobj だけで組む zip
+
+ソースを取った人が、Python の道具なしで pak を組めるように、Release には `pak256-<版>-source.zip` も添付する（[#1560](https://github.com/128-bit-net/pak256/issues/1560)）。`objects/` に dat を置かないのは、表（YAML）と同じ中身を 2 つ持つことになるため。
+
+```
+python -X utf8 tools/build.py
+python -X utf8 tools/source_zip.py <版の名前> --check
+```
+
+- `dist/source/pak256-<版の名前>-source.zip` を作る。`dist/` の直下に置かないのは、artifact `pak256-zip`（`dist/*.zip`）に混ざらないようにするため。
+- 中身は、`build/dat/`（`objects/` の下）と `build/dat_infra/`（`infra/` の下）の dat と PNG、全部の pak を組む `build.bat`・`build.sh`、`readme.txt`（`tools/source_readme.txt`）、許諾の文と作者の一覧。
+- `config/`・`text/`・`sound/`・`demo.sve` は入れない。pak に組まないファイルで、配布の zip にある。
+- スクリプトは `build.py` と同じく、`.dat` を名前の順に渡し、`Warning`・`ERROR` の行で止まる。
+- `--check` は zip を空のフォルダに広げて組み、`build/pak/` とバイトまで比べる。CI ではタグのときだけ付ける。PR では `test_source_zip.py` が小さい物で同じことを見る。
+- CI の artifact は `pak256-source-zip`。大きさは約 160MB（2026-12-29。ほとんどが描いたシートの PNG）。
 
 ### 手元で流すテスト
 
