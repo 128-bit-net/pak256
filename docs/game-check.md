@@ -630,10 +630,11 @@ with Game(env, "flat_1024_left_3", 47880, drive="right") as g:   # 起動の後�
 python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47880 --drive right --script course.nut --capture out/a.png
 ```
 
-- `--drive right`・`Game(drive="right")`: 設定の窓（`gui.open_dialog_tool(27)`）を開き、`drive_left` と `signals_on_left` のチェックを外す。`--drive left` は `drive_left` を付ける（`signals_on_left` は保存データのまま。`drive_left` が既に 1 なら窓を開かない）。省くと保存データのまま（今までと同じ）。
+- `--drive right`・`Game(drive="right")`: 設定の窓（`gui.open_dialog_tool(27)`）を開き、`drive_left` と `signals_on_left` のチェックを外す。`--drive left` は `drive_left` を付ける（`signals_on_left` は保存データのまま。`drive_left` が既に 1 なら窓を開かない）。`--drive left-signals`・`Game(drive="left-signals")` は `drive_left` と `signals_on_left` の両方を付け、窓を開き直して 2 つのチェックの画素を確かめる（#1545）。省くと保存データのまま（今までと同じ）。
+- **切り替える前に置いてあった信号と標識は、切り替えただけでは移さない前提で扱う**（保存して開き直すと移る。開き直さないときの位置は見ていない。#1545）。左に立った形を撮るときは、切り替えた後に置くか、保存して開き直す。
 - 通行の向きはスクリプトから書けないので、窓のチェックの画素を読んで `gui.click` で押す（ほかの設定には `settings.set_foot_path_weight`・`set_traffic_level` のように書ける物がある。本体の `script/api/api_settings.cc`。ある設定はそちらを使う）。設定の窓の値は、窓を閉じるまで効かない。押した後に窓を閉じ、`settings.get_drive_on_left()` で確かめて、狙いと違えば `RuntimeError` で止まる（起動の失敗として扱い、ゲームは閉じる）。窓の高さが足りない・チェックの色が読めないときも止まる。
-- 確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、窓のチェックを押したことしか確かめていない。
-- 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。本体の版を上げるときも測り直す（OTRP v64_3 は、設定の窓の位置と大きさ・2 つのチェックの位置が v64 と同じ。2026-12-29、#1531）。窓の別のタブや別の部品が、チェックの色（付いた・付いていない）と同じ画素になる所に当たると、誤って押すことがある。押した後の確かめは `drive_left` だけなので、ほかの設定の誤変更は見ていない。
+- `get_drive_on_left()` で確かめられるのは `drive_left` だけ。`signals_on_left` を読む API は無いので、`left-signals` は窓を開き直してチェックの画素を読み、`right` は窓のチェックを押したことしか確かめていない。
+- 窓の中のチェックの位置は、1600x900 の画面で測った値（`game.DRIVE_BOXES`）。`--screensize` を変えるときは測り直す。本体の版を上げるときも測り直す（OTRP v64_3 は、設定の窓の位置と大きさ・2 つのチェックの位置が v64 と同じ。2026-12-29、#1531）。窓の別のタブや別の部品が、チェックの色（付いた・付いていない）と同じ画素になる所に当たると、誤って押すことがある。押した後の確かめは、`right`・`left` では `drive_left` だけ（`left-signals` は 2 つのチェックを読み直す）で、ほかの設定の誤変更は見ていない。
 - **`--drive` を使うと、起動の中で窓の撮影（`Game.capture`）と `gui.click` が入る。** 手前に出す起動（`--front`）では、クリックの後、マウスは窓のあった位置に残る（窓を閉じると、そこは地図の上）。最小化の起動では、切り替えの後に世界の外へ動かす（上の「窓を出さない起動」）。その後の `Game.capture` は、マウスの升の印を消して撮る（下の「マウスの升の印が写らないようにする」）。
 - `tools/vehicle_check/` の走らせる道具（`run.py`・`rail_run.py`・`rail_curve_run.py`・`air_run.py`・`monorail_run.py`・`narrow_run.py`・`wide_run.py`・`tram_run.py`・`sound_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py`・`slope_run.py`）も `--drive`・`--lang` を受ける（`narrow_run.py`・`wide_run.py`・`freight_run.py`・`wood_run.py`・`balance_run.py`・`platform_short_run.py` は既定が right）。`run.py` が撮る名前の先頭の left・right は、実際の向き。
 - `--lang <コード>`・`Game(lang="en")`: 本体の `-lang`（2〜3 文字の英字）。省くと `ja`。`-lang` を付けないと起動の言語選びの画面で止まるので、必ず何かが付く。`en` で起動して、画面の下の状態の帯と窓が英語になることを確かめた。
@@ -1065,7 +1066,7 @@ gh api "https://uploads.github.com/repos/128-bit-net/pak256/releases/<release id
 
 版を出す前に、前の版の保存データが読めることを確かめる。いつもの場面の読み込みの比べは、上の `release_check.py` が行う。下は、版ごとに足す確かめと読み方（例: [v0.4.0 の記録](records/2026-11-26_v040-check.md)）。保存データを読み込む側は、道路名の書き換えを止める（`--keep-save-roads`・`Game(..., rewrite_roads=False)`。遊ぶ人の読み込みと同じにする）。
 
-1. **物の名前を先に見る。** 前の版から消えた・変わった名前は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、main の CI で `build` が走った直近の実行（文書だけの push では飛ぶ）の、`build` のログの `[check_names]` の行（比べた版・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` を読む。一覧で通した物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
+1. **物の名前を先に見る。** 前の版から消えた・変わった名前や、大きさ・向き・道の種類の変化は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、main の CI で `build` が走った直近の実行（文書だけの push では飛ぶ）の、`build` のログの `[check_names]` の行（知らせ・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` のうち前の版の後に足した行を読む。その行の物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
 2. **無くなる物を置いた保存データを作る。** 前の版の zip の中身だけで起動し（`Game(build=…, root=…)`）、いつもの運送の場面に加えて、無くなる物を置き、それを使う路線も出して、`world.save_game` で保存する。いつもの場面のスクリプトを流すだけでは、消える物を確かめたことにならない。
 3. **保存データを渡す。** 検証環境には書かない。実行ファイル・DLL・`config/` などを写した環境を作業フォルダに作り、その `save/` に置いて `--env` に渡す（記録の `mkenv.py`）。
 4. **今の版で読み込み、走らせる。** 本体が止まらないか、置いた升の物（建物・車庫は `mo_depot_road`・`mo_depot_rail`・木）、停留所の一覧、編成と収入を、読み込みの前後で比べる。同じ位置の画面も撮る。物が消えるときは、代わりの物を置き直して直るかを見る。
@@ -1103,7 +1104,7 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 
 `tools/test_check_demo.py`: `check_demo.py` の保存データの名前の読み方（長さつきの名前・圧縮の形）と `makeobj list` の読み方、コミットしてある `demo/demo.sve` が読めること。
 
-`tools/test_check_names.py`: `check_names.py` の前の版の選び方、(種類, 名前) の比べと消してよい物の一覧、zip の `pak256/` 直下の pak だけを読むこと、前の版が無いときに通り、取れないときと前の版の物が 0 個のときに失敗すること、タグの CI ではそのタグより小さい版と比べること。
+`tools/test_check_names.py`: 合成した pak と表で、`check_names.py` が名前の消失・大きさ・道の種類・向きの減りと並べ替え・差し込み・道と橋とトンネルと踏切の最後の 1 つで落ち、描き直しだけなら通ること、最高速度と踏切は知らせるだけなこと。表に無い版は取って比べること、版の並べ方（タグの CI ではそのタグより小さい版）、表と消してよい物の一覧が読めること、取れないときに失敗すること。
 
 `tools/test_package.py`: `package.py` の入れる物（`demo/demo.sve` が無ければ止まること）と、`build.py` が makeobj の `Warning`・`ERROR` の行で（終了コードが 0 でも）止まること。
 

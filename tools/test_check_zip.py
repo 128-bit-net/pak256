@@ -52,7 +52,7 @@ class CheckZipTest(unittest.TestCase):
         with open(path, "wb") as f:
             f.write(data)
 
-    def problems(self, drop=(), change=(), add=()):
+    def problems(self, drop=(), change=(), add=(), drop_readme=(), zip_name="pak256-v9.9.9.zip"):
         """package.py が集める物から zip を作り、drop を抜き、change を差し替え、add を足して調べる。"""
         entries = {}
         for arc, path in package.collect(self.root, self.build):
@@ -60,9 +60,12 @@ class CheckZipTest(unittest.TestCase):
                 entries[arc] = f.read()
         for name in drop:
             del entries[name]
+        entries["pak256/readme.txt"] = package.readme("v9.9.9")
+        for name in drop_readme:
+            del entries[name]
         entries.update(change)
         entries.update(add)
-        out = os.path.join(self.root, "a.zip")
+        out = os.path.join(self.root, zip_name)
         with zipfile.ZipFile(out, "w") as z:
             for name, data in entries.items():
                 z.writestr(name, data)
@@ -80,6 +83,17 @@ class CheckZipTest(unittest.TestCase):
         self.assertIn("pak256/ の外にある: other/x.txt", self.problems(add={"other/x.txt": b""}))
         self.assertIn("中身が元のファイルと違う: pak256/CREDITS.md",
                       self.problems(change={"pak256/CREDITS.md": b"x"}))
+
+    def test_readme(self):
+        name = "pak256/readme.txt"
+        self.assertIn(f"zip に無い: {name}", self.problems(drop_readme=[name]))
+        data = package.readme("v9.9.9")
+        self.assertTrue(data.startswith(b"\xef\xbb\xbf"))
+        self.assertIn("版の番号: v9.9.9\r\n".encode("utf-8"), data)
+        self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
+        for bad in (package.readme("v9.9.8"), data.replace(b"\r\n", b"\n"), data[3:]):
+            self.assertIn(f"{name} が元", self.problems(change={name: bad}))
+        self.assertIn("pak256-<版>.zip でない", self.problems(zip_name="a.zip"))
 
     def test_missing_ways(self):
         out = self.problems(drop=["pak256/road.pak"])

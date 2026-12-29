@@ -124,12 +124,15 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_pakimage.py` | `pakimage.py` の検査（pak の読み方。makeobj があれば、組んで取り出した画素が元の PNG と合うことも） |
 | `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
 | `check_zip.py` | 配布の zip の実物の中身と、起動に要る道・`simuconf.tab` の道路名の検査（下の「配布の zip の検査」。CI で流す） |
+| `zip_readme.txt` | 配布の zip の `pak256/readme.txt` の元（`{version}` が版の名前になる） |
 | `test_check_zip.py` | `check_zip.py` の検査（合成した pak と zip で、抜けた物・道・道路名を見つけること） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
 | `test_check_demo.py` | `check_demo.py` の検査（保存データの名前の読み方・`makeobj list` の読み方） |
-| `check_names.py` | 前の版の Release の物の名前が、`build/pak/` に全部あるかの検査（下の「物を消す・名前を変えるとき」。CI で流す） |
+| `check_names.py` | 公開した全部の版の物と `build/pak/` を比べ、前の版の地図が壊れる変更を止める検査（下の「物を消す・名前を変えるとき」。CI で流す） |
+| `pak_meta.py` | pak の節を直に読み、物の名前と、大きさ・向き・道の種類などの値を出す（`check_names.py` が使う） |
+| `released_objects.py`・`released_objects.json` | 公開した版の物の表と、版を出した後に表へ足す道具（下の「物を消す・名前を変えるとき」） |
 | `removed_names.txt` | `check_names.py` が通す、消してよい物の一覧（理由つき） |
-| `test_check_names.py` | `check_names.py` の検査（前の版の選び方・比べ方・一覧の読み方・取れないときに失敗すること） |
+| `test_check_names.py` | `check_names.py`・`pak_meta.py`・`released_objects.py` の検査（合成した pak で、名前が消える・大きさ・道の種類・向きの変化・最後の 1 つで落ちること） |
 | `check_gauge_names.py`・`test_check_gauge_names.py` | 本体の訳の名前のうち「リニア」「マグレブ」「ナロー」を含む物を、`text/ja.tab`・`en.tab` が上書きしているかの検査（#367。本体の `ja.tab` を読む。使い方はファイルの先頭）と、その検査 |
 | `track_roles.py` | 軌道の種類ごとの役割の値の案（`PROPOSAL`）と、案を入れる前の値と案の収支の見積もり（案は入った後なので、`--set proposal` は二重に掛かる）（[balance.md](balance.md) の 6 章。#811）。`lstar.py` の式を使う |
 | `lstar.py` | 車両の yaml から、編成ごと・年ごとの損益分岐の乗車率 `L*` を出す（[balance.md](balance.md) の 5 章） |
@@ -532,6 +535,7 @@ pak256/config/          config/ の中身
 pak256/text/            text/ の中身
 pak256/sound/           sound/ の中身
 pak256/demo.sve         demo/demo.sve（初期マップ）
+pak256/readme.txt       遊ぶ人向けの説明（tools/zip_readme.txt）
 pak256/LICENSE.md
 pak256/LICENSES/        許諾の本文
 pak256/CREDITS.md
@@ -598,6 +602,7 @@ CI の `build` ジョブは、`package.py` の後に `tools/check_zip.py` で作
 
 見るもの（問題は全部並べて、終了コード 1）:
 
+- 説明: `pak256/readme.txt` があり、`tools/zip_readme.txt` の版の番号を zip の名前の版にしたもの（UTF-8 の BOM と CRLF）と同じ。版の名前が無い組み方は無く、タグでない CI は `dev-<SHA の 7 字>` が版の番号になる。
 - 中身: 全部が `pak256/` の下で、上の一覧のファイルが過不足なくあり、バイトが元のファイルと同じ。あるはずの一覧は `package.py` に頼らず、道具の側でリポジトリのファイルから作る。**配布の zip に入れる物の種類を増やすときは、`check_zip.py` の `expected_files` も直す。**
 - 道: zip の中の pak に、道路と線路の、地上の普通の道（`system_type=0`）でアイコンのある物がある。道が無いと本体は起動しない（[game-check.md](game-check.md) の「道路と線路の道が無い pak では起動できない」）。
 - 道路名: zip の中の `config/simuconf.tab` の `city_road[n]`・`intercity_road[n]` の名前の道路が pak にある。どちらも `[0]` の行が要る。
@@ -726,12 +731,25 @@ python -X utf8 tools/demo_citycar.py --write   # demo.sve の 2 つの値だけ�
 
 CI が `tools/check_demo.py` を流し、`demo.sve` が使う `pak256_`・`ami_` の名前が組んだ pak に無ければ失敗する。失敗したら、`demo.sve` を作り直す。名前を変えない中身の変更（大きさ・way の種類など）と、`pak256_`・`ami_` で始まらない名前（貨物・地面など）は、この検査で分からない。
 
-遊ぶ人の保存データのために、CI の `build` ジョブは `tools/check_names.py` も流す（[#313](https://github.com/128-bit-net/pak256/issues/313)）。前の版の Release の zip と `build/pak/` を `makeobj list` で比べ、前の版にある (種類, 名前) が 1 つでも無ければ失敗する。名前の頭は問わず、よそから取り込んだ物が消えた場合も、種類だけが変わった物も止まる。ただし、地面・GUI・煙の pak（`ground.*.pak`・`gui.pak`・`smoke.pak`）は `makeobj list` の表に行が出ないので、この検査では分からない。
+遊ぶ人の保存データのために、CI の `build` ジョブは `tools/check_names.py` も流す（[#313](https://github.com/128-bit-net/pak256/issues/313)・[#1538](https://github.com/128-bit-net/pak256/issues/1538)）。公開した全部の版（プレリリースも）の物と `build/pak/` を比べる。保存データは物を名前で引き、名前が同じでも中身の形が変わると、置いてある物が壊れるため。
 
-- 前の版は、公開済み（下書き・プレリリースでない）の `v*` の Release のうち番号がいちばん大きい物。タグの CI では、そのタグより小さい番号から選ぶ。それより前の版にだけある名前は見ない。
-- 消してよいときは、`tools/removed_names.txt` に 1 行 1 つで「種類 名前 # 理由」を足す（種類と名前は失敗のログのとおり。理由は省けない）。次の版を出すと行は効かなくなる（ログに「消してよい」と出る）ので、消す。
-- 当てはまる Release が 1 つも無いときは通す。Release の一覧か zip が取れない・読めないときは失敗する（黙って通さない。GitHub の側の一時の失敗なら、ジョブを流し直す）。
-- 手元では `python -X utf8 tools/build.py` の後に `python -X utf8 tools/check_names.py`（`gh auth login` が要る。zip を持っていれば `--prev <zip>`）。
+| 変更 | 結果 |
+|---|---|
+| (種類, 名前) が消える（名前の頭は問わない。種類だけが変わっても同じ） | 止める。`tools/removed_names.txt` に書くと通る |
+| 建物・産業の大きさ、向きの数の減り・並べ替え、道・橋・トンネル・車両・標識などの waytype・system_type、車庫・停留所の建物の種類 | 止める。通す口は無いので、別の名前で足して古い物は隠して残す |
+| 道・橋・トンネルの waytype と system_type の組ごと、踏切の道の組ごとの数が 0 になる。道と橋は、道具の欄に出る（アイコンのある）物が 0 になる | 止める（`removed_names.txt` に書いても通らない）。置いた地図が開けないか、別の物に替わるため |
+| 道・橋・トンネルの最高速度、道と道の組に使う踏切（直前の版から） | 知らせるだけ |
+
+- 向きの並べ替えと途中への差し込みは、「前の版の番号の絵がその番号に無くなり、別の番号にある」で見る。並べ替えと描き直しを同時にした物は見つからないので、しない。
+- 送電線の system_type は比べない（本体の `leitung_t::rdwr` は名前だけで引く）。
+- 地面・GUI・煙の pak は物の名前が無いので、見ない。
+- pak は `makeobj list` でなく節を直に読む（`makeobj list` は `power.pak` の途中で一覧を打ち切り、`pak256_powerline`・`pak256_power_tunnel` が出ない。2026-12-29 に makeobj 60.12 で確かめた）。
+- 消してよいときは、`tools/removed_names.txt` に 1 行 1 つで「種類 名前 # 理由」を足す（種類と名前は失敗のログのとおり。理由は省けない）。版を出しても行は消さない。
+- 比べる相手は `tools/released_objects.json`（版ごとの zip を毎回取らないための表）。表に無い公開済みの版は、CI がその場で zip を取って比べるので、足し忘れても抜けない。
+- **版を公開した後**（プレリリースでも）: `python -X utf8 tools/released_objects.py` で表に足し、差分を PR にする（`gh auth login` が要る。表を作り直すときは `--rebuild`。版の数だけ zip を取る）。
+- タグの CI で表に無い版を取るときは、そのタグより前の版だけを取る（表にある版は全部比べる）。
+- 表や zip が取れない・読めないときは失敗する（黙って通さない。GitHub の側の一時の失敗なら、ジョブを流し直す）。makeobj を上げて節の版が変わったら `pak_meta.py` の読む位置を直す。
+- 手元では `python -X utf8 tools/build.py` の後に `python -X utf8 tools/check_names.py`（1 つの版とだけ比べるときは `--prev <zip>`）。
 
 ## AMI の同梱をやめた（#335）
 
