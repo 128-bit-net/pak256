@@ -71,12 +71,14 @@ LOOKS = {
                   tones={**{n: tuple(v * t for v, t in zip(c, EARTH)) for n, c in STONES.items()}, "rust": (0.235, 0.180, 0.115)},
                   share=(0.25, 0.45), rust=0.60, oil=0.20, soil=0.40, bed=grey(0.25, EARTH), toe=grey(0.12, EARTH), weeds=90),
     # 低速の線路（支線。#1511）: 細い古い砂利の帯と、外に踏み固めた土の路肩。くすんだレール。apron は路肩の色と幅（経路からの距離）、
-    # mottle は路肩の色のむら（夏だけ）、peek は雪の日に雪の間からのぞく土の色と割合
+    # mottle は路肩の色のむら（夏だけ）、bare は雪の日に路肩の雪からのぞく土のまだら（外側・中ほど）、old_ties は古びて色の違うまくらぎ（黒ずみ・白け。夏, 雪）、
+    # gravel_end・earth_end は行き止まりで砂利・路肩の土が尽きる所（レールの端から先へ延ばす長さ, その先の丸みの奥行き ÷ 半幅）
     "branch": dict(sleeper="timber", rail=DULL, edge=0.08, crib=0.060,
                    tones={**{n: tuple(v * t for v, t in zip(c, (1.12, 1.06, 0.95))) for n, c in STONES.items()}, "soil": (0.220, 0.140, 0.075)},
                    share=(0.35, 0.45), rust=0.45, oil=0.20, soil=0.30, bed=grey(0.29, (1.0, 0.96, 0.88)), toe=(0.160, 0.105, 0.058), weeds=25,
-                   apron=((0.300, 0.195, 0.100), 1.28), mottle=((0.240, 0.150, 0.078), (0.360, 0.250, 0.135)), peek=((0.400, 0.330, 0.270), 0.22),
-                   frost=(0.170, 0.100, 0.060), snow_weeds=(0.270, 0.180, 0.080)),
+                   apron=((0.300, 0.195, 0.100), 1.28), mottle=((0.240, 0.150, 0.078), (0.360, 0.250, 0.135)), bare=((0.560, 0.480, 0.410), (0.400, 0.310, 0.235)),
+                   frost=(0.170, 0.100, 0.060), old_ties=(((0.100, 0.056, 0.032), (0.137, 0.083, 0.051)), ((0.270, 0.185, 0.115), (0.280, 0.195, 0.135))),
+                   gravel_end=(0.25, 1.25), earth_end=(0.50, 1.55)),
     # 高速の線路（スラブ軌道。#1522）: 砕石は無い。暗いコンクリートの路盤の上に、明るい床の板（slab）を並べる。
     # レールは、太めの明るい頭（head_k 倍の幅）の両脇を暗い汚れの帯（stain。茶色に寄せると、床と混ざる画素が灰緑になる）ではさみ、昼の等倍でも床に溶けないようにする。板の目地と締結の列も線路の印。
     # slab は板の色と半幅、joint は目地、base は路盤、rim は路盤の縁。winter は雪の日の色（板の上だけ雪が解けて、ぬれている）。
@@ -156,6 +158,45 @@ def _wave(x, y, seed):
     return min(1.0, max(0.0, 0.5 + total / 5))
 
 
+def _noise(x, y, n, seed):
+    """升の 1 辺を n 個に割った、周期つきのなめらかなむら（0〜1）。_wave より細かい、かたまりの出入りに使う"""
+    a, b = (x / TILE + 0.5) * n, (y / TILE + 0.5) * n
+    i, j = math.floor(a), math.floor(b)
+    s, t = a - i, b - j
+    s, t = s * s * (3 - 2 * s), t * t * (3 - 2 * t)
+    v = lambda p, q: random.Random((p % n) * 7919 + (q % n) * 104729 + seed * 1299709).random()
+    return (v(i, j) * (1 - s) + v(i + 1, j) * s) * (1 - t) + (v(i, j + 1) * (1 - s) + v(i + 1, j + 1) * s) * t
+
+
+def _over(v, low, high):
+    """v が low で 0、high で 1"""
+    return min(1.0, max(0.0, (v - low) / (high - low)))
+
+
+class Ended(list):
+    """途中で終わる帯の経路。始点から先は、奥行きが半幅の long 倍の半円（楕円）で閉じる。ragged は先の縁の出入り（1 で半幅の 2 割ほど）"""
+
+    def __init__(self, points, long, ragged):
+        super().__init__(points)
+        self.long, self.ragged = long, ragged
+        self.ahead = (points[0] - points[1]).normalized()  # 先の向き
+        self.side = Vector((-self.ahead.y, self.ahead.x))
+
+    def bump(self, a):
+        """丸みの向き a（0 と π が両脇、π/2 が先）での、半幅の倍率"""
+        return 1 + self.ragged * math.sin(a) * (0.16 * math.sin(3 * a + 0.6) + 0.11 * math.sin(7 * a + 2.0) + 0.06 * math.sin(12 * a))
+
+    def polar(self, x, y):
+        """始点より先の点の (半幅の向きの距離, 丸みの向き)。先でなければ None"""
+        v = Vector((x - self[0].x, y - self[0].y))
+        ahead, across = v.dot(self.ahead) / self.long, v.dot(self.side)
+        return (math.hypot(across, ahead), math.atan2(ahead, across)) if ahead > 0 else None
+
+    def way(self, a):
+        """丸みの向き a の、始点からの向き（長さは半幅を 1 とする）"""
+        return self.side * math.cos(a) + self.ahead * (self.long * math.sin(a))
+
+
 def scatter(spacing, seed):
     """升に spacing 以上離して散らした点 (x, y, 種)。升の 1 辺を周期にして、辺をまたいでも離れている。"""
     rnd = random.Random(seed)
@@ -223,7 +264,21 @@ class Track:
         return [(0.0, crib), (self.half, crib), (self.half + 0.10, crown), (self.crest, crown), (self.bottom, 0.0)]
 
     def whole(self, path):
-        """道床を敷く経路。行き止まりは、AMI の道床（bed_to_edge）と同じく升の端まで延ばす"""
+        """道床を敷く経路。行き止まりは、AMI の道床（bed_to_edge）と同じく升の端まで延ばす。look に gravel_end があれば、升の途中で丸く尽きる"""
+        return self.ended(path, "gravel_end", 1.0) or self.to_edge(path)
+
+    def earth(self, path):
+        """路肩の土を敷く経路。行き止まりでは、砂利より先まで延びて丸く尽きる"""
+        return self.ended(path, "earth_end", 0.0) or self.to_edge(path)
+
+    def ended(self, path, key, ragged):
+        """行き止まりの経路を Ended にする。行き止まりでない経路・床の上・look に key が無いときは None"""
+        if self.deck or key not in self.look or len(self.to_edge(path)) == len(path):
+            return None
+        length, long = self.look[key]
+        return Ended([path[0] - (path[1] - path[0]).normalized() * length] + list(path), long, ragged)
+
+    def to_edge(self, path):
         inner = [max(abs(p.x), abs(p.y)) < TILE / 2 - 0.01 for p in (path[0], path[-1])]
         if inner[0] and not inner[1]:
             d = (path[1] - path[0]).normalized()
@@ -235,6 +290,9 @@ class Track:
     @staticmethod
     def offset(path, x, y):
         """点から経路までの距離"""
+        tip = path.polar(x, y) if isinstance(path, Ended) else None
+        if tip:
+            return tip[0] / path.bump(tip[1])
         best = 1e9
         for a, b in zip(path, path[1:]):
             dx, dy = b.x - a.x, b.y - a.y
@@ -243,6 +301,21 @@ class Track:
                 t = min(1.0, max(0.0, t))
                 best = min(best, math.hypot(x - a.x - dx * t, y - a.y - dy * t))
         return best
+
+    @staticmethod
+    def cap(line, rings, keep=lambda n: True, count=28):
+        """Ended の経路 line の先を閉じる面。rings は (半幅を返す関数（丸みの向き → 半幅）, 高さ) の並び（内から外）。keep は面の外向きで選ぶ"""
+        verts, faces, m = [], [], len(rings)
+        for i in range(count + 1):
+            a = math.pi * i / count
+            for radius, z in rings:
+                p = line[0] + line.way(a) * (radius(a) * line.bump(a))
+                verts.append(Vector((p.x, p.y, z)))
+        for i in range(count):
+            a = math.pi * (i + 0.5) / count
+            if keep(line.side * (math.cos(a) * line.long) + line.ahead * math.sin(a)):
+                faces += [(m * i + j, m * i + j + 1, m * (i + 1) + j + 1, m * (i + 1) + j)[::-1] for j in range(m - 1)]
+        return verts, faces
 
     def spots(self, path):
         """まくらぎの (位置, 向き)。AMI の在来線と同じ所"""
@@ -363,7 +436,11 @@ class Track:
         """石の下の面（石のすき間に見える暗い所）"""
         right = [(u * k, max(0.004, z - 0.012)) for u, z in self.stops()[1:-1]] + [((self.bottom - 0.08) * k, 0.012)]
         foot = right[-1][0]
-        return self.R.sweep(self.whole(path), [(-foot, 0.0), (foot, 0.0)] + right[::-1] + [(-u, z) for u, z in right])
+        line = self.whole(path)
+        body = self.R.sweep(line, [(-foot, 0.0), (foot, 0.0)] + right[::-1] + [(-u, z) for u, z in right])
+        if not isinstance(line, Ended):
+            return body
+        return self.R.merge([body, self.cap(line, [(lambda a, u=u: u, z) for u, z in [(0.0, right[0][1])] + right])])
 
     def slope(self, sunny):
         """肩の斜面の下地。上面より暗くして、上面・斜面・地面の 3 つの帯に分ける。光の来る側（sunny）と反対側で材質を変える"""
@@ -377,20 +454,30 @@ class Track:
                 z = self.surface(self.crest) - 0.008
                 ring = [(a, z - 0.03), (b, 0.004), (b, 0.018), (a, z)]
                 geo.append(self.R.sweep(bed, [(side * u, h) for u, h in ring][::side]))
+            if isinstance(bed, Ended):
+                rings = [(lambda a: self.crest * k, self.surface(self.crest) - 0.008), (lambda a: (self.bottom - 0.07) * k, 0.018)]
+                tip = self.cap(bed, rings, lambda n: (n.x + n.y < -1e-6) == sunny)
+                if tip[1]:
+                    geo.append(tip)
             return self.R.merge(geo) if geo else None
         return shape
 
     def toe(self, path, k):
         """裾の土。幅が出入りする薄い帯（地面の草との境を直線にしない）"""
         bed, geo, step = self.whole(path), [], TILE / 90
+
+        def rim(p, n):
+            w = _wave(p.x + n.x, p.y + n.y, 5)
+            q = Vector((_wrap(p.x + n.x * self.bottom * k), _wrap(p.y + n.y * self.bottom * k)))
+            rough = random.Random(int(round(q.x * 40)) * 1009 + int(round(q.y * 40))).random()
+            return self.bottom - self.look["edge"] * (0.7 * w + 0.3 * rough)
+
+        # 途中で尽きる帯は、始点から数えて丸い先とすき間なくつなぐ
         for side in (1, -1):
             verts, faces = [], []
-            for p, a in self.R.along(bed, step, self.R.PATH_EXT % step):
+            for p, a in self.R.along(bed, step, 0.0 if isinstance(bed, Ended) else self.R.PATH_EXT % step):
                 n = Vector((-math.sin(a), math.cos(a))) * side
-                w = _wave(p.x + n.x, p.y + n.y, 5)
-                q = Vector((_wrap(p.x + n.x * self.bottom * k), _wrap(p.y + n.y * self.bottom * k)))
-                rough = random.Random(int(round(q.x * 40)) * 1009 + int(round(q.y * 40))).random()
-                reach = self.bottom - self.look["edge"] * (0.7 * w + 0.3 * rough)
+                reach = rim(p, n)
                 for u, z in ((self.bottom - 0.22, 0.002), (reach, 0.002), (reach, 0.012), (self.bottom - 0.22, 0.03)):
                     verts.append(Vector((p.x + n.x * u * k, p.y + n.y * u * k, z)))
             count = len(verts) // 4
@@ -399,35 +486,70 @@ class Track:
                     f = (4 * i + j, 4 * i + (j + 1) % 4, 4 * i + 4 + (j + 1) % 4, 4 * i + 4 + j)
                     faces.append(f if side < 0 else f[::-1])
             geo.append((verts, faces))
+        if isinstance(bed, Ended):
+            edge = lambda a: rim(bed[0], bed.way(a)) * k
+            geo.append(self.cap(bed, [(lambda a: (self.bottom - 0.22) * k, 0.03), (edge, 0.012), (edge, 0.002)]))
         return self.R.merge(geo)
 
+    def rim(self, x, y):
+        """路肩の縁の、経路からの距離。所々が欠けて、砂利の裾まで草が入る。(x, y) は縁のあたりの位置で、升の中の位置だけで決まる（隣の升・分岐とそろう）"""
+        x, y = _wrap(x), _wrap(y)
+        mid, small = _noise(x, y, 13, 3), _noise(x, y, 19, 8)
+        out = 1.21 + 0.18 * (_noise(x, y, 11, 5) - 0.5) + 0.12 * (small - 0.5)
+        out -= 0.15 * _over(mid, 0.48, 0.70) + 0.10 * _over(small, 0.60, 0.80)
+        return min(1.40, max(self.bottom + 0.14, out))  # 欠けても路肩は 1〜2px 残す
+
+    def tip_rim(self, line, a):
+        """行き止まりの丸い先の、向き a での路肩の縁。先ほど大きくほどき、深い欠けは入れない（とがった角が残る）"""
+        q, front = line[0] + line.way(a) * self.look["apron"][1], math.sin(a)
+        edge = self.rim(q.x, q.y)
+        edge += front * 0.8 * (1.14 - edge)
+        return edge * (1 + front * 0.28 * (_noise(q.x, q.y, 17, 23) - 0.5))
+
+    def on_apron(self, line, k, x, y):
+        """点 (x, y) から路肩の縁までの余り（負なら路肩の外）。line は earth の経路"""
+        tip = line.polar(x, y) if isinstance(line, Ended) else None
+        if tip:
+            return self.tip_rim(line, tip[1]) - tip[0]
+        near = None
+        for a, b in zip(line, line[1:]):
+            d = b - a
+            t = min(1.0, max(0.0, ((x - a.x) * d.x + (y - a.y) * d.y) / d.length_squared))
+            n = Vector((x - a.x - d.x * t, y - a.y - d.y * t))
+            if near is None or n.length < near[1].length:
+                near = (a + d * t, n)
+        p, n = near
+        q = p + n.normalized() * (self.look["apron"][1] * k)
+        return self.rim(q.x, q.y) - n.length / k
+
     def apron(self, path, k):
-        """道床の下と外の土の帯。縁は出入りする（砂利の薄い支線。#1511）"""
-        bed, geo, step = self.whole(path), [], TILE / 90
+        """道床の下と外の土の帯。縁は rim で出入りする（砂利の薄い支線。#1511）"""
+        line, geo, step = self.earth(path), [], TILE / 90
         reach = self.look["apron"][1]
         for side in (1, -1):
             verts, faces = [], []
-            for p, a in self.R.along(bed, step, self.R.PATH_EXT % step):
+            for p, a in self.R.along(line, step, 0.0 if isinstance(line, Ended) else self.R.PATH_EXT % step):
                 n = Vector((-math.sin(a), math.cos(a))) * side
-                q = Vector((_wrap(p.x + n.x * reach * k), _wrap(p.y + n.y * reach * k)))
-                rough = random.Random(int(round(q.x * 40)) * 1013 + int(round(q.y * 40))).random()
-                edge = reach - 0.05 - 0.18 * _wave(q.x, q.y, 41) - 0.08 * rough
+                edge = self.rim(p.x + n.x * reach * k, p.y + n.y * reach * k)
                 for u in (0.0, edge):
                     verts.append(Vector((p.x + n.x * u * k, p.y + n.y * u * k, 0.001)))
             for i in range(len(verts) // 2 - 1):
                 f = (2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2)
                 faces.append(f if side < 0 else f[::-1])
             geo.append((verts, faces))
+        if isinstance(line, Ended):
+            geo.append(self.cap(line, [(lambda a: 0.0, 0.001), (lambda a: self.tip_rim(line, a), 0.001)], count=44))
         return self.R.merge(geo)
 
     def patches(self, seed, share):
-        """路肩の上の小さな面（土の色のむら、雪の間の土）。seed で散らし、share は置く割合（0〜1）（#1511）"""
+        """路肩の土の色のむら（小さな面）。seed で散らし、share は置く割合（0〜1）（#1511）"""
         def shape(path, k):
-            bed, geo = self.whole(path), []
+            bed, soil, geo = self.whole(path), self.earth(path), []
             for x, y, i in scatter_cached(0.24, seed):
-                u = self.offset(bed, x, y) / k
                 rnd = random.Random(i * 53 + seed)
-                if not self.bottom - 0.04 < u < self.look["apron"][1] - 0.22 or rnd.random() > share * 2 * _wave(x, y, seed):
+                if self.offset(bed, x, y) / k <= self.bottom - 0.04 or self.offset(soil, x, y) / k >= self.look["apron"][1] - 0.22:
+                    continue
+                if rnd.random() > share * 2 * _wave(x, y, seed) or self.on_apron(soil, k, x, y) < 0.13:
                     continue
                 r = rnd.uniform(0.06, 0.11)
                 ring = [Vector((x + r * math.cos(a) * rnd.uniform(0.6, 1.4), y + r * math.sin(a) * rnd.uniform(0.6, 1.4), 0.004))
@@ -435,6 +557,57 @@ class Track:
                 geo.append((ring, [tuple(range(6))]))
             return self.R.merge(geo) if geo else None
         return shape
+
+    def bare_ground(self, core):
+        """雪の日に、路肩の雪からのぞく土のまだら（線路に沿って長い面）。core は中ほどの濃い所。
+        路肩の残る所に収まる位置と大きさにし、収まらなければ置かない。升の辺にも掛けない（隣が曲がりだと、そこで切れて見える）"""
+        def shape(path, k):
+            bed, soil, geo = self.whole(path), self.earth(path), []
+            for x, y, i in scatter_cached(0.34, 307):
+                rnd = random.Random(i * 41 + 11)
+                u, v = self.offset(bed, x, y) / k, self.offset(soil, x, y) / k
+                if not self.bottom + 0.02 < u or v > self.look["apron"][1] - 0.20 or rnd.random() > 0.80 * _over(_noise(x, y, 7, 61), 0.25, 0.60):
+                    continue
+                a, b = min(zip(path, path[1:]), key=lambda s: ((s[0] + s[1]) / 2 - Vector((x, y))).length)
+                d = (b - a).normalized()
+                if abs(u - v) > 0.01:  # 行き止まりの先は土が広いので、数を減らして丸くする
+                    if rnd.random() < 0.65:
+                        continue
+                    long, wide = rnd.uniform(0.18, 0.30), rnd.uniform(0.14, 0.22)
+                else:
+                    long, wide = rnd.uniform(0.15, 0.34), rnd.uniform(0.10, 0.15)
+                radii = [rnd.uniform(0.65, 1.15) for _ in range(12)]
+
+                def ring(size, move, z):
+                    out = []
+                    for j, r in enumerate(radii):
+                        e, f = long * size * r * math.cos(j * math.pi / 6), wide * size * r * math.sin(j * math.pi / 6) + move
+                        out.append(Vector((x + d.x * e - d.y * f, y + d.y * e + d.x * f, z)))
+                    return out
+
+                def fits(p):
+                    return (max(abs(p.x), abs(p.y)) < TILE / 2 - 0.04 and self.on_apron(soil, k, p.x, p.y) > 0.03
+                            and self.offset(bed, p.x, p.y) / k > self.bottom - self.look["edge"])
+
+                # 縮める前に、線路と直角の向きへ少しずらして収まる所を探す
+                spot = next(((m, w) for m in (1.0, 0.85, 0.7) for w in (0, 0.04, -0.04, 0.08, -0.08, 0.12, -0.12, 0.16, -0.16) if all(map(fits, ring(m, w, 0.0)))), None)
+                if spot:
+                    geo.append((ring(spot[0] * 0.58, spot[1], 0.006) if core else ring(*spot, 0.004), [tuple(range(12))]))
+            return self.R.merge(geo) if geo else None
+        return shape
+
+    def stray(self, path, k):
+        """行き止まりの砂利の丸い先から、土へこぼれた石"""
+        bed, soil, geo = self.whole(path), self.earth(path), []
+        if not isinstance(bed, Ended):
+            return None
+        for x, y, i in scatter_cached(0.21, 401):
+            rnd = random.Random(i * 43 + 3)
+            u = self.offset(bed, x, y) / k
+            if not bed.polar(x, y) or u < self.bottom - 0.05 or self.on_apron(soil, k, x, y) < 0.16 or rnd.random() > 0.75 - 1.3 * (u - self.bottom):
+                continue
+            geo.append(stone(x, y, 0.0, rnd.uniform(0.085, 0.120), 0.03, rnd))
+        return self.R.merge(geo) if geo else None
 
     def weeds(self, path, k):
         """裾の草の株（細い三角の葉）"""
@@ -472,12 +645,16 @@ class Track:
         return verts, faces
 
     def sleepers(self, tone):
-        """まくらぎのうち、色が tone 番目の物"""
+        """まくらぎのうち、色が tone 番目の物。0〜2 は SLEEPERS の 3 色、3・4 は look の old_ties（それぞれ 2 割）"""
         def shape(path, k):
             geo = []
             for p, ang in self.spots(path):
                 rnd = self.tie_seed(p)
-                if rnd.choice((0, 0, 1, 1, 2)) != tone:
+                color = rnd.choice((0, 0, 1, 1, 2))
+                if "old_ties" in self.look:
+                    old = random.Random(rnd.random()).random()
+                    color = 3 if old < 0.20 else 4 if old < 0.40 else color
+                if color != tone:
                     continue
                 w, half, z = self.width / 2, self.half * k, self.sleeper_top
                 if self.look["sleeper"] == "concrete":
@@ -658,15 +835,19 @@ class Track:
             add("toe", "bed", "bed", self.toe, (f"{tag}_toe", look["toe"], 0.95), solid=True)
             for i in (1, 2):
                 add(f"sleeper{i}", "rail", "gauge", self.sleepers(i), wood[i], frost)
+            for i, (summer, winter) in enumerate(look.get("old_ties", ()), 3):
+                add(f"sleeper{i}", "rail", "gauge", self.sleepers(i), (f"{tag}_tie{i}", summer, 0.85), (f"{tag}_tie{i}_snow", winter, 0.9))
             add("shade", "rail", "gauge", self.shade, (f"pak256_sleeper_{look['sleeper']}_shade", tie["shade"], 0.95))
             add("tie_plate", "rail", "gauge", self.plates, plate, plate)  # 名前は ami_way_deck.py の部品と重ねない（skin は名前で効く）
             if not deck and look.get("apron"):
                 add("apron", "bed", "bed", self.apron, (f"{tag}_apron", look["apron"][0], 0.95), SNOW, solid=True)
                 for n, (seed, color) in enumerate(zip((133, 139), look["mottle"])):
                     add(f"mottle{n}", "bed", "bed", self.patches(seed, 0.35), (f"{tag}_mottle{n}", color, 0.95), invisible, solid=True)
-                add("peek", "bed", "bed", self.patches(151, look["peek"][1]), invisible, (f"{tag}_peek", look["peek"][0], 0.95), solid=True)
+                for n, color in enumerate(look["bare"]):
+                    add(f"bare{n}", "bed", "bed", self.bare_ground(n), invisible, (f"{tag}_bare{n}", color, 0.95), solid=True)
+                add("stray", "bed", "bed", self.stray, (f"{tag}_mid", look["tones"]["mid"], 0.95), SNOW, solid=True)
             if not deck and look["weeds"]:
-                add("weeds", "bed", "bed", self.weeds, (f"{tag}_weeds", (0.190, 0.290, 0.065), 0.9, 0.0, 0.45), (f"{tag}_dry", look["snow_weeds"], 0.9) if "snow_weeds" in look else invisible, solid=True)
+                add("weeds", "bed", "bed", self.weeds, (f"{tag}_weeds", (0.190, 0.290, 0.065), 0.9, 0.0, 0.45), invisible, solid=True)
         profile["parts"] = tuple(parts.values()) + tuple(new)
         profile["replace"] = replace
         profile["skin"] = dict(profile.get("skin") or {}, **skin)
