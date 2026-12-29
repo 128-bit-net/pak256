@@ -1065,7 +1065,7 @@ gh api "https://uploads.github.com/repos/128-bit-net/pak256/releases/<release id
 
 版を出す前に、前の版の保存データが読めることを確かめる。いつもの場面の読み込みの比べは、上の `release_check.py` が行う。下は、版ごとに足す確かめと読み方（例: [v0.4.0 の記録](records/2026-11-26_v040-check.md)）。保存データを読み込む側は、道路名の書き換えを止める（`--keep-save-roads`・`Game(..., rewrite_roads=False)`。遊ぶ人の読み込みと同じにする）。
 
-1. **物の名前を先に見る。** 前の版から消えた・変わった名前は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、main の CI で `build` が走った直近の実行（文書だけの push では飛ぶ）の、`build` のログの `[check_names]` の行（比べた版・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` を読む。一覧で通した物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
+1. **物の名前を先に見る。** 前の版から消えた・変わった名前や、大きさ・向き・道の種類の変化は、CI の `tools/check_names.py` が止める（[layout.md](layout.md) の「物を消す・名前を変えるとき」）。版を出す前は、main の CI で `build` が走った直近の実行（文書だけの push では飛ぶ）の、`build` のログの `[check_names]` の行（知らせ・一覧で通した物・増えた物の数）と、`tools/removed_names.txt` のうち前の版の後に足した行を読む。その行の物が、確かめる対象になる。この検査は zip の中身を比べるもので、前の版の説明や記録は見ない（AMI の pak の中の物は、pak256 の側で使っていなくても置ける。v0.3.1 の AMI の停留所がそうだった）。
 2. **無くなる物を置いた保存データを作る。** 前の版の zip の中身だけで起動し（`Game(build=…, root=…)`）、いつもの運送の場面に加えて、無くなる物を置き、それを使う路線も出して、`world.save_game` で保存する。いつもの場面のスクリプトを流すだけでは、消える物を確かめたことにならない。
 3. **保存データを渡す。** 検証環境には書かない。実行ファイル・DLL・`config/` などを写した環境を作業フォルダに作り、その `save/` に置いて `--env` に渡す（記録の `mkenv.py`）。
 4. **今の版で読み込み、走らせる。** 本体が止まらないか、置いた升の物（建物・車庫は `mo_depot_road`・`mo_depot_rail`・木）、停留所の一覧、編成と収入を、読み込みの前後で比べる。同じ位置の画面も撮る。物が消えるときは、代わりの物を置き直して直るかを見る。
@@ -1103,7 +1103,7 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 
 `tools/test_check_demo.py`: `check_demo.py` の保存データの名前の読み方（長さつきの名前・圧縮の形）と `makeobj list` の読み方、コミットしてある `demo/demo.sve` が読めること。
 
-`tools/test_check_names.py`: `check_names.py` の前の版の選び方、(種類, 名前) の比べと消してよい物の一覧、zip の `pak256/` 直下の pak だけを読むこと、前の版が無いときに通り、取れないときと前の版の物が 0 個のときに失敗すること、タグの CI ではそのタグより小さい版と比べること。
+`tools/test_check_names.py`: 合成した pak と表で、`check_names.py` が名前の消失・大きさ・道の種類・向きの減りと並べ替え・道と橋の最後の 1 つで落ち、描き直しだけなら通ること、最高速度と踏切は知らせるだけなこと。表に無い版は取って比べること、版の並べ方（タグの CI ではそのタグより小さい版）、表と消してよい物の一覧が読めること、取れないときに失敗すること。
 
 `tools/test_package.py`: `package.py` の入れる物（`demo/demo.sve` が無ければ止まること）と、`build.py` が makeobj の `Warning`・`ERROR` の行で（終了コードが 0 でも）止まること。
 
