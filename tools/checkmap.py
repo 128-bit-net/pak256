@@ -10,7 +10,7 @@
     python -X utf8 tools/checkmap.py --check-zip --env <検証環境> --port <ポート> --version v0.20.0 --pak <版の pak>
                                                                              … 添付する zip に手元のパスや名前が無く、ゲームで開けるか
     python -X utf8 tools/checkmap.py --env <検証環境> --port <ポート> --version v0.20.0 --reuse [保存データ] --drive left --shots 48 c3
-                                                                             … 作り直さず、何も消さずに、保存データから撮る
+                                                                             … 地図を作り直さず、出力を残して、保存データから撮る
 
 出力は work/checkmap/<版>/。置けなかった物が 1 件でもあれば終了コード 1。
 """
@@ -1161,7 +1161,7 @@ def shoot_combos(a, sve, name, out, only=(), reuse=False):
 def reuse_shoot(a, sve, name, out, rows):
     """--reuse: 作り直さずに、保存データ sve を開いて a.shots の区画を撮る（空なら全部）。
     作り直すときと同じく、全部の物の区画は名札を出したまま、組み合わせの区画は名札を消して撮る。
-    消すのは、撮り直す組み合わせの区画の同じ置き場の画像だけ（combo_shots）。一覧と保存データは書かない。"""
+    前の画像が消える・置き換わるのは、撮り直す区画の同じ置き場の物だけ。一覧と保存データは書かない。"""
     sections = [n for n in a.shots if not n.startswith("c")]
     if sections or not a.shots:
         dest = load_env(a.env, os.path.join(ROOT, "work", "checkmap", "shoot"), sve)
