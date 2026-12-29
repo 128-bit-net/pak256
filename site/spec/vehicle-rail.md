@@ -37,6 +37,7 @@
 | 石油のタンク車 | 1.10m | 同上 |
 | タンク式蒸気機関車 | 0.86m | 線路の駅のホーム 0.9m |
 | 高速の電車（床下の覆いの下端） | 0.50m | 同上 |
+| 超高速の電車（車体の下端） | 0.41m | 同上 |
 | 路面電車 | 0.84m | 停留所の歩道 0.15m |
 | 初期の路面電車 | 0.86m | 同上 |
 | 低床の路面電車（裾の下端） | 0.31m | 同上 |
@@ -82,7 +83,7 @@
 | `cell_size` | 512 のセルのときに書く |
 | `emptyimage[向き]`・`freightimage[向き]` | 絵。512 のセルは位置合わせ `,-128,-128` |
 | `freight`・`payload` | 運ぶ貨物の名前と量（`Passagiere` は旅客） |
-| `speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 性能と費用。運行費・定員・速さの目安は [値の釣り合い](./balance.md) |
+| `speed`・`power`・`gear`・`weight`・`cost`・`runningcost` | 性能と費用。運行費・定員・速さの目安は [値の釣り合い](./balance.md)。運行費は [収支を試す](./cost.md) で出せます |
 | `intro_year`・`retire_year` | 登場と引退 |
 | `constraint[prev][N]`・`constraint[next][N]` | 前・後ろにつなげる車両の名前。`none` は「車両が無い」（先頭・末尾になれる） |
 | `smoke`・`sound` | [煙](./smoke.md) と発車の [音](./sound.md)（物があるとき） |
