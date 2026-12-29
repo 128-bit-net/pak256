@@ -134,6 +134,12 @@ def bridge_wall_front(rgb, dat_text, size=512, clear=(231, 255, 255)):
     def cell(sheet, row, col):
         return sheet[row * size:(row + 1) * size, col * size:(col + 1) * size]
 
+    def neighbor(key, season):  # 隣の升の絵のセル
+        m = re.search(rf"^{re.escape(key)}\[{season}\]=[^,\s]+?\.(\d+)\.(\d+)(?:,|$)", dat_text, re.M)
+        if not m:
+            raise ValueError(f"橋の dat に {key}[{season}] が無い")
+        return cell(rgb, int(m[1]), int(m[2]))
+
     out = rgb.copy()
     for kind, double, face, season, row, col in BRIDGE_WALL_KEYS.findall(dat_text):
         front = cell(out, int(row), int(col))  # out の窓。書き換えは out に入る
@@ -150,8 +156,7 @@ def bridge_wall_front(rgb, dat_text, size=512, clear=(231, 255, 255)):
             dz = 0 if kind == "start" else size // 16 * (2 if double else 1)
             dx, dy = side * size // 4, size // 8 - dz
             for key in (f"backimage[{axis}]", f"backpillar[{axis[1]}]"):
-                m = re.search(rf"^{re.escape(key)}\[{season}\]=[^,\s]+?\.(\d+)\.(\d+)(?:,|$)", dat_text, re.M)
-                ys, xs = np.nonzero((cell(rgb, int(m[1]), int(m[2])) != clear).any(axis=2))
+                ys, xs = np.nonzero((neighbor(key, season) != clear).any(axis=2))
                 ys, xs = ys + dy, xs + dx
                 keep = (ys >= 0) & (ys < size) & (xs >= 0) & (xs < size)
                 covered[ys[keep], xs[keep]] = True
@@ -162,12 +167,11 @@ def bridge_wall_front(rgb, dat_text, size=512, clear=(231, 255, 255)):
             # 奥に続く直線の桁の欄干は先に描かれる。そこに壁を重ねると欄干の端が隠れるので、その画素も写さない
             axis = "ns" if face == "n" else "ew"
             dz = 0 if kind == "start" else size // 16 * (2 if double else 1)
-            m = re.search(rf"^{re.escape(f'frontimage[{axis}]')}\[{season}\]=[^,\s]+?\.(\d+)\.(\d+)(?:,|$)", dat_text, re.M)
-            ys, xs = np.nonzero((cell(rgb, int(m[1]), int(m[2])) != clear).any(axis=2))
+            ys, xs = np.nonzero((neighbor(f"frontimage[{axis}]", season) != clear).any(axis=2))
             ys, xs = ys - size // 8 - dz, xs - side * size // 4
             keep = (ys >= 0) & (ys < size) & (xs >= 0) & (xs < size)
             farther[ys[keep], xs[keep]] = True
-        # 前に写した壁で、今は後から描かれる物の下になった画素は消す（鉄橋は元の橋の絵に桁を足して組む）。欄干は残す
+        # 前に写した壁で、今は後から描かれる物の下になった画素は消す（鉄橋は元の橋の絵に桁を足して組む）。欄干の下の端より上は残す
         front[covered & (y > top[None, :] + size // 128) & (front == back).all(axis=2)] = clear
         wall &= ~covered & ~farther
         front[wall] = back[wall]

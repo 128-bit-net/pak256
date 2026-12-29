@@ -37,5 +37,80 @@ class BridgeWallTest(unittest.TestCase):
         self.assertIn("pak256_road_bridge", names)
 
 
+SIZE = 64
+CLEAR = (231, 255, 255)
+RAIL = (10, 20, 30)
+MARK = (90, 90, 90)
+# 隣の升の絵（行 1 の列）と、そこに置く印の点 (y, x)
+NEIGHBORS = {"backimage[ew]": (0, 20, 20), "backimage[ns]": (1, 20, 40), "backpillar[w]": (2, 40, 20),
+             "backpillar[s]": (3, 40, 40), "frontimage[ns]": (4, 50, 30), "frontimage[ew]": (5, 50, 30)}
+# 端の種類 → 写さない点（印が隣の升のずれだけ動いた所）。SIZE 64 で、横 16、下 8、段の高さは 4
+EXCLUDED = {
+    ("start", "e"): [(28, 36), (48, 36)], ("ramp", "e"): [(24, 36), (44, 36)], ("ramp2", "e"): [(20, 36), (40, 36)],
+    ("start", "s"): [(28, 24), (48, 24)], ("ramp", "s"): [(24, 24), (44, 24)], ("ramp2", "s"): [(20, 24), (40, 24)],
+    ("start", "n"): [(42, 46)], ("ramp", "n"): [(38, 46)], ("ramp2", "n"): [(34, 46)],
+    ("start", "w"): [(42, 14)], ("ramp", "w"): [(38, 14)], ("ramp2", "w"): [(34, 14)],
+}
+DIAMOND_X = {"n": 16, "w": 48}  # 低い側の端で、地面の道の菱形の中心の x（y は 40）
+
+
+class BridgeWallSyntheticTest(unittest.TestCase):
+    """小さな作り物のシートで、写す画素と写さない画素を確かめる。行 0 が奥、行 4 が手前、行 1 が隣の升。"""
+
+    def setUp(self):
+        self.kinds = list(EXCLUDED)
+        self.rgb = np.full((5 * SIZE, len(self.kinds) * SIZE, 3), CLEAR, dtype=np.uint8)
+        lines = []
+        for col, (kind, face) in enumerate(self.kinds):
+            self.cell(0, col)[10:] = self.wall(col)
+            self.cell(4, col)[10:12] = RAIL
+            lines.append(f"front{kind}[{face}][0]=x.4.{col},0,0")
+        for key, (col, y, x) in NEIGHBORS.items():
+            self.cell(1, col)[y, x] = MARK
+            lines.append(f"{key}[0]=x.1.{col},0,0")
+        self.text = "\n".join(lines)
+
+    def cell(self, row, col, sheet=None):
+        sheet = self.rgb if sheet is None else sheet
+        return sheet[row * SIZE:(row + 1) * SIZE, col * SIZE:(col + 1) * SIZE]
+
+    def wall(self, col):
+        return (100 + col, 50, 60)
+
+    def test_wall_is_copied_except_under_neighbors(self):
+        out = ami_way_hooks.bridge_wall_front(self.rgb, self.text, size=SIZE)
+        for col, (kind, face) in enumerate(self.kinds):
+            with self.subTest(kind + face):
+                got = self.cell(4, col, out)
+                want = np.full((SIZE, SIZE, 3), CLEAR, dtype=np.uint8)
+                want[10:12] = RAIL
+                want[12:] = self.wall(col)
+                for y, x in EXCLUDED[kind, face]:
+                    want[y, x] = CLEAR
+                if face in DIAMOND_X:  # 菱形の中は写さない。外は全部写る
+                    cx = DIAMOND_X[face]
+                    self.assertEqual(tuple(got[40, cx]), CLEAR)
+                    box = (slice(25, 56), slice(max(cx - 24, 0), cx + 25))
+                    want[box] = got[box]
+                    self.assertEqual(tuple(got[24, cx]), self.wall(col))
+                    self.assertEqual(tuple(got[56, cx]), self.wall(col))
+                    for y, x in EXCLUDED[kind, face]:
+                        self.assertEqual(tuple(got[y, x]), CLEAR)
+                self.assertEqual(int((got != want).any(axis=2).sum()), 0)
+        again = ami_way_hooks.bridge_wall_front(out, self.text, size=SIZE)
+        self.assertTrue((again == out).all(), "2 回掛けると変わる")
+
+    def test_wall_already_copied_under_a_neighbor_is_cleared(self):
+        col = self.kinds.index(("start", "e"))
+        self.cell(4, col)[28, 36] = self.wall(col)
+        out = ami_way_hooks.bridge_wall_front(self.rgb, self.text, size=SIZE)
+        self.assertEqual(tuple(self.cell(4, col, out)[28, 36]), CLEAR)
+
+    def test_missing_neighbor_line_is_named(self):
+        text = self.text.replace("backimage[ew][0]=", "x=")
+        with self.assertRaisesRegex(ValueError, r"backimage\[ew\]\[0\]"):
+            ami_way_hooks.bridge_wall_front(self.rgb, text, size=SIZE)
+
+
 if __name__ == "__main__":
     unittest.main()
