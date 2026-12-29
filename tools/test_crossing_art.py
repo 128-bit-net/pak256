@@ -55,7 +55,7 @@ class CrossingArtTest(unittest.TestCase):
         self.assertIn("ami_way_crossing.py", ami_way.TOOL_FILES)  # 直したら描き直しの対象になる
         text = source("tools", "ami_way_crossing.py")
         found = sheets(*WAY_KINDS)
-        self.assertEqual(len(found), 15)
+        self.assertEqual(len(found), 18)
         for name, spec, _ in found:
             start = text.index(f"\n{WAY_KINDS[spec['kind']]} = {{")
             names = re.findall(r'"(\w+)": dict\(', text[start:text.index("\n\n\n", start)])
@@ -64,7 +64,7 @@ class CrossingArtTest(unittest.TestCase):
     def test_lamps_glow_only_in_closed_pictures(self):
         """閉じた絵（夏・雪 × 2 向き × 奥・手前）には警報灯の光る赤があり、開いた絵には無い"""
         found = sheets("crossing")
-        self.assertEqual(len(found), 6)
+        self.assertEqual(len(found), 9)
         for name, _, png in found:
             with self.subTest(name), Image.open(png) as image:
                 sheet = image.convert("RGB")

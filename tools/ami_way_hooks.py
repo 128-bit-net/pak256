@@ -32,6 +32,23 @@ def right_hand(assemblies):
             for road, (ends, posts) in assemblies.items()}
 
 
+# 踏切の柱のうち、標識と灯が画面で架線の柱に触れる 1 基（南北の道路の、北東の柱）を、線路に沿って道路の側へ寄せる量（m。画面の横で 1px）。
+# 2px 寄せると、柱が舗装（道路の中心から 9.0）に掛かる。南西の柱は、離すには道路の外へ出すしかないので動かさない（#1555）
+POST_NUDGE_M = 26.4 / 128
+
+
+def both_sides(assemblies, nudge=0.0):
+    """踏切の遮断機を、線路の両側とも道の左右から 1 本ずつ出す（4 基。#1555）。左側通行でも右側通行でも、入口の車線の前に腕がある。
+    右側通行の並びを先に置く（制御の箱は、向きごとに最初の奥の柱にだけ付ける）。nudge は POST_NUDGE_M を AMI の単位にした値。"""
+    right = right_hand(assemblies)
+
+    def place(road, post):
+        (x, y), a, f, front = post
+        return ((x - nudge, y), a, f, front) if road == "ns" and x > 0 and y > 0 else post
+
+    return {road: (ends, [place(road, p) for p in right[road][1] + list(posts)]) for road, (ends, posts) in assemblies.items()}
+
+
 BRIDGE_FRONT_ROW = 4  # 橋のシートの、奥の絵から手前の絵までの行のずらし（描き分けの front_row と合わせる）
 BRIDGE_SNOW_SHIFT = 4  # 手前の絵の行ができた分、雪の絵の行が AMI の並びより下がる（AMI は 4 行、pak256 は 8 行）
 _BRIDGE_LINE = re.compile(r"^(back|front)(image2?|start2?|ramp2?|pillar2?)(\[[a-z]+\])(\[\d\])=([^,\s]+)\.(\d+)\.(\d+)(,.*)?$")

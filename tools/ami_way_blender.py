@@ -1006,13 +1006,14 @@ SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.828, 0.905, 0.985))
 
 def crossing(name):
     """線路 × 道路の踏切。下地は道路のシート、レールは線路の way と同じ寸法・下げ幅。"""
-    (road, _), (_, rail) = way_specs()
+    (road, way), (_, rail) = way_specs()
+    lined = way.get("look") not in ami_way_hooks.CONCRETE_LOOKS  # コンクリートの道には中央線も路側線も無いので、停止線も引かない（#1555）
     override(R.crossing_sheet, {k: (lambda v, m=m: m / UNIT_M) for k, m in SIGN_M.items()})
     override(R.crossing_sheet, {k: (lambda v, m=m: tuple(x / UNIT_M for x in m)) for k, m in SIGN_BOX_M.items()})
     override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})
-    override(R.crossing_sheet, {"_ASSEMBLIES": ami_way_hooks.right_hand})
+    override(R.crossing_sheet, {"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)})
     override(R.crossing_sheet, {"_M_RAIL_HEAD": lambda v: ami_way_rail.rail_colors(rail)[0]})
-    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"]).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
+    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"], lined).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
     check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])
     datum = R.Datum(rail["drop"], 0)
 

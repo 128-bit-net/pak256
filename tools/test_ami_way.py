@@ -1630,7 +1630,9 @@ class HooksTest(unittest.TestCase):
     def test_crossing_hooks_are_wired(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('"_ASSEMBLIES": ami_way_hooks.right_hand}', 'check = trim_deck(', '        check()\n',
+        for line in ('"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)}', 'check = trim_deck(',
+                     # 白線の無いコンクリートの道には停止線を引かない（#1555）
+                     'lined = way.get("look") not in ami_way_hooks.CONCRETE_LOOKS', 'SPEC["look"], lined).install()', '        check()\n',
                      'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)',
                      'v.co.z = max(v.co.z, top - PANEL_SKIN)', 'if len(flat) != len(done):', 'if 0.0 in shifted:', 'PANEL_SKIN = 0.0005 ',
                      'v.co[axis] = max(lo, min(hi, v.co[axis]))',
@@ -1675,7 +1677,7 @@ class HooksTest(unittest.TestCase):
                 return f.read().splitlines()
         self.assertIn("waytype[0]=water", lines("pak256_crossing_wide_canal"))
         self.assertIn("waytype[1]=maglev_track", lines("pak256_crossing_wide_canal"))
-        for name in ("pak256_crossing_wide_road_city", "pak256_crossing_wide_road_inter", "pak256_crossing_wide_rail"):
+        for name in ("pak256_crossing_wide_road_city", "pak256_crossing_wide_road_inter", "pak256_crossing_wide_road_concrete", "pak256_crossing_wide_rail"):
             self.assertIn("waytype[1]=maglev_track", lines(name))
 
     def test_rail_crossing_takes_the_under_rail_dims(self):
@@ -1700,6 +1702,23 @@ class HooksTest(unittest.TestCase):
         right = ami_way.ami_way_hooks.right_hand(left)
         self.assertEqual(right["ns"], (("w", "e"), [((4, -2), (-1, 0), (0, -1), True)]))
         self.assertEqual(right["ew"], (("s", "n"), [((-2, -4), (0, 1), (-1, 0), False)]))
+
+    def test_crossing_has_gates_on_both_sides(self):
+        """遮断機は 1 つの踏切に 4 基（線路の両側 × 道の左右。#1555）。右側通行の並びが先（制御の箱は最初の奥の柱に付く）。
+        架線の柱に近い 1 基（南北の道路の北東）だけ、道路の側へ寄せる。"""
+        hooks = ami_way.ami_way_hooks
+        left = {"ns": (("w", "e"), [((-4, -2), (1, 0), (0, -1), True), ((4, 2), (-1, 0), (0, 1), False)]),
+                "ew": (("s", "n"), [((-2, 4), (0, -1), (-1, 0), False), ((2, -4), (0, 1), (1, 0), True)])}
+        both = hooks.both_sides(left, 0.5)
+        self.assertEqual(both["ns"], (("w", "e"), [((4, -2), (-1, 0), (0, -1), True), ((-4, 2), (1, 0), (0, 1), False),
+                                                   ((-4, -2), (1, 0), (0, -1), True), ((3.5, 2), (-1, 0), (0, 1), False)]))
+        self.assertEqual(both["ew"], (("s", "n"), hooks.right_hand(left)["ew"][1] + left["ew"][1]))
+        for _, posts in both.values():  # 線路の側（奥・手前）ごとに、向かい合う腕が 1 組
+            for front in (True, False):
+                a, b = [p[1] for p in posts if p[3] is front]
+                self.assertEqual((a[0] + b[0], a[1] + b[1]), (0, 0))
+        # 寄せても、柱（太さ 0.42）は舗装の端（9.0）の外
+        self.assertGreater(9.6 - hooks.POST_NUDGE_M - 0.42 / 2, 9.0)
 
     def test_ballast_width_matches_the_standard(self):
         """道床の半幅（site/spec/rail.md の「断面」。#497、判断 301・302）。踏切の踏板は道床の上面と同じ幅。"""

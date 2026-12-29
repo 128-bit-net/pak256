@@ -79,10 +79,11 @@ def beam(a, b, w, h=None):
 class Crossing:
     """踏切 1 つの部品を作る。scope は AMI の crossing.py の名前の表"""
 
-    def __init__(self, scope, look):
+    def __init__(self, scope, look, lined=True):
         if look not in CROSSINGS:
             raise SystemExit(f"[ami_way] 踏切の look は {'・'.join(CROSSINGS)}: {look}")
         self.s, self.name, self.look = scope, look, CROSSINGS[look]
+        self.lined = lined  # 停止線を引くか（白線の無い道には引かない）
         self.road = None  # 下地の道路のセルの、絵のある所
         self.lit = 0
 
@@ -155,10 +156,12 @@ class Crossing:
             put((0.095, 0.060, 0.042), -20, 20, *sorted((side * (w - 0.22), side * w)), 2)
 
     def stop_lines(self, assemblies):
-        """停止線。位置・太さ・白は AMI と同じで、10 個の箱に分けて描く（1 個にすると、線の端の画素の色が 3 段までずれて絵が変わる）"""
+        """停止線。線路の両側に、道の幅いっぱい（両方の路側線まで）に引く（#1555）。位置・太さ・白は AMI と同じで、道の半分ごとに 10 個の箱に分けて描く（1 個にすると、線の端の画素の色が 3 段までずれて絵が変わる）"""
         s, n, obs = self.s, 10, []
+        if not self.lined:
+            return obs
         dist, wide, long = s["STOP_D"], s["STOP_W"], s["EDGE_LINE"]
-        for _, a, f, _ in assemblies:
+        for a, f in sorted({(tuple(a), tuple(f)) for _, a, f, _ in assemblies}):  # 線路の側ごとに、道の左右の柱から半分ずつ
             a, f = Vector((*a, 0.0)), Vector((*f, 0.0))
             for i in range(n):
                 c = f * dist - a * (long * (i + 0.5) / n)
@@ -277,8 +280,9 @@ class Crossing:
 
         def assembly(pos, a, f, closed, lamp=None):
             obs = self.assembly(pos, a, f, closed, lamp)
-            front = next(fr for _, posts in s["_ASSEMBLIES"].values() for q, b, _, fr in posts if q == pos and b == a)
-            return obs if front else obs + self.cabinet(pos, a, f)
+            # 制御の箱は踏切に 1 つ: 向きごとに、最初の奥の柱（ami_way_hooks.both_sides の並び）にだけ付ける
+            boxed = [next(q for q, _, _, front in posts if not front) for _, posts in s["_ASSEMBLIES"].values()]
+            return obs + self.cabinet(pos, a, f) if pos in boxed else obs
 
         s.update(_deck=self.deck, _stop_lines=self.stop_lines, _assembly=assembly, _layer=self.layer(s["_layer"]), _erase_center=road_cell)
 
