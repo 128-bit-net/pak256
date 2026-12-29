@@ -23,8 +23,8 @@ def dims_of(spec, spec_path):
 
 
 def right_hand(assemblies):
-    """AMI の踏切の遮断機の並び（_ASSEMBLIES。左側通行）を、右側通行の側に裏返す（pak256 は drive_left=0）。
-    道路が南北なら東西を、東西なら南北を入れ替える。奥・手前は線路で分けるので変わらない。停止線はこの並びから引かれる。"""
+    """AMI の踏切の遮断機の並び（_ASSEMBLIES。左側通行の入口の 2 基）を裏返した、右側通行の入口の 2 基。both_sides が、元の 2 基と合わせて 4 基にする。
+    道路が南北なら東西を、東西なら南北を入れ替える。奥・手前は線路で分けたままなので変わらない（開いた絵の分け方は open_front）。"""
     def flip(road, v):
         return (-v[0], v[1]) if road == "ns" else (v[0], -v[1])
 
@@ -39,7 +39,7 @@ POST_NUDGE_M = 26.4 / 128
 
 def both_sides(assemblies, nudge=0.0):
     """踏切の遮断機を、線路の両側とも道の左右から 1 本ずつ出す（4 基。#1555）。左側通行でも右側通行でも、入口の車線の前に腕がある。
-    右側通行の並びを先に置く（制御の箱は、向きごとに最初の奥の柱にだけ付ける）。nudge は POST_NUDGE_M を AMI の単位にした値。"""
+    右側通行の並びを先に置く（制御の箱を付ける柱が cabinet_posts で決まる）。nudge は POST_NUDGE_M を AMI の単位にした値。"""
     right = right_hand(assemblies)
 
     def place(road, post):
@@ -47,6 +47,35 @@ def both_sides(assemblies, nudge=0.0):
         return ((x - nudge, y), a, f, front) if road == "ns" and x > 0 and y > 0 else post
 
     return {road: (ends, [place(road, p) for p in right[road][1] + list(posts)]) for road, (ends, posts) in assemblies.items()}
+
+
+def open_front(a):
+    """開いた踏切の絵で、柱を手前の絵（車の後に描く）に入れるか。a は柱から道路の側への向き（x は東、y は北）。
+    開いている間に通るのは道路の車なので、線路でなく道路で分ける: 道路の手前の側（南北の道路は東、東西の道路は南）の柱が手前。
+    閉じた絵は、通るのが列車なので、並びの front（線路の手前か奥か）のまま（#1555）"""
+    return a[1] - a[0] > 0
+
+
+def cabinet_posts(assemblies):
+    """制御の箱を付ける柱の位置。踏切に 1 つになるように、道路の向きごとに、並び（both_sides）の最初の、線路の奥の柱だけ"""
+    return [next(pos for pos, _, _, front in posts if not front) for _, posts in assemblies.values()]
+
+
+def road_lined(look):
+    """道路に白線があるか。コンクリートの道には中央線も路側線も無いので、踏切の停止線も引かない（#1555）"""
+    return look not in CONCRETE_LOOKS
+
+
+def stop_line_boxes(assemblies, dist, wide, long, n=10):
+    """踏切の停止線の箱 [(中心 x, 中心 y, x の幅, y の幅)]。線路の側ごとに、道の左右の柱から道の中心線まで（長さ long）を半分ずつ引くので、
+    合わせて道の幅いっぱいになる。dist はタイルの中心からの距離、wide は線の太さ。
+    半分を n 個の箱に分ける（1 個にすると、線の端の画素の色が 3 段までずれて絵が変わる）"""
+    boxes = []
+    for a, f in sorted({(tuple(a), tuple(f)) for _, a, f, _ in assemblies}):
+        for i in range(n):
+            x, y = (f[k] * dist - a[k] * (long * (i + 0.5) / n) for k in (0, 1))
+            boxes.append((x, y, *((wide, long / n) if f[0] else (long / n, wide))))
+    return boxes
 
 
 BRIDGE_FRONT_ROW = 4  # 橋のシートの、奥の絵から手前の絵までの行のずらし（描き分けの front_row と合わせる）

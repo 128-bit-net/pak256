@@ -1632,7 +1632,7 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         for line in ('"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)}', 'check = trim_deck(',
                      # 白線の無いコンクリートの道には停止線を引かない（#1555）
-                     'lined = way.get("look") not in ami_way_hooks.CONCRETE_LOOKS', 'SPEC["look"], lined).install()', '        check()\n',
+                     'lined = ami_way_hooks.road_lined(way.get("look"))', 'SPEC["look"], lined).install()', '        check()\n',
                      'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)',
                      'v.co.z = max(v.co.z, top - PANEL_SKIN)', 'if len(flat) != len(done):', 'if 0.0 in shifted:', 'PANEL_SKIN = 0.0005 ',
                      'v.co[axis] = max(lo, min(hi, v.co[axis]))',
@@ -1717,8 +1717,50 @@ class HooksTest(unittest.TestCase):
             for front in (True, False):
                 a, b = [p[1] for p in posts if p[3] is front]
                 self.assertEqual((a[0] + b[0], a[1] + b[1]), (0, 0))
-        # 寄せても、柱（太さ 0.42）は舗装の端（9.0）の外
+        # 寄せる量は画面の横で 1px 以上（タイル 1 辺 26.4m が 128px）。寄せても、柱（太さ 0.42）は舗装の端（9.0）の外
+        self.assertGreaterEqual(round(hooks.POST_NUDGE_M * 128 / 26.4, 6), 1.0)
         self.assertGreater(9.6 - hooks.POST_NUDGE_M - 0.42 / 2, 9.0)
+
+    CROSSING_POSTS = {"ns": (("w", "e"), [((-4, -2), (1, 0), (0, -1), True), ((4, 2), (-1, 0), (0, 1), False)]),
+                      "ew": (("s", "n"), [((-2, 4), (0, -1), (-1, 0), False), ((2, -4), (0, 1), (1, 0), True)])}  # AMI の並び
+
+    def test_open_crossing_splits_posts_by_the_road(self):
+        """開いた絵は、道路の手前の側（南北の道路は東、東西の道路は南）の 2 本が手前の絵。線路の奥・手前とは別の分け方（#1555）"""
+        hooks = ami_way.ami_way_hooks
+        both = hooks.both_sides(self.CROSSING_POSTS)
+        near = {road: sorted(pos for pos, a, _, _ in posts if hooks.open_front(a)) for road, (_, posts) in both.items()}
+        self.assertEqual(near, {"ns": [(4, -2), (4, 2)], "ew": [(-2, -4), (2, -4)]})
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_crossing.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('"front" if ami_way_hooks.open_front(a) else "back"', 'cname.endswith(("_open_back", "_open_front"))', "if self.split != 8:",
+                     'ami_way_hooks.cabinet_posts(s["_ASSEMBLIES"])', "if not self.lined:", "ami_way_hooks.stop_line_boxes(assemblies, "):
+            self.assertIn(line, text)
+
+    def test_crossing_has_one_cabinet_per_direction(self):
+        """制御の箱は道路の向きごとに 1 個で、線路の奥の柱に付く"""
+        hooks = ami_way.ami_way_hooks
+        both = hooks.both_sides(self.CROSSING_POSTS)
+        self.assertEqual(hooks.cabinet_posts(both), [(-4, 2), (-2, -4)])
+        for (_, posts), spot in zip(both.values(), hooks.cabinet_posts(both)):
+            self.assertEqual([front for pos, _, _, front in posts if pos == spot], [False])
+
+    def test_crossing_stop_lines_span_the_road(self):
+        """停止線は線路の両側に、道の幅いっぱい（中心線の両側に long ずつ）、すき間も重なりも無く引く。白線の無いコンクリートの道には引かない"""
+        hooks = ami_way.ami_way_hooks
+        self.assertFalse(hooks.road_lined("concrete"))
+        for look in (None, "smooth", "setts"):
+            self.assertTrue(hooks.road_lined(look))
+        for road, (_, posts) in hooks.both_sides(self.CROSSING_POSTS).items():
+            across, along = (0, 1) if road == "ns" else (1, 0)
+            boxes = hooks.stop_line_boxes(posts, 5.0, 0.4, 3.0)
+            self.assertEqual({b[along] for b in boxes}, {5.0, -5.0})
+            self.assertEqual({b[2 + along] for b in boxes}, {0.4})
+            for side in (5.0, -5.0):
+                spans = sorted((b[across] - b[2 + across] / 2, b[across] + b[2 + across] / 2) for b in boxes if b[along] == side)
+                self.assertAlmostEqual(spans[0][0], -3.0)
+                self.assertAlmostEqual(spans[-1][1], 3.0)
+                for (_, end), (start, _) in zip(spans, spans[1:]):
+                    self.assertAlmostEqual(end, start)
 
     def test_ballast_width_matches_the_standard(self):
         """道床の半幅（site/spec/rail.md の「断面」。#497、判断 301・302）。踏切の踏板は道床の上面と同じ幅。"""

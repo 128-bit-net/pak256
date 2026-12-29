@@ -1007,7 +1007,7 @@ SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.828, 0.905, 0.985))
 def crossing(name):
     """線路 × 道路の踏切。下地は道路のシート、レールは線路の way と同じ寸法・下げ幅。"""
     (road, way), (_, rail) = way_specs()
-    lined = way.get("look") not in ami_way_hooks.CONCRETE_LOOKS  # コンクリートの道には中央線も路側線も無いので、停止線も引かない（#1555）
+    lined = ami_way_hooks.road_lined(way.get("look"))
     override(R.crossing_sheet, {k: (lambda v, m=m: m / UNIT_M) for k, m in SIGN_M.items()})
     override(R.crossing_sheet, {k: (lambda v, m=m: tuple(x / UNIT_M for x in m)) for k, m in SIGN_BOX_M.items()})
     override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})
