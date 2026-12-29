@@ -962,7 +962,7 @@ def bridge_sheet():
     for c, k in ((4, "s"), (5, "w")):
         x, y = at(0, c)
         sheet_tile(d, x, y, "backpillar[%s]" % k)
-        d.rectangle([x + 58, y + 72, x + 74, y + 108], fill=(120, 110, 100), outline=INK)
+        d.rectangle([x + 58, y + 36, x + 74, y + 70], fill=(120, 110, 100), outline=INK)
     sheet_note(d, *at(0, 6), ["空のセル", "（front… が", "指す）"])
     sheet_note(d, *at(0, 7), ["空き"])
     for r, two in ((1, ""), (2, "2")):

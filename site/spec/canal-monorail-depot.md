@@ -68,6 +68,8 @@ pak256 の運河は 1 種、モノレールは跨座式の 1 種です。懸垂�
 
 ## 運河
 
+道と橋の dat は、[線路の例](./rail.md#dat) と [橋の例](./elevated.md#dat) の `waytype` を `water` に替えて作ります。
+
 ![運河の断面。左は旅客船が船着き場に停まった所、右は貨物船と、上に架けた橋の床の下面](/spec/canal-section.png)
 
 数値は m です。横の位置は運河の中心から片側の距離、高さは地面からです。
@@ -178,6 +180,8 @@ pak256 の運河は 1 種、モノレールは跨座式の 1 種です。懸垂�
 
 ## モノレール
 
+道と橋の dat は、[線路の例](./rail.md#dat) と [橋の例](./elevated.md#dat) の `waytype` を `monorail_track` に替えて作ります。高架の道は `system_type=1` にします。
+
 ![モノレールの断面。地上の桁と車両、高架が道路をまたぐ所、高架が線路をまたぐ所](/spec/monorail-section.png)
 
 | 部分 | 値（m） |
@@ -285,7 +289,6 @@ backimage[3][0][0][0][0][0]=depot.0.5
 - 向きの番号は、車庫に向かう線路がある側です。0 は左下（`s`）、1 は右下（`e`）、2 は右上（`n`）、3 は左上（`w`）です。
 - 道路の車庫は `waytype=road`、運河は `water`、モノレールは `monorail_track` にします。
 - 車両より手前に描く部分は `frontimage[…]` で足せます。
-- 運河・モノレールの道の dat は、[線路の例](./rail.md#dat) の `waytype` を `water`・`monorail_track` に替えます。橋は [橋の例](./elevated.md#dat) の `waytype` を替えます。
 
 <!-- 確かめた場所: この dat と仮の絵を makeobj 60.12 で組み（警告なし）、OTRP v64_3 で線路の 4 向きの行き止まりに置いて、向きの番号の絵が出ることを見た。waytype を water・monorail_track に替えた道も敷いた（2026-12-30、#1595） -->
 

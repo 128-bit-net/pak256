@@ -422,16 +422,21 @@ imageup2[12]=track.3.7
 - 車両より手前に描く部分: `frontimage[…]`（`[…]` は `image` と同じ文字）。例では行 4 の列 4。
 - 雪の絵: すべての絵のキーの後ろに、夏は `[0]`、雪は `[1]` を付けます。例では行 5〜7 に、行 1〜3 と同じ順で描きます。斜めと手前の雪の絵を別に描かないときは、`[1]` にも夏と同じセルを指します。
 
+斜めと手前の絵は、次の形で足します。
+
 ```
-diagonal[ne][0]=track.4.0
-diagonal[ne][1]=track.4.0
-frontimage[ns][0]=track.4.4
-frontimage[ns][1]=track.4.4
-image[ns][0]=track.1.5
-image[ns][1]=track.5.5
+diagonal[ne]=track.4.0
+frontimage[ns]=track.4.4
 ```
 
-雪の絵を足すときは、`image`・`imageup`・`diagonal`・`frontimage` の全部のキーに `[0]` と `[1]` を付けます。一部だけに付けた dat は使えません。
+雪の絵も足すときは、`image`・`imageup`・`imageup2`・`diagonal`・`frontimage` の全部のキーに `[0]` と `[1]` を付けます。一部だけに付けた dat では、付いていないキーの絵が読まれないことがあります。
+
+```
+image[ns][0]=track.1.5
+image[ns][1]=track.5.5
+diagonal[ne][0]=track.4.0
+diagonal[ne][1]=track.4.0
+```
 
 <!-- 確かめた場所: この dat と仮の絵を makeobj 60.12 で組み（警告なし）、OTRP v64_3 で直線・曲がり・分かれ道・行き止まり・1 段と 2 段の坂（4 方向）に敷いた（2026-12-30、#1595）。キーの読み方は本体の descriptor/writer/way_writer.cc、坂の番号の向きは descriptor/way_desc.h の get_slope_image_id。「足せる絵」は、斜め・手前・雪を全部足した dat を組んで、OTRP v64_3 で斜めの区間・手前の絵・雪の台地の絵が出ることを見た -->
 
