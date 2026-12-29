@@ -1,4 +1,4 @@
-"""車庫 7 種の絵（objects/station/depots/blender/ が描いて infra/*/pak256_*_depot/ に置くシート）の検査（#956）。MIT License。
+"""車庫 8 種の絵（objects/station/depots/blender/ が描いて infra/*/pak256_*_depot/ に置くシート）の検査（#956）。MIT License。
 
 Blender は使わない（Pillow だけ。CI と同じ）。見ること:
 - 描くスクリプトの一覧と infra の車庫、シートの形と dat の並び、カーソルの札とカーソルの絵。
@@ -33,9 +33,11 @@ SAME = {"road_brick": "road"}          # 同じ道の 1900 年の古い姿（#15
 # 奥の絵の床を描かない、道の中心からの幅（m。画面の奥の側, 手前の側）。道の絵の幅から、道床の裾に重ねる分を引いた値
 WAY_HALF = {"rail": (2.5, 2.8), "road": (8.8, 8.8), "road_brick": (8.8, 8.8), "tram": (1.5, 1.6), "canal": (9.9, 9.9), "monorail": (3.2, 1.2), "narrow": (2.5, 2.8), "wide": (2.5, 2.8)}
 # 入口の壁がタイルの中ほどにある種類の、壁の外の面の位置（中心から入口の側へ m）と、壁の口の半幅。壁から奥では、床は口の幅より外（壁の足元は道の縁に載る）
-INNER_WALL = {"road": (6.9, 7.5), "road_brick": (12.5, 7.5), "canal": (3.4, 6.0)}
+INNER_WALL = {"road": (6.9, 7.5), "road_brick": (6.9, 7.5), "canal": (3.4, 6.0)}
 # 口の面（道の中心から口までの m）と、その面で手前の絵が塞いでよい割合。道路は屋根の柱の内側、運河はクレーンのけたの下を見る
 MOUTH = {"rail": 12.7, "road": 13.0, "road_brick": 13.0, "tram": 12.7, "canal": 12.1, "monorail": 12.3, "narrow": 12.5, "wide": 12.6}
+# 古い姿だけが壁の外へ出す石の縁（中心からの u の下限・上限、v の下限・上限。m）。道の絵の黒い縁を隠す（#1520）
+STRIP = {"road_brick": (-8.8, -7.2, 10.8, 12.8)}
 PLACE = (((1, 0), (0, 1)), ((0, 1), (1, 0)), ((1, 0), (0, -1)), ((0, -1), (1, 0)))   # parts_airport.PLACE_OPEN と同じ
 
 
@@ -183,6 +185,9 @@ class DepotSheets(unittest.TestCase):
                     for j in range(-55, 65):
                         u, v = i / 5, j / 5
                         if v < wall + 1.0 and abs(u) > mouth - 0.7:   # 壁の足元（地面の 0.34m 下まで延ばした所）も除く
+                            continue
+                        u0, u1, v0, v1 = STRIP.get(key, (99, 99, 99, 99))
+                        if u0 <= u <= u1 and v0 <= v <= v1:
                             continue
                         x, y = screen(a * u + b * v, c * u + e * v, 0)
                         p = (int(x), int(y))

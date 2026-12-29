@@ -553,7 +553,7 @@ class StationTest(unittest.TestCase):
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
                     self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top)
                 plates[g] = sheet.getpixel((96, 512 + 10))
-        for role in (*VARIANT_LAYOUTS, *PLATFORMS, "train_station_bridge_side"):   # 両側にホームのある駅（#1086）と屋根なし・待合室（#1303）は、シートの幅が向きの数だけ
+        for role in (*VARIANT_LAYOUTS, *PLATFORMS, "train_station_bridge_side", "train_station_wood", "freight_station_brick"):   # 両側にホームのある駅（#1086）と屋根なし・待合室（#1303）は、シートの幅が向きの数だけ
             base = load("rail_stops", role)
             for g in ("narrow", "wide"):
                 sheet = load(f"{g}_stops", f"{g}_{role}")
@@ -562,8 +562,8 @@ class StationTest(unittest.TestCase):
                     diff = ImageChops.difference(base.crop(box), sheet.crop(box))
                     # 屋根なし・待合室の絵は、描き直すと誤差を超える画素が 1 個出ることがある
                     # 片側ホームの跨線橋の駅（#1505）は向きが 16 個で細い部材が多く、描画の誤差の画素が列に 1 個ほど散る
-                    # 古い姿の駅（#1520）は灰がかった石と木の色が段の境に近く、点が数個散る（測った最大は両側の駅の 5 個）
-                    stray = 16 if role == "train_station_bridge_side" else 1 if role in PLATFORMS else 8 if role.endswith("_wood") else 0
+                    # 古い姿の駅（#1520）は灰がかった石と木の色が段の境に近く、点が数個散る（片側の木造と貨物のれんがで、測った最大は 4 個）
+                    stray = 16 if role == "train_station_bridge_side" else 1 if role in PLATFORMS else 6 if role in ("train_station_wood", "freight_station_brick") else 0
                     self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top, stray=stray)
                 if role in PLATFORMS:
                     r, gr, b = sheet.getpixel((96, 512 + 10))
@@ -1498,6 +1498,23 @@ class PortTest(unittest.TestCase):
             self.assertEqual((a["intro_year"], a.get("retire_year")), (1950, None), base)
             self.assertEqual((b["name"], b["intro_year"], b["retire_year"]), ("pak256_" + key, 1900, 1950), key)
             self.assertEqual({k: v for k, v in b.items() if k not in skip}, {k: v for k, v in a.items() if k not in skip}, key)
+
+    def test_old_stations_and_depot_have_the_same_values(self):
+        """地上の駅と道路の車庫の古い姿も、建てられる年のほかは今の物と同じ（#1520）。"""
+        skip = {"name", "intro_year", "retire_year", "icon", "cursor", "backimage", "frontimage"}
+        for folder, prefix in (("rail_stops", ""), ("narrow_stops", "narrow_"), ("wide_stops", "wide_")):
+            d = os.path.join(ROOT, "objects", "station", folder)
+            for base, old in (("train_station", "train_station_wood"), ("train_station_both", "train_station_both_wood"),
+                              ("train_station_terminus", "train_station_terminus_wood"), ("freight_station", "freight_station_brick")):
+                a, b = (yaml.safe_load(open(os.path.join(d, prefix + k + ".yaml"), encoding="utf-8")) for k in (base, old))
+                self.assertEqual((a["intro_year"], a.get("retire_year")), (1950, None), prefix + base)
+                self.assertEqual((b["name"], b["intro_year"], b["retire_year"]), ("pak256_" + prefix + old, 1900, 1950), prefix + old)
+                self.assertEqual({k: v for k, v in b.items() if k not in skip}, {k: v for k, v in a.items() if k not in skip}, prefix + old)
+        a, b = (json.load(open(os.path.join(ROOT, "infra", "road", k, "way.json"), encoding="utf-8"))["dat"]
+                for k in ("pak256_road_depot", "pak256_road_depot_brick"))
+        self.assertEqual((a["intro_year"], a.get("retire_year")), (1950, None))
+        self.assertEqual((b["intro_year"], b["retire_year"]), (1900, 1950))
+        self.assertEqual({k: v for k, v in b.items() if not k.endswith("_year")}, {k: v for k, v in a.items() if not k.endswith("_year")})
 
     def test_moor_quay_has_floor_glow(self):
         """灯のある係船具の岸壁は 4 向き・夏と雪に床の光があり、灯の無い舗装の岸壁には無い（#1289・#1288）。"""
