@@ -278,4 +278,4 @@ emptyimage[nw]=tramcar.0.7
 - v0.11.0
   - モノレールの床の下面をホームに合わせる決まりを足しました（[#531](https://github.com/128-bit-net/pak256/issues/531)）。
 - v0.9.0
-  - AMI の軌道の同梱をやめ、pak256 の自前の軌道にしました（[#335](https://github.com/128-bit-net/pak256/issues/335)）。
+  - [AMI](https://github.com/128na/simutrans-addon-dev/tree/main/addons/ami)（pak128 向けの道と線路のアドオン）の軌道の同梱をやめ、pak256 の自前の軌道にしました（[#335](https://github.com/128-bit-net/pak256/issues/335)）。
