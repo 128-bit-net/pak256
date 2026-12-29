@@ -33,7 +33,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 1900 年ごろの古い姿
 
-1900 年の街の画面で、金属の屋根の上屋とガラスの待合が今風に見えたので、よく見える物に 1949 年までの姿を足した（停留所と岸壁は [#1476](https://github.com/128-bit-net/pak256/issues/1476)、地上の駅と道路の車庫は [#1520](https://github.com/128-bit-net/pak256/issues/1520)）。今の物の `name` と値は変えず、登場年だけ 1950 にした。古い姿の値（`level`・扱う貨物・向きの数）は今の物と同じで、建てられるのは 1900〜1949 年（`intro_year` 1900・`retire_year` 1950。月は書かないので、切り替わりは 1950 年 1 月で、どちらも建てられない月は無い）。置いた物は年が過ぎても残る。年代設定が切のときは両方が道具に並ぶ（並びは役・容量・`level`・`name` の順なので、古い姿は今の物の隣に来る。本体の `hausbauer.cc` の `compare_station_desc` の読み）。
+1900 年の街の画面で、金属の屋根の上屋とガラスの待合が今風に見えたので、よく見える物に 1949 年までの姿を足した（停留所と岸壁は [#1476](https://github.com/128-bit-net/pak256/issues/1476)、地上の駅と道路の車庫は [#1520](https://github.com/128-bit-net/pak256/issues/1520)、屋根なし・待合室のあるホームは [#1524](https://github.com/128-bit-net/pak256/issues/1524)）。今の物の `name` と値は変えず、登場年だけ 1950 にした。古い姿の値（`level`・扱う貨物・向きの数）は今の物と同じで、建てられるのは 1900〜1949 年（`intro_year` 1900・`retire_year` 1950。月は書かないので、切り替わりは 1950 年 1 月で、どちらも建てられない月は無い）。置いた物は年が過ぎても残る。年代設定が切のときは両方が道具に並ぶ（並びは役・容量・`level`・`name` の順なので、古い姿は今の物の隣に来る。本体の `hausbauer.cc` の `compare_station_desc` の読み）。
 
 | 古い姿（画面の名前） | 対になる今の物 | 姿 |
 |---|---|---|
@@ -45,12 +45,15 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | トラックの荷役所（れんが） | `pak256_truck_stop` | れんがの積み降ろし場と荷小屋 |
 | 駅（木造）・両側にホームのある駅（木造）・行き止まりの駅（木造） | `pak256_train_station`・`_both`・`_terminus`（狭軌・広軌も） | れんがの台に、木の柱とスレートの切妻の上屋、波形の飾り板 |
 | 貨物の駅（れんが） | `pak256_freight_station`（狭軌・広軌も） | れんがの台に、緑の板戸の倉庫と木箱と樽 |
+| 屋根の無いホームの駅（木造）・両側の物 | `pak256_train_station_open`・`_open_both`（狭軌・広軌も） | れんがの台に、花の植え込みと丸い株・ベンチ・掲示の板・ガス灯。屋根も庇も無い |
+| 待合室のあるホームの駅（木造）・両側の物 | `pak256_train_station_wait`・`_wait_both`（狭軌・広軌も） | 木の上屋に短い差し掛けを足し、れんが積みの待合室と煙突 |
 | 道路の車庫（れんが） | `pak256_road_depot` | れんがの壁とスレートの切妻 3 連、煙突 |
 
 - 会社の色: 岸壁は屋根が色1・軒下の帯が色2（今の岸壁と同じ場所。屋根は暗い段で、塗った屋根に見せる）。停留所と荷役所は灰の暗い屋根で、破風と軒の縁だけが色1。
 - 選んだ案と見本は、木とれんがの案と鋳鉄の柱の案を比べて決めた（2026-12-29）。
 - 駅と車庫の形は 2 案の見本から決めた（2026-12-29）。ホームはれんがの台にスレートの切妻の案と板の片流れの案、車庫は れんがの案と木の下見板の案を比べた。
-- 屋根なし・待合室のあるホーム、跨線橋の駅、高架の駅、モノレール、ほかの車庫、駅舎、水の物は古い姿を作らず、今の物が 1900 年から並ぶ。
+- 屋根なし・待合室のホームは 2 案ずつの見本と精細化のラウンドで決めた（2026-12-29。[記録](records/2026-12-29_old-open-waiting.md)）。
+- 跨線橋の駅、高架の駅、モノレール、ほかの車庫、駅舎、水の物は古い姿を作らず、今の物が 1900 年から並ぶ。
 
 ## 線路の駅（pak256 の物）
 
@@ -76,6 +79,10 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_train_station_open_both` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側に屋根の無いホームのある駅 / Open Two-Platform Station |
 | `pak256_train_station_wait` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 待合室のあるホームの駅 / Waiting Room Station |
 | `pak256_train_station_wait_both` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側に待合室のあるホームの駅 / Two-Platform Waiting Room Station |
+| `pak256_train_station_open_wood` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 屋根の無いホームの駅（木造） / Wooden Open Platform Station |
+| `pak256_train_station_open_both_wood` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側に屋根の無いホームのある駅（木造） / Wooden Open Two-Platform Station |
+| `pak256_train_station_wait_wood` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 待合室のあるホームの駅（木造） / Wooden Waiting Room Station |
+| `pak256_train_station_wait_both_wood` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側に待合室のあるホームの駅（木造） / Wooden Two-Platform Waiting Room Station |
 
 - 郵便は旅客の駅が扱う（[#282](https://github.com/128-bit-net/pak256/issues/282)）。道路でバス停が旅客と郵便を、トラックの荷役所が貨物を扱うのと同じ分け方。貨物の駅は旅客の駅と同じ高さ 0.9m のホームに、れんがの壁の倉庫と荷（木箱と覆いのある荷）を置き、屋根つきの待合とベンチの旅客の駅と形で見分ける。屋根はどちらも灰で、縁の帯が会社の色1、駅名の板の面が色2（[player-color.md](player-color.md)）。
 - **ホームの向き**（[#481](https://github.com/128-bit-net/pak256/issues/481)、判断 287）: 線路の手前と奥の 16 通り。奥の線路の駅を先に、隣の手前の線路を後に建てると島式、逆の順なら対向式になる。1 マスは向きを変える道具で変えられる。線路に直交する向きの隣に荷役所や、待合室が奥のバス停・路面電車の停留所（向き 0〜7）があると、その停留所が手前にあっても奥のホームになる。手前の待合室のバス停・路面電車の停留所（向き 8〜15）の隣は手前のホームになる（[#1319](https://github.com/128-bit-net/pak256/issues/1319)・[#1320](https://github.com/128-bit-net/pak256/issues/1320)）。
@@ -119,6 +126,10 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_narrow_train_station_open_both` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側に屋根の無いホームのある駅 / Narrow Gauge Open Two-Platform Station |
 | `pak256_narrow_train_station_wait` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の待合室のあるホームの駅 / Narrow Gauge Waiting Room Station |
 | `pak256_narrow_train_station_wait_both` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側に待合室のあるホームの駅 / Narrow Gauge Two-Platform Waiting Room Station |
+| `pak256_narrow_train_station_open_wood` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の屋根の無いホームの駅（木造） / Narrow Gauge Wooden Open Platform Station |
+| `pak256_narrow_train_station_open_both_wood` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側に屋根の無いホームのある駅（木造） / Narrow Gauge Wooden Open Two-Platform Station |
+| `pak256_narrow_train_station_wait_wood` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の待合室のあるホームの駅（木造） / Narrow Gauge Wooden Waiting Room Station |
+| `pak256_narrow_train_station_wait_both_wood` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側に待合室のあるホームの駅（木造） / Narrow Gauge Wooden Two-Platform Waiting Room Station |
 
 - 旅客と貨物の駅の絵・向き 16 通り・`level` 2・登場年（今の物は 1950、古い姿は 1900〜1949）は線路の駅と同じ。ホームも標準軌と同じ位置（線路の中心から 2.1m）。標準軌のレールだけの道を重ねたとき、標準軌の車両がホームに触れないため。違うのは `waytype` と名前、道具の絵の地の色（緑）だけ。
 
@@ -142,6 +153,10 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_wide_train_station_open_both` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側に屋根の無いホームのある駅 / Broad Gauge Open Two-Platform Station |
 | `pak256_wide_train_station_wait` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の待合室のあるホームの駅 / Broad Gauge Waiting Room Station |
 | `pak256_wide_train_station_wait_both` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側に待合室のあるホームの駅 / Broad Gauge Two-Platform Waiting Room Station |
+| `pak256_wide_train_station_open_wood` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の屋根の無いホームの駅（木造） / Broad Gauge Wooden Open Platform Station |
+| `pak256_wide_train_station_open_both_wood` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側に屋根の無いホームのある駅（木造） / Broad Gauge Wooden Open Two-Platform Station |
+| `pak256_wide_train_station_wait_wood` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の待合室のあるホームの駅（木造） / Broad Gauge Wooden Waiting Room Station |
+| `pak256_wide_train_station_wait_both_wood` | `building` | `stop` | `maglev_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 広軌の両側に待合室のあるホームの駅（木造） / Broad Gauge Wooden Two-Platform Waiting Room Station |
 
 - 絵・向き 16 通り・`level` 2・登場年（今の物は 1950、古い姿は 1900〜1949）・ホームの位置（線路の中心から 2.1m）は線路の駅と同じ。違うのは `waytype`（本体の枠の名前 `maglev_track`）と名前、道具の絵の地の色（赤茶）だけ。
 - 広軌の外側のレール（中心から 1.25m）とホームの端（2.1m）の間は 0.85m。ホームの位置は標準軌と同じなので、車体の半幅が標準軌の 1.95m（ホームとの間は約 0.15m。ホームの端は線路の中心から 2.1m）を超える広軌の車両はホームに触れる。広軌の車両は、この上限の中の実物の幅 2.78m（描く 3.89m）にした（[vehicles.md](vehicles.md) の「広軌の車両」）。
@@ -175,7 +190,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - **そろえる物**: ホームの床の外形と、屋根・庇の高さと幅は今の駅と同じで、混ぜて並べても段にならない。今の駅の絵は変えない。
 - **屋根の無いホーム**: ベンチ・植え込み・街灯・案内図を置く。隣に続く側にだけ短い庇を付けるので、1 升だけ置くと庇も屋根も無い。
 - **待合室のあるホーム**: ガラスの中屋根の下に、窓のある待合室を置く。夜は窓と、窓の下の床が光る。
-- 値・向きは、片側は今の駅（`level` 2・16 通り）、両側は両側にホームのある駅（`level` 4・8 通り）と同じ。登場年は 1900 のまま（屋根なし・待合室の駅に古い姿は無い。[#1520](https://github.com/128-bit-net/pak256/issues/1520)）。
+- 値・向きは、片側は今の駅（`level` 2・16 通り）、両側は両側にホームのある駅（`level` 4・8 通り）と同じ。登場年は 1950（1949 年までは上の「1900 年ごろの古い姿」の物。[#1524](https://github.com/128-bit-net/pak256/issues/1524)）。古い姿の屋根の無いホームには、端の庇が無い（隣の上屋は自分の妻で閉じる）。
 
 ## 駅舎（付属の建物）
 

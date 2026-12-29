@@ -19,8 +19,8 @@ FOLDER_LAYOUTS = {"road_stops": 8, "rail_stops": 16, "tram_stops": 8, "monorail_
 VARIANT_LAYOUTS = {"train_station_terminus": 4, "train_station_both": 8, "train_station_bridge": 8,
                    "train_station_terminus_wood": 4, "train_station_both_wood": 8}
 # 形の違う駅（#1303。狭軌・広軌は #1381）の両側の物
-PLATFORM_BOTH = ("train_station_open_both", "train_station_wait_both")
-PLATFORMS = ("train_station_open", "train_station_wait", *PLATFORM_BOTH)
+PLATFORM_BOTH = ("train_station_open_both", "train_station_wait_both", "train_station_open_both_wood", "train_station_wait_both_wood")  # _wood は古い姿（#1524）
+PLATFORMS = ("train_station_open", "train_station_wait", "train_station_open_wood", "train_station_wait_wood", *PLATFORM_BOTH)
 GAUGES = (("rail_stops", ""), ("narrow_stops", "narrow_"), ("wide_stops", "wide_"))  # 線路の駅の置き場と名前の頭
 # バス停と路面電車の停留所は 16 通り。8〜15 は待合室が道の手前の側にある向き（#1319・#1320）
 NEAR_STOP_LAYOUTS = {"bus_stop": 16, "tram_stop": 16, "bus_stop_wood": 16, "tram_stop_wood": 16}
@@ -383,7 +383,7 @@ class StationTest(unittest.TestCase):
         layout = rail_layout()
         c = 0.5 + (layout.ROOF_C[0] + 0.15) / layout.TILE
         for folder, key in [(f"{d}_stops", f"{p}train_station_{k}")
-                            for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("both", "bridge")] + [(d, p + k) for d, p in GAUGES for k in PLATFORM_BOTH]:
+                            for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("both", "bridge")] + [(d, p + k) for d, p in GAUGES for k in PLATFORM_BOTH if k != "train_station_open_both_wood"]:   # 木造の屋根なしには屋根が無い（#1524）
             with Image.open(stop_sheet_path(folder, key)) as im:
                 px = im.convert("RGB").load()
             for col in range(8):
@@ -563,7 +563,7 @@ class StationTest(unittest.TestCase):
                     # 屋根なし・待合室の絵は、描き直すと誤差を超える画素が 1 個出ることがある
                     # 片側ホームの跨線橋の駅（#1505）は向きが 16 個で細い部材が多く、描画の誤差の画素が列に 1 個ほど散る
                     # 古い姿の駅（#1520）は灰がかった石と木の色が段の境に近く、点が数個散る（片側の木造と貨物のれんがで、測った最大は 4 個）
-                    stray = 16 if role == "train_station_bridge_side" else 1 if role in PLATFORMS else 6 if role in ("train_station_wood", "freight_station_brick") else 0
+                    stray = 16 if role == "train_station_bridge_side" else 6 if role in ("train_station_wood", "freight_station_brick") or (role in PLATFORMS and role.endswith("_wood")) else 1 if role in PLATFORMS else 0
                     self.assert_same_art(diff, f"{g}_stops", f"{g}_{role}", top, stray=stray)
                 if role in PLATFORMS:
                     r, gr, b = sheet.getpixel((96, 512 + 10))
@@ -808,6 +808,9 @@ NIGHT_CELLS = {
         ("train_station_wood", _RAIL), ("freight_station_brick", _FREIGHT),
         ("train_station_terminus_wood", [["C"] * 4, ["C", "C", "Cw", "Cw"], ["."] * 4]),  # 向き 0・1 の奥の絵は、屋根に隠れる窓を光らせない
         ("train_station_both_wood", [["C"] * 8, ["C"] * 8, _NONE8]))},
+    # 1900 年ごろのホーム（#1524）。升の分け方は今の同じ役と同じ
+    **{f"{d}_stops/{p}train_station_{k}_wood": v for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k, v in (
+        ("open", _RAIL), ("wait", _FREIGHT), ("open_both", [["C"] * 8, ["C"] * 8, _NONE8]), ("wait_both", [["Cw"] * 8, ["Cw"] * 8, _NONE8]))},
     "road_stops/bus_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "road_stops/bus_stop_both": [["C"] * 8, ["C"] * 8, _NONE8], "tram_stops/tram_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "tram_stops/tram_stop_both": [["C"] * 8, ["C"] * 8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
     "road_stops/bus_stop_wood": [_EAVE + _NONE8, _NONE8 + _EAVE, ["."] * 16], "road_stops/bus_stop_both_wood": [_EAVE, _EAVE, _NONE8],

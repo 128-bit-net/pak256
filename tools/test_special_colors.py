@@ -236,6 +236,18 @@ ALLOWED = {
     "objects/station/wide_stops/wide_train_station_both_wood.png": _RAIL_OLD + (0xC9C9C9,),  # 木造の両側の駅（#1520）。名板の文字・街灯などの夜の灯り
     "objects/station/wide_stops/wide_train_station_terminus_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D),  # 木造の行き止まりの駅（#1520）。名板の文字・街灯などの夜の灯り
     "objects/station/wide_stops/wide_freight_station_brick.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9),  # れんがの貨物の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/rail_stops/train_station_open_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/rail_stops/train_station_open_both_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/rail_stops/train_station_wait_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/rail_stops/train_station_wait_both_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_open_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_open_both_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_wait_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_wait_both_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/wide_stops/wide_train_station_open_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/wide_stops/wide_train_station_open_both_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/wide_stops/wide_train_station_wait_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/wide_stops/wide_train_station_wait_both_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
     "objects/station/road_stops/bus_stop_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 木造のバス停（#1476）。今のバス停と同じ夜の灯り
     "objects/station/road_stops/bus_stop_both_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 同上の升を組んだ物
     "objects/station/road_stops/truck_stop_brick.png": _STOP_ROOF + (0x57656F, 0x4D4D4D, 0xFFFF53),  # れんがの荷役所の窓と黄の標識の夜の灯り（#1476）
@@ -365,7 +377,7 @@ ALLOWED = {
 ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "rail_stops/train_station", "rail_stops/freight_station", "rail_stops/train_station_terminus",
     "rail_stops/train_station_both", "rail_stops/train_station_bridge",
-    *(f"{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("open", "open_both", "wait", "wait_both")),
+    *(f"{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("open", "open_both", "wait", "wait_both", "open_wood", "open_both_wood", "wait_wood", "wait_both_wood")),
     "narrow_stops/narrow_train_station", "narrow_stops/narrow_freight_station", "narrow_stops/narrow_train_station_terminus",
     "narrow_stops/narrow_train_station_both", "narrow_stops/narrow_train_station_bridge",
     "wide_stops/wide_train_station", "wide_stops/wide_freight_station", "wide_stops/wide_train_station_terminus",
