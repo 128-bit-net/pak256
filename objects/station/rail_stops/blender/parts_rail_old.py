@@ -19,8 +19,10 @@ from parts_facade import bricks  # noqa: E402
 D, SN = R.D, R.SN
 T, Z = D.T, D.PLATFORM_Z
 EAVE, RIDGE = 3.68, 4.80        # 旅客の屋根の軒と棟
-TOOTH = D.TILE / 16             # 飾り板の波 1 つ（画面で横 8 画素）
+SLAB = D.TILE / 16              # 笠石 1 枚の長さ
+TOOTH = D.TILE / 12             # 飾り板の波 1 つ（画面で横 11 画素。これより細かいと等倍でちらつく）
 SLATE = D.TILE / 22             # スレート 1 枚の幅
+STRIP = D.TILE / 4              # 屋根の鉛の押さえの間隔（柱と同じ）。升の端から半分ずつ空けるので、隣の升とも同じ間隔で続く
 OVER = R.LAP + R.BAND           # 続く側の屋根を隣の升へ出す長さ（parts_rail.joined_roof と同じ）
 RIM = 0.30                      # 軒の会社の色の帯の、上から見た幅（1 画素より細いと点線になる）
 SNOW_OUT = (0.20, 0.06)         # 雪を軒の外へ出す長さ（奥の軒, 手前の軒）。帯の上の面が雪の外に点線で残らない。手前は、帯の横の面（会社の色1）が線で残る量に抑える
@@ -37,18 +39,22 @@ class RailKit(O.Kit):
         def b(name, color, **kw):
             return bmat("p_" + name, color, P, **{**dict(rough=0.9, spec=0.15), **kw})
         self.M.update(
-            oak=b("oak", (0.33, 0.185, 0.085), noise=(2.0, 0.10)),
+            oak=b("oak", (0.43, 0.255, 0.125), noise=(1.4, 0.05)),
             wallbrick=bricks(b("wallbrick", (0.27, 0.095, 0.060), noise=(0.9, 0.16), noise2=(0.35, 0.12, 0.42, 0.58)), P, 0.9, 0.38, 0.2, 1.4),
             curb=b("curb", (0.54, 0.51, 0.43), noise=(1.4, 0.05)),
-            flag0=b("flag0", (0.335, 0.315, 0.270), noise=(0.9, 0.06)),
-            flag1=b("flag1", (0.385, 0.360, 0.306), noise=(0.9, 0.06)),
-            flag2=b("flag2", (0.300, 0.283, 0.245), noise=(0.9, 0.06)),
+            # 笠石と敷石は明るさを近づける（縁の明るい線と、石ごとの斑が目立たない）
+            coping=b("coping", (0.435, 0.410, 0.350), noise=(1.4, 0.05)),
+            flag0=b("flag0", (0.335, 0.315, 0.270), noise=(1.4, 0.05)),
+            flag1=b("flag1", (0.360, 0.338, 0.289), noise=(1.4, 0.05)),
+            flag2=b("flag2", (0.318, 0.300, 0.258), noise=(1.4, 0.05)),
             joint=b("joint", (0.200, 0.185, 0.155), noise=(1.0, 0.05)),
             # 街の家のスレートと同じ、青みの無い灰
             rslate0=b("rslate0", (0.130, 0.130, 0.133), noise=(2.4, 0.08)),
             rslate1=b("rslate1", (0.150, 0.149, 0.152), noise=(2.4, 0.08)),
             rslate2=b("rslate2", (0.172, 0.170, 0.171), noise=(2.4, 0.08)),
             rslate_d=b("rslate_d", (0.124, 0.124, 0.127)),
+            lead=b("lead", (0.310, 0.315, 0.320), noise=(1.4, 0.05)),
+            strip=b("strip", (0.215, 0.217, 0.222), noise=(1.4, 0.05)),
         )
 
     def turned(self, f):
@@ -105,9 +111,9 @@ def platform(sc, k, kerb=None):
     kend = end if k1 >= a1 - 1e-6 else k1
     sc.B(-T, T, c0 + 0.12, c1, 0.0, Z - 0.18, M["wallbrick"], name="body")
     sc.B(a0, end, e, rim, Z - 0.18, Z, M["flag0"], name="slab")
-    sc.B(k0, kend, c0, e, Z - 0.18, Z, M["curb"], name="coping")
+    sc.B(k0, kend, c0, e, Z - 0.18, Z, M["coping"], name="coping")
     for i in range(-8, 8):                              # 笠石の目地（1.65m ごと）
-        a = (i + 0.5) * TOOTH
+        a = (i + 0.5) * SLAB
         if k0 + 0.2 < a < k1 - 0.2:
             sc.B(a - 0.05, a + 0.05, c0, e, Z, Z + 0.008, M["joint"], name="joint")
     sc.B(k0, kend, e, e + 0.09, Z, Z + 0.008, M["joint"], name="joint")
@@ -116,19 +122,19 @@ def platform(sc, k, kerb=None):
         flags_row(k, a0, a1, end, rows[r], rim if r == 4 else rows[r + 1] - 0.07, Z, r)
     for on, e0, e1 in ((sc.north, -T, a0), (sc.south, a1, T)):
         if on:
-            sc.B(e0, e1, c0, c1, Z - 0.18, Z + D.END_UP, M["curb"], name="end_kerb")
+            sc.B(e0, e1, c0, c1, Z - 0.18, Z + D.END_UP, M["coping"], name="end_kerb")
 
 
 # ---- 屋根 ----
 def valance(k, a0, a1, c0, c1, ze, teeth=True):
-    """軒の会社の色1 の帯と、その下の波形の飾り板（とがった板の並び。teeth=False は帯だけ）。波は升に固定なので、隣の升と続く。"""
-    zt, zm, zb = ze + 0.10, ze - 0.15, ze - 0.62
+    """軒の会社の色1 の帯と、その下の波形の飾り板（下のすぼまった山の並び。teeth=False は帯だけ）。波は升に固定なので、隣の升と続く。"""
+    zt, zm, zb = ze + 0.10, ze - (0.17 if teeth else 0.15), ze - 0.58
     k.PB(a0, a1, c0, c1, zm, zt, name="valance")
-    for i in range(-9, 9) if teeth else ():
+    for i in range(-7, 7) if teeth else ():
         lo, hi = i * TOOTH, (i + 1) * TOOTH
         if lo >= a0 - 0.01 and hi <= a1 + 0.01:
-            m, q = (lo + hi) / 2, TOOTH * 0.17
-            k.across([(lo, zm + 0.02), (hi, zm + 0.02), (hi, zm - 0.06), (m + q, zb), (m - q, zb), (lo, zm - 0.06)], c0 + 0.02, c1 - 0.02, None, "tooth", (False, 0.0))
+            m, q = (lo + hi) / 2, TOOTH * 0.30
+            k.across([(lo, zm + 0.02), (hi, zm + 0.02), (hi - 0.02, zm), (m + q, zb), (m - q, zb), (lo + 0.02, zm)], c0 + 0.02, c1 - 0.02, None, "tooth", (False, 0.0))
 
 
 def slates(k, a0, a1, ce, ze, cr, zr, rows=4):
@@ -154,9 +160,9 @@ def slates(k, a0, a1, ce, ze, cr, zr, rows=4):
 
 
 def gable(k, a0, a1, c0, c1, ze, zr, ends=(True, True), eaves=None, snow=None, finials=(True, True), rows=4, inset=0.2, teeth=True, low=0.0, clip=None):
-    """スレートの切妻（棟は a の向き。鉛の灰の棟）。軒に飾り板、妻に破風板（どちらも会社の色1）。
+    """スレートの切妻（棟は a の向き。鉛の棟と、棟から軒への押さえ）。軒に飾り板、妻に破風板（どちらも会社の色1）。
 
-    ends = 妻を付けるか（a の小さい側, 大きい側）。eaves = 飾り板の a の範囲の並びを (c の小さい側, 大きい側) で（省くと両方とも端から端まで）。
+    ends = 妻を付けるか（a の小さい側, 大きい側）。eaves = 飾り板と押さえの a の範囲の並びを (c の小さい側, 大きい側) で（省くと両方とも端から端まで）。
     low = 破風板を下げる量（隣の升の屋根が重なって隠す所は、上の端をスレートより下げる）。clip = a → 雪を置く棟からの距離の上限（ほかの屋根へ差し込む所）。
     snow = 雪の a の範囲（省くと妻の外まで）。雪は四方とも縁の外まで同じ厚みで出す。"""
     M, sc = k.M, k.sc
@@ -164,9 +170,13 @@ def gable(k, a0, a1, c0, c1, ze, zr, ends=(True, True), eaves=None, snow=None, f
     k.gable_under(a0 + 0.05, a1 - 0.05, mid - u, mid + u, ze, zr)
     for s in (-1, 1):
         slates(k, a0 + (0.02 if ends[0] else 0.0), a1 - (0.05 if ends[1] else 0.0), mid + s * u, ze, mid, zr, rows)
-    for (lo, hi), spans in zip(((c0, c0 + RIM), (c1 - RIM, c1)), eaves or ([(a0, a1)], [(a0, a1)])):
+    for s, (lo, hi), spans in zip((-1, 1), ((c0, c0 + RIM), (c1 - RIM, c1)), eaves or ([(a0, a1)], [(a0, a1)])):
         for q0, q1 in spans:
             valance(k, q0, q1, lo, hi, ze, teeth)
+            for i in range(-3, 3):                      # 棟から軒への鉛の押さえ。軒のある所だけ（谷や妻に当たる所には置かない）
+                a = (i + 0.5) * STRIP
+                if max(a0, q0) + 0.5 < a < min(a1, q1) - 0.5:
+                    k.beam((a, mid + s * u, ze + 0.06), (a, mid, zr + 0.06), 0.22, 0.12, "strip", name="strip")
     k.along([(mid - 0.24, zr - 0.02), (mid - 0.10, zr + 0.20), (mid + 0.10, zr + 0.20), (mid + 0.24, zr - 0.02)], a0, a1 - 0.02, "lead", "ridge")
     for on, a, g, tip, f in zip(ends, (a0 + inset, a1), (a0 + inset, a1 - inset - 0.25), (a0 + 0.1, a1 - 0.1), finials):
         if on:
@@ -214,15 +224,15 @@ def frame(k, cc, a0, a1, posts, top=EAVE - 0.02):
         for a in posts:
             post(k, a, c, top)
             for s in (-1, 1):
-                if a0 + 0.3 < a + s * 1.0 < a1 - 0.3:
-                    k.beam((a + s * 0.10, c, top - 1.15), (a + s * 1.05, c, top - 0.18), 0.17, 0.20, "oak", name="knee")
+                if a0 + 0.3 < a + s * 1.45 < a1 - 0.3:
+                    k.beam((a + s * 0.12, c, top - 1.65), (a + s * 1.45, c, top - 0.20), 0.24, 0.28, "oak", name="knee")
     for a in posts:
         k.beam((a, cc[0], top - 0.13), (a, cc[-1], top - 0.13), 0.17, 0.24, "oak", name="tie")
 
 
 def post(k, a, c, top=EAVE - 0.02):
-    k.B(a - 0.16, a + 0.16, c - 0.16, c + 0.16, Z, top, "oak", name="post")
-    k.B(a - 0.26, a + 0.26, c - 0.26, c + 0.26, Z, Z + 0.26, "curb", bevel=0.03, name="foot")
+    k.B(a - 0.20, a + 0.20, c - 0.20, c + 0.20, Z, top, "oak", name="post")
+    k.B(a - 0.32, a + 0.32, c - 0.32, c + 0.32, Z, Z + 0.30, "curb", bevel=0.03, name="foot")
 
 
 # ---- ホームの上の物 ----

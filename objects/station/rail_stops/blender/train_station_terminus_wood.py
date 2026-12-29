@@ -29,7 +29,7 @@ def head_floor(s, k):
     e_box(HEAD + 0.12, T, -q + 0.6, q - 0.6, 0.0, Z - 0.18, "wallbrick", name="body")
     e_box(HEAD + 0.3, T - 0.01, -3.3, 3.3, -0.2, 0.0, s.M["plat_side"], name="skirt")      # 線路の絵の道床の端が、床の下に点で出ないように
     e_box(HEAD + 0.7, T, -q, q, Z - 0.18, Z, "flag0", name="slab")
-    e_box(HEAD, HEAD + 0.75, -q, q, Z - 0.18, Z, "curb", name="coping")
+    e_box(HEAD, HEAD + 0.75, -q, q, Z - 0.18, Z, "coping", name="coping")
     e_box(HEAD + 0.75, HEAD + 0.84, -q, q, Z, Z + 0.008, "joint", name="joint")
     e0, n = HEAD + 0.84, 5
     w = (T - e0) / n

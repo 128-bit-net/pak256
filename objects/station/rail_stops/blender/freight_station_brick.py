@@ -34,7 +34,7 @@ def shed(k):
             q.plank_door("c", d1 + 0.03, a, Z + 0.05, 2.9, 1.95, leafs=2)
             q.along([(d1, Z + 2.52), (d1 + 0.95, Z + 2.24), (d1 + 0.95, Z + 2.14), (d1, Z + 2.40)], a - 1.85, a + 1.85, "oak", "canopy")
             for b in (a - 1.7, a + 1.7):
-                q.beam((b, d1 + 0.05, Z + 1.72), (b, d1 + 0.80, Z + 2.16), 0.14, 0.14, "timber", name="bracket")
+                q.beam((b, d1 + 0.05, Z + 1.47), (b, d1 + 0.80, Z + 2.16), 0.24, 0.24, "timber", name="bracket")
             if k.snow:
                 q.along([(d1, Z + 2.50), (d1, Z + 2.64), (d1 + 1.02, Z + 2.36), (d1 + 1.02, Z + 2.22)], a - 1.9, a + 1.9, W.SN.material(k.P), "snowcanopy")
     # 妻: 事務所の戸と、夜に点く窓
@@ -64,6 +64,7 @@ def goods(k):
 def build(variant):
     s = W.R.RailScene(variant)
     k = W.RailKit(s, 7)
+    k.M["timber"] = W.bmat("p_timber", (0.36, 0.21, 0.10), k.P, rough=0.9, spec=0.15, noise=(1.4, 0.05))     # 腕木が影に沈まない明るさ
     s.back()
     W.platform(s, k)
     s.front(inset=0.3)

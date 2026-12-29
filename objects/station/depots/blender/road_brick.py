@@ -3,7 +3,7 @@
 import bpy
 
 from parts_depot import CELL, E, FOOT, ORIGIN_Y, VARIANTS, Depot, arched_window, bmat, door, extrude_xz, extrude_yz  # noqa: F401
-from parts_depot_old import SLATES, DepotKit, leaf, old_inside
+from parts_depot_old import OLD, SLATES, DepotKit, leaf, old_inside
 
 X, Y0, Y1, T = 12.5, -12.5, 12.5, 0.40
 R, RX = 12.75, 12.95           # 屋根の範囲（棟に直交する向きの半幅・棟の端）
@@ -13,6 +13,7 @@ ZE, ZR = 6.38, 8.72            # 軒・棟
 DW, DH = door("road")
 SPLIT = DH + 0.10              # 入口の壁の、口より上（いつも手前の絵）と下の境
 SILL = 0.14                    # 戸の下の敷石の上
+GUTTER = 0.34                  # 谷の樋の半幅（雪はここまで）
 
 
 def bay(i):
@@ -20,10 +21,24 @@ def bay(i):
     return c0, c0 + S / 2, c0 + S
 
 
+def weathered(sc, k):
+    """壁のれんが（彩度を街のれんがの建物に合わせ、雨だれと足元の汚れを付ける）と、樋・棟の材質。"""
+    P, wet = sc.P, dict(rough=0.9, spec=0.15, streak=(1.7, 0.26, True))
+    k.M["brick"] = OLD.bricks(bmat("rk_brick", (0.295, 0.110, 0.074), P, noise=(1.3, 0.12), grime=(0.34, 0.2, 2.4), **wet), P, 0.9, 0.42, 0.16, 1.4)
+    k.M["pier"] = OLD.bricks(bmat("rk_pier", (0.345, 0.134, 0.090), P, noise=(1.3, 0.10), grime=(0.30, 0.2, 2.4), **wet), P, 0.9, 0.42, 0.12, 1.35)
+    k.M["drip"] = bmat("rk_drip", (0.185, 0.078, 0.058), P, rough=0.95, spec=0.1, noise=(1.8, 0.12))
+    # 雪の日は淡くする（暗いままだと、白い屋根に黒い縞が並んで見える）
+    valley, cap = ((0.36, 0.385, 0.42), (0.40, 0.41, 0.43)) if sc.winter else ((0.20, 0.215, 0.23), (0.25, 0.25, 0.26))
+    k.M["valley"] = bmat("rk_valley", valley, P, rough=0.7, spec=0.3, noise=(1.2, 0.08))
+    k.M["cap"] = bmat("rk_cap", cap, P, rough=0.8, spec=0.2, noise=(1.6, 0.08))
+    sc.M.update({"o_" + n: k.M[n] for n in ("brick", "pier", "drip", "valley", "cap")})
+
+
 def build(variant):
     sc = Depot(variant, track=9.0)
     sc.lap = 0.0
     k = DepotKit(sc, "EW")
+    weathered(sc, k)
     sc.door_half, sc.door_h = DW / 2, DH
     old_inside(sc, bmat("rk_lime", (0.50, 0.46, 0.38), sc.P, rough=0.9, spec=0.15, noise=(1.0, 0.07), streak=(1.0, 0.14, True), grime=(0.25, 0.3, 2.6)))
     sc.M["flag"] = bmat("rk_flag", (0.42, 0.40, 0.35), sc.P, rough=0.95, spec=0.12, noise=(1.6, 0.07))
@@ -55,6 +70,17 @@ def pier(sc, side, p, a, w=0.8, top=ZE - 0.3):
     sc.on(side, p, a - w / 2, a + w / 2, 0.0, 0.17, FOOT, top, "o_pier", "pier")
     sc.on(side, p, a - w / 2 - 0.05, a + w / 2 + 0.05, 0.0, 0.22, FOOT, 0.62, "o_stone", "pierfoot")
     sc.on(side, p, a - w / 2 - 0.05, a + w / 2 + 0.05, 0.0, 0.22, top - 0.02, top + 0.22, "o_stone", "piercap")
+
+
+def window(sc, side, p, a, z, w, h, **kw):
+    """アーチの窓と、敷居の端・軒下の帯から下がる雨だれ。"""
+    arched_window(sc, side, p, a, z, w, h, **kw)
+    r = w / 2
+    for d, wide, low in ((-r - 0.24, 0.26, 0.62), (r + 0.24, 0.26, 0.85), (0.1, 0.22, 1.0)):
+        if z - 0.25 - low > 0.15:
+            sc.on(side, p, a + d - wide / 2, a + d + wide / 2, 0.0, 0.014, low, z - 0.25, "o_drip", "drip")
+    for d, low in ((-r - 0.62, 4.7), (r + 0.62, 4.95)):
+        sc.on(side, p, a + d - 0.12, a + d + 0.12, 0.0, 0.013, low, 5.62, "o_drip", "drip")
 
 
 def entry(sc):
@@ -109,10 +135,10 @@ def side(sc):
             leaf(sc, "+x", p + 0.06, m + 0.02, m + 1.62, SILL + 0.01, 4.0, 2, brace=-1)
             sc.lamp("+x", p, m, 4.75)
             for s in (-1, 1):
-                arched_window(sc, "+x", p, m + s * 2.95, 1.9, 1.0, 2.6, frame="o_cream", bars=1, rim="o_stone")
+                window(sc, "+x", p, m + s * 2.95, 1.9, 1.0, 2.6, frame="o_cream", bars=1, rim="o_stone")
         else:
             for s in (-1, 1):
-                arched_window(sc, "+x", p, m + s * 1.75, 1.6, 2.2, 2.4, frame="o_cream", rim="o_stone", lit=sc.near or s == (1 if i else -1))
+                window(sc, "+x", p, m + s * 1.75, 1.6, 2.2, 2.4, frame="o_cream", rim="o_stone", lit=sc.near or s == (1 if i else -1))
         sc.C(p + 0.02, m, 6.92, 0.72, 0.22, "x", "o_stone", verts=28, name="oculus")
         sc.C(p + 0.04, m, 6.92, 0.50, 0.24, "x", "glass_hi", verts=24, name="oculusglass")
         for r in ((m - 0.05, m + 0.05, 6.44, 7.40), (m - 0.48, m + 0.48, 6.87, 6.97)):
@@ -129,7 +155,7 @@ def back(sc):
     for a in (-X + 0.36, -6.2, -1.75, 1.75, 6.2, X - 0.36):
         pier(sc, "-y", p, a, 0.72)
     for a in (-9.2, -3.95, 3.95, 9.2):
-        arched_window(sc, "-y", p, a, 1.6, 2.2, 2.4, frame="o_cream", rim="o_stone", lit=a in (-3.95, 9.2))
+        window(sc, "-y", p, a, 1.6, 2.2, 2.4, frame="o_cream", rim="o_stone", lit=a in (-3.95, 9.2))
     leaf(sc, "-y", p - 0.05, -0.75, 0.75, SILL + 0.01, 3.25, 2)
     sc.lamp("-y", p, 0.0, 4.15)
 
@@ -145,9 +171,14 @@ def roof(sc, k):
         for a in (-7.6, 0.0, 7.6):         # 明かり取りはカメラの側の斜面（反対の斜面では細い筋にしか見えない）
             k.rooflight(c1 if sc.near else c0, ZE, m, ZR, a, 2.7, 1.55, 3.65)
         k.barge(RX, c0, c1, ZE, ZR, h=0.46, paint=(False, 0))
-        k.along([(m - 0.20, ZR), (m, ZR + 0.22), (m + 0.20, ZR)], -RX + 0.02, RX - 0.02, "ridge", "ridge")
-        # 雪は、軒と妻の外へ少し出し、谷では隣の雪に潜らせる
-        k.blanket(-RX - 0.06, RX + 0.05, c0 - (0.30 if i else 0.10), c1 + (0.30 if i < N - 1 else 0.10), m, ZE, ZR, S / 2, 6)
+        up = 0.10 if sc.winter else 0.0            # 棟の瓦は、雪の日も雪の上に出す
+        k.along([(m - 0.34, ZR - 0.10), (m - 0.30, ZR + 0.12 + up), (m, ZR + 0.27 + up), (m + 0.30, ZR + 0.12 + up), (m + 0.34, ZR - 0.10)],
+                -RX + 0.02, RX - 0.02, "cap", "ridge")
+        if i:                                      # 谷の鉛の樋
+            k.along([(c0 - 0.42, ZE + 0.02), (c0 - 0.42, ZE + 0.31), (c0, ZE + 0.17), (c0 + 0.42, ZE + 0.31), (c0 + 0.42, ZE + 0.02)],
+                    -RX + 0.02, RX - 0.16, "valley", "valley")
+        # 雪は、軒と妻の外へ少し出し、谷では樋を空ける（3 つの屋根が雪の日も分かれて見えるように）
+        k.blanket(-RX - 0.06, RX + 0.05, c0 + (GUTTER if i else -0.10), c1 - (GUTTER if i < N - 1 else -0.10), m, ZE, ZR, S / 2, 6)
     k.PB(-RX + 0.02, RX - 0.02, *sorted((front * (R - 0.10), front * (R + 0.04))), ZE - (0.34 if sc.winter else 0.24), ZE + 0.12, name="fascia")
     for x, y in ((3.8, -S / 2), (-3.8, S / 2)):          # 煙突（谷に立つ）
         sc.B(x - 0.48, x + 0.48, y - 0.42, y + 0.42, ZE - 0.3, 8.72, "o_pier", name="chimney")
