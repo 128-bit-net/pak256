@@ -91,6 +91,8 @@ def bands(slope):
     坂の帯は高さの真ん中の等高線。1 つの角だけ高さが違う坂は、その角を中心にした円の弧で、どの坂も辺の真ん中を直角に通る。"""
     sw, se, ne, nw = G.corners(slope)
     x, y = grid()
+    if max(sw, se, ne, nw) > 1:
+        return steep_bands((sw, se, ne, nw), x, y)
     if slope == 0:                                  # 平地の岩は丸い床（shape の patch）。ここは割れ目の向きだけに使う
         a, b = (x - y) / np.sqrt(2), (x + y - TILE) / np.sqrt(2)
         return [(b - 0.5 + 0.12 * a, a / 21 + 0.5)]
@@ -107,6 +109,35 @@ def bands(slope):
             r = np.hypot(dx, dy) - TILE / 2
             out.append((r if odd else -r, np.arctan2(dy, dx) / (np.pi / 2)))
     return out
+
+
+def steep_bands(h, x, y):
+    """2 段の角がある坂の bands。h は sw, se, ne, nw（隣り合う順）の高さ。
+
+    帯は高さの違う辺の真ん中を 1 回ずつ通り、同じ高さの辺は通らない（隣の升の帯とつながる）。違う辺が 3 本の坂は帯が 2 つに分かれる。"""
+    def arc(i):                                     # 角 i を中心にした円の弧。角が高ければ外へ、低ければ角へ下る
+        cx, cy = ((0, 1), (1, 1), (1, 0), (0, 0))[i]
+        dx, dy = np.abs(x - cx * TILE), np.abs(y - cy * TILE)
+        r = np.hypot(dx, dy) - TILE / 2
+        return (r if h[i] > h[i - 1] else -r), np.arctan2(dy, dx) / (np.pi / 2)
+
+    def line(e):                                    # 辺 e（角 e と e+1）に平行な帯。低い側へ下る
+        out, along = ((y - TILE / 2, x), (x - TILE / 2, y), (TILE / 2 - y, x), (TILE / 2 - x, y))[e]
+        return (out if h[e] < h[e - 1] else -out), along / TILE
+
+    same = [e for e in range(4) if h[e] == h[(e + 1) % 4]]
+    if len(same) == 2:
+        if same[1] - same[0] == 2:
+            return [line(same[0])]
+        return [arc(next(i for i in range(4) if i not in same and (i - 1) % 4 not in same))]
+    if len(same) == 1:
+        e = same[0]
+        c, d = (e + 2) % 4, (e + 3) % 4
+        if h[e] == 1:
+            return [arc(c), arc(d)]
+        return [line(e), arc(c if h[c] == 2 - h[e] else d)]
+    first = 0 if all((h[i] - h[i - 1]) * (h[i] - h[(i + 1) % 4]) > 0 for i in (0, 2)) else 1     # 両隣より高いか低い角の対
+    return [arc(first), arc(first + 2)]
 
 
 def rim(h, out):
