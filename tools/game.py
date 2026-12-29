@@ -1482,10 +1482,10 @@ class Game:
                 except subprocess.TimeoutExpired:
                     # 終了の途中で固まったゲームは、taskkill が「見つからない」と返しても残る。TerminateProcess を直に呼ぶと閉じる（#1568）。
                     # kill() は起動した時に得たハンドルに呼ぶので、番号が使い回された別のプログラムは閉じない
-                    self.proc.kill()
                     try:
+                        self.proc.kill()
                         self.proc.wait(timeout=10)
-                    except subprocess.TimeoutExpired:
+                    except (OSError, subprocess.TimeoutExpired):  # 閉じられなくても、残りの片付けと知らせは続ける
                         pass
             self.left_over = alive(pid)
             print(f"[game] stopped pid={pid}" if not self.left_over else

@@ -584,6 +584,24 @@ class LifecycleTest(Base):
         self.assertFalse(game.alive(pid))
         self.assertFalse(g.left_over)
 
+    def test_kill_error_does_not_skip_cleanup(self):
+        g = self.run_with(lambda self_, code, timeout=30: "1")
+        real_run = game.subprocess.run
+
+        def no_taskkill(cmd, *a, **k):
+            if cmd[0] == "taskkill":
+                return game.subprocess.CompletedProcess(cmd, 128, b"", b"")
+            return real_run(cmd, *a, **k)
+        with mock.patch.object(game.subprocess, "run", no_taskkill):
+            with g:
+                proc = g.proc
+                real_wait, real_kill = proc.wait, proc.kill
+                proc.wait = lambda timeout=None: real_wait(timeout=0.2)
+                proc.kill = mock.Mock(side_effect=PermissionError("denied"))
+        self.addCleanup(lambda: (real_kill(), real_wait(timeout=10)))
+        self.assertIsNone(g.job)  # 片付けまで進んだ
+        self.assertTrue(g.left_over or not game.alive(proc.pid))
+
     def test_ended_game_is_not_killed_again(self):
         g = self.run_with(lambda self_, code, timeout=30: "1")
         calls = []
