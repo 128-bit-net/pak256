@@ -12,15 +12,19 @@ makeobj 60.12（本家の Simutrans 125.0 に付く版）
 ■ 全部の pak を組む
 1. makeobj（Windows は makeobj.exe）を、この readme.txt と同じフォルダに置きます。
 2. Windows は build.bat をダブルクリックします。
-   Linux と macOS は、このフォルダで sh build.sh を実行します。
+   Linux は、このフォルダで sh build.sh を実行します。
+   makeobj に実行の権限が無いときは、先に chmod +x makeobj を実行します。
 3. pak フォルダに pak ができます。
 
 makeobj の警告（Warning）か誤り（ERROR）が出ると、そこで止まります。
 別の場所の makeobj を使うときは、環境変数 MAKEOBJ にパスを入れます。
 
 ■ 1 つだけ組む
-このフォルダで、次の形で実行します。
-  makeobj pak256 pak/出力の名前.pak 物のフォルダ/名前.dat
+1. このフォルダに pak フォルダを作ります。
+2. このフォルダで、次を実行します（貨物の定義の例です）。
+   Windows: .\makeobj pak256 pak/goods.pak objects/goods/goods.dat
+   Linux  : ./makeobj pak256 pak/goods.pak objects/goods/goods.dat
+
 dat が複数あるフォルダは、dat を名前の順に全部並べます。
 build.sh の中に、pak ごとの指定があります。
 

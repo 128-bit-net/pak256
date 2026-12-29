@@ -45,7 +45,7 @@ one() {
     name=$1
     shift
     echo "$name"
-    "$MAKEOBJ" pak256 "pak/$name" "$@" >makeobj.out 2>makeobj.err
+    "$MAKEOBJ" pak{cell} "pak/$name" "$@" >makeobj.out 2>makeobj.err
     rc=$?
     if [ "$rc" -ne 0 ] || grep -qE '^(Warning|ERROR)' makeobj.out makeobj.err; then
         cat makeobj.out makeobj.err
@@ -99,7 +99,7 @@ def targets(dat_out=None, infra_out=None):
 
 def sh_script(items):
     lines = [f"one {pak} {' '.join(dats)}\n" for pak, dats in items]
-    return SH_HEAD + "".join(lines) + f'rm -f makeobj.out makeobj.err\necho "OK: {len(items)} paks are in pak/"\n'
+    return SH_HEAD.replace("{cell}", str(build.CELL)) + "".join(lines) + f'rm -f makeobj.out makeobj.err\necho "OK: {len(items)} paks are in pak/"\n'
 
 
 def bat_script(items):

@@ -12,6 +12,26 @@ import build  # noqa: E402
 import source_zip  # noqa: E402
 
 MAKEOBJ = shutil.which(os.environ.get("MAKEOBJ", "makeobj"))
+MANY = "ground/temperate"  # dat が複数あるフォルダ
+
+
+class ScriptTest(unittest.TestCase):
+    """makeobj も OS も要らない、スクリプトの文の検査（CI の Linux では build.bat を流せないため）。"""
+
+    ITEMS = [("a.pak", ["objects/a/1.dat", "objects/a/2.dat"])]
+
+    def test_bat_passes_every_dat_and_stops_on_errors(self):
+        text = source_zip.bat_script(self.ITEMS)
+        self.assertIn('"%MAKEOBJ%" pak256 pak/a.pak objects/a/1.dat objects/a/2.dat >makeobj.out 2>makeobj.err || goto :failed\r\n', text)
+        self.assertIn('findstr /b "Warning ERROR" makeobj.out makeobj.err >nul && goto :failed\r\n', text)
+        self.assertIn("exit /b 1", text)
+
+    def test_sh_passes_every_dat_and_stops_on_errors(self):
+        text = source_zip.sh_script(self.ITEMS)
+        self.assertIn("one a.pak objects/a/1.dat objects/a/2.dat\n", text)
+        self.assertIn('"$MAKEOBJ" pak256 "pak/$name" "$@"', text)
+        self.assertIn('if [ "$rc" -ne 0 ] || grep -qE', text)
+        self.assertIn("exit 1", text)
 
 
 @unittest.skipIf(MAKEOBJ is None, "makeobj が無い")
@@ -28,7 +48,8 @@ class SourceZipTest(unittest.TestCase):
         # build.makeobj は ROOT からの相対パスで渡すので、一時の置き場を ROOT にする（別のドライブだと相対にできない）
         with mock.patch.object(build, "ROOT", self.tmp), mock.patch.object(build, "PAK_OUT", self.pak_out), \
                 mock.patch("builtins.print"):
-            for src, base, out in (("ground/Outside", "objects", self.dat_out), ("goods", "objects", self.infra_out)):
+            for src, base, out in (("ground/Outside", "objects", self.dat_out), ("goods", "objects", self.infra_out),
+                                   (MANY, "objects", self.dat_out)):
                 rel, dst = build.stage(os.path.join(real_root, base, src), os.path.join(real_root, base), out)
                 build.makeobj(rel, dst)
 
