@@ -207,17 +207,22 @@ EMU_ROWS = (EMU_BODY,)
 _NOSE = ((0.2, 0.9, 0.24, 1.4), (0.9, 2.0, 0.11, 1.9), (2.0, 3.4, 0.04, 2.5), (3.4, 5.0, 0.0, 2.9))
 
 
-def _express_head(panto_t, flip):
+# 超高速の電車（#1522。tools/blender/super_express_emu_parts.py）。鼻が長く、台車まで車体が覆う（下面 0.34m）。屋根の肩 3.22m、頂 3.5m
+_SUPER_NOSE = ((0.2, 0.9, 0.3, 1.15), (0.9, 1.6, 0.16, 1.35), (1.6, 2.5, 0.12, 1.45), (2.5, 4.4, 0.1, 1.65), (4.4, 5.6, 0.04, 2.3), (5.6, 6.8, 0.04, 2.65))
+_SUPER_BODY = ((6.8, 7.6, 0.0, 2.85), (7.6, _EMU_L, 0.0, 3.22), (7.6, _EMU_L, 0.25, 3.5))
+
+
+def _express_head(panto_t, flip, nose=_NOSE, body=((5.0, _EMU_L, 0.0, 3.1), (5.0, _EMU_L, 0.25, 3.6)), floor=0.42, roof=3.6):
     """先頭車（flip=False）と後ろの先頭車（True = 前後を裏返す）の箱。t は車両の前の端から後ろへの割合"""
     d = 0.77 / 2.8
     rows = []
     # 屋根は丸いので、全幅の箱は肩の高さまで、屋根の頂は真ん中の細い箱にする
-    for near, far, inset, top in (*_NOSE, (5.0, _EMU_L, 0.0, 3.1), (5.0, _EMU_L, 0.25, 3.6)):
+    for near, far, inset, top in (*nose, *body):
         t0, t1 = near / _EMU_L, far / _EMU_L
         if flip:
             t0, t1 = 1.0 - t1, 1.0 - t0
-        rows.append((t0, t1, inset, 1.0 - inset, 0.42, top, ELEC_FRAME, "wall"))
-    rows += [(panto_t - 1.1 / _EMU_L, panto_t + 1.1 / _EMU_L, 0.5 - 0.42 / 2.8, 0.5 + 0.42 / 2.8, 3.6, 4.6, ELEC_PANTO, "wall"),
+        rows.append((t0, t1, inset, 1.0 - inset, floor, top, ELEC_FRAME, "wall"))
+    rows += [(panto_t - 1.1 / _EMU_L, panto_t + 1.1 / _EMU_L, 0.5 - 0.42 / 2.8, 0.5 + 0.42 / 2.8, roof, 4.6, ELEC_PANTO, "wall"),
              (panto_t - 0.14 / _EMU_L, panto_t + 0.14 / _EMU_L, 0.5 - d, 0.5 + d, 4.9, ELEC_TOP, ELEC_PANTO, "wall")]
     return (tuple(rows),)
 
@@ -227,6 +232,11 @@ EXPRESS_TAIL_ROWS = _express_head(5.6 / _EMU_L, True)
 EXPRESS_MID_TOP = 3.72
 EXPRESS_MID_ROWS = (((0.0, 1.0, 0.0, 1.0, 0.42, 3.1, ELEC_FRAME, "wall"),
                      (0.0, 1.0, 0.25, 0.75, 0.42, EXPRESS_MID_TOP, ELEC_FRAME, "wall")),)
+SUPER_LEAD_ROWS = _express_head((_EMU_L - 4.6) / _EMU_L, False, _SUPER_NOSE, _SUPER_BODY, 0.34, 3.5)
+SUPER_TAIL_ROWS = _express_head(4.6 / _EMU_L, True, _SUPER_NOSE, _SUPER_BODY, 0.34, 3.5)
+SUPER_MID_TOP = 3.53
+SUPER_MID_ROWS = (((0.0, 1.0, 0.0, 1.0, 0.34, 3.22, ELEC_FRAME, "wall"),
+                   (0.0, 1.0, 0.25, 0.75, 0.34, SUPER_MID_TOP, ELEC_FRAME, "wall")),)
 
 
 def _express(part, title, rows, height_m, inset, **values):
@@ -237,6 +247,17 @@ def _express(part, title, rows, height_m, inset, **values):
             **({"sound": "pak256_railcar.wav"} if values.get("engine_type") else {}),
             "speed": 160, "intro_year": 1990, "blender": True, "player_body": True, "night_lights": True,
             "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": inset, **values}
+
+
+def _super(part, title, rows, height_m, **values):
+    """超高速の電車の 3 両の共通の項目（手本は pak128 の Haru_E3_KOMACHI。#1522。走行費は手本の 0.6 倍）。中間車も動力を持つ。"""
+    return {"name": f"pak256_super_express_emu_{part}", "role": f"super_{part}", "dir": f"super_express_emu_{part}", "stem": f"super_express_emu_{part}",
+            "title": title, "style": "electric", "real_length_m": 20.0,
+            "standards": "超高速の電車の中間車" if part == "middle" else "超高速の電車の先頭車（パンタグラフ込み。後ろの先頭車も同じ）",
+            "width_m": 2.8, "height_m": height_m, "floor_m": 0.34, "bogie_width_m": 2.2, "boxes_rows": rows, "freight": "Passagiere",
+            "engine_type": "electric", "sound": "pak256_railcar.wav",
+            "speed": 240, "intro_year": 2000, "gear": 167, "blender": True, "player_body": True, "night_lights": True,
+            "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.2, **values}
 
 
 # 連結器の頭（電車の parts_emu.py・parts_emu_2.py の cph。幅 0.56m・高さ 0.84〜1.0m）。gap_trim_m の車両は、車体を短くしても頭を車両の端に残す
@@ -601,6 +622,13 @@ VEHICLES = [
              cost=2943000, runningcost=22),
     _express("tail", "高速の電車の後ろの先頭車", EXPRESS_TAIL_ROWS, ELEC_TOP, 0.2, engine_type="electric", nose_end="rear",
              payload=60, power=840, gear=136, weight=44, cost=14885000, runningcost=185),
+    # 超高速の電車（#1522）。並びは高速の電車と同じ決まり
+    _super("lead", "超高速の電車の先頭車", SUPER_LEAD_ROWS, ELEC_TOP, nose_end="front",
+           payload=23, power=1200, weight=46, cost=29124000, runningcost=169),
+    _super("middle", "超高速の電車の中間車", SUPER_MID_ROWS, SUPER_MID_TOP, payload=63, power=600, weight=42,
+           cost=26487500, runningcost=137),
+    _super("tail", "超高速の電車の後ろの先頭車", SUPER_TAIL_ROWS, ELEC_TOP, nose_end="rear",
+           payload=56, power=1200, weight=46, cost=38930000, runningcost=226),
 ]
 
 
@@ -616,12 +644,18 @@ PREV_ROLES = {
     "express_lead": (),  # 高速の電車の先頭車は、前に何もつながない
     "express_middle": ("express_lead", "express_middle"),
     "express_tail": ("express_middle",),
+    "super_lead": (),
+    "super_middle": ("super_lead", "super_middle"),
+    "super_tail": ("super_middle",),
 }
 # 役ごとの、後ろにつなげる役（ここに無い役は、後ろを指定しない）。() は後ろに何もつながない
 NEXT_ROLES = {
     "express_lead": ("express_middle",),
     "express_middle": ("express_middle", "express_tail"),
     "express_tail": (),
+    "super_lead": ("super_middle",),
+    "super_middle": ("super_middle", "super_tail"),
+    "super_tail": (),
 }
 
 

@@ -2,6 +2,8 @@
 
 - 線路の高架: 柱型のある壁（くぼんだ面を笠木・柱型・裾が囲む）と、床の下の持ち送り
 - 道路の高架: 打ち放しの平らな壁（笠木と型枠の継ぎ目。低いので柱型は付けない）
+- 高速の線路（スラブ軌道。#1522）の高架: 白い打ち放しの腰壁に、青緑の防音板と支柱を載せる。床の下は持ち送りでなく、続いた斜めの張り出し
+- 高速の線路の橋: 白く塗った主桁（補剛材は少ない）の下に、床の縁まで続く青緑の帯を通す
 - 橋: 壁と床の縁と桁を、1 本の鋼の主桁に見せる（線路は青、道路は灰緑）。橋の端の升には、陸の側の辺にコンクリートの親柱を立てる
 - 高架の橋脚: 張り出した頭・縦の溝・基礎。橋の柱は縦の溝と打ち継ぎだけ（本体が 1 段の絵を積むので、頭と基礎は付けられない）
 - 坑口: ami_way_portal の部品に、隅の柱型・影の線・裾を足す
@@ -19,11 +21,16 @@ import bpy
 from mathutils import Vector
 
 from ami_way_concrete import Nodes, concrete
+from ami_way_rail import PLAIN
 
 TILE = 10.0
 WARM = (1.0, 1.0, 0.90)  # 赤と緑をそろえ、青を少し下げた灰（8 段きざみで割れない。モノレールの桁と同じ）
 JOINT = dict(inset=0.22, width=0.11, dark=0.60, dirt=0.0, reach=0.8)  # 桁の継ぎ目（升に 1 つ。橋脚の真上）
 STEEL = {False: (0.190, 0.285, 0.390), True: (0.21, 0.31, 0.27)}  # 橋の鋼の色（線路・道路）。会社の色と光る色に入れない（tools/test_special_colors.py）
+WHITE = (0.74, 0.735, 0.665)  # 高速の線路の橋の、白い塗装
+TEAL = (0.130, 0.330, 0.320)  # 高速の線路の高架の防音板と、橋の主桁の下の帯の青緑
+BARRIER = TILE / 6  # 防音板の支柱の間隔
+BARRIER_FROM = 0.22  # 防音板の下の端（壁の高さに対する割合）
 PILASTER = TILE / 4  # 柱型の間隔
 BRACKET = TILE / 2  # 持ち送りの間隔。柱型 1 つおきの真下（全部に付けると、等倍で点の列に見える）
 STIFFENER = TILE / 8  # 主桁の補剛材の間隔
@@ -80,9 +87,35 @@ def every(N, v, pitch, at=0.0):
     return N.mul(N.math("ABSOLUTE", N.sub(f, 0.5)), pitch)
 
 
-def steel(name, rgb, z0, z1, ribs=False):
+def tinted(make, name, rgb, z0, z1):
+    """make の材質の写しで、横の面の高さ z0〜z1 だけ、色ごとの倍率 rgb を掛けた材質を返す関数"""
+    def made():
+        found = bpy.data.materials.get(name)
+        if found:
+            return found
+        m = marked(make, name, lambda N, p: N.mul(p["side"], N.mul(N.math("GREATER_THAN", p["z"], z0), N.math("LESS_THAN", p["z"], z1))))()
+        # marked が掛けた倍率（ここでは 0 か 1 の範囲の印）を、色ごとの倍率に替える
+        tree = m.node_tree
+        N = Nodes(tree)
+        color = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"]
+        scale = color.links[0].from_node
+        source, mask = scale.inputs[0].links[0].from_socket, scale.inputs["Scale"].links[0].from_socket
+        k = tree.nodes.new("ShaderNodeCombineXYZ")
+        for i, v in enumerate(rgb):
+            tree.links.new(N.add(1.0, N.mul(mask, v - 1.0)), k.inputs[i])
+        vec = tree.nodes.new("ShaderNodeVectorMath")
+        vec.operation = "MULTIPLY"
+        tree.links.new(source, vec.inputs[0])
+        tree.links.new(k.outputs[0], vec.inputs[1])
+        tree.links.new(vec.outputs[0], color)
+        tree.nodes.remove(scale)
+        return m
+    return made
+
+
+def steel(name, rgb, z0, z1, ribs=None):
     """塗装した鋼の横の面: 升に 1 つの添接板と継ぎ目・上下の縁の明暗。上の面（フランジ）は明るい。
-    ribs なら、補剛材の頭に明るい線を入れる。日陰の面では補剛材の影が出ず、1 色の板に見えるので、そこは強くする"""
+    ribs（補剛材の間隔）があれば、補剛材の頭に明るい線を入れる。日陰の面では補剛材の影が出ず、1 色の板に見えるので、そこは強くする"""
     height = z1 - z0
     base = concrete(name + "_paint", rgb, cloud=0.0, rough=0.7,
                     bands=[(z0, 0.66), (z0 + 0.12 * height, 0.84), (z0 + 0.5 * height, 0.94), (z1 - 0.16 * height, 1.0), (z1 - 0.12 * height, 1.18), (z1, 1.22)])
@@ -93,7 +126,7 @@ def steel(name, rgb, z0, z1, ribs=False):
         k = N.add(1.0, N.mul(N.mul(side, N.step(near, 0.38, 0.34)), 0.14))
         k = N.mul(k, N.dark(0.50, N.mul(side, N.step(near, 0.08, 0.04))))
         if ribs:
-            line = N.step(every(N, p["along"], STIFFENER, STIFFENER / 2), 0.075, 0.045)
+            line = N.step(every(N, p["along"], ribs, ribs / 2), 0.075, 0.045)
             head = N.add(0.35, N.mul(N.step(p["z"], z0 + 0.45 * height, z0 + 0.62 * height), 0.65))
             glow = N.add(0.12, N.mul(p["shade"], 0.75))
             k = N.mul(k, N.add(1.0, N.mul(N.mul(side, N.mul(line, head)), glow)))
@@ -142,15 +175,22 @@ def spots(path, pitch, at=0.0):
 
 
 class Look:
-    """床まわりの形と材質。sizes は壁の (内側の位置, 幅, 高さ)・床の板の厚み・桁の厚み。road は道路か、bridge は橋か"""
+    """床まわりの形と材質。sizes は壁の (内側の位置, 幅, 高さ)・床の板の厚み・桁の厚み。road は道路か、bridge は橋か、
+    slab は高速の線路（スラブ軌道。#1522）か"""
 
-    def __init__(self, sizes, road, bridge):
-        self.road, self.bridge = road, bridge
+    def __init__(self, sizes, road, bridge, slab=False):
+        self.road, self.bridge, self.slab = road, bridge, slab
         self.wu, self.ww, self.wh, self.base_h, self.body_d = sizes
-        self.tag = f"pak256_deck_{'road' if road else 'rail'}{'_bridge' if bridge else ''}"
-        self.panelled = not road and not bridge  # 柱型のある壁
+        self.tag = f"pak256_deck_{'road' if road else 'rail'}{'_slab' if slab else ''}{'_bridge' if bridge else ''}"
+        self.panelled = not road and not bridge and not slab  # 柱型のある壁
+        self.barrier = slab and not bridge  # 防音板の壁
+        self.paint = WHITE if slab else STEEL[road]
+        self.trim = TEAL if slab else self.paint  # 橋の床の縁
+        self.rib = PILASTER if slab else STIFFENER
         self.coping = 0.09 if bridge else 0.12 if road else 0.15
         self.foot = 0.08 if bridge else 0.13
+        if slab:
+            self.coping, self.foot = (0.09, 0.17) if bridge else (0.10, self.foot)
 
     def wall_shape(self, s, sweep, box, merge):
         """壁の形（s は −1 が左、1 が右）。断面の外形は AMI の壁と同じで、間の面だけをくぼませる"""
@@ -165,11 +205,20 @@ class Look:
             if self.road and not self.bridge:
                 d = 0.03
                 return sweep(path, outline([(0.0, d, 0.015), (h - c, d, 0.015), (h - c, 0, 0), (h, 0, 0)], w0, w1))
+            if self.barrier:
+                m, d, e = BARRIER_FROM * h, 0.05, 0.03
+                geo = [sweep(path, outline([(0.0, 0, 0), (m, 0, 0), (m, d, e), (h - c, d, e), (h - c, 0, 0), (h, 0, 0)], w0, w1))]
+                for q, t in spots(path, BARRIER):  # 支柱（外と内の面）
+                    n, rot = Vector((t.y, -t.x)) * s, math.atan2(t.y, t.x)
+                    for u, deep in ((w1 - d / 2, d - 0.008), (w0 + e / 2, e - 0.008)):
+                        at = q + n * u
+                        geo.append(box(at.x, at.y, (m + h - c) / 2, 0.10, deep, h - c - m - 0.006, rot=rot))
+                return merge(geo)
             d, e = 0.055, 0.03 if self.bridge else 0.02
             geo = [sweep(path, outline([(0.0, 0, 0), (foot, 0, 0), (foot, d, e), (h - c, d, e), (h - c, 0, 0), (h, 0, 0)], w0, w1))]
             # 柱型・補剛材: くぼみの中に収め、外の面を越えない。升の辺に掛けない
             deep, bottom, top = d - 0.003, foot + 0.003, h - c - 0.003
-            width, pitch = (0.09, STIFFENER) if self.bridge else (0.34, PILASTER)
+            width, pitch = (0.09, self.rib) if self.bridge else (0.34, PILASTER)
             for q, t in spots(path, pitch):
                 n, rot = Vector((t.y, -t.x)) * s, math.atan2(t.y, t.x)
                 at = q + n * (w1 - deep / 2)
@@ -183,7 +232,17 @@ class Look:
     def wall(self):
         h, c, f, n = self.wh, self.coping, self.foot, self.tag + "_wall"
         if self.bridge:
-            return steel(n, STEEL[self.road], 0.0, h, ribs=True)
+            made = steel(n + ("_s" if self.slab else ""), self.paint, 0.0, h, ribs=self.rib)
+            # 下の帯は、桁の下の方の陰（steel の bands）の分だけ明るくして、床の縁の青緑とそろえる
+            return tinted(made, n, tuple(1.2 * t / p for t, p in zip(self.trim, self.paint)), -1.0, f + 0.002) if self.slab else made
+        if self.barrier:
+            m = BARRIER_FROM * h
+            plain = concrete(n + "_c", grey(0.78), cloud=0.0, joint=JOINT, panel=dict(length=TILE / 4, tone=0.0, line=0.14, width=0.09),
+                             bands=[(0.0, 0.84), (0.10, 0.96), (m - 0.03, 1.0), (m - 0.005, 1.08), (m, 0.78), (m + 0.05, 0.96), (h - c - 0.05, 1.0), (h - c - 0.005, 0.78), (h - c, 1.06), (h, 1.10)])
+            # 支柱の所は明るい線にする（日陰の面では、支柱の影が出ない）
+            posts = marked(plain, n + "_p", lambda N, p: N.add(1.0, N.mul(N.mul(p["side"], N.math("GREATER_THAN", p["z"], m)), N.mul(
+                N.step(every(N, p["along"], BARRIER, BARRIER / 2), 0.075, 0.045), 0.55))))
+            return capped(tinted(posts, n + "_t", tuple(t / g for t, g in zip(TEAL, grey(0.78))), m, h - c), n)
         if self.road:
             return capped(concrete(n + "_c", grey(0.60), cloud=0.0, joint=JOINT, panel=dict(length=TILE / 4, tone=0.0, line=0.16, width=0.09),
                                    bands=[(0.0, 0.80), (0.10, 0.90), (h - c - 0.09, 0.96), (h - c - 0.03, 0.70), (h - c, 0.70), (h - c + 0.005, 1.10), (h, 1.14)]), n)
@@ -195,8 +254,8 @@ class Look:
         """床の板の横の面（床の縁）。上の縁（壁との境）に影の線、下の縁に水切りの暗い線"""
         b, n = self.base_h, self.tag + "_edge"
         if self.bridge:
-            return steel(n, STEEL[self.road], -b, 0.0)
-        return concrete(n, grey(0.58 if self.road else 0.72), cloud=0.0, joint=JOINT,
+            return steel(n, self.trim, -b, 0.0)
+        return concrete(n, grey(0.58 if self.road else 0.80 if self.slab else 0.72), cloud=0.0, joint=JOINT,
                         bands=[(-b, 0.62), (-b + 0.035, 0.66), (-b + 0.045, 0.96), (-0.07, 1.0), (-0.05, 0.62), (0.0, 0.58)])
 
     def body(self):
@@ -204,12 +263,14 @@ class Look:
         z1, z0 = -self.base_h, -self.base_h - self.body_d
         n, d = self.tag + "_body", self.body_d
         if self.bridge:
-            return steel(n, tuple(v * 0.92 for v in STEEL[self.road]), z0, z1)
+            return steel(n, tuple(v * 0.92 for v in self.paint), z0, z1)
         return concrete(n, grey(0.52), cloud=0.0, joint=JOINT, panel=dict(length=TILE / 4, tone=0.0, line=0.22, width=0.09),
                         bands=[(z0, 0.80), (z0 + 0.06, 0.96), (z1 - 0.55 * d, 0.92), (z1 - 0.15 * d, 0.62), (z1, 0.50)])
 
     def floor(self):
-        """床の板の上の面（線路の道床の外）。目地だけ"""
+        """床の板の上の面（線路の道床の外）。目地だけ。高速の線路は、路盤とひと続きのコンクリートに見えるように、路盤に近い暗さにする"""
+        if self.slab:
+            return concrete(self.tag + "_floor", tuple(0.30 * t for t in PLAIN), cloud=0.06, cloud_scale=0.8, joint=dict(JOINT, dark=0.42))
         return concrete(self.tag + "_floor", grey(0.53), cloud=0.0, joint=dict(JOINT, dark=0.42), top_grid=(2.5, 0.08, 0.10))
 
     def gutter(self):
@@ -218,7 +279,7 @@ class Look:
 
     def lip(self):
         """壁の外の足元の細い線（床の板の上の面が 1px のぞくのを、影の線にする）"""
-        return concrete(self.tag + "_lip", tuple(v * 0.45 for v in STEEL[self.road]) if self.bridge else grey(0.28), cloud=0.0)
+        return concrete(self.tag + "_lip", tuple(v * 0.45 for v in self.trim) if self.bridge else grey(0.28), cloud=0.0)
 
     def bracket(self):
         return concrete(self.tag + "_bracket", grey(0.50), cloud=0.0)  # 床の影の中。明るいと、等倍で点に見える
@@ -252,13 +313,13 @@ class Look:
         return concrete(self.tag + "_seat", grey(0.58), cloud=0.0)
 
 
-def install(R, profile, road, bridge, sidewalk=None):
+def install(R, profile, road, bridge, sidewalk=None, slab=False):
     """差し替え: 高架・橋の壁の形と材質、床の縁・桁・床の上の面の材質を替え、持ち送り・壁の足元の線・親柱を足す。
-    sidewalk は道路の床の歩道の材質 (夏, 雪)。道路では deck_curb の後に呼ぶ。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
+    sidewalk は道路の床の歩道の材質 (夏, 雪)。道路では deck_curb の後に呼ぶ。slab は高速の線路か。返す関数は、描いた後に呼んで、差し替えが当たったことを確かめる。"""
     from sheetlib import core, road_parts, wall_parts
     scope = (R.road_sheet if road else R.track_sheet).__globals__
     wall = (road_parts.EXPWY_WALL_U, road_parts.EXPWY_WALL_W, road_parts.EXPWY_WALL_H) if road else (wall_parts.WALL_U, wall_parts.WALL_W, wall_parts.WALL_H)
-    look = Look((*wall, wall_parts.BASE_H, profile.get("body_d", wall_parts.ELEV_BODY_D)), road, bridge)
+    look = Look((*wall, wall_parts.BASE_H, profile.get("body_d", wall_parts.ELEV_BODY_D)), road, bridge, slab)
     inset = profile.get("body_inset", wall_parts.ELEV_BODY_INSET)
     assemble, layers = scope["assemble"], scope["render_layers"]
     drop = scope["ROAD_BASE_DROP"] if road else 0.0
@@ -290,6 +351,13 @@ def install(R, profile, road, bridge, sidewalk=None):
                 verts = [Vector((*(q + n * u + t * e), z)) for e in (-0.17, 0.17) for u, z in ring]
                 geo.append((verts, [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)]))
         return core.merge(geo) if geo else None
+
+    def haunch(path, k):
+        """床の張り出しの下の、続いた斜めの面（持ち送りの代わり）"""
+        u1, u0 = (look.wu + look.ww - 0.04) * k, (look.wu + look.ww - inset - 0.02) * k
+        top = -look.base_h - drop - 0.004
+        ring = [(u0, top - 0.8 * look.body_d), (u1, top - 0.05), (u1, top), (u0, top)]
+        return core.merge([core.sweep(path, [(s * u, z) for u, z in ring][::s]) for s in (-1, 1)])
 
     def strip(u0, u1, z0, z1):
         """壁に沿う細い帯（左右）。u0・u1 は経路からの距離"""
@@ -358,6 +426,8 @@ def install(R, profile, road, bridge, sidewalk=None):
         made = [flat("lip", strip(lambda k: (look.wu + look.ww) * k - 0.097, lambda k: (look.wu + look.ww) * k + lip[0], -0.02, lip[1]), look.lip())]
         if look.panelled:
             made.append(flat("bracket", bracket, look.bracket()))
+        if look.barrier:
+            made.append(flat("haunch", haunch, look.bracket()))
         if not last["snow"]:
             z = 0.0 if road else 0.004
             made.append(flat("gutter", strip(lambda k: look.wu * k - inner, lambda k: look.wu * k + 0.02, z - 0.02, z), look.gutter()))

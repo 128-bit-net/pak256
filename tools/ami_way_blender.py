@@ -60,7 +60,7 @@ def track_profile(name, base_name=None, **extra):
     rail_only = options.pop("rail_only", False)
     profile.update(extra, **options)
     # 差し替え: 道床・まくらぎ・レールを pak256 の部品にする（tools/ami_way_rail.py。#954）。rail_only は、下の別の軌間の道に重ねるレールだけの絵（#633）
-    ami_way_rail.Track(R, render, SPEC.get("look", "standard")).apply(profile, rail_only=rail_only, deck=SPEC["kind"] != "track")
+    ami_way_rail.Track(R, render, SPEC.get("look", "standard")).apply(profile, rail_only=rail_only, deck=SPEC["kind"] != "track", flush=SPEC["kind"] in ("elevated", "bridge"))
     R.TRACK_PROFILES[name] = profile
     return profile
 
@@ -577,7 +577,7 @@ def portal_dress():
     import ami_way_portal
     if SPEC["kind"] in ami_way_hooks.MONO_KINDS:
         return ami_way_portal.monorail
-    return functools.partial(ami_way_deck.portal, stone=SPEC["kind"] in ("tunnel", "canal_tunnel"))
+    return functools.partial(ami_way_deck.portal, stone=SPEC["kind"] in ("tunnel", "canal_tunnel") and SPEC.get("look") != "slab")  # 高速の線路は打ち放し（#1522）
 
 
 def tunnel_portal(name):
@@ -1252,7 +1252,7 @@ def deck_target(name, kind, mask):
         piers = pier_sheets(name) if kind == "elevated" else lambda: None
         if kind != "bridge":  # 橋の dat は切り替わった絵を指さない
             switch_bed_on_rails()
-        deck = ami_way_deck.install(R, profile, False, kind == "bridge")
+        deck = ami_way_deck.install(R, profile, False, kind == "bridge", slab=SPEC.get("look") == "slab")
         return lambda: (mask(lambda: R.track_sheet(name)), check(), deck(), piers())
     if kind == "canal_tunnel":
         return canal_tunnel(name, mask)
