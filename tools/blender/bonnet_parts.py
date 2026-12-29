@@ -23,9 +23,9 @@ CAB_BACK = -2.84                      # 運転台の後ろの端（下の X_SCAL
 X_SCALE = 8 * V.M_PER_UNIT / 7.6      # 運転台の前後の寸法を決めた倍率（タンクローリーと同じ）。車の倍率が違っても描く長さを同じにする
 
 
-def cab_x(P, x):
+def cab_x(P, x, x_scale=X_SCALE):
     """運転台の前後の寸法 x を、親 P の拡大のモデルの座標に直す"""
-    return x * X_SCALE / P.scale[0]
+    return x * x_scale / P.scale[0]
 
 
 def loft(name, P, m, secs, seg=9, n=2.8):
@@ -119,11 +119,12 @@ def bonnet_chassis(P, m, length, hw, bed_x, axles, wheel_r, z_floor):
     tail_lamps(P, m, -length, hw - 0.34, z0=0.46, z1=0.74, half=0.18)
 
 
-def bonnet_cab(P, m, hw, axle, wheel_r, top=2.5, grille="shell", fender_style="sweep", fender_mat="fender"):
+def bonnet_cab(P, m, hw, axle, wheel_r, top=2.5, grille="shell", fender_style="sweep", fender_mat="fender", x_scale=X_SCALE):
     """ボンネット型の運転台。運転台の後ろの端の x を返す。hw = 車体の半幅（泥よけの外の縁）、axle = 前の車軸の x、top = 屋根の頂の高さ。
+    x_scale = 運転台と鼻の前後の倍率（短い車で、鼻を詰めるときに小さくする）。
     m は basics か base_materials に bonnet_materials を足した辞書（lamp は会社の色に食われないよう keep_color にしておく）"""
     def X(v):
-        return cab_x(P, v)
+        return cab_x(P, v, x_scale)
     chw, xr, xf, belt, eave = hw - 0.12, X(CAB_BACK), X(-1.80), 1.56, top - 0.30
     # 鼻: 放熱器から運転台へ少しずつ広く高くなる。横に通風口の面（1 段下）
     loft("hood", P, m["pc"], [(X(-0.19), 0.50, 0.60, 1.42), (X(-0.80), 0.57, 0.60, 1.48), (X(-1.55), 0.68, 0.60, 1.55), (X(-1.86), 0.90, 0.60, 1.58)])
