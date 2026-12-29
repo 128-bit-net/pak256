@@ -22,7 +22,7 @@ import ami_way_hooks  # noqa: E402
 
 CLEAR = (231, 255, 255)
 CELL = 512
-WAYS = {"pak256_rail": "infra/rail", "pak256_narrow_rail": "infra/narrow", "pak256_wide_rail": "infra/wide"}
+WAYS = {"pak256_rail": "infra/rail", "pak256_rail_light": "infra/rail", "pak256_narrow_rail": "infra/narrow", "pak256_wide_rail": "infra/wide"}
 
 
 def pinkish(colors):
@@ -139,7 +139,7 @@ class CommittedRailTest(unittest.TestCase):
                 # 土の盛り上がる坑口（#1353）は、灰色の側面と縁が土に替わった分だけ少ない（標準軌で 9,058 画素）
                 self.assert_no_pink(bad, total, 8000 if ami_way.load_spec(path).get("mound") else 10000)
             checked.append(name)
-        self.assertEqual(len(checked), 9, checked)  # 3 つの軌間の高架・橋・坑口
+        self.assertEqual(len(checked), 12, checked)  # 3 つの軌間と高速の線路（#1522）の高架・橋・坑口
 
     def test_part_names_differ_from_the_deck(self):
         """線路の部品の材質は名前で効く（profile の skin）ので、床まわりの部品（ami_way_deck.py）と同じ名前だと、壁の部品の色まで替わる"""

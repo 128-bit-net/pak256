@@ -97,7 +97,7 @@ pak256 の始めの設定は右側通行で、信号も進む向きの右です�
 
 ### 腕木式の信号を左側通行用に差し替える
 
-差し替え pak を入れると、腕木式の信号 5 種の腕が線路の外へ出ます。v0.26.0 から、[Releases](https://github.com/128-bit-net/pak256/releases) に `pak256-<版>-left-traffic.zip` があります。
+差し替え pak を入れると、腕木式の信号 5 種の腕が線路の外へ出ます。v0.25.0 から、[Releases](https://github.com/128-bit-net/pak256/releases) に `pak256-<版>-left-traffic.zip` があります。
 
 1. 使っている pak256 と同じ版の `pak256-<版>-left-traffic.zip` をダウンロードします。
 2. Simutrans のユーザーのフォルダを開きます。

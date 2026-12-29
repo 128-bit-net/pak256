@@ -23,6 +23,7 @@ JOINT_GAP_PX = {
     "pak256_coal_wagon": 2.6, "pak256_diesel_loco": 4.5, "pak256_diesel_loco_2": 4.5, "pak256_electric_loco": 3.5,
     "pak256_electric_loco_2": 4.5, "pak256_emu": 3.8, "pak256_emu_2": 3.8, "pak256_emu_trailer": 2.8,
     "pak256_emu_trailer_2": 2.8, "pak256_express_emu_lead": 8.8, "pak256_express_emu_middle": 2.8, "pak256_express_emu_tail": 8.3,
+    "pak256_super_express_emu_lead": 7.8, "pak256_super_express_emu_middle": 2.8, "pak256_super_express_emu_tail": 6.8,
     "pak256_lowfloor_tram_front": 1.6, "pak256_lowfloor_tram_middle": -0.1, "pak256_lowfloor_tram_rear": 2.1, "pak256_log_wagon": 1.5, "pak256_mail_van": 2.5, "pak256_mixed_wagon": 1.5,
     "pak256_passenger_coach": 1.8, "pak256_passenger_coach_2": 2.8, "pak256_railcar": 1.8, "pak256_railcar_2": 1.8,
     "pak256_railcar_trailer": 1.8, "pak256_railcar_trailer_2": 1.8, "pak256_steam_loco": 2.1, "pak256_steam_loco_1900": 1.9,

@@ -6,7 +6,7 @@ pak256 の腕木式の信号の絵は右側通行に合わせてあり、信号�
 配布の zip（tools/package.py）には入れない。
 
 使い方（Pillow・PyYAML と makeobj が要る。build/ の pak は要らない）:
-    python -X utf8 tools/left_traffic.py <版の名前>     例: v0.26.0。dist/left_traffic/pak256-<版の名前>-left-traffic.zip を作る
+    python -X utf8 tools/left_traffic.py <版の名前>     例: v0.25.0。dist/left_traffic/pak256-<版の名前>-left-traffic.zip を作る
 """
 import argparse
 import os

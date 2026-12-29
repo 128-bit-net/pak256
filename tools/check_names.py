@@ -21,6 +21,7 @@
 """
 import argparse
 import os
+import re
 import sys
 import zipfile
 
@@ -36,6 +37,20 @@ PAK_OUT = os.path.join(ROOT, "build", "pak")
 COUNTED = ("way", "bridge", "tunnel", "crossing")
 # 道具の欄から消える（アイコンが無くなる）のも止める種類
 MENU = ("way", "bridge")
+# 向きの番号 i と i^8（0〜7 と 8〜15）の絵を、そうと決めて入れ替えた建物（#1550。片側ホームの駅の手前と奥）。
+# この入れ替えだけを、入れ替える前の版（SWAPPED_SINCE より前）との比べで通す。ほかの並べ替えは止める。
+SWAPPED_SINCE = (0, 25, 0)
+SWAPPED = frozenset("pak256_" + name for name in (
+    "freight_station", "freight_station_elev", "monorail_freight_station", "monorail_station", "monorail_station_elev",
+    "narrow_freight_station", "narrow_train_station", "narrow_train_station_open", "narrow_train_station_wait",
+    "train_station", "train_station_elev", "train_station_open", "train_station_wait",
+    "wide_freight_station", "wide_train_station", "wide_train_station_open", "wide_train_station_wait"))
+
+
+def swapped(key, version):
+    """version の版の物 key は、今の pak と向き i と i^8 が入れ替わっていてよい。"""
+    return (key[0] == "building" and key[1] in SWAPPED
+            and tuple(int(n) for n in re.findall(r"\d+", version)[:3]) < SWAPPED_SINCE)
 
 
 def read_allow(path=ALLOW):
@@ -91,6 +106,8 @@ def check_shapes(table, new):
                 continue
             # 前はその番号に無かった所に、向き i の絵が現れた（同じ絵の向きを描き分けるだけなら当たらない）
             moved = [j for j, p in enumerate(now) if p == picture and (j >= len(before) or before[j] != picture)]
+            if swapped(key, entry["last"]) and i ^ 8 < len(now) and now[i ^ 8] == picture:
+                continue  # 決めた入れ替えのとおりに、i^8 にある
             if moved:
                 found.append(f"{name}: {entry['last']} の向き {i} の絵が、向き {moved[0]} の絵になった（並べ替え・差し込み）")
         problems += dict.fromkeys(found)
