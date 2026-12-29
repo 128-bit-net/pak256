@@ -8,7 +8,7 @@ OTRP は [配布元の Releases](https://github.com/teamhimeh/simutrans/releases
 
 ## pak を置く
 
-1. [Releases](https://github.com/128-bit-net/pak256/releases) の版の添付から `pak256-<版>.zip` をダウンロードします。`Source code`、`-source.zip`、`-checkmap.zip` はゲームでは使いません。
+1. [Releases](https://github.com/128-bit-net/pak256/releases) の版の添付から `pak256-<版>.zip` をダウンロードします。`Source code`、`-source.zip`、`-checkmap.zip` はゲームでは使いません。`-left-traffic.zip` は、[左側通行で遊ぶ](play.md)人が後から足す zip です。
 2. zip を展開すると `pak256` というフォルダができます。これを、本体の実行ファイルがあるフォルダに置きます。
 
 ```

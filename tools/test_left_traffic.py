@@ -123,6 +123,17 @@ class TableTest(unittest.TestCase):
             self.assertEqual(left, right, spec["key"])
 
 
+class CiTest(unittest.TestCase):
+    def test_release_attaches_the_zip(self):
+        """zip を作る段か Release の添付が消えても、気づくのはタグを打った後になる。"""
+        with open(os.path.join(left_traffic.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            jobs = yaml.safe_load(f)["jobs"]
+        for job, action in (("build", "upload-artifact"), ("release", "download-artifact")):
+            names = [s["with"]["name"] for s in jobs[job]["steps"] if action in s.get("uses", "")]
+            self.assertEqual(sorted(names), ["pak256-left-traffic-zip", "pak256-source-zip", "pak256-zip"], job)
+        self.assertIn("dist/left_traffic/*.zip", jobs["release"]["steps"][-1]["run"])
+
+
 class ZipTest(unittest.TestCase):
     def test_distribution_zip_does_not_take_left_art(self):
         """配布の zip は build/pak/ の pak だけ、makeobj だけで組む zip は build/dat/・dat_infra/ だけを集める。差し替えの置き場はその外にある。"""
