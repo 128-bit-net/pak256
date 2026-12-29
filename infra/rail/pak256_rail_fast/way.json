@@ -1,0 +1,21 @@
+{
+  "kind": "track",
+  "base": "ami_rail_ballast",
+  "look": "slab",
+  "drop": 4,
+  "trim_ends": true,
+  "profile": {
+    "bed_fills": {},
+    "diag_widths": {
+      "gauge": 0.7071067811865476,
+      "bed": 0.7071067811865476
+    }
+  },
+  "dat": {
+    "intro_year": 2000,
+    "topspeed": 240,
+    "cost": 60000,
+    "maintenance": 1100
+  },
+  "dims": "../dims.json"
+}
