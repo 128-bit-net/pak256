@@ -61,17 +61,28 @@ FORMATIONS = {
 FORMATION_PARTS = {n for _, cars in FORMATIONS.values() for n, _ in cars}
 
 # κ = 走った升 ÷ 運賃の升。飛行機のほかは 1（docs/balance.md の 5.1。測ったのは鉄道だけで、ほかは仮定）。
-# 飛行機は停留所の間 90 升の実測を、最高速さの級で当てる（docs/records/2026-12-19_air-kappa.md・2026-12-19_air-generations.md）
+# 飛行機は停留所の間 AIR_DISTANCE 升の実測を、最高速さの級で当てる（docs/records/2026-12-19_air-kappa.md・2026-12-19_air-generations.md）
+AIR_DISTANCE = 90
 AIR_KAPPA = ((400, 1.74), (700, 1.87), (None, 2.05))
 # 引退年の無い車両を見る最後の年（docs/balance.md の 5.3。その年の 12 月まで）。引退年のある車両は、買える月まで:
 # 本体は引退の月（指定が無ければ引退年の 1 月）から買えなくする（descriptor/obj_base_desc.h の is_available）
 LAST_YEAR = 2040
+# 現役の間の L* の上限（%。docs/balance.md の 5.3。飛行機は引退年を整数の年に丸めたので、109 まで。#732）と、できれば超えない値
+LIMIT = 100
+AIR_LIMIT = 109
+PREFERRED_LIMIT = 80
+# 飛行機の登場年の L*（90 升。%）の目安。帯は持たない（site/spec/balance.md の「飛行機」）
+AIR_TARGET = 80
 
 # 登場年の L* の帯（%。docs/balance.md の 5.2。目安）。キーは (waytype, 旅客か)。
 # 郵便・狭軌・広軌は pak128 に比べる区分が無い。飛行機の帯は上限と両立しないので見ない（5.3）
 BANDS = {("road", True): (22, 24), ("road", False): (18, 38), ("track", True): (23, 67), ("track", False): (15, 44),
          ("tram_track", True): (9, 22), ("water", True): (31, 53), ("water", False): (31, 53),
          ("monorail_track", True): (4, 6)}
+
+
+# 機関車 + 客車 4 両の、pak128 の多くが入る帯（%。合否には使わない。docs/balance.md の 5.2、site/spec/balance.md の表）
+LOCO_BAND = (21, 43)
 
 
 def band(vehicles, consist, first):

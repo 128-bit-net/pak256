@@ -30,7 +30,8 @@ BOTH_SIDES = {"train_station_terminus": 4, "train_station_both": 8, "train_stati
 SIDE_BRIDGE = "train_station_bridge_side"   # 片側ホームの跨線橋の駅（#1505）。橋は線路の上なので、16 の向き全部に前の絵がある
 PLATFORMS = ("train_station_open", "train_station_open_both", "train_station_wait", "train_station_wait_both")   # 屋根の無い・待合室のあるホーム（#1303。狭軌・広軌は #1381）
 OLD = {"train_station_wood": "train_station", "train_station_both_wood": "train_station_both",
-       "train_station_terminus_wood": "train_station_terminus", "freight_station_brick": "freight_station"}   # 1900〜1949 年の古い姿（#1520）→ 向きの数が同じ今の駅
+       "train_station_terminus_wood": "train_station_terminus", "freight_station_brick": "freight_station",
+       **{f"{k}_wood": k for k in PLATFORMS}}   # 1900〜1949 年の古い姿（#1520・#1524）→ 向きの数が同じ今の駅
 _MONO = os.path.join(STATION, "monorail_stops", "blender")
 # 名前 → (モデル, 書く置き場, 道具の絵の地の色)
 STOPS = {
