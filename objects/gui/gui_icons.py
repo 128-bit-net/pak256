@@ -975,20 +975,6 @@ def g_barn(c):
     c.rect(17.5, 16, 23.5, 21.5, INK2)
 
 
-def _facing(draw, layout):
-    """建物の絵の角に、入口の向き（画面の左下・右下・右上・左上 = 向き 0〜3）の矢印を付ける。"""
-    def icon(c):
-        draw(c.at(4.8, 4.8, 0.8))
-        sx, sy = ((-1, 1), (1, 1), (1, -1), (-1, -1))[layout]
-        x, y = 24 + sx * 13.5, 24 + sy * 13.5
-        c.ell(x, y, 9.4, W)
-        c.ell(x, y, 8, ORG2)
-        tip = (x + sx * 4.4, y + sy * 4.4)
-        c.line([(x - sx * 3.8, y - sy * 3.8), tip], 2.8, W)
-        c.line([(tip[0] - sx * 5.6, tip[1]), tip, (tip[0], tip[1] - sy * 5.6)], 2.8, W)
-    return icon
-
-
 _ROCK, _ROCK2, _ROCK_LIGHT = (150, 138, 116), (98, 88, 74), (184, 172, 148)
 
 
@@ -1162,14 +1148,8 @@ ICONS = {
     ("bar", 65): g_scenery,
     ("bar", 66): g_field_rise,
     ("bar", 67): g_field_fall,
-    ("bar", 68): _facing(g_farmhouse, 0),
-    ("bar", 69): _facing(g_farmhouse, 1),
-    ("bar", 70): _facing(g_farmhouse, 2),
-    ("bar", 71): _facing(g_farmhouse, 3),
-    ("bar", 72): _facing(g_barn, 0),
-    ("bar", 73): _facing(g_barn, 1),
-    ("bar", 74): _facing(g_barn, 2),
-    ("bar", 75): _facing(g_barn, 3),
+    ("bar", 68): g_farmhouse,
+    ("bar", 72): g_barn,
     ("bar", 76): g_bush,
     ("bar", 77): g_bush_sparse,
     ("bar", 78): g_grass,
