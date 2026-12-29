@@ -15,7 +15,6 @@ import ground_decor  # noqa: E402
 import shrub_art  # noqa: E402
 
 COST = 300                     # 置くときと撤去のときの費用
-CLIMATES = "temperate,mediterran,tropic,desert,tundra,rocky,arctic"
 LABELS = {"bush_broadleaf": "茂み（密）", "bush_broadleaf_sparse": "茂み（まばら）",
           "undergrowth_grass": "下草・丈の高い草（密）", "undergrowth_grass_sparse": "下草・丈の高い草（まばら）"}
 
@@ -26,7 +25,7 @@ def main(kinds):
         image.save(os.path.join(HERE, kind + ".png"))
         header = f"# {LABELS[kind]}。この表と PNG は draw_shrubs.py が書き出す。直すときはスクリプトを直して流し直す。"
         with open(os.path.join(HERE, kind + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(ground_decor.table(f"pak256_{kind}", kind, COST, CLIMATES, header, trees_on_top=1))
+            f.write(ground_decor.table(f"pak256_{kind}", kind, COST, header, trees_on_top=1))
 
 
 if __name__ == "__main__":

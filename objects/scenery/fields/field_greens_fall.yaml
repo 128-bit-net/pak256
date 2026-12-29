@@ -2,7 +2,7 @@
 obj: ground_obj
 name: pak256_field_greens_fall
 copyright: pak256.LongScale チーム
-climates: temperate,mediterran,tropic,desert,tundra,rocky,arctic
+climates: hidden
 distributionweight: 0
 trees_on_top: 0
 cost: 500

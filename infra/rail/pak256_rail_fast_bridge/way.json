@@ -1,0 +1,23 @@
+{
+  "kind": "bridge",
+  "base": "ami_rail_ballast_bridge",
+  "look": "slab",
+  "drop": 4,
+  "pier_box": [
+    2.4,
+    2.4
+  ],
+  "profile": {
+    "diag_widths": {"gauge": 0.7071067811865476, "bed": 0.7071067811865476},
+    "bake_walls": true
+  },
+  "dat": {
+    "intro_year": 2000,
+    "topspeed": 240,
+    "cost": 120000,
+    "maintenance": 2100,
+    "max_length": 64,
+    "pillar_distance": 2
+  },
+  "dims": "../dims.json"
+}
