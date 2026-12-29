@@ -87,8 +87,12 @@ def check_shapes(table, new):
         before = entry.get("extra", {}).get("pictures")
         now = extra.get("pictures", [])
         for i, picture in enumerate(before or []):
-            if i < len(now) and now[i] != picture and picture in now:
-                found.append(f"{name}: {entry['last']} の向き {i} の絵が、向き {now.index(picture)} の絵になった（並べ替え・差し込み）")
+            if i >= len(now) or now[i] == picture:
+                continue
+            # 前はその番号に無かった所に、向き i の絵が現れた（同じ絵の向きを描き分けるだけなら当たらない）
+            moved = [j for j, p in enumerate(now) if p == picture and (j >= len(before) or before[j] != picture)]
+            if moved:
+                found.append(f"{name}: {entry['last']} の向き {i} の絵が、向き {moved[0]} の絵になった（並べ替え・差し込み）")
         problems += dict.fromkeys(found)
     return problems
 

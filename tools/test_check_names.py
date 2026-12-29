@@ -117,6 +117,11 @@ class CheckTest(unittest.TestCase):
         self.assertIn("v0.1.0 の向き 0 の絵が、向き 1 の絵", swapped)
         self.assertEqual(self.shapes("pak256_house", building("pak256_house", pictures=[11, 12, 13, 14])), "")
 
+    def test_drawing_shared_layouts_apart_passes(self):
+        table = table_of(building("h", pictures=[1, 2, 1, 2]))
+        self.assertEqual(check_names.check_shapes(table, objects(building("h", pictures=[1, 2, 3, 4]))), [])
+        self.assertTrue(check_names.check_shapes(table, objects(building("h", pictures=[2, 1, 2, 1]))))
+
     def test_shape_of_every_released_version_is_compared(self):
         released_objects.add_version(self.table, "v0.2.0",
                                      objects(*replaced("pak256_house", building("pak256_house", size=(2, 2)))))
@@ -158,6 +163,10 @@ class CheckTest(unittest.TestCase):
         self.assertIn("way の waytype 2・system_type 1 が 1 つも無い", lost)
         self.assertIn("waytype 1 と 2 の踏切", lost)
         self.assertIn("tunnel の waytype 2", lost)
+        # トンネルはアイコンが無くなっても、残っていれば止めない（道と橋だけが道具の欄を見る）
+        table = table_of(node("TUNL", bytes(tunnel), text("t"), text("r"), cursor()))
+        hidden = node("TUNL", bytes(tunnel), text("t"), text("r"), cursor(False))
+        self.assertEqual(check_names.check_groups(table, objects(hidden)), [])
 
     def test_last_way_and_bridge_stop(self):
         self.assertIn("way の waytype 1・system_type 0 が 1 つも無い", self.lost("pak256_road", None))
@@ -211,7 +220,8 @@ class TableTest(unittest.TestCase):
         released_objects.add_version(table, "v0.2.0-beta", objects(building("b", size=(2, 2))))
         self.assertEqual(table["versions"], ["v0.1.1", "v0.2.0-beta", "v0.2.0"])
         entry = table["objects"]["building b"]
-        self.assertEqual((entry["first"], entry["last"], entry["shapes"][-1]["size"]), ("v0.1.1", "v0.2.0", [2, 2]))
+        self.assertEqual((entry["first"], entry["last"]), ("v0.1.1", "v0.2.0"))
+        self.assertEqual([s["size"] for s in entry["shapes"]], [[1, 1], [2, 2]])
 
     def test_release_tags_keep_prereleases(self):
         with mock.patch.object(released_objects, "gh", return_value='[{"tagName": "v0.2.0"}]') as gh:

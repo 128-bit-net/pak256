@@ -1103,7 +1103,7 @@ python -X utf8 docs/records/2026-11-26_passengers/stats.py <出力.jsonl>
 
 `tools/test_check_demo.py`: `check_demo.py` の保存データの名前の読み方（長さつきの名前・圧縮の形）と `makeobj list` の読み方、コミットしてある `demo/demo.sve` が読めること。
 
-`tools/test_check_names.py`: 合成した pak と表で、`check_names.py` が名前の消失・大きさ・道の種類・向きの減りと並べ替え・道と橋の最後の 1 つで落ち、描き直しだけなら通ること、最高速度と踏切は知らせるだけなこと。表に無い版は取って比べること、版の並べ方（タグの CI ではそのタグより小さい版）、表と消してよい物の一覧が読めること、取れないときに失敗すること。
+`tools/test_check_names.py`: 合成した pak と表で、`check_names.py` が名前の消失・大きさ・道の種類・向きの減りと並べ替え・差し込み・道と橋とトンネルと踏切の最後の 1 つで落ち、描き直しだけなら通ること、最高速度と踏切は知らせるだけなこと。表に無い版は取って比べること、版の並べ方（タグの CI ではそのタグより小さい版）、表と消してよい物の一覧が読めること、取れないときに失敗すること。
 
 `tools/test_package.py`: `package.py` の入れる物（`demo/demo.sve` が無ければ止まること）と、`build.py` が makeobj の `Warning`・`ERROR` の行で（終了コードが 0 でも）止まること。
 
