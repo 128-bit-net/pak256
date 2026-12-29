@@ -36,7 +36,9 @@ export default defineConfig({
           { text: 'dat の共通のキー', link: '/spec/dat' },
           { text: '値の釣り合い（収支のレンジ）', link: '/spec/balance' },
           { text: '収支を試す', link: '/spec/cost' },
-          { text: '値の早見表', link: '/spec/values' },
+          { text: '値の早見表：車両', link: '/spec/values' },
+          { text: '値の早見表：道と線路', link: '/spec/values-ways' },
+          { text: '値の早見表：駅・車庫・信号', link: '/spec/values-buildings' },
         ],
       },
       {

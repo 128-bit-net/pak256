@@ -119,6 +119,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_crossing_table.py` | サイトの踏切の表（`site/spec/rail.md` の「踏切」）の名前・2 つの道の速さ・登場年が、`infra/crossing/` の dat と同じことの検査。表に無い踏切・dat に無い行も失敗にする（#870） |
 | `vehicle_list.py`・`test_vehicle_list.py` | サイトの「乗り物の一覧」（`site/vehicles.md`）の表を、車両の表と `text/ja.tab` から書き直す道具と、頁と元が同じことの検査（下の「乗り物の一覧の頁」。#1366） |
 | `cost_sim.py`・`cost_sim_run.mjs`・`test_cost_sim.py` | サイトの「収支を試す」（`site/spec/cost.md`）が読む値（`site/.vitepress/theme/cost-sim/data.json`）を書き出す道具と、頁の計算（同じフォルダの `calc.mjs`）が `lstar.py` と同じ結果になることの検査（下の「収支を試す頁」。#1563） |
+| `value_list.py`・`test_value_list.py` | サイトの「値の早見表」（`site/spec/values*.md`）の表を書く道具と、頁と元が合うこと・載せた数が組む物の数と合うことの検査（下の「値の早見表の頁」。#1559） |
 | `build.py` | 物を dat にして pak に組む（下の「組み方」） |
 | `layouts.py`・`test_layouts.py` | 建物と産業の向きの数を数える道具と、[directions.md](directions.md) の表と合うことの検査（#1418） |
 | `datgen.py` | 表（YAML）から dat を作る。`build.py` が使う。1 ファイルだけ試すときは `python -X utf8 tools/datgen.py <表>` |
@@ -723,6 +724,19 @@ python -X utf8 tools/cost_sim.py --check   # 合っているかだけを見る
 ```
 
 頁の計算は `calc.mjs` に書き直してある。**`lstar.py` の式か丸め方を変えたら、`calc.mjs` も同じに直す。** 照らし合わせは Node で流す（CI は `ubuntu-latest` に入っている Node。手元に Node が無ければ飛ばす）。
+
+### 値の早見表の頁
+
+アドオンの作者向けの [車両](../site/spec/values.md)・[道と線路](../site/spec/values-ways.md)・[駅・車庫・信号](../site/spec/values-buildings.md) の表は、`tools/value_list.py` が `objects/`・`infra/` の表と `config/simuconf.tab` から書く（[#1559](https://github.com/128-bit-net/pak256/issues/1559)）。**車両・道・建物・信号の値、`simuconf.tab` の `cost_multiply_*`・`cost_depot_*`・`maintenance_building` を変えるときは、次を流して一緒にコミットする。** 忘れると CI の `test`（`tools/test_value_list.py`）が落ちる。
+
+```
+python -X utf8 tools/value_list.py           # 頁の表を書き直す
+python -X utf8 tools/value_list.py --check   # 合っているかだけを見る
+```
+
+- 載せないのは、踏切（費用が無い）、川（プレーヤーは敷けない）、会社の本社、街の建物・産業・貨物（それぞれの頁がある）。
+- dat に書いていない値には `†` を付ける。駅などの式は本体の `descriptor/building_desc.cc` と `descriptor/writer/building_writer.cc`。平らな岸の港（`type: dock`）は、本体が `level` から 1 を引く。
+- 画面の金額との関係（`values.md` の表）は、OTRP v64_3 で 331 個の物の値をスクリプトで読み、道・停留所・標識・線路・駅・駅舎・車庫・バスを建てて所持金と維持費の増え方を見て確かめた（2026-12-30。#1559）。維持費の「50 で割る」は `bits_per_month = 19` のときの値で、変えると `test_value_list.py` が落ちる。
 
 ### 乗り物の一覧の頁
 
