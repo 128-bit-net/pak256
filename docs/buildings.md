@@ -287,7 +287,7 @@
   - v64_2 まで: 北の角の升の周りの道だけを見る。
   - [v64_3](https://github.com/teamhimeh/simutrans/releases/tag/v64_3) から: 辺の全部の升を見て、道の並びから向きが決まる時は道のある側を向く（[teamhimeh/simutrans#858](https://github.com/teamhimeh/simutrans/pull/858)。斜めの道だけなら、その角の側）。
 - v64_2 までの本体で仮の箱を数えると、複数の升の建物（大半は 2×1）の約 4 割が道を向かなかった（[#1052](https://github.com/128-bit-net/pak256/issues/1052)）。v64_3 で育てた街の割合は数えていない。
-- 8 向きで 2×2 以上の建物は、v64_3 でも新築で道の無い角を向くことがある（[128na/simutrans#49](https://github.com/128na/simutrans/issues/49)）。今の 2×2 は 4 向きか 2 向き。
+- 8 向きで 2×2 以上の建物は、v64_3 までは新築で道の無い角を向くことがある（[128na/simutrans#49](https://github.com/128na/simutrans/issues/49)）。v64_3_1 からは、道の見方を 1×1 の新築とそろえて直った（橋のたもと・トンネルの口の道だけのときは今までどおり。[teamhimeh/simutrans#881](https://github.com/teamhimeh/simutrans/pull/881) の説明。pak256 では確かめていない）。今の 2×2 は 4 向きか 2 向きで、8 向きの 2×2 以上は無い（組んだ dat の `dims` を数えた。2026-12-30、#1568）。
 
 ### 作り方と道具
 

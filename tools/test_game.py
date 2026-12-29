@@ -568,6 +568,40 @@ class LifecycleTest(Base):
             pass
         self.assertTrue(os.path.isdir(self.work))
 
+    def test_terminate_process_when_taskkill_leaves_game(self):
+        g = self.run_with(lambda self_, code, timeout=30: "1")
+        real_run = game.subprocess.run
+
+        def no_taskkill(cmd, *a, **k):
+            if cmd[0] == "taskkill":  # 終了の途中で固まったゲームの代わり（taskkill では消えない）
+                return game.subprocess.CompletedProcess(cmd, 128, b"", b"")
+            return real_run(cmd, *a, **k)
+        with mock.patch.object(game.subprocess, "run", no_taskkill):
+            with g:
+                pid, proc = g.proc.pid, g.proc
+                real_wait = proc.wait
+                proc.wait = lambda timeout=None: real_wait(timeout=0.2)  # 待つ時間を縮める
+        self.assertFalse(game.alive(pid))
+        self.assertFalse(g.left_over)
+
+    def test_ended_game_is_not_killed_again(self):
+        g = self.run_with(lambda self_, code, timeout=30: "1")
+        calls = []
+        real_run = game.subprocess.run
+
+        def spy(cmd, *a, **k):
+            calls.append(cmd[0])
+            return real_run(cmd, *a, **k)
+        with mock.patch.object(game.subprocess, "run", spy):
+            with g:
+                proc = g.proc
+                proc.kill()
+                proc.wait(timeout=10)
+                proc.kill = mock.Mock()
+                calls.clear()
+        self.assertNotIn("taskkill", calls)  # 終わった番号は、別のプログラムに使い回されうる
+        proc.kill.assert_not_called()
+
     def test_failed_start_still_closes_game(self):
         def never(self_, code, timeout=30):
             raise RuntimeError("no answer")
