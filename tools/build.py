@@ -97,8 +97,9 @@ def pak_name(rel):
     return rel.replace(os.sep, ".").replace("/", ".") + ".pak"
 
 
-def makeobj(rel, dat_dir):
-    pak = os.path.join(PAK_OUT, pak_name(rel))
+def makeobj(rel, dat_dir, pak_dir=None):
+    """pak_dir は pak の置き場（既定は build/pak/。左側通行の差し替えは別の場所。tools/left_traffic.py）。"""
+    pak = os.path.join(pak_dir or PAK_OUT, pak_name(rel))
     # 相対のパスで渡す（makeobj の出力に手元の絶対パスを出さないため）
     rel_dir = os.path.relpath(dat_dir, ROOT).replace(os.sep, "/")
     dats = dat_files(dat_dir)

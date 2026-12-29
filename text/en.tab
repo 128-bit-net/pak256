@@ -301,6 +301,10 @@ pak256_rail_depot
 Train Depot
 pak256_rail_catenary
 Railway Catenary
+pak256_narrow_catenary
+Narrow Gauge Catenary
+pak256_wide_catenary
+Broad Gauge Catenary
 pak256_rail_overlay
 Standard Gauge Rail (Overlay)
 pak256_tram_track
@@ -335,6 +339,8 @@ pak256_road_city
 City Road
 pak256_road_cobble
 Cobblestone Road
+pak256_road_concrete
+Concrete Road
 pak256_road_dirt
 Dirt Road
 pak256_road_inter

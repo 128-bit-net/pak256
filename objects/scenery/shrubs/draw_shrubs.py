@@ -1,6 +1,6 @@
 """地面の飾りの茂みと下草（密とまばら）のシートと表を書き出す（docs/scenery.md）。MIT License。
 
-形は shrub_art.py の葉の点を ../decor/ground_decor.py で平地と 1 段の坂 14 種に投影する（夏と雪。地面は透ける）。
+形は shrub_art.py の葉の点を ../decor/ground_decor.py で本体で作れる坂 65 種に投影する（夏と雪。地面は透ける）。
 
 使い方（書き出した表と PNG は git に入れる）:
     python -X utf8 objects/scenery/shrubs/draw_shrubs.py [種類の名前 ...]

@@ -45,7 +45,7 @@ KINDS = {
 }
 # 路面電車は道路の上の軌道で撮る（軌道の下に敷く道路）。電車なので架線が要る
 STREET = {"tram": "pak256_road_city"}
-CATENARY = {"rail": "pak256_rail_catenary", "tram": "pak256_tram_catenary"}
+CATENARY = {"rail": "pak256_rail_catenary", "narrow": "pak256_narrow_catenary", "wide": "pak256_wide_catenary", "tram": "pak256_tram_catenary"}
 ROW_KEYS = {"name", "kind", "vehicle", "tail", "way", "station", "depot", "catenary"}
 OX, OY, BAND = 100, 100, 12  # 1 行目の線の西の端と、行の間隔（隣の行の車両が写らない広さ）
 LENGTH = 20  # 線の長さ。駅は両端の 3 升（撮る所に屋根がかからないように離す）

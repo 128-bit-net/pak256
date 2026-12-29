@@ -549,7 +549,7 @@ VEHICLES = [
 | `vehicle` | 先頭の車両の name |
 | `tail` | 後ろにつなぐ車両の name の一覧（`air` は指定できない） |
 | `way`・`station`・`depot` | 道・駅・車庫の name を替える（`air` は `depot`（格納庫）だけ） |
-| `catenary` | `True`（`pak256_rail_catenary`）か架線の name。電気機関車・電車は要る |
+| `catenary` | `True`（`kind` の架線。`narrow`・`wide`・`tram` はそれぞれの架線、ほかは `pak256_rail_catenary`）か架線の name。電気機関車・電車は要る |
 
 - 出力は `work/<表のファイル名>/`（`--out` で変える）の `<name>_<e か w か park>_<x1 か x2>.png`（左が前、右が後。x1 は等倍、x2 は 2 倍）。画面全体は `before/`・`after/`（案は `variant1/` から）。
 - `--night` は夜の明るさに固定して撮る（下の「夜の画面」）。編成は夜のままで走る。
@@ -922,7 +922,7 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 **踏切は、どれが敷かれたかを script から読めない。** 本体は敷いた道の速度に近い踏切を選ぶので、道具は踏切の `speed[i]` と同じ最高速度の道で敷く。pak に踏切が欠けていると別の踏切が敷かれて「置けた」になるので、`--pak` で配布の zip を確かめるときは、踏切の区画の画面も見る。
 
-**踏切のログ**: 保存データを開き直すと、本体は踏切 1 か所につき 1 回 `crossing_t::finish_rd: way/ground missing at x,y => ignore` を出す。遊びに害は無いので、件数と座標が置いた踏切と合えば合格にする。同じ座標が 2 回出る・踏切の無い升で出る・`disjoint diagonal legs`・`requested for waytypes` は失敗にする。
+**踏切のログ**: 保存データを開き直すと、本体は踏切 1 か所につき 1 回 `crossing_t::finish_rd: way/ground missing at x,y => ignore` を出す。遊びに害は無いので、件数と座標が置いた踏切と合えば合格にする。同じ座標が 2 回出る・踏切の無い升で出る・`disjoint diagonal legs`・`requested for waytypes` は失敗にする。この行が出るのは、本体が升を読んでいる途中（`grund_t::rdwr`）に踏切の `finish_rd` を 1 回呼び、読み途中の升がまだ引けないためと読める。全部読んだ後の 2 回目（`plans_finish_rd`）で道とつながる（OTRP v64_3 のコードの読み、2026-12-29、#1537）。CI の `load_check.py` も同じ形で合否を決める。
 
 ## 描き直しの検査を手で絞る（共通のファイルを直したとき、#1396）
 
@@ -1062,7 +1062,7 @@ gh api "https://uploads.github.com/repos/128-bit-net/pak256/releases/<release id
 
 - 下書きを REST で直す（`gh api -X PATCH .../releases/<release id>`）ときは、説明だけを直すときも `-f tag_name=v0.20.0 -f target_commitish=<タグのコミットの SHA>` を毎回付ける。v0.20.0 では、付けずに `draft`・`prerelease`・`body` を送った後で、`tag_name` が `untagged-…` になっていた（送る前は `v0.20.0`。`target_commitish` は `main` だったが、送る前の値は見ていない）。そのまま公開すると別の名前のタグができる。この後の `gh release download`・`upload` は `release not found` になった。
 - 公開の前に、`tag_name` が `v…` のタグ名であることを見る。
-- 公開した後は、添付（配布の zip・makeobj だけで組む zip・検証マップ）の差し替えと追加、タグの打ち直し、同じ版の番号の使い回しはできない（Release は変えられない設定）。説明の直しと、プレリリースから正式版への切り替えはできる。添付 3 つ（`pak256-<版>.zip`・`pak256-<版>-source.zip`・`pak256-<版>-checkmap.zip`）・`tag_name`・タグの指すコミット・`prerelease` を、公開の前に見る。
+- 公開した後は、添付（配布の zip・makeobj だけで組む zip・左側通行の差し替え pak の zip・検証マップ）の差し替えと追加、タグの打ち直し、同じ版の番号の使い回しはできない（Release は変えられない設定）。説明の直しと、プレリリースから正式版への切り替えはできる。添付 4 つ（`pak256-<版>.zip`・`pak256-<版>-source.zip`・`pak256-<版>-left-traffic.zip`（v0.25.0 から）・`pak256-<版>-checkmap.zip`）・`tag_name`・タグの指すコミット・`prerelease` を、公開の前に見る。
 - CI はタグ名に `-` が無いと正式版の扱いで下書きを作る（[layout.md](layout.md) の「配布の zip と CI」）。プレリリースで出す版は、`prerelease` が `true` であることを確かめる（直すときは `-F prerelease=true`）。
 
 ## 保存データの互換の確かめ
