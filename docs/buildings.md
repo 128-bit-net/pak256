@@ -277,15 +277,15 @@
 - 裏と横の面にも窓・勝手口・配管・室外機を描く。どの配置でも、画面の手前に見える面に夜の灯りがある。
 - 光と影の向きは、建物を回しても画面で変えない（`blender/turns.py` がモデルだけを回す）。
 - 本体は、全部の向きの絵の一番高い所で、上に空ける段数（`height_clearance`）を決める。向きを足して段が変わる物は、表に前の値を書く（高架・橋の下に建つ条件を変えない）。
-- ゲームで確かめたのは、新しく建てる時の向き（v64_2 まで）。斜めの隣にだけ道がある升は、版で違う（本体のコードの読み）。
-  - v64_2 まで: 新築は配置 0（南）になる。建て替えは南西と北西の番号が逆（6 と 7 が入れ替わる）。
-  - [v64_3](https://github.com/teamhimeh/simutrans/releases/tag/v64_3) から: 新築も建て替えも道のある角を向く（[teamhimeh/simutrans#856](https://github.com/teamhimeh/simutrans/pull/856)・[#859](https://github.com/teamhimeh/simutrans/pull/859)）。
+- ゲームで確かめたのは、新しく建てる時の向き（確かめたのは v64_2 までの版）。斜めの隣にだけ道がある升は、版で違う（本体のコードの読み）。
+  - v64_2 まで: 新築は斜めの道を見ず、隣の建物の並びで向きを決める（手がかりが無ければ配置 0 = 南）。建て替えは南西と北西の番号が逆（6 と 7 が入れ替わる）。
+  - [v64_3](https://github.com/teamhimeh/simutrans/releases/tag/v64_3) から: 斜めの道が 1 か所だけなら、新築も建て替えも道のある角を向く（[teamhimeh/simutrans#856](https://github.com/teamhimeh/simutrans/pull/856)・[#859](https://github.com/teamhimeh/simutrans/pull/859)）。
 - 前の版の保存データの建物は配置 0 のままで、建て替わった物から向きが付く。
-- 複数の升の市内建築物には、1×1 の向きの決まりは使えない。新しく建つ時は、敷地のまわりの道の升を数えて、多い側を選ぶ（v64_2 と v64_3 で同じ）。建て替えは版で違う（本体のコードの読み）。
-  - v64_2 まで: 北の角の升の周りの道だけを見る。約 4 割が道を向かない（[#1052](https://github.com/128-bit-net/pak256/issues/1052)。v64_2 までの本体で数えた値）。
-  - [v64_3](https://github.com/teamhimeh/simutrans/releases/tag/v64_3) から: 正方形の建物は辺の全部の升を見て、道の並びから向きが決まる時は道のある側を向く（[teamhimeh/simutrans#858](https://github.com/teamhimeh/simutrans/pull/858)。斜めの道だけなら、その角の側）。2 向きの角地は、北・西の向き（2・3）を 0・1 に読み替える。正方形でない建物（3×1）の建て替えは道を見ない。
-  - v64_3 で育てた街の、道を向く割合は数えていない。
-  - 8 向きで 2×2 以上の建物は、v64_3 でも新築で道の無い角を向くことがある（[128na/simutrans#49](https://github.com/128na/simutrans/issues/49)）。今の 2×2 は 4 向きか 2 向き。
+- 複数の升の市内建築物には、1×1 の向きの決まりは使えない。新しく建つ時は、敷地のまわりの道の升を数えて、多い側を選ぶ。正方形でない建物（3×1）の建て替えは道を見ない。ここまでは v64_2 と v64_3 で同じで、正方形の建物の建て替えは版で違う（本体のコードの読み）。
+  - v64_2 まで: 北の角の升の周りの道だけを見る。
+  - [v64_3](https://github.com/teamhimeh/simutrans/releases/tag/v64_3) から: 辺の全部の升を見て、道の並びから向きが決まる時は道のある側を向く（[teamhimeh/simutrans#858](https://github.com/teamhimeh/simutrans/pull/858)。斜めの道だけなら、その角の側）。2 向きの角地は北・西の向き（2・3）を 0・1 に読み替えるので、道が北か西だけだと道の側を向かない。
+- v64_2 までの本体で仮の箱を数えると、複数の升の建物の約 4 割が道を向かなかった（[#1052](https://github.com/128-bit-net/pak256/issues/1052)）。v64_3 で育てた街の割合は数えていない。
+- 8 向きで 2×2 以上の建物は、v64_3 でも新築で道の無い角を向くことがある（[128na/simutrans#49](https://github.com/128na/simutrans/issues/49)）。今の 2×2 は 4 向きか 2 向き。
 
 ### 作り方と道具
 
@@ -315,7 +315,7 @@
 - **描き直し**: `python -X utf8 objects/city/large_buildings/blender/render_large_buildings.py [名前...]`（Blender と Pillow。名前を省くと全部）。途中の絵とログは `build/blender/large_buildings/<名前>/`（git 無視）で、全体の 1 枚は `full_<配置>_<季節>.png`・`…_front.png`。`--only 0_winter` は途中の絵だけを描き直し（PNG は書かない。`_draft` を付けると粗い試し描き）、`--assemble` は描かずに途中の絵から PNG を組む。
 - **表の書き出し**: `python -X utf8 objects/city/large_buildings/draw_large_buildings.py`。
 - **確かめ**: `python -X utf8 tools/redraw_check.py --blender large_buildings`（コミット済みの絵との差）と `python -X utf8 -m unittest tools/test_large_buildings.py`（表・参照・色・敷地の辺・灯り）。
-- v64_2 までの建て替えと、v64_3 でも道を見ない建て替え（3×1）などは正面が道を向かないので、どの面にも入口か店先を描く（上の「向き」）。
+- v64_2 までの建て替えと、v64_3 でも道を見ない建て替え（3×1）などは正面が道を向かないことがあるので、どの面にも入口か店先を描く（上の「向き」）。
 
 ## 正方形でない街の建物の作り方
 
