@@ -677,6 +677,19 @@ class TrimEndsTest(unittest.TestCase):
     }
     KEPT = {(2, 5): ((206, 217), (195, 253)), (2, 7): ((305, 217), (323, 253)), (2, 8): ((180, 279), (331, 279), (266, 287))}  # 消してはいけない画素（斜めの隣に覆われない所と、道床の中）
 
+    @staticmethod
+    def parts(row, col):
+        """角の形を作るコマ (行, 列)。曲がりは直線、T 字・十字は直線と曲がり（切り替わった絵は残る曲がり）。"""
+        if row == 2 and col < 10:
+            corner = next(n for n, c in ami_way_trim.CORNERS.items() if c[1] == col)
+            return [ami_way_trim.STRAIGHT[edge][0] for edge in corner]
+        for name, (first, straight, turns) in ami_way_trim.JUNCTIONS.items():
+            for state, cell in enumerate(ami_way_trim.junction_cells(*first)):
+                if cell == (row, col):
+                    return ([ami_way_trim.LINE_CELL[k] for k in straight]
+                            + [(2, ami_way_trim.CORNERS[t][1]) for t in ami_way_trim.cell_turns(name, turns, state)])
+        raise ValueError((row, col))
+
     def rail_only(self, name):
         """レールだけの絵の道（profile.rail_only。#364）。下の位置を決めた画素の検査は道床の画素を指すので、この道には当てない。"""
         return bool(ami_way.load_spec(ami_way.specs()[name]).get("profile", {}).get("rail_only"))
@@ -696,6 +709,7 @@ class TrimEndsTest(unittest.TestCase):
             def pixel(row, col, x, y):
                 return sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y))
 
+            apron = ami_way_trim.has_apron(ami_way.load_spec(ami_way.specs()[name]))
             removed = dict(self.REMOVED)
             for (row, col), points in self.REMOVED.items():
                 if row == 3:  # 分岐器が切り替わった時の絵（2・3 行の 10〜14 列）も同じ点が消える（#527）
@@ -705,6 +719,8 @@ class TrimEndsTest(unittest.TestCase):
                     for x, y in points:
                         if (row, col, x, y) == (2, 5, 204, 216) and pixel(season, 3, x, y) != ami_way_trim.CLEAR:
                             continue  # どの軌間も、直線のコマにも画素がある点は、直線の帯の外ではない（狭軌は直線の縁の草が出る。#954）
+                        if apron and any(pixel(r + season, c, x, y) != ami_way_trim.CLEAR for r, c in self.parts(row, col)):
+                            continue  # 路肩のある線路は帯が広く、形を作る直線・曲がりにある点は形の外ではない（#1511）
                         self.assertEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
                 # 切り替えの絵の奥の角は、重なる曲がりと直線があるセル（値 1 の nse・sew・nsew）だけ、y=217 まで直線の画素になっている
                 for col, x0, source in ((10, 304, (0, 2)), (13, 204, (0, 3)), (14, 204, (0, 3)), (14, 304, (0, 2))):
@@ -1630,7 +1646,9 @@ class HooksTest(unittest.TestCase):
     def test_crossing_hooks_are_wired(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
-        for line in ('"_ASSEMBLIES": ami_way_hooks.right_hand}', 'check = trim_deck(', '        check()\n',
+        for line in ('"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)}', 'check = trim_deck(',
+                     # 白線の無いコンクリートの道には停止線を引かない（#1555）
+                     'lined = ami_way_hooks.road_lined(way.get("look"))', 'SPEC["look"], lined).install()', '        check()\n',
                      'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)',
                      'v.co.z = max(v.co.z, top - PANEL_SKIN)', 'if len(flat) != len(done):', 'if 0.0 in shifted:', 'PANEL_SKIN = 0.0005 ',
                      'v.co[axis] = max(lo, min(hi, v.co[axis]))',
@@ -1675,7 +1693,7 @@ class HooksTest(unittest.TestCase):
                 return f.read().splitlines()
         self.assertIn("waytype[0]=water", lines("pak256_crossing_wide_canal"))
         self.assertIn("waytype[1]=maglev_track", lines("pak256_crossing_wide_canal"))
-        for name in ("pak256_crossing_wide_road_city", "pak256_crossing_wide_road_inter", "pak256_crossing_wide_rail"):
+        for name in ("pak256_crossing_wide_road_city", "pak256_crossing_wide_road_inter", "pak256_crossing_wide_road_concrete", "pak256_crossing_wide_rail"):
             self.assertIn("waytype[1]=maglev_track", lines(name))
 
     def test_rail_crossing_takes_the_under_rail_dims(self):
@@ -1700,6 +1718,65 @@ class HooksTest(unittest.TestCase):
         right = ami_way.ami_way_hooks.right_hand(left)
         self.assertEqual(right["ns"], (("w", "e"), [((4, -2), (-1, 0), (0, -1), True)]))
         self.assertEqual(right["ew"], (("s", "n"), [((-2, -4), (0, 1), (-1, 0), False)]))
+
+    def test_crossing_has_gates_on_both_sides(self):
+        """遮断機は 1 つの踏切に 4 基（線路の両側 × 道の左右。#1555）。右側通行の並びが先（制御の箱は最初の奥の柱に付く）。
+        架線の柱に近い 1 基（南北の道路の北東）だけ、道路の側へ寄せる。"""
+        hooks = ami_way.ami_way_hooks
+        left = {"ns": (("w", "e"), [((-4, -2), (1, 0), (0, -1), True), ((4, 2), (-1, 0), (0, 1), False)]),
+                "ew": (("s", "n"), [((-2, 4), (0, -1), (-1, 0), False), ((2, -4), (0, 1), (1, 0), True)])}
+        both = hooks.both_sides(left, 0.5)
+        self.assertEqual(both["ns"], (("w", "e"), [((4, -2), (-1, 0), (0, -1), True), ((-4, 2), (1, 0), (0, 1), False),
+                                                   ((-4, -2), (1, 0), (0, -1), True), ((3.5, 2), (-1, 0), (0, 1), False)]))
+        self.assertEqual(both["ew"], (("s", "n"), hooks.right_hand(left)["ew"][1] + left["ew"][1]))
+        for _, posts in both.values():  # 線路の側（奥・手前）ごとに、向かい合う腕が 1 組
+            for front in (True, False):
+                a, b = [p[1] for p in posts if p[3] is front]
+                self.assertEqual((a[0] + b[0], a[1] + b[1]), (0, 0))
+        # 寄せる量は画面の横で 1px 以上（タイル 1 辺 26.4m が 128px）。寄せても、柱（太さ 0.42）は舗装の端（9.0）の外
+        self.assertGreaterEqual(round(hooks.POST_NUDGE_M * 128 / 26.4, 6), 1.0)
+        self.assertGreater(9.6 - hooks.POST_NUDGE_M - 0.42 / 2, 9.0)
+
+    CROSSING_POSTS = {"ns": (("w", "e"), [((-4, -2), (1, 0), (0, -1), True), ((4, 2), (-1, 0), (0, 1), False)]),
+                      "ew": (("s", "n"), [((-2, 4), (0, -1), (-1, 0), False), ((2, -4), (0, 1), (1, 0), True)])}  # AMI の並び
+
+    def test_open_crossing_splits_posts_by_the_road(self):
+        """開いた絵は、道路の手前の側（南北の道路は東、東西の道路は南）の 2 本が手前の絵。線路の奥・手前とは別の分け方（#1555）"""
+        hooks = ami_way.ami_way_hooks
+        both = hooks.both_sides(self.CROSSING_POSTS)
+        near = {road: sorted(pos for pos, a, _, _ in posts if hooks.open_front(a)) for road, (_, posts) in both.items()}
+        self.assertEqual(near, {"ns": [(4, -2), (4, 2)], "ew": [(-2, -4), (2, -4)]})
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_crossing.py"), encoding="utf-8") as f:
+            text = f.read()
+        for line in ('"front" if ami_way_hooks.open_front(a) else "back"', 'cname.endswith(("_open_back", "_open_front"))', "if self.split != 8:",
+                     'ami_way_hooks.cabinet_posts(s["_ASSEMBLIES"])', "if not self.lined:", "ami_way_hooks.stop_line_boxes(assemblies, "):
+            self.assertIn(line, text)
+
+    def test_crossing_has_one_cabinet_per_direction(self):
+        """制御の箱は道路の向きごとに 1 個で、線路の奥の柱に付く"""
+        hooks = ami_way.ami_way_hooks
+        both = hooks.both_sides(self.CROSSING_POSTS)
+        self.assertEqual(hooks.cabinet_posts(both), [(-4, 2), (-2, -4)])
+        for (_, posts), spot in zip(both.values(), hooks.cabinet_posts(both)):
+            self.assertEqual([front for pos, _, _, front in posts if pos == spot], [False])
+
+    def test_crossing_stop_lines_span_the_road(self):
+        """停止線は線路の両側に、道の幅いっぱい（中心線の両側に long ずつ）、すき間も重なりも無く引く。白線の無いコンクリートの道には引かない"""
+        hooks = ami_way.ami_way_hooks
+        self.assertFalse(hooks.road_lined("concrete"))
+        for look in (None, "smooth", "setts"):
+            self.assertTrue(hooks.road_lined(look))
+        for road, (_, posts) in hooks.both_sides(self.CROSSING_POSTS).items():
+            across, along = (0, 1) if road == "ns" else (1, 0)
+            boxes = hooks.stop_line_boxes(posts, 5.0, 0.4, 3.0)
+            self.assertEqual({b[along] for b in boxes}, {5.0, -5.0})
+            self.assertEqual({b[2 + along] for b in boxes}, {0.4})
+            for side in (5.0, -5.0):
+                spans = sorted((b[across] - b[2 + across] / 2, b[across] + b[2 + across] / 2) for b in boxes if b[along] == side)
+                self.assertAlmostEqual(spans[0][0], -3.0)
+                self.assertAlmostEqual(spans[-1][1], 3.0)
+                for (_, end), (start, _) in zip(spans, spans[1:]):
+                    self.assertAlmostEqual(end, start)
 
     def test_ballast_width_matches_the_standard(self):
         """道床の半幅（site/spec/rail.md の「断面」。#497、判断 301・302）。踏切の踏板は道床の上面と同じ幅。"""
