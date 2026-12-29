@@ -2,7 +2,7 @@
 
 - config/menuconf.tab の地面の飾りの道具（general_tool[44]）の名前が、objects/ の表に全部あること。
   無い名前の行を押すと本体が落ちうるので、欄に書いた名前は pak にある物にする。
-- 地面の飾りの表が、地図に散らばらず（distributionweight 0）、夏と雪の両方で 1 段の坂 14 種と平地の 15 の絵を持つこと。
+- 地面の飾りの表が、地図に散らばらず（distributionweight 0）、夏と雪の両方で本体で作れる坂 65 種の絵を持つこと。
   畑（pak256_field_*）は木が生えないこと（trees_on_top 0）。茂みや岩は 1 でもよい。
 - 表が指す絵の上下の端が、その坂の形の地面に合うこと（行と列の取り違えを見つける）。
 """
@@ -24,9 +24,9 @@ import ground_decor as G  # noqa: E402
 
 # 本体は引数の 1 文字目を 0 か 1 と読み、4 文字目からを名前にする
 PARAM = re.compile(r"^[01]\d,(.+)$")
-# 絵のある坂の番号（sw + 3*se + 9*ne + 27*nw。全部の角が上がる形は使わない）
+# 絵のある坂の番号（sw + 3*se + 9*ne + 27*nw。各隅 0〜2 で、全部の角が上がる形は使わない）。本体で作れる 65 種
 SLOPES = {sw + 3 * se + 9 * ne + 27 * nw
-          for sw in (0, 1) for se in (0, 1) for ne in (0, 1) for nw in (0, 1) if not (sw and se and ne and nw)}
+          for sw in range(3) for se in range(3) for ne in range(3) for nw in range(3) if min(sw, se, ne, nw) == 0}
 
 
 def tool_names(menuconf):
@@ -55,6 +55,11 @@ def ground_objects():
             if isinstance(d, dict) and d.get("obj") == "ground_obj":
                 found[d["name"]] = d
     return found
+
+
+def missing_slopes(table, season):
+    """表の image で、絵の無い坂の番号（'-' か行が無い物）。"""
+    return sorted(n for n in SLOPES if table["image"].get(n, {}).get(season, "-") == "-")
 
 
 def missing(menuconf, names):
@@ -100,7 +105,15 @@ class SceneryTest(unittest.TestCase):
                 images = d["image"]
                 self.assertEqual(sorted(images), list(range(max(SLOPES) + 1)))
                 for season in (0, 1):
+                    self.assertEqual(missing_slopes(d, season), [])
                     self.assertEqual({n for n, v in images.items() if v[season] != "-"}, SLOPES)
+
+    def test_missing_slope_is_found(self):
+        name, d = sorted(ground_objects().items())[0]
+        self.assertEqual(len(SLOPES), 65)
+        for slope in (0, 39, 72, 78):
+            broken = {**d, "image": {**d["image"], slope: {0: "-", 1: "-"}}}
+            self.assertEqual(missing_slopes(broken, 0), [slope], name)
 
     def test_open_tables_point_at_their_own_sheet(self):
         """地面が透ける飾りは、表が自分の名前の PNG を指し、夏が上の段・雪が下の段で、木も生える（site/play.md の説明）。"""

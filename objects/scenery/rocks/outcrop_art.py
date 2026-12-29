@@ -344,7 +344,7 @@ def pair(slope):
 
 
 def sheet():
-    """夏と雪の 15 の形。並びは ground_decor.open_sheet と同じ。"""
+    """夏と雪の坂の形ごと。並びは ground_decor.open_sheet と同じ。"""
     out = Image.new("RGBA", (CELL * G.COLUMNS, CELL * G.SLOPE_ROWS * 2), G.CLEAR + (0,))
     with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
         for i, images in enumerate(pool.map(pair, G.SLOPES)):
