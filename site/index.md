@@ -55,7 +55,7 @@ pak128 など、ほかの pak セットの保存データは持ち越せませ�
 
 ## 不具合を知らせる
 
-遊んでいておかしいと思ったら、[不具合を知らせる](https://github.com/128-bit-net/pak256/issues/new?template=01-play-problem.md) から書いてください。GitHub のアカウントが要ります。
+遊んでいておかしいと思ったら、[不具合を知らせる](https://github.com/128-bit-net/pak256/issues/new?template=01-play-problem.md) から書いてください。GitHub のアカウントが要ります。分かっている問題は [既知の問題](./known-issues.md) にまとめています。
 
 ## 使用許諾
 

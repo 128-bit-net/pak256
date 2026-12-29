@@ -19,3 +19,53 @@
   border: 1px solid var(--vp-c-text-3);
   border-radius: 3px;
 }
+
+/* 既知の問題の頁（known-issues.md）の表。版の列は折り返さず、携帯の幅では 1 件を縦に並べる。 */
+.known-issues .vp-doc table {
+  display: table;
+  width: 100%;
+}
+.known-issues .vp-doc th:first-child,
+.known-issues .vp-doc td:first-child {
+  word-break: normal;
+}
+@media (min-width: 640px) {
+  .known-issues .vp-doc th:nth-child(n + 3),
+  .known-issues .vp-doc td:nth-child(n + 3) {
+    white-space: nowrap;
+  }
+  .known-issues .vp-doc th:nth-child(2),
+  .known-issues .vp-doc td:nth-child(2) {
+    min-width: 9em;
+  }
+  /* 直った物の表は 2 列目も版 */
+  .known-issues .vp-doc .fixed td:nth-child(2),
+  .known-issues .vp-doc .fixed th:nth-child(2) {
+    min-width: 0;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 639px) {
+  .known-issues .vp-doc thead {
+    display: none;
+  }
+  .known-issues .vp-doc table,
+  .known-issues .vp-doc tbody,
+  .known-issues .vp-doc tr,
+  .known-issues .vp-doc td {
+    display: block;
+  }
+  .known-issues .vp-doc tr {
+    padding: 6px 0;
+    border-top: 1px solid var(--vp-c-divider);
+  }
+  .known-issues .vp-doc td {
+    padding: 2px 4px;
+    border: none;
+  }
+  .known-issues .vp-doc td:nth-child(2)::before { content: "避け方: "; font-weight: 600; }
+  .known-issues .vp-doc td:nth-child(3)::before { content: "出た版: "; font-weight: 600; }
+  .known-issues .vp-doc td:nth-child(4)::before { content: "最後に確かめた版: "; font-weight: 600; }
+  .known-issues .vp-doc .fixed td:nth-child(2)::before { content: "出た版: "; }
+  .known-issues .vp-doc .fixed td:nth-child(3)::before { content: "直った版: "; }
+}
