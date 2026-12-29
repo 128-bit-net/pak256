@@ -439,6 +439,8 @@ pak256_builders_yard_1880
 建材店
 pak256_builders_yard
 建材店
+pak256_rail_light
+低速の線路
 pak256_rail
 線路
 pak256_rail_elev
@@ -495,6 +497,8 @@ pak256_road_elev
 高架道路
 pak256_road_bridge
 道路橋
+pak256_road_bridge_stone
+道路橋（石のアーチ）
 pak256_road_tunnel
 道路トンネル
 pak256_road_depot
