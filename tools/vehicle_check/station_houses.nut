@@ -29,7 +29,10 @@ foreach (h in halt_list_x()) {
       if (!world.is_coord_valid(coord(x, y))) continue;
       local z = square_x(x, y).get_ground_tile().z;
       local e = command_x(tool_build_house).work(pl, coord3d(x, y, z), "00pak256_apartment");
-      if (e == null) n++;
+      // 街が先に建てた建物がある升は置けないが、客は出るので数に入れる（役場・駅・車庫・産業は除く。#1531）
+      local b = e == null ? null : square_x(x, y).get_ground_tile().find_object(mo_building);
+      local t = b == null ? null : b.get_desc().get_type();
+      if (e == null || (b != null && t != building_desc_x.townhall && t != building_desc_x.station && t != building_desc_x.depot && t != building_desc_x.factory)) n++;
     }
   }
   s += first.x + "," + first.y + ":" + n + " ";
