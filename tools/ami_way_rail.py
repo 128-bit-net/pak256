@@ -494,10 +494,10 @@ class Track:
     def rim(self, x, y):
         """路肩の縁の、経路からの距離。所々が欠けて、砂利の裾まで草が入る。(x, y) は縁のあたりの位置で、升の中の位置だけで決まる（隣の升・分岐とそろう）"""
         x, y = _wrap(x), _wrap(y)
-        big, small = _noise(x, y, 7, 3), _noise(x, y, 19, 8)
-        out = 1.21 + 0.24 * (_noise(x, y, 11, 5) - 0.5) + 0.14 * (small - 0.5)
-        out -= 0.34 * _over(big, 0.52, 0.72) + 0.20 * _over(small, 0.62, 0.80)
-        return min(1.40, max(self.bottom - 0.03, out))
+        mid, small = _noise(x, y, 13, 3), _noise(x, y, 19, 8)
+        out = 1.21 + 0.18 * (_noise(x, y, 11, 5) - 0.5) + 0.12 * (small - 0.5)
+        out -= 0.15 * _over(mid, 0.48, 0.70) + 0.10 * _over(small, 0.60, 0.80)
+        return min(1.40, max(self.bottom + 0.14, out))  # 欠けても路肩は 1〜2px 残す
 
     def tip_rim(self, line, a):
         """行き止まりの丸い先の、向き a での路肩の縁。先ほど大きくほどき、深い欠けは入れない（とがった角が残る）"""
