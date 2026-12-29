@@ -3198,7 +3198,8 @@ class CloseDiagonalTest(unittest.TestCase):
     def test_committed_catenaries_match_their_diagonals(self):
         """コミットした架線の dat とシートが、組み合わせの結果と一致する。"""
         import numpy as np
-        for folder, name in (("tram", "pak256_tram_catenary"), ("rail", "pak256_rail_catenary")):
+        for folder, name in (("tram", "pak256_tram_catenary"), ("rail", "pak256_rail_catenary"),
+                             ("narrow", "pak256_narrow_catenary"), ("wide", "pak256_wide_catenary")):
             base = os.path.join(ami_way.INFRA, folder, name, name)
             for column, ref in enumerate(f"{side}diagonal[{key}]" for side in ("back", "front") for key in ("close1", "close2")):
                 self.assertEqual(ami_way.dat_cell(base + ".dat", ref), (ami_way_hooks.CLOSE_ROW, column), (name, ref))
@@ -3207,6 +3208,33 @@ class CloseDiagonalTest(unittest.TestCase):
             with Image.open(base + ".png") as im:
                 rgb = np.asarray(im.convert("RGB"))
             self.assertTrue((ami_way_hooks.close_diagonal_sheet(rgb, cells, ami_way.CELL_SIZE) == rgb).all(), name)
+
+    @unittest.skipIf(Image is None, "Pillow が無い")
+    def test_gauge_catenaries_share_the_rail_catenary(self):
+        """狭軌・広軌の架線（#1546）は、道の種類と値段のほかは標準軌の架線と同じ指定で、絵もアイコンとカーソルのコマのほかは同じ。"""
+        import numpy as np
+        rail = os.path.join(ami_way.INFRA, "rail", "pak256_rail_catenary")
+        with open(os.path.join(rail, "way.json"), encoding="utf-8") as f:
+            base = json.load(f)
+        with Image.open(os.path.join(rail, "pak256_rail_catenary.png")) as im:
+            expected = np.array(im.convert("RGB"))
+        size = ami_way.CELL_SIZE
+        for gauge, waytype in (("narrow", "narrowgauge_track"), ("wide", "maglev_track")):
+            name = f"pak256_{gauge}_catenary"
+            folder = os.path.join(ami_way.INFRA, gauge, name)
+            with open(os.path.join(folder, "way.json"), encoding="utf-8") as f:
+                spec = json.load(f)
+            self.assertEqual(spec["dat"].pop("waytype"), waytype)
+            for key in ("cost", "maintenance"):
+                spec["dat"][key] = base["dat"][key]
+            self.assertEqual(spec, base, name)
+            with Image.open(os.path.join(folder, name + ".png")) as im:
+                got = np.array(im.convert("RGB"))
+            self.assertEqual(got.shape, expected.shape, name)
+            want = expected.copy()
+            want[:size, :2 * size] = got[:size, :2 * size]  # 0 行目の 0・1 列はアイコンとカーソル（下に敷く道を写す）
+            differs = sorted({(int(y) // size, int(x) // size) for y, x in zip(*np.nonzero((got != want).any(axis=2)))})
+            self.assertEqual(differs, [], f"{name}: 標準軌の架線と違うコマ（行, 列）")
 
 
 class WithThreadsTest(unittest.TestCase):

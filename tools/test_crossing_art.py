@@ -55,7 +55,7 @@ class CrossingArtTest(unittest.TestCase):
         self.assertIn("ami_way_crossing.py", ami_way.TOOL_FILES)  # 直したら描き直しの対象になる
         text = source("tools", "ami_way_crossing.py")
         found = sheets(*WAY_KINDS)
-        self.assertEqual(len(found), 13)
+        self.assertEqual(len(found), 15)
         for name, spec, _ in found:
             start = text.index(f"\n{WAY_KINDS[spec['kind']]} = {{")
             names = re.findall(r'"(\w+)": dict\(', text[start:text.index("\n\n\n", start)])

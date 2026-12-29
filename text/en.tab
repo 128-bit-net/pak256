@@ -291,6 +291,10 @@ pak256_rail_depot
 Train Depot
 pak256_rail_catenary
 Railway Catenary
+pak256_narrow_catenary
+Narrow Gauge Catenary
+pak256_wide_catenary
+Wide Gauge Catenary
 pak256_rail_overlay
 Standard Gauge Rail (Overlay)
 pak256_tram_track
