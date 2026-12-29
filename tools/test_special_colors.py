@@ -99,6 +99,8 @@ ALLOWED = {
     "infra/narrow/pak256_narrow_rail/pak256_narrow_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品を縮めて描く。#633）
     "infra/wide/pak256_wide_rail/pak256_wide_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品を広げて描く。#654）
     "infra/rail/pak256_rail_elev/pak256_rail_elev.png": (0xE3E3FF,),  # 高架の車止めの白い灯り（地上と同じ部品。AMI #726 で夜に光る。#888）
+    "infra/rail/pak256_rail_fast/pak256_rail_fast.png": (0xE3E3FF,),  # 高速の線路の車止めの白い灯り（標準軌と同じ部品。#1522）
+    "infra/rail/pak256_rail_fast_elev/pak256_rail_fast_elev.png": (0xE3E3FF,),  # 同上（高架）
     "infra/narrow/pak256_narrow_rail_elev/pak256_narrow_rail_elev.png": (0xE3E3FF,),  # 同上
     "infra/wide/pak256_wide_rail_elev/pak256_wide_rail_elev.png": (0xE3E3FF,),  # 同上
     "infra/monorail/pak256_monorail_track/pak256_monorail_track.png": (0xE3E3FF,),  # モノレールの行き止まりの車止めの灯り（AMI #685・#726。#888）

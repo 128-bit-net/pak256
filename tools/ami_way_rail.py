@@ -199,6 +199,7 @@ class Track:
         self.points = scatter(STONE, 954)
         self.memo = {}
         self.deck = False  # 高架・橋・坑口の床の上か（apply が入れる）
+        self.flush = False  # スラブ軌道の路盤を床と同じ高さにするか（高架・橋。apply が入れる）
 
     # ---------------------------------------------------------------- 断面
     def surface(self, u):
@@ -476,9 +477,9 @@ class Track:
 
     # ---------------------------------------------------------------- 砕石の無い床（スラブ軌道。#1522）
     def slab_base(self, path, k):
-        """路盤（平らなコンクリート）。両脇は低い縁"""
-        w = self.slab_edge() * k
-        return self.R.sweep(self.whole(path), [(-w, 0.0), (w, 0.0), (w, 0.035), (-w, 0.035)])
+        """路盤（平らなコンクリート）。両脇は低い縁。高架・橋では床と同じ高さにして、床とひと続きに見せる（縁も付けない。段があると、雪の日に縁の影が点線で残る）"""
+        w, z = self.slab_edge() * k, 0.010 if self.flush else 0.035
+        return self.R.sweep(self.whole(path), [(-w, 0.0), (w, 0.0), (w, z), (-w, z)])
 
     def slab_edge(self):
         """路盤の半幅。砕石の裾（高さ 0）と違って縁が立つので、その高さの分だけ狭くして、奥の輪郭を今の線路とそろえる"""
@@ -491,8 +492,8 @@ class Track:
 
     def slab_deck(self, path, k):
         """レールの載る床の板。上の角は面取りする"""
-        w, z = self.look["slab"][1] * k, self.sleeper_top
-        return self.R.sweep(path, [(-w, 0.03), (w, 0.03), (w, z - 0.02), (w - 0.02, z), (-w + 0.02, z), (-w, z - 0.02)])
+        w, z, z0 = self.look["slab"][1] * k, self.sleeper_top, 0.0 if self.flush else 0.03
+        return self.R.sweep(path, [(-w, z0), (w, z0), (w, z - 0.02), (w - 0.02, z), (-w + 0.02, z), (-w, z - 0.02)])
 
     def slab_joints(self, path):
         """板の目地の (位置, 向き)。締結 4 組ごとで、締結と締結の間に来る（升の辺から数えるので、隣の升とつながる）"""
@@ -552,9 +553,10 @@ class Track:
         return self.R.merge([self.R.sweep(path, [(side * (m * k + u), z) for u, z in ring][::side]) for side in (1, -1)])
 
     # ---------------------------------------------------------------- 描き分けへ入れる
-    def apply(self, profile, rail_only=False, deck=False):
-        """profile の部品と材質を差し替える。rail_only はレールだけを残す。deck は高架・橋・坑口の床の上（草を生やさず、升の外を切り落とす）。"""
-        self.deck = deck
+    def apply(self, profile, rail_only=False, deck=False, flush=False):
+        """profile の部品と材質を差し替える。rail_only はレールだけを残す。deck は高架・橋・坑口の床の上（草を生やさず、升の外を切り落とす）。
+        flush は高架・橋の床の上（スラブ軌道の路盤を、床とひと続きにする）。"""
+        self.deck, self.flush = deck, flush
         if deck:
             self.trim_on_deck()
         R, look, tie, tag = self.R, self.look, self.tie, f"pak256_rail_{self.name}"
@@ -592,6 +594,8 @@ class Track:
                     ("slab_joint", "rail", "gauge", self.slab_joint, (f"{tag}_joint", look["joint"], 0.95), cold["joint"], on_deck),
                     ("slab_post", "rail", "gauge", self.slab_post, (f"{tag}_post", look["post"], 0.95), cold["post"], on_deck),
                     ("slab_clip", "rail", "gauge", self.slab_clips, clip, clip, {})):
+                if flush and name == "slab_rim":
+                    continue
                 new.append(R.Part(name, datum, width, summer, shape, **options))
                 skin[name], snow[name] = summer, winter
         elif not rail_only:
