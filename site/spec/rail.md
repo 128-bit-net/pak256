@@ -429,7 +429,7 @@ diagonal[ne]=track.4.0
 frontimage[ns]=track.4.4
 ```
 
-雪の絵も足すときは、`image`・`imageup`・`imageup2`・`diagonal`・`frontimage` の全部のキーに `[0]` と `[1]` を付けます。一部だけに付けた dat では、付いていないキーの絵が読まれないことがあります。
+雪の絵も足すときは、`image`・`imageup`・`imageup2`・`diagonal`・`frontimage` の全部のキーに `[0]` と `[1]` を付けます。付けたキーと付けないキーを混ぜると、片方の絵が読まれません。
 
 ```
 image[ns][0]=track.1.5
