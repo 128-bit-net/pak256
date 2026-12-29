@@ -66,6 +66,7 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 | `rail_catenary` | `wood_gantry_catenary` | 1500 | 60 |
 | `road_city` | `Road_040` | 8000 | 220 |
 | `road_dirt` | `Road_030`（pak128 の土の道） | 1500 | 130 |
+| `road_concrete`（コンクリートの道。#1530） | `Road_070` | 14000 | 390 |
 | `road_inter` | `Highway_110` | 44000 | 1200 |
 | `road_bridge` | `Highway_110_Bridge` | 130000 | 2100 |
 | `road_elev` | `Highway_110_Elevated` | 130000 | 2100 |
