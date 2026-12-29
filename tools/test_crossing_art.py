@@ -77,6 +77,20 @@ class CrossingArtTest(unittest.TestCase):
                         else:
                             self.assertEqual(count, 0, (row, col))
 
+    def test_open_front_pictures_hold_only_the_near_posts(self):
+        """開いた絵の手前の絵は、道の手前の 2 基だけ（南北の道路は画面の右半分、東西の道路は左半分。#1555）。線路で分けると左右の両方に出る"""
+        found = sheets("crossing")
+        self.assertEqual(len(found), 9)
+        half = CELL // 2
+        for name, _, png in found:
+            with self.subTest(name), Image.open(png) as image:
+                sheet = image.convert("RGB")
+                for row in (1, 3):
+                    for col, empty in zip(OPEN_COLUMNS, (0, half)):
+                        left, top = col * CELL, row * CELL
+                        self.assertEqual(colors(sheet.crop((left + empty, top, left + empty + half, top + CELL))),
+                                         [(half * CELL, CLEAR)], (name, row, col))
+
     def test_grey_wires_and_masts_stay_grey(self):
         for name, _, png in sheets("catenary", "tram_catenary"):
             with self.subTest(name), Image.open(png) as image:
