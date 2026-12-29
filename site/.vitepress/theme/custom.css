@@ -39,3 +39,26 @@
     display: none;
   }
 }
+
+/* 値の早見表（spec/values.md）は列が多い。マスの中は折り返さず、名前の列を残して横に動かす（#1559）。 */
+.value-list .vp-doc th,
+.value-list .vp-doc td {
+  white-space: nowrap;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+.value-list .vp-doc th:first-child,
+.value-list .vp-doc td:first-child {
+  position: sticky;
+  left: 0;
+  background-color: var(--vp-c-bg);
+}
+@media (max-width: 639px) {
+  .value-list .vp-doc th:first-child,
+  .value-list .vp-doc td:first-child {
+    white-space: normal;
+    word-break: normal;
+    min-width: 8.5em;
+    max-width: 8.5em;
+  }
+}

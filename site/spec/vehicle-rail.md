@@ -195,6 +195,8 @@ emptyimage[nw]=tramcar.0.7
 
 ## この pak の値の例
 
+費用の一覧は [値の早見表：車両](./values.md#track) にあります。
+
 費用・性能・定員などは、標準軌の車両は pak128 の手本の値を、狭軌・広軌の車両は標準軌の車両の値を元にしています。参考です（合わせる必要はありません）。
 
 - [気動車・付随車・機関車・郵便車・貨車](https://github.com/128-bit-net/pak256/blob/main/docs/vehicles.md#%E7%B7%9A%E8%B7%AF%E3%81%AE%E8%BB%8A%E4%B8%A1)
