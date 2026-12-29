@@ -41,6 +41,7 @@
 | 線路（`track`） | `emu`・`emu_trailer` | 1950 | 1979 | `emu_2`・`emu_trailer_2` |
 | 線路（`track`） | `emu_2`・`emu_trailer_2` | 1971 | なし | — |
 | 線路（`track`） | `express_emu_lead`・`express_emu_middle`・`express_emu_tail`（#1089） | 1990 | なし | — |
+| 線路（`track`） | `super_express_emu_lead`・`super_express_emu_middle`・`super_express_emu_tail`（#1522） | 2000 | なし | — |
 | 線路（`track`） | `passenger_coach` | 1900 | 1961 | `passenger_coach_2` |
 | 線路（`track`） | `passenger_coach_2` | 1951 | なし | — |
 | 線路（`track`） | `mail_van`・`coal_wagon`・`log_wagon`・`steel_wagon`（#1185）・`mixed_wagon`（#1406 で 1900 年） | 1900 | なし | — |
@@ -191,6 +192,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 4 | 旅客車の世代 2。**① 客車 済（[#699](https://github.com/128-bit-net/pak256/issues/699)）** `passenger_coach_2`（手本 `Passagierwagen`、100 人・140km/h）、登場 1951、`passenger_coach` は 1961 年に引退。**② 気動車の世代 2 済（[#713](https://github.com/128-bit-net/pak256/issues/713)）** `railcar_2`・`railcar_trailer_2`（手本 `Evil_P-100`・`Evil_P-100_(carriage)`、100km/h）、登場 1953、`railcar`・`railcar_trailer` は 1961 年に引退。`railcar_2`・`railcar_trailer_2` は 1985 年に引退（[#751](https://github.com/128-bit-net/pak256/issues/751)。後は電車 2 形と機関車 + 客車）。**③ 電車 済（[#714](https://github.com/128-bit-net/pak256/issues/714)）** `emu`（電動車）+ `emu_trailer`（付随車）（手本 `SMC_XT-300`・`SMC_XT-301`、100km/h）、登場 1950、引退 1979 年（電車の世代 2 `emu_2`・`emu_trailer_2` が 1971 年に登場するため。[#735](https://github.com/128-bit-net/pak256/issues/735)）。元の案: 旅客車の世代 2（客車と電車） | 1950〜1960 | pak128 の線路の旅客・郵便は 1940 年代に 37 台が登場し、1950 年に 56 台が走る。今の付随車は手本が 1918 年（引退 1936 年）で、1950 年の基準の速さに足りない |
 | 5 | 貨車の世代 2 と、貨物ごとの専用車 | 貨物の段に従う | 2.3 の 6 |
 | 6 | 高速の電車（世代 3。**標準軌だけ**。広軌・狭軌には足さない。#811） | 1990〜2000 | pak128 の線路の旅客は 1990〜2000 年代に 109 台が登場し、基準の速さは 2040 年に 210km/h。道の制限 160km/h で止まる |
+| — | **超高速の電車 済（[#1522](https://github.com/128-bit-net/pak256/issues/1522)）**。上の順の案には無かった世代。240km/h の線路と同じ版で足した。今の高速の電車は引退させず、160km/h の線路に残る | 2000 | 速さの種類の計画は [speed-classes.md](speed-classes.md) |
 
 ### 3.2 道路（`road`）
 
