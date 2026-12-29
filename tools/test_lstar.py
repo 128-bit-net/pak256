@@ -8,9 +8,9 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lstar  # noqa: E402
 
-# 上限（docs/balance.md の 5.3）。飛行機は引退年を整数の年に丸めたので、表の値（%、四捨五入）で 109 まで（#732）
-LIMIT = 100
-AIR_LIMIT = 109
+# 上限（docs/balance.md の 5.3）。飛行機は表の値（%、四捨五入）で AIR_LIMIT まで
+LIMIT = lstar.LIMIT
+AIR_LIMIT = lstar.AIR_LIMIT
 
 # 上限を超えている編成: ラベル → (今の現役の間の最大 %, 理由)。値は直していない（理由の欄の扱い。docs/balance.md の 5.3。#705）。
 # 最大がこの数と違ったら落ちる（悪くなっても、良くなっても書き直す）。上限に収まったら、この一覧から外さないと落ちる

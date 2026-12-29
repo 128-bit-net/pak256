@@ -4,11 +4,10 @@
 obj: building
 name: pak256_farmhouse
 copyright: pak256.LongScale チーム
-# 手で置く古い農家。街は建てない（chance=0）。建て替えない（preservation_year=1。年代設定が有効のとき）
-type: res
-level: 1
+# 手で置く古い農家。名所（旅客 0）。市域に入らず、街は建てない（chance=0）
+type: cur
+passengers: 0
 chance: 0
-preservation_year: 1
 dims: 1,1,4
 intro_year: 1900
 # 絵は地面を持たないので、下の地面（気候・雪）は本体に描かせる。無いと本体が地面を描かず、前の画面が残る（docs/buildings.md）

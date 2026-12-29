@@ -334,8 +334,6 @@ ERAS = {
     "pak256_house_flat_roof": ("res", 1, 100, 2010, None), "pak256_house_solar": ("res", 1, 100, 2010, None),
     "pak256_shop_roadside": ("com", 1, 100, 1950, None), "pak256_shop_convenience": ("com", 1, 100, 1980, None),
     "pak256_workshop_vault": ("ind", 1, 100, 1950, None),
-    # 手で置くだけで、街は建てない（chance=0。#1488）
-    "pak256_farmhouse": ("res", 1, 0, 1900, None), "pak256_barn": ("res", 1, 0, 1900, None),
 }
 
 
@@ -344,17 +342,19 @@ class TownBuildingEraTest(unittest.TestCase):
         self.assertEqual({d["name"]: (d["type"], d["level"], d["chance"], d["intro_year"], d.get("retire_year"))
                           for _, d in buildings() if d["type"] in ("res", "com", "ind")}, ERAS)
 
-    def test_hand_placed_buildings_are_not_renovated(self):
-        """手で置く建物は、街が建て替えない（preservation_year=1。年代設定が有効のとき。#1488）。"""
-        self.assertEqual({d["name"]: d.get("preservation_year") for _, d in buildings() if d.get("chance") == 0 and d["type"] == "res"},
-                         {"pak256_farmhouse": 1, "pak256_barn": 1})
+    def test_hand_placed_buildings_are_attractions(self):
+        """手で置く古い農家と納屋は名所（cur、旅客 0、街は建てない）。住宅にすると、置いた所まで市域が広がる（#1544）。"""
+        self.assertEqual({d["name"]: (d["type"], d.get("passengers"), d["chance"], d["intro_year"]) for _, d in buildings()
+                          if d["name"] in ("pak256_farmhouse", "pak256_barn")},
+                         {n: ("cur", 0, 0, 1900) for n in ("pak256_farmhouse", "pak256_barn")})
+        # build_time を書くと、名所ではなく都市内施設になる（docs/buildings.md）。
+        self.assertEqual([d["name"] for _, d in buildings() if d["name"] in ("pak256_farmhouse", "pak256_barn") and "build_time" in d], [])
 
-    def test_hand_placed_buildings_have_four_direction_tools(self):
-        """手で置く建物は、道具の欄に向き 0〜3 の行がある（#1488）。"""
+    def test_hand_placed_buildings_have_a_tool_each(self):
+        """道具の欄は、物ごとに 1 行で、向きは置くたびに乱数（A。#1544）。"""
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "config", "menuconf.tab"), encoding="utf-8") as f:
             rows = [(ln.split(",")[1], ln.rsplit(",", 1)[-1]) for ln in f.read().splitlines() if "=general_tool[22]," in ln and not ln.startswith("#")]
-        names = [f"0{d}pak256_{k}" for k in ("farmhouse", "barn") for d in range(4)]
-        self.assertEqual(rows, [(str(68 + i), name) for i, name in enumerate(names)])   # アイコンの矢印の向きと番号の対応
+        self.assertEqual(rows, [("68", "0Apak256_farmhouse"), ("72", "0Apak256_barn")])
 
     def test_one_kind_per_year(self):
         self.assertEqual(single_problems([d for _, d in buildings()]), [])

@@ -31,6 +31,8 @@ NO_SUCCESSOR = {
     "pak256_railcar_trailer_2": 1985,  # 同上
     "pak256_wide_railcar_2": 1985,  # 収支の上限。役は機関車 2 形 + 客車が受ける（#733）
     "pak256_horse_omnibus": 1920,  # 後継のバスと同じ年に引退する。重ねると基準の速さが上がって赤字になる（#1446）
+    "pak256_horse_goods_wagon": 1920,  # 同じ理由（家具の運賃は速さで変わる。#1456）
+    "pak256_horse_mail": 1920,  # 同じ理由（郵便の運賃。#1456）
 }
 # 今の車両の後継に数えない車両（置き換えずに並ぶ物。今の車両の引退年は変えない。#1089）
 ALONGSIDE = {"pak256_lowfloor_tram_front", "pak256_lowfloor_tram_middle", "pak256_lowfloor_tram_rear"}

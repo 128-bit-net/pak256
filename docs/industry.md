@@ -31,7 +31,7 @@
 | `pak256_builders_yard_1880` | 建材店 / Builders' Merchant（1856〜1960 年） | 2x2 タイル | 煉瓦の倉・板の桟積み・帳場・煉瓦の塀と荷車（Blender の絵。夏と雪） | 約 14m |
 | `pak256_builders_yard` | 建材店 / Builders' Merchant（1960 年〜） | 2x2 タイル | 前の開いた長い上屋・門形クレーンと鋼材・事務所・看板（Blender の絵。夏と雪） | 約 10m |
 
-- 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。向きは、製材所と炭鉱が 4 通り、ほかは 1 通り（[建物と産業の向き](directions.md)。正方形の足跡なので、回しても足跡は変わらない）。
+- 縮尺は [サイトの縮尺と大きさ](https://128-bit-net.github.io/pak256/spec/scale)（1 タイル = 26.4m、高さ 1m = 5.94px）。向きは、全部の産業が 4 通り（[建物と産業の向き](directions.md)。正方形の足跡なので、回しても足跡は変わらない）。
 - 製材所の絵も、発電所に続いて Blender で描いた（[#832](https://github.com/128-bit-net/pak256/issues/832)。モデルは `objects/industry/wood_chain/blender/sawmill.py`、描くのは `render_sawmill.py`。選んだ経緯は [記録](records/2026-12-21_sawmill-astra-b.md)）。足跡・高さ・煙突の位置・表の値は仮の絵のまま。`draw_wood_chain.py` は製材所の PNG を書かず（`png_by`）、表だけを書く。
 - 植林地の絵も Blender で描いた（[#883](https://github.com/128-bit-net/pak256/issues/883)。モデルは `objects/industry/wood_chain/blender/forest_plantation.py` と部品の `parts_forest.py`、描くのは `render_forest_plantation.py`。経緯は [記録](records/2026-12-22_forest-plantation-redraw.md)）。2 案から選ばれた案 B（伐り出しの場面）。足跡・木の高さ・表の値は仮の絵のまま。`draw_wood_chain.py` は表だけを書く。トラックと積み込み機は今の時代の形で、登場年（1600 年）に合わないことは承知の上で選んだ。雪は、枝の背・屋根・丸太の山・切り株・機械に載せ、枝の縁の緑と、道の車輪の跡の土を残した。
 - 炭鉱の絵も Blender で描いた（[#866](https://github.com/128-bit-net/pak256/issues/866)。モデルは `objects/industry/coal_chain/blender/coal_mine.py`、描くのは `render_coal_mine.py`。経緯は [記録](records/2026-12-22_coal-mine-redraw.md)）。10 案から選ばれた案 T7 の並びと色に、案 W6 の石炭（山・積荷の粒）を合わせた物。足跡・高さ・表の値は仮の絵のまま。雪は、屋根・地面に載せ、石炭の山と積荷は斑に載せる（道と巻上げ小屋の前の土間は除雪されている）。
@@ -117,7 +117,7 @@ pak128 の `ForestPlantation`・`Saegewerk`・`Moebelfabrik`・`Moebelhaus` の 
   - 家具店の大きさは 2×2（pak128 は 3×4 で向きが 4 通り）。1 タイル 26.4m では 3×4 は 79m × 106m になるので、街の大きな店の大きさの 52.8m 四方にした。植林地・製材所・家具工場は pak128 と同じタイル数。
   - 気候（`climates`）は書かない（炭鉱と発電所と同じ理由）。
 - 家具工場の `location` は pak128 と同じ `City`（街の中に建つ）。
-- 大きさは 1 タイル 26.4m で、植林地は 79.2m 四方、ほかは 52.8m 四方。足跡は正方形で、製材所は 4 向き（[directions.md](directions.md)）、ほかは今は 1 通り。
+- 大きさは 1 タイル 26.4m で、植林地は 79.2m 四方、ほかは 52.8m 四方。足跡は正方形で、どれも 4 向き（[directions.md](directions.md)）。
 
 ### 石油の連鎖
 

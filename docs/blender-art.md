@@ -25,6 +25,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/bonnet_parts.py` | Blender の中で動く、ボンネット型の道路の車両の共通部品（鼻の板金・泥よけ・放熱器・前照灯と、貨物のトラックの運転台ひとそろい `bonnet_cab`・荷台より下の `bonnet_chassis`。`pak256_bus_1930` と、`pak256_coal_truck_1930`・`pak256_log_truck_1930`・`pak256_furniture_truck_1930`・`pak256_steel_truck_1930` が使う。[#1290](https://github.com/128-bit-net/pak256/issues/1290)） |
 | `tools/blender/horse_parts.py` | Blender の中で動く、馬（歩く姿勢）と馬具の部品。体は管をボクセルで 1 つの皮にする。馬車のモデルが使う（#1410） |
 | `tools/blender/carriage_parts.py` | Blender の中で動く、馬車の部品（2 頭とながえ・手綱 `team`、木の車輪 `spoke_wheel`、御者 `person`、油のランタン `lantern`） |
+| `tools/blender/flat_wagon_parts.py` | Blender の中で動く、長物・雑貨・鋼材の荷馬車の共通部品（荷台違いを 1 つの関数 `build_wagon` で作る。#1456） |
 | `objects/smoke/blender/` | 煙 4 種のモデル（`smoke.py`）・煙だけの縮め方（`finish.py`。半透明を残す）・描くスクリプト（`render_smoke.py`）。[smoke.md](smoke.md) |
 | `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`。2 つめ以降の絵は `apartment_tile.py`・`apartment_gable.py`・`store_terrace.py`・`store_round.py`・`office_stone.py`・`office_brick.py` と、その部品 `parts_apartment_2.py`・`parts_store_2.py`・`parts_office_2.py`。年代の建物は `house_bungalow.py`・`house_dormer.py`・`house_garage.py`・`house_split_roof.py`・`house_flat_roof.py`・`house_solar.py`・`shop_roadside.py`・`shop_convenience.py`・`workshop_vault.py` と、その部品 `parts_roof_planes.py`・`parts_facade.py`・`parts_shopfront.py`、敷地 `site_house_era.py`・`site_shop_era.py`。戦前の戸建ての仲間は `house_porch.py`・`house_annex.py`・`house_veranda.py`・`house_hip.py` と、部品 `parts_house_prewar.py`、敷地 `site_house_prewar.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`）、足元の敷地（`ground.py`・`parts_ground.py`） |
 | `objects/city/large_buildings/blender/` | 2×2 の百貨店 3 種と高層の事務所 3 種のモデル（`department_store_*.py`・`office_tower_*.py`）、共有の部品（`parts_large.py`）、描くスクリプト（`render_large_buildings.py`。[buildings.md](buildings.md) の「2×2 の建物の作り方」） |
@@ -151,6 +152,7 @@ def build(variant): ...   # その変種の物を作る
   - 本体は `animation_time`（ミリ秒。表の値）ごとに 1 コマ進む。1 回の描き直しで進むのは 1 コマまでなので、フレームより短い値は速くならない。値の型は 16 ビット（65535 まで）。重さは、コマのあるタイルだけが動きの一覧に入り（`welt->sync_eyecandy`）、1 件ごとに毎ステップ時間を足して、コマが進むときに front を描き直しの対象にする（`obj/gebaeude.cc` の `sync_step`）。本社は会社に 1 つ、産業は 1 軒に 1〜3 タイルなので件数は少ない。建物を多数置いたときの描画の時間は測っていない。
     - 引いた: docs/trees.md の「重さ」の測り方 — 木の描画の測定で、建物のコマ送りの数字は無い
 - 灰色の段をそろえる物（`tools/test_greys.py` の `ART`）に灯りを置いて、昼の打ち消しで下の画素の色が変わり、`ART` の「もう一度かけても変わらない」の比べ方が合わなくなったら、名前を `LIT_ART`（産業は `LIT_INDUSTRY`）に移す。描くスクリプトが `level_art` をかける絵が `ART`・`LIT_ART` のどちらにも無いと、`tools/test_greys.py` が落ちる（#1033）。不透明の光る色に置き換える駅・停留所・港は、`ART` のままでよい。
+- 夜の灯りの打ち消し（`stop_sheet` の `glow_sheet`）は、灰がかった石や木の色の段を 1 つずらすことがある。灯りの後で `level_art` をもう一度かける（`render_rail.py` が古い姿と形の違う駅でしている。#1520）。
 - 建物を足すときは、モデルに `PHASES` と `<季節>_p<コマ>` の変種を書き、`render_buildings.py` の `LIT` に名前とコマ数を足す。`build` は季節だけの名前でも呼ばれる（起動のロゴ）。 動く部品の無い物は、変種は `summer`・`winter` のままでよく、表を書くスクリプトの物に `lit=True` を足す（街の建物は `draw_buildings.py`）。
 - 車両は、材質の辞書を写して光る材質（`window`・`lamp`・`tail`）を足し、光らせる部品だけに使う（`city_bus.py` の `lit`）。窓の上の端に残す元の色は、元の材質の薄い部品を別に置く（`WIN_EDGE`）。
 - 夜に灯る窓は、どの向きでも角の画素が欠けず、同じ列で形がそろうようにする（光る画素は 9 つの標本の過半で決まるので、端が画素の途中に来ると欠ける）。光らせる窓を作り、部品を全部置いた後に `litwin.align(P)` を呼ぶと、向きごとに画素の境へそろえた光る面を置き、隣の窓との間に光らない列を 1px 以上残す（連結のすき間で寄った真ん中の 2 枚が 1 枚につながらない）。検査は `vehicle_testlib.assert_even_windows`。使うのは船・飛行機と、側窓の灯る線路の車両（電車の世代 2 と広軌の客車は、使わなくてもそろっているのでそのまま）・路面電車・バス（#963・#1012）。窓の幅が少しずつ違う列は、光らせる幅をそろえる（`bus.py` の `LIT_W`）。
@@ -165,6 +167,7 @@ def build(variant): ...   # その変種の物を作る
 
 - モデルは `objects/station/depots/blender/`（`render_depots.py` が描く。[layout.md](layout.md) の「自前のインフラ」）。入口が南の形だけを書き、ほかの向きは裏返しも含めて回す。字や左右で形の違う印は描かない（裏返ると読めない）。
 - 奥の絵の床は、道の絵の幅の外だけに描く（本体は道 → 車庫の順に描く）。
+- 道の上に置く車庫は、裏の壁の下まで台か縁の石で覆う（覆わないと、道の絵の黒い縁がのぞく。#1520）。
 - 奥の絵は、手前の絵が不透明な画素を手前の絵と同じにする（`render_depots.py` の `cover`）。上を高架が通る升では本体が手前も奥も高架の高さで切る（`simplan.cc` の `display_obj`）が、道がつながる北・西の隣の升が奥の絵だけを切らずに描き足す（`boden/grund.cc` の「display background s/e」の `display_obj_bg`。本体 `OTRP-KUTAv6` の f20199816 で確かめた）。奥の絵に屋根の裏の黒い面が残っていると、高架の向こうに黒い線が出る（[#992](https://github.com/128-bit-net/pak256/issues/992)）。
 - 一番高い所は、上を通る高架・橋の床の下面（9.18m。`parts_depot.py` の `TOP`）より低くする。`check_depots.py` が見る。
 - 夜に灯る窓は、材質を `night_lit` にする。`render_depots.py` が夜に灯る色（[player-color.md](player-color.md) の「夜と灯りの色」）を入れる。
@@ -180,7 +183,7 @@ def build(variant): ...   # その変種の物を作る
 
 ## 車両（郵便・トラック・路線バス）
 
-`pak256_city_bus`・`pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_log_truck`・`pak256_furniture_truck`（#763）。トラックの 2 代目 `pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2`（#1088）。鋼材のトラック `pak256_steel_truck`（#1185）。ボンネット型のバス `pak256_bus_1930` と貨物のトラック `pak256_coal_truck_1930`・`pak256_log_truck_1930`・`pak256_furniture_truck_1930`・`pak256_steel_truck_1930`（[#1290](https://github.com/128-bit-net/pak256/issues/1290)。形の決まりは [art-style.md](art-style.md)）。
+`pak256_city_bus`・`pak256_mail_truck`・`pak256_post_truck`・`pak256_coal_truck`・`pak256_log_truck`・`pak256_furniture_truck`（#763）。トラックの 2 代目 `pak256_coal_truck_2`・`pak256_log_truck_2`・`pak256_furniture_truck_2`（#1088）。鋼材のトラック `pak256_steel_truck`（#1185）。ボンネット型のバス `pak256_bus_1930` と貨物のトラック `pak256_coal_truck_1930`・`pak256_log_truck_1930`・`pak256_furniture_truck_1930`・`pak256_steel_truck_1930`（[#1290](https://github.com/128-bit-net/pak256/issues/1290)。形の決まりは [art-style.md](art-style.md)）。ボンネット型郵便トラック `pak256_mail_truck_1930`（#1456。側面に封筒の印）。
 
 - モデルは `objects/vehicle/road/<種類>/blender/<名前>.py`、描くスクリプトは `render_<名前>.py`（`tools/blender/render.py` の `road_vehicle`）。共通の部品は `tools/blender/road_vehicle_parts.py`（道路の車両と、積み荷をそろえる貨車の `wagon_parts.py` が読む。#762）。部品と `city_bus.py` は線路の車両の `vehicle_parts.py`（`hull`・`side_y`・`mesh`・`roof_profile`・`extrude_roof`）も読むので、そちらを直すと道路の絵も変わりうる。`city_bus.py` は `roof_parts.py` も読む（#1243）。
 - 8 方向を 2048×256 のシートに並べる。積み荷の絵がある車両は、0 行 = 空、1 行目から積んだ絵（石炭・長物用は 3 行、混載・鋼材は 2 行）。表（`.yaml`）は `draw_vehicles.py` が書く。
@@ -231,11 +234,11 @@ def build(variant): ...   # その変種の物を作る
 
 ## 線路の駅
 
-[#847](https://github.com/128-bit-net/pak256/issues/847)・[#848](https://github.com/128-bit-net/pak256/issues/848)。線路の駅 4 種（地上の旅客・貨物、高架の旅客・貨物）と、狭軌・広軌の駅（線路の地上の旅客・貨物と同じモデル。道具の絵の地の色だけが違う）、モノレールの駅 2 種。16 列（向き）× 5 行（雪の行は停留所と同じ）のシートで、8〜15 は線路の奥のホーム。描くのはすべて `rail_stops/blender/render_rail.py`。
+[#847](https://github.com/128-bit-net/pak256/issues/847)・[#848](https://github.com/128-bit-net/pak256/issues/848)。線路の駅 4 種（地上の旅客・貨物、高架の旅客・貨物）と、狭軌・広軌の駅（線路の地上の旅客・貨物と同じモデル。道具の絵の地の色だけが違う）、モノレールの駅 2 種。16 列 × 5 行（雪の行は停留所と同じ）のシートで、列 8〜15 は線路の奥のホーム（向きの番号は 0〜7 と 8〜15 が入れ替わる。片側ホームは 0〜7 が奥。[stations.md](stations.md)）。描くのはすべて `rail_stops/blender/render_rail.py`。
 
 - モデルは `objects/station/rail_stops/blender/<物>.py`、共通の部品は `blender/parts_rail.py`（`parts_station.py` を使う）、描くスクリプトは `blender/render_rail.py`、寸法は `objects/station/rail_stops/layout.py`（Blender の外の検査も読む）。表（`.yaml`）は `draw_stops.py` が書く。
 - モノレールの駅のモデルは `monorail_stops/blender/`（共通の部品は `parts_monorail.py`）、寸法は `monorail_stops/layout.py`。車両の床の高さ（2.4m）のホームが車両より手前にあるので、手前の向きでも前の絵に入れる。後ろの絵は、地上は線路の側の柱だけ、高架は空。高架のモノレールの駅にも街灯がある。
-- 手前の向き（0〜7。以下はモノレール以外）は、後ろの絵がホーム、前の絵がホームの上の物。奥の向きは c の符号を替えて全部を後ろの絵に描く。相手の層の物はカメラからだけ隠して置き、屋根や柱の影を落とす。
+- 手前のホーム（シートの列 0〜7。以下はモノレール以外）は、後ろの絵がホーム、前の絵がホームの上の物。奥の向きは c の符号を替えて全部を後ろの絵に描く。相手の層の物はカメラからだけ隠して置き、屋根や柱の影を落とす。
 - 会社の色（案 B）: 屋根は灰、屋根の縁の帯が色1、駅名の板の面が色2。
 - 屋根は `parts_rail.roof` の引数で、端の帯と雨どいを外せる。筋の間隔 1.2m はタイルを割り切る。
 - 旅客の駅（地上・高架・モノレール。狭軌・広軌は地上の線路の駅と同じモデル）は、隣のマスと屋根をつなぐ（[#850](https://github.com/128-bit-net/pak256/issues/850)）。共通の部品は `parts_rail.joined_roof`。隣へ続く側は屋根をタイルの端まで伸ばし、南・東の側は端の帯を隣へ少し出す。柱（6.6m ごと）・ベンチ（13.2m ごと）はタイルを割り切る間隔にし、駅名の板と街灯は 1 マスに 1 つずつを交互に置く（貨物の駅も板と街灯は同じ位置）。時計は屋根の外に出る南・東の端（と単独）のマスだけ。影は、続く側にカメラから隠した隣の駅の物（`RailScene.neighbors`）を置いてそろえる。
