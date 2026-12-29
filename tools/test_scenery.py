@@ -68,6 +68,15 @@ class SceneryTest(unittest.TestCase):
         self.assertTrue(tool_names(menuconf), "menuconf.tab に地面の飾りの欄が無い")
         self.assertEqual(missing(menuconf, ground_objects()), [], "欄の名前が objects/ の地面の飾りに無い")
 
+    def test_menu_places_without_climate_check(self):
+        """飾りの気候は hidden なので、引数の先頭が 00（気候を見る）だと、どこにも置けない。"""
+        with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        params = [",".join(m.group(1).split(",")[3:]).strip() for m in map(TOOL_LINE.match, lines) if m]
+        params = [p for p in params if p]
+        self.assertTrue(params)
+        self.assertEqual([p for p in params if not p.startswith("1")], [])
+
     def test_broken_name_is_found(self):
         line = "toolbar[11][0]=general_tool[44],10,,00,pak256_no_such_field"
         self.assertEqual(missing(line, ground_objects()), ["pak256_no_such_field"])
@@ -82,6 +91,8 @@ class SceneryTest(unittest.TestCase):
         for name, d in objects.items():
             with self.subTest(name=name):
                 self.assertEqual(d["distributionweight"], 0)
+                # 本体に無い気候の名前だけ。どの気候のくじにも入らない（重みのある飾りのアドオンを足しても生えない）
+                self.assertEqual(d["climates"], "hidden")
                 self.assertIn(d["trees_on_top"], (0, 1))
                 if name.startswith("pak256_field_"):
                     self.assertEqual(d["trees_on_top"], 0)
@@ -244,8 +255,8 @@ class OpenDecorTest(unittest.TestCase):
         self.assertGreater(float(opaque[:, 1].mean()), float(opaque[:, 0].mean()))
 
     def test_table_can_allow_trees(self):
-        self.assertIn("trees_on_top: 1", G.table("x", "x", 1, "temperate", "#", trees_on_top=1))
-        self.assertIn("trees_on_top: 0", G.table("x", "x", 1, "temperate", "#"))
+        self.assertIn("trees_on_top: 1", G.table("x", "x", 1, "#", trees_on_top=1))
+        self.assertIn("trees_on_top: 0", G.table("x", "x", 1, "#"))
 
 
 if __name__ == "__main__":

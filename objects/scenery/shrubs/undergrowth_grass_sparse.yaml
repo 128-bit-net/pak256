@@ -2,7 +2,7 @@
 obj: ground_obj
 name: pak256_undergrowth_grass_sparse
 copyright: pak256.LongScale チーム
-climates: temperate,mediterran,tropic,desert,tundra,rocky,arctic
+climates: hidden
 distributionweight: 0
 trees_on_top: 1
 cost: 300
