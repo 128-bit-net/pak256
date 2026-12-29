@@ -49,10 +49,10 @@ def build(variant):
     B(2.58, 2.63, -0.5, 0.5, 0.45, 1.5, "coping", name="cabinetdoor")
     for x, y in ((-2.0, 2.0), (2.0, 2.0), (2.0, -2.0), (-2.0, -2.0)):
         sc.C(x, y, 0.55, 0.19, 1.1, "z", "yellow", verts=12, name="bollard")
-    # 柱: 先細りの筒と、継ぎ目の輪
+    # 柱: 先細りの筒と、継ぎ目の輪（濃い色。等倍で柱が 1 本の棒に見えないように）
     tube(sc, Z0 + 0.2, Z1, radius(Z0), R1, galv, "mast")
     for z in (7.2, 13.0):
-        tube(sc, z, z + 0.3, radius(z) + 0.09, radius(z) + 0.09, "steel_lt", "joint")
+        tube(sc, z, z + 0.3, radius(z) + 0.09, radius(z) + 0.09, "steel", "joint")
     sc.company(tube(sc, 3.0, 4.3, radius(3.0) + 0.07, radius(4.3) + 0.07, "under", "band"))
     # 灯具の枠: 上下と間の 3 本の横木・両端と間の縦木・下の点検の足場
     lo, hi = ROWS[0] - 0.42, ROWS[1] + 0.98
@@ -70,12 +70,8 @@ def build(variant):
                 slab(0.12, 0.50, 0.50, z - 0.08, z + 0.72, "steel", "housing")
                 slab(0.50, 0.56, 0.43, z - 0.02, z + 0.66, sc.lit("lamp", "lamp"), "lamp")
                 slab(0.12, 0.72, 0.52, z + 0.72, z + 0.82, "steel_lt", "hood")
-    # 雪
+    # 雪（灯具の庇には載せない。雪の日も枠と 8 つの灯が等倍で読めるように）
     sc.cap(-HALF, HALF, -0.16, 0.16, hi, 0.24, inset=0.0)
-    for s in (-1, 1):
-        for x in LAMPS:
-            for z in ROWS:
-                sc.cap(x - 0.52, x + 0.52, min(s * 0.16, s * 0.72), max(s * 0.16, s * 0.72), z + 0.82, 0.16, inset=0.0)
     sc.cap(1.74, 2.66, -0.76, 0.76, 1.9, 0.2, inset=0.02)
     if not sc.icon:                      # 道具の絵は真ん中のまま
         for o in set(bpy.context.scene.objects) - paved:

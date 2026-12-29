@@ -6,8 +6,8 @@
 種類（kind）。どれも密と、同じ形で位置の違うまばら（_sparse）があり、混ぜて置くと 1 升ごとのくり返しが目立たない。
     bush_broadleaf     丸く茂った常緑の低木。大きい株に小さい株が寄り添い、重なって 1 つの塊に見える
     undergrowth_grass  丈の高い草むら。細い葉の束が同じ方向へなびき、薄い所と端は芝に溶ける
-茂みの場所は、両方向に 1 周期のむらの濃い所（grove）、草むらの濃い所は PLANS に手で並べる。どちらも升の辺をまたいで隣の升へ続く。
-どの升が描くかの境は、升の辺でなく 1m ほど曲がりくねった線にする（settle。辺がまっすぐな筋に見えず、1 升だけでも菱形に見えない）。
+密の茂みの場所は両方向に 1 周期のむらの濃い所（grove）、まばらの茂みの群れ（flock）と草むらの濃い所は PLANS に手で並べる。密の茂みと草は升の辺をまたいで隣の升へ続き、まばらの茂みは升の中に収まる。
+密の茂みと草は、どの升が描くかの境を、升の辺でなく 1m ほど曲がりくねった線にする（settle。辺がまっすぐな筋に見えず、1 升だけでも菱形に見えない）。
 株は 1 つの升が全部を描く（升の外へ 3m ほど出る）。
 """
 import functools
@@ -37,13 +37,14 @@ class Points:
 
     def __init__(self):
         self.parts = []
+        self.plant = (0, 0, 0)     # 株の番号・半径・高さ
 
     def add(self, root, x, y, z, r, normal, t, hue, top):
         """root: 株の根元、x・y・z: 根元からの位置、r: 半径、normal: 面の向き (x, y, z)、t: 葉の明るさの段（0 裾の陰〜1 葉先）、
         hue: 株の色味 -1〜1、top: 雪の積もりやすさ 0〜1。"""
         n = len(x)
         nx, ny, nz = np.broadcast_to(normal, (n, 3)).T
-        cols = (root[0], root[1], x, y, np.maximum(z, 0.02), r, nx, ny, nz, t, hue, top)
+        cols = (root[0], root[1], x, y, np.maximum(z, 0.02), r, nx, ny, nz, t, hue, top, *self.plant)
         self.parts.append(np.stack([np.broadcast_to(c, n) for c in cols], 1))
 
     def table(self):
@@ -81,17 +82,19 @@ def settle(at, wander, margin):
     return out, np.clip(out, 0, TILE_M - 0.01)
 
 
-def grove(rng, share, size):
-    """茂みの株の並び [(場所, 根元の地面を見る場所, 半径, 高さ)]。むら（大きさ size m）の濃い方から share の割合に、株をすき間なく置く。
+def grove(rng, share):
+    """茂みの株の並び [(場所, 根元の地面を見る場所, 半径, 高さ)]。むらの濃い方から share の割合に、株をすき間なく置く。
 
     地面で丸いむらは、画面では横長に見える。むらの真ん中ほど株が大きく高く、縁は低く小さい。"""
-    f = level(cloud(rng, size)) + 0.10 * cloud(rng, 0.5)
+    rng.standard_normal((2, GRID, GRID))    # 乱数を 2 面ぶん空ける（株の並びは、この順で選んだ）
+    f = 0.45 * level(cloud_screen(rng, 1.3)) + 0.9 * level(cloud(rng, 1.3)) + 0.10 * cloud(rng, 0.5)     # 向きと大きさの違うむらを重ねて、塊の形を崩す
     f = f / f.std()
     low = np.quantile(f, 1 - share)
     at = rng.random((6000, 2)) * TILE_M
     deep = f[grid_index(at[:, 0], at[:, 1])] - low
     at, deep = at[deep > 0], deep[deep > 0]
-    radius = (0.60 + 1.00 * smooth(0, 1.1, deep)) * rng.uniform(0.72, 1.22, len(at))
+    rng.random(len(at))    # 上と同じく、使わない乱数を空ける
+    radius = np.clip((0.45 + 1.35 * smooth(0, 1.6, deep)) * rng.uniform(0.62, 1.38, len(at)), 0.42, 1.85)
     kept = []
     for n in np.argsort(-radius, kind="stable"):
         gap = abs(at[kept] - at[n])
@@ -103,8 +106,15 @@ def grove(rng, share, size):
     gap = np.hypot(*np.moveaxis(np.minimum(gap, TILE_M - gap), 2, 0))
     beside = ((gap < 1.1 * (radius[:, None] + radius)) & (radius >= 0.95)).any(1)      # 大きめの株に寄り添わない小さい株は、点に見えるので除く
     at, radius = at[beside], radius[beside]
-    place, foot = settle(at, wander(rng, at), 1.15 * radius)
+    place, foot = settle(at, wander(rng, at), 1.30 * radius)
     return list(zip(place, foot, radius, np.maximum(0.45, radius * rng.uniform(0.90, 1.20, len(at)))))
+
+
+def flock(rng, plan):
+    """手で並べた株の群れ。返す形は grove と同じ。群れは 1 つの升がまとめて描く。"""
+    at, radius = np.array([on_ground(p[:2]) for p in plan]), np.array([p[2] for p in plan])
+    foot = np.clip(at, 0, TILE_M - 0.01)
+    return list(zip(at, foot, radius, np.maximum(0.45, radius * rng.uniform(0.90, 1.20, len(at)))))
 
 
 def wander(rng, at):
@@ -139,9 +149,28 @@ def bush_round(pts, rng, at, foot, radius, tall, hue, tone):
     pts.add(foot, ox + np.cos(a) * q, oy + np.sin(a) * q, rng.uniform(0.05, 0.4, n) * tall, 0.15, (0, 0, 1), 0.02, hue, 0)
 
 
+def twigs(pts, rng, off, foot, radius, tall):
+    """雪の上に出る細い枝。hue=9 が枝の印。"""
+    s = np.linspace(0, 1, 14)
+    for _ in range(int(1.4 * radius)):
+        a, q = rng.uniform(0, 2 * np.pi), radius * rng.uniform(0.1, 0.6)
+        out, up = rng.uniform(0.15, 0.50), rng.uniform(0.35, 0.65)
+        d = q + out * s
+        pts.add(foot, off[0] + np.cos(a) * d, off[1] + np.sin(a) * d, tall * (1 - 0.45 * q / radius) - 0.15 + up * s,
+                0.075 - 0.02 * s, (0, 0, 1), 0.5, 9, 0)
+
+
 def cloud(rng, size):
     """なだらかなむら（GRID 四方、平均 0・標準偏差 1）。size はむらの大きさ（m）。両方向に 1 周期。"""
     f = soften(rng.standard_normal((GRID, GRID)), size)
+    return (f - f.mean()) / f.std()
+
+
+def cloud_screen(rng, size):
+    """画面で丸く見えるむら（地面では奥行きへ長い）。両方向に 1 周期、平均 0・標準偏差 1。"""
+    fy, fx = np.fft.fftfreq(GRID, 0.1)[:, None], np.fft.fftfreq(GRID, 0.1)[None, :]
+    k = ((fx - fy) * 0.71) ** 2 / 2 + ((fx + fy) * 1.41) ** 2 / 2
+    f = np.fft.ifft2(np.fft.fft2(rng.standard_normal((GRID, GRID))) * np.exp(-2 * (np.pi * size) ** 2 * k)).real
     return (f - f.mean()) / f.std()
 
 
@@ -169,35 +198,66 @@ def meadow(pts, rng, patches, snow):
     i, j = grid_index(root[:, 0], root[:, 1])
     dense = thick[i, j]
     keep = rng.random(n) < dense ** 1.2
-    if snow:                                                       # まばらな所は雪に埋もれ、濃い所だけが残る
-        keep &= dense > 0.50
-    place, ground = settle(root, wander(rng, root), 0.9)
+    place, ground = settle(root, wander(rng, root), 1.4)
+    if snow:                                                       # 夏の束のうち、雪のむらの濃い所だけが残る（場所は夏と同じ）
+        dense = drift(thick)[i, j]
+        keep &= dense > SNOW_GRASS["low"]
+        keep[keep] = company(root[keep]) >= SNOW_GRASS["company"]  # 離れた束は点に見えるので除く
+    gy, gx = np.gradient(soften(thick, 0.30), 0.1)                 # 草むらの盛り上がりの向き（日なたの側と陰の側を分ける）
+    face = unit(np.stack([0.1 - 0.4 * gx, -0.1 - 0.4 * gy, np.full(gx.shape, 0.99)], -1))[i, j]
+    seeds = rng.integers(0, 2 ** 31, n)                            # 束ごとの乱数。夏と雪で同じ束になる（高さは雪の濃さで決まるので違う）
     s = np.linspace(0, 1, 16)
-    for at, stem, d, w, b in zip(ground[keep], place[keep] - ground[keep], dense[keep], warm[i, j][keep], bend[i, j][keep]):
-        tall = (0.40 + 1.00 * d) * rng.uniform(0.80, 1.20)          # 薄い所ほど低い
-        wind = np.pi * -0.25 + 0.30 * b                            # 画面の右。場所ごとに少し振れる
-        for _ in range(rng.integers(3, 6)):
-            a = wind + rng.normal(0, 0.45)
-            lean = tall * rng.uniform(0.30, 0.75)
-            up = tall * rng.uniform(0.65, 1.10)
-            hue, own, skip = 0.30 * w + rng.normal(0.2, 0.3), rng.normal(0, 0.17), rng.random() < 0.72
-            if snow:                                               # 雪の重みで寝て、多くは埋もれる
-                if skip:
-                    continue
+    for k in np.nonzero(keep)[0]:
+        own_rng = np.random.default_rng(seeds[k])
+        at, stem, d = ground[k], place[k] - ground[k], dense[k]
+        tall = (0.40 + 1.00 * d) * own_rng.uniform(0.80, 1.20)      # 薄い所ほど低い
+        wind = np.pi * -0.25 + 0.30 * bend[i[k], j[k]]             # 画面の右。場所ごとに少し振れる
+        for blade in range(own_rng.integers(3, 6)):
+            a = wind + own_rng.normal(0, 0.45)
+            lean = tall * own_rng.uniform(0.30, 0.75)
+            up = tall * own_rng.uniform(0.65, 1.10)
+            hue, own = 0.30 * warm[i[k], j[k]] + own_rng.normal(0.2, 0.3), own_rng.normal(0, 0.17)
+            foot = stem + own_rng.normal(0, 0.16, 2)
+            if own_rng.random() < SNOW_GRASS["buried"] and snow:   # 雪の重みで寝て、多くは埋もれる
+                continue
+            spear = blade == 0 and not snow                        # 束に 1 本、まっすぐ抜け出す明るい葉。輪郭が丸くならず、草に見える
+            if snow:
                 lean, up = lean * 1.5, up * 0.50
-            foot = stem + rng.normal(0, 0.16, 2)
+            elif spear:
+                lean, up = lean * 0.85, up * 1.35
             bow = 0.15 * lean * s + 0.85 * lean * s ** 1.8
-            t = (0.16 + 0.22 * d) * (1 - s) + (0.60 + 0.26 * d) * s + own    # 薄い所は根元も明るく、芝となじむ
+            if snow:
+                t = (0.16 + 0.22 * d) * (1 - s) + (0.60 + 0.26 * d) * s + own
+            else:                                                  # 薄い所は葉先を暗くして、芝となじむ
+                t = 0.20 * (1 - s) + (0.61 + 0.31 * d) * s ** 0.9 + own + 0.10 * spear * s
             pts.add(at, foot[0] + np.cos(a) * bow, foot[1] + np.sin(a) * bow, up * np.sin(np.pi * 0.54 * s),
-                    0.076 * (1 - 0.40 * s), (0.1, -0.1, 0.99), t, hue, 0.62 * s)
+                    0.076 * (1 - 0.40 * s), (0.1, -0.1, 0.99) if snow else face[k], t, hue, 0.62 * s)
 
 
-# 茂み: share はむらの濃い方から株を置く割合、size はむらの大きさ（m）。
+def drift(thick):
+    """雪の草の濃さ。夏の濃さに、輪にならない、画面で丸いむらを重ねる。"""
+    rng = np.random.default_rng(SNOW_GRASS["seed"])
+    f = level(0.45 * (thick - thick.mean()) / thick.std() + 0.55 * cloud_screen(rng, 0.7) + 0.65 * cloud(rng, 0.7) + 0.20 * cloud(rng, 0.3))
+    return smooth(-0.1, 1.5, f / f.std())
+
+
+def company(at):
+    """束ごとの、1m 以内にある別の束の数（升の反対の端へも続く）。"""
+    gap = abs(at[:, None] - at[None])
+    return (np.hypot(*np.moveaxis(np.minimum(gap, TILE_M - gap), 2, 0)) < 1.0).sum(1) - 1
+
+
+# 雪の草: low はこれより薄い所を埋もれさせる濃さ、company は残す束の近くに要る束の数、buried は埋もれる葉の割合
+SNOW_GRASS = dict(seed=77, low=0.20, company=3, buried=0.24)
+# 茂み: 密は share（むらの濃い方から株を置く割合）。まばらは株を手で並べる。
 # 下草: 濃い所の場所。X は升の真ん中から右へ、Y は升の奥の角から手前へ、どちらも平地の画面の px（升は横 -128〜128、縦 0〜128 の菱形）。
 # 並べると (±128, 64) ずれた所に同じ物が来る。目立つ 1 つの塊や、升の角・辺にそろった抜けがあると、それが列に見える。
 PLANS = {
-    "bush_broadleaf": dict(seed=107, share=0.38, size=1.9),
-    "bush_broadleaf_sparse": dict(seed=611, share=0.085, size=1.5),
+    "bush_broadleaf": dict(seed=23, share=0.38),
+    "bush_broadleaf_sparse": dict(seed=611, at=(          # (X, Y, 半径 m)。親の株に子が寄る群れを 3 つ
+        (-44, 34, 1.95), (-27, 40, 1.45), (-60, 41, 1.10), (-41, 46, 0.92), (-17, 46, 0.68),
+        (48, 50, 1.62), (34, 56, 1.10), (59, 58, 0.84),
+        (-10, 94, 1.30), (3, 98, 0.82))),
     # (X, Y, 半径 m)
     "undergrowth_grass": dict(seed=6, at=(
         (-21, 11, 5.0), (-44, 95, 4.4), (-20, 48, 4.0), (59, 57, 3.6), (23, 14, 3.2), (8, 99, 2.8), (68, 87, 2.4), (-73, 49, 2.0),
@@ -221,8 +281,12 @@ def plants(kind, snow):
     if family(kind) == "undergrowth":
         meadow(pts, rng, plan["at"], snow)
     else:
-        for at, foot, radius, tall in grove(rng, plan["share"], plan["size"]):
+        shrubs = flock(rng, plan["at"]) if "at" in plan else grove(rng, plan["share"])
+        for who, (at, foot, radius, tall) in enumerate(shrubs):
+            pts.plant = (who, radius, tall)
             bush_round(pts, rng, at, foot, radius, tall, rng.uniform(-0.6, 0.6), rng.uniform(-0.7, 0.7))
+            if snow and radius > 1.0:
+                twigs(pts, np.random.default_rng(500 + who), at - foot, foot, radius, tall)
     return pts.table()
 
 
@@ -269,21 +333,27 @@ def ramp(stops, t):
 @functools.lru_cache(maxsize=None)
 def pattern(kind, snow):
     """種類 kind の (葉の点の辞書, 地面の影の濃さ)。ground_decor.open_sheet に渡す形。"""
-    rx, ry, dx, dy, z, r, nx, ny, nz, t, hue, top = plants(kind, snow).T
+    rx, ry, dx, dy, z, r, nx, ny, nz, t, hue, top, who, big, tall = plants(kind, snow).T
     grass = family(kind) == "undergrowth"
     x, y = rx + dx, ry + dy
     sun = np.clip((nx - ny) * F.SUN[0] * 0.7071 + nz * F.SUN[2], 0, None)
     crown = crowns(x, y, z)
-    lit = sun * (1 - (0.30 if grass else 0.80) * blocked(crown, x, y, z + 0.08, 0.30))     # 細い草は光を通す
+    lit = sun * (1 - ((0.30 if snow else 0.37) if grass else 0.80) * blocked(crown, x, y, z + 0.08, 0.30))     # 細い草は光を通す
     i, j = np.clip(grid_index(x, y), 0, GRID - 1)
-    sky = 1 - (0.25 if grass else 0.55) * smooth(-0.15, 0.55, soften_alone(crown, 0.35)[i, j] - z)     # まわりの葉より低い所は、空の光が届かない
+    sky = 1 - ((0.25 if snow else 0.33) if grass else 0.55) * smooth(-0.15, 0.55, soften_alone(crown, 0.35)[i, j] - z)     # まわりの葉より低い所は、空の光が届かない
     c = ramp(LEAVES[family(kind)], t) * (1 + hue[:, None] * np.array((0.06, 0.01, -0.07)))
     if snow:
         dry, dim = (0.92, 0.90) if grass else (0.55, 0.70)
         c = (1 - dry) * c + dry * np.array(STRAW if grass else P.LEAF_WINTER) * (dim + (1.15 - dim) * np.clip(t, 0, 1))[:, None]
+        c = np.where((hue > 5)[:, None], np.array((104, 86, 70)), c)
         sky = 0.45 + 0.55 * sky                                  # 雪の照り返しで、裾は夏ほど暗くならない
-        load = top * (0.55 + 0.45 * nz) + np.random.default_rng(9).normal(0, 0.09, len(t))
-        load = smooth(0.12, 0.46, load - (0.10 if grass else 0))
+        if grass:
+            load = top * (0.55 + 0.45 * nz) + np.random.default_rng(9).normal(0, 0.09, len(t))
+            load = smooth(0.12, 0.46, load - 0.10)
+        else:                                                    # 上の面でも、まだらに葉が出る
+            spot = cloud(np.random.default_rng(21), 0.26)[grid_index((x + 0.7 * z) % TILE_M, (y - 0.4 * z) % TILE_M)]
+            load = np.minimum(top * (0.55 + 0.45 * nz), 0.60) + np.random.default_rng(9).normal(0, 0.05, len(t))
+            load = smooth(0.12, 0.36, load + (0.14 + 0.13 * smooth(0.6, 1.2, big)) * spot - 0.09) * (hue < 5)
         c = c + load[:, None] * (np.array(SNOW_CAP) - c)
         z = z + 0.06 * load
         r = r * (1 + 0.25 * load)
@@ -301,4 +371,4 @@ def pattern(kind, snow):
     cast = soften_alone(blocked(crown, gx, gy, 0.0, 0.4), 0.12)
     under = soften_alone((crown > 0.1).astype(float), 0.25)
     edge = np.minimum(np.minimum(gx, TILE_M - gx), np.minimum(gy, TILE_M - gy))      # 升の端で消す（影がまっすぐ切れて見えないように。広く消すと、並べたとき升の境が明るい格子になる）
-    return points, (0.30 * cast + 0.16 * smooth(0.15, 0.8, under)) * smooth(0, 0.4, edge) * (0.7 if snow else 1) * (0.45 if grass else 1)
+    return points, (0.30 * cast + 0.16 * smooth(0.15, 0.8, under)) * smooth(0, 0.4, edge) * (0.7 if snow else 1) * ((0.45 if snow else 0.53) if grass else 1)
