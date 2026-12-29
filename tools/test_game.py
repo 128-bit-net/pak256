@@ -600,7 +600,8 @@ class LifecycleTest(Base):
                 proc.kill = mock.Mock(side_effect=PermissionError("denied"))
         self.addCleanup(lambda: (real_kill(), real_wait(timeout=10)))
         self.assertIsNone(g.job)  # 片付けまで進んだ
-        self.assertTrue(g.left_over or not game.alive(proc.pid))
+        self.assertTrue(g.left_over)  # 残ったことを知らせ、作業フォルダは消さない
+        self.assertTrue(os.path.isdir(self.work))
 
     def test_ended_game_is_not_killed_again(self):
         g = self.run_with(lambda self_, code, timeout=30: "1")
