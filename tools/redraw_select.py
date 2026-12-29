@@ -351,9 +351,10 @@ IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".
            # 中身の無い置き場の印と、ゲーム内の確認・建物の割合の集計だけが読む物（描くスクリプトが読めば closure に出る）
            "objects/*/.gitkeep", "tools/checkmap*.nut", "tools/town_mix_sets.yaml")
 
-# ci.env の値のうち、絵に関わらない物（makeobj は pak を組むだけ、docs-lint と Node は文書とサイト）。
+# ci.env の値のうち、絵に関わらない物（makeobj は pak を組むだけ、docs-lint と Node は文書とサイト、OTRP は組んだ pak を読ませる本体）。
 # 載せていない値（BPY_VERSION・PYTHON_VERSION と、新しく足す値）が変われば全部を選ぶ
-ENV_NOT_DRAWING = ("MAKEOBJ_TAG", "MAKEOBJ_FALLBACK_URL", "DOCS_LINT_REF", "NODE_VERSION")
+ENV_NOT_DRAWING = ("MAKEOBJ_TAG", "MAKEOBJ_FALLBACK_URL", "DOCS_LINT_REF", "NODE_VERSION",
+                   "OTRP_TAG", "OTRP_COMMIT", "OTRP_LINUX_SHA256")
 
 # 道具が使うライブラリの版の一覧。どのスクリプトも読まないので、中身が変わると全部を選ぶ
 REQUIREMENTS = "tools/requirements.txt"

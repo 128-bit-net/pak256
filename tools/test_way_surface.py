@@ -56,7 +56,7 @@ class WaySurfaceTest(unittest.TestCase):
         self.assertIn("ami_way_surface.py", ami_way.TOOL_FILES)
 
     def test_way_json_uses_a_known_look(self):
-        for group, names in (("road", {**surface.ROADS, **surface.SETTS, **surface.DIRTS}), ("canal", surface.CANALS), ("tram", surface.TRAMS)):
+        for group, names in (("road", {**surface.ROADS, **surface.SETTS, **surface.DIRTS, **surface.MIDS}), ("canal", surface.CANALS), ("tram", surface.TRAMS)):
             for folder in os.listdir(os.path.join(ROOT, "infra", group)):
                 path = os.path.join(ROOT, "infra", group, folder, "way.json")
                 if os.path.exists(path):
@@ -336,7 +336,7 @@ class SettRoadTest(unittest.TestCase):
         self.assertGreater(out[0, 0, 0], out[0, 0, 2])  # 上の半分は赤が青より上（灰色にならない）
 
     def test_level_per_object(self):
-        """石畳の道だけが level_setts。路面軌道の "setts" は pave のまま"""
+        """石畳とコンクリートの道だけが level_setts。路面軌道の "setts" は pave のまま"""
         chosen = {}
         for kind in ("road", "tram"):
             for name in os.listdir(os.path.join(ROOT, "infra", kind)):
@@ -347,7 +347,7 @@ class SettRoadTest(unittest.TestCase):
                     if "look" in spec:
                         chosen[name] = ami_way_hooks.road_level(spec["kind"], spec["look"])
         self.assertIn("pak256_tram_track", chosen)
-        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble", "pak256_tram_track_cobble"})
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble", "pak256_road_concrete", "pak256_tram_track_cobble"})
         self.assertEqual({n for n, f in chosen.items() if f is None}, {"pak256_road_dirt"})
 
     def test_city_road_order(self):
@@ -355,6 +355,44 @@ class SettRoadTest(unittest.TestCase):
         with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
             rows = dict(line.strip().split(" = ", 1) for line in f if line.startswith("city_road["))
         self.assertEqual(rows, {"city_road[0]": "pak256_road_city,1920,2999", "city_road[1]": "pak256_road_cobble,0,1920"})
+
+
+class ConcreteRoadTest(unittest.TestCase):
+    """コンクリートの道（MIDS。#1530）"""
+
+    def draw(self, paths, **kw):
+        look = dict(surface.MIDS["concrete"], through=(), **kw)
+        return surface.road_image(look, paths, (), HALF_ROAD, paths, 1.0, False)
+
+    def test_tiles_join(self):
+        """直線・十字の、隣り合う升の辺の色が同じ（版の割りとわだちが切れない）"""
+        straight, cross = self.draw([NS]), self.draw([NS, EW])
+        road = slice(int((5 - HALF_ROAD + 0.1) * surface.DENSITY), int((5 + HALF_ROAD - 0.1) * surface.DENSITY))
+        for a, b in ((straight, straight), (straight, cross), (cross, straight)):
+            self.assertLess(np.abs(band(a, "n") - band(b, "s"))[road].mean(), STEP)
+
+    def test_crossing_tracks_do_not_pile_up(self):
+        """十字・丁字の真ん中のわだちは、2 方向が重なる所も 1 方向の所より濃くない。丁字の真ん中は、口のある側が十字と同じ"""
+        bare = dict(rut=(0, 0, 0))
+        dark = lambda paths: (self.draw(paths, **bare) - self.draw(paths)).max(axis=2)
+        cross, tee = dark([NS, EW]), dark([NS, [(0.0, 0.0), (5.0, 0.0)]])
+        at = lambda v: int((v + surface.REACH) * surface.DENSITY)
+        wheel = surface.WHEELS[0] * surface.M
+        one, both = cross[at(0.6), at(wheel)], cross[at(wheel), at(wheel)]
+        self.assertGreater(one, 0)
+        self.assertLessEqual(both, one + 1e-6)
+        inner = slice(at(0.2), at(HALF_ROAD - 0.1))
+        np.testing.assert_allclose(tee[inner, inner], cross[inner, inner], atol=1e-6)
+
+
+class ConcreteSheetTest(unittest.TestCase):
+    def test_no_white_paint(self):
+        """コンクリートの道の絵に白い線（中央線・停止線）が無い。数字の描いてあるアイコンとカーソルの所は見ない"""
+        with Image.open(os.path.join(ROOT, "infra", "road", "pak256_road_concrete", "pak256_road_concrete.png")) as image:
+            a = np.array(image.convert("RGB"))
+        a[:CELL * 3 // 4, :4 * CELL] = CLEAR
+        white = (a.min(axis=2) > 200) & ~(a == CLEAR).all(axis=2)
+        self.assertEqual(int(white.sum()), 0)
 
 
 class DirtRoadTest(unittest.TestCase):
@@ -511,7 +549,12 @@ class CommittedPavementTest(unittest.TestCase):
         """舗装（道路と軌道の間）の材質は、明るくなる向きの坂を平らと同じ光にし、向きは AMI の太陽と同じ"""
         with open(os.path.join(ROOT, "tools", "ami_way_surface.py"), encoding="utf-8") as f:
             source = f.read()
-        self.assertEqual(source.count("level=True)"), 2)
+        self.assertEqual(source.count("level=True)"), 1)  # 軌道の間
+        self.assertEqual(source.count('level=look.get("level", True))'), 1)  # 道路。look に level が無ければ True
+        for name, look in {**surface.ROADS, **surface.SETTS, **surface.DIRTS}.items():
+            self.assertNotIn("level", look, name)
+        for name, look in surface.MIDS.items():
+            self.assertEqual(look["level"], "all", name)  # 暗くなる向きの坂も平らと同じ光
         x, y, z = surface.SUN
         self.assertAlmostEqual(x, y)
         self.assertLess(x, 0)
