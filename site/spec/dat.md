@@ -92,3 +92,7 @@ makeobj pak256 vehicle.example.pak railcar.dat
 - `pak256` の数字がセルの既定の大きさです（`cell_size` を書いた物は、その値）。
 - makeobj の `Warning` は、終了コードに出ないことがあります。出力を読んで、警告が無いことを確かめてください。
 - できた pak は、配布版を入れた pak のフォルダ（`pak256/`）に写して確かめます。
+
+### pak256 の物を組む
+
+pak256 の全部の物の dat と PNG は、[Releases](https://github.com/128-bit-net/pak256/releases) の `pak256-<版>-source.zip` にあります。中の `readme.txt` の手順で、makeobj だけで組めます。値を直して送るときは、リポジトリの YAML を直します。

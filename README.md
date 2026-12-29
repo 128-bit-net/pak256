@@ -24,7 +24,9 @@
 
 ## 開発
 
-Python 3 と makeobj が要ります。リポジトリの直下で次を実行すると、pak が `build/pak/` にできます。
+組むだけなら、[Releases](https://github.com/128-bit-net/pak256/releases/latest) の `pak256-<版>-source.zip` を使います。makeobj だけで組めます。
+
+元を直すときは、YAML を直して `build.py` で組みます。Python 3 と makeobj が要ります。リポジトリの直下で次を実行すると、pak が `build/pak/` にできます。
 
 ```
 pip install -r tools/requirements.txt

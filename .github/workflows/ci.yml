@@ -4,7 +4,7 @@ name: ci
 # 待ちを縮めるため、build（pak と zip）・test（tools の検査）・redraw（描き直し）は別のジョブで並べる。
 # 文書（.md と docs/records の画像）を足す・直すだけの PR と push は、build と redraw を飛ばし、test は文書を読む検査だけを流す
 # （changes のジョブが tools/ci/docs_only.py で決める。決められないときは全部を流す。タグは全部を流す）。
-# v[0-9]* のタグ: 同じものを作り、zip を添えた Release を下書きで作る。説明は手で書いて公開する。
+# v[0-9]* のタグ: 同じものを作り、配布の zip と makeobj だけで組む zip を添えた Release を下書きで作る。説明は手で書いて公開する。
 # 道具の版は ci.env（workflow に直に書かない）。
 on:
   push:
@@ -116,6 +116,20 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+      # makeobj だけで組むための dat と PNG の zip。配布の zip の成果物（dist/*.zip）に混ざらないよう dist/source/ に置く。
+      # 全部を組み直して比べる --check は 2 分ほど掛かるので、タグのときだけ（小さい物の組み直しは test の test_source_zip.py が見る）
+      - name: makeobj だけで組む zip を作る
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v="$GITHUB_REF_NAME"; check=--check; else v="dev-${GITHUB_SHA::7}"; check=; fi
+          python -X utf8 tools/source_zip.py "$v" --check
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pak256-source-zip
+          path: dist/source/*.zip
+          if-no-files-found: error
+          compression-level: 0  # zip の中は圧縮済み
+
   # tools の検査。build と並べる。落ちても build は zip を artifact に置くが、release は作られない（release の needs）。
   # 待ちを縮めるため、検査のファイルを組に分けて別のジョブで流す（--shard の分母はジョブの数（strategy.job-total）なので、組を増やすときは matrix に番号を足すだけでよい）
   test:
@@ -220,6 +234,11 @@ jobs:
           name: pak256-zip
           path: dist
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pak256-source-zip
+          path: dist/source
+
       # 下書きで作る。説明は手で書いてから公開する。タグに - が付くもの（v0.0.0-test など）はプレリリースにする
       - name: Release を作る
         env:
@@ -228,5 +247,5 @@ jobs:
         run: |
           pre=""
           case "$TAG" in *-*) pre="--prerelease" ;; esac
-          gh release create "$TAG" dist/*.zip -R "$GITHUB_REPOSITORY" --draft $pre --verify-tag \
+          gh release create "$TAG" dist/*.zip dist/source/*.zip -R "$GITHUB_REPOSITORY" --draft $pre --verify-tag \
             --title "$TAG" --notes "【要編集】説明を手で書いてから公開する"
