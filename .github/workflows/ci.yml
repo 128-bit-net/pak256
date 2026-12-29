@@ -121,7 +121,7 @@ jobs:
       - name: makeobj だけで組む zip を作る
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then v="$GITHUB_REF_NAME"; check=--check; else v="dev-${GITHUB_SHA::7}"; check=; fi
-          python -X utf8 tools/source_zip.py "$v" $check
+          python -X utf8 tools/source_zip.py "$v" --check
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
