@@ -66,6 +66,12 @@ AIR_KAPPA = ((400, 1.74), (700, 1.87), (None, 2.05))
 # 引退年の無い車両を見る最後の年（docs/balance.md の 5.3。その年の 12 月まで）。引退年のある車両は、買える月まで:
 # 本体は引退の月（指定が無ければ引退年の 1 月）から買えなくする（descriptor/obj_base_desc.h の is_available）
 LAST_YEAR = 2040
+# 現役の間の L* の上限（%。docs/balance.md の 5.3。飛行機は引退年を整数の年に丸めたので、109 まで。#732）と、できれば超えない値
+LIMIT = 100
+AIR_LIMIT = 109
+PREFERRED_LIMIT = 80
+# 飛行機の登場年の L*（90 升。%）の目安。帯は持たない（site/spec/balance.md の「飛行機」）
+AIR_TARGET = 80
 
 # 登場年の L* の帯（%。docs/balance.md の 5.2。目安）。キーは (waytype, 旅客か)。
 # 郵便・狭軌・広軌は pak128 に比べる区分が無い。飛行機の帯は上限と両立しないので見ない（5.3）
