@@ -98,6 +98,7 @@ def bridge_wall_front(rgb, dat_text, size=512, clear=(231, 255, 255)):
         y = np.arange(size)[:, None]
         wall = (y > bottom[None, :]) & (back != clear).any(axis=2)
         covered = np.zeros((size, size), bool)  # 後から描かれる物の下の画素
+        farther = np.zeros((size, size), bool)  # 先に描かれる奥の欄干の画素
         if face in BRIDGE_WALL_NEIGHBORS:
             axis, side = BRIDGE_WALL_NEIGHBORS[face]
             dz = 0 if kind == "start" else size // 16 * (2 if double else 1)
@@ -112,9 +113,17 @@ def bridge_wall_front(rgb, dat_text, size=512, clear=(231, 255, 255)):
             side = -1 if face == "n" else 1
             x = np.arange(size)[None, :]
             covered = np.abs(x - size / 2 - side * size / 4) / (size / 4) + np.abs(y - size / 2 - size / 8) / (size / 8) <= 1 + 8 / size * 2
+            # 奥に続く直線の桁の欄干は先に描かれる。そこに壁を重ねると欄干の端が隠れるので、その画素も写さない
+            axis = "ns" if face == "n" else "ew"
+            dz = 0 if kind == "start" else size // 16 * (2 if double else 1)
+            m = re.search(rf"^{re.escape(f'frontimage[{axis}]')}\[{season}\]=[^,\s]+?\.(\d+)\.(\d+)(?:,|$)", dat_text, re.M)
+            ys, xs = np.nonzero((cell(rgb, int(m[1]), int(m[2])) != clear).any(axis=2))
+            ys, xs = ys - size // 8 - dz, xs - side * size // 4
+            keep = (ys >= 0) & (ys < size) & (xs >= 0) & (xs < size)
+            farther[ys[keep], xs[keep]] = True
         # 前に写した壁で、今は後から描かれる物の下になった画素は消す（鉄橋は元の橋の絵に桁を足して組む）。欄干は残す
         front[covered & (y > top[None, :] + size // 128) & (front == back).all(axis=2)] = clear
-        wall &= ~covered
+        wall &= ~covered & ~farther
         front[wall] = back[wall]
     return out
 
