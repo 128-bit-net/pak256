@@ -23,7 +23,7 @@ AIR_WT = 16
 AIR = {"AX": 60, "AY": 360, "BX": 150, "BY": 360, "LEN": 18}  # land の場面の空港と同じ置き場
 AIR_STEP = 20  # 2 つ目以降の空港は、南へずらす
 HANGAR, PLANE = "pak256_hangar", "pak256_airliner"
-CATENARY = {2: "pak256_rail_catenary", 7: "pak256_tram_catenary"}  # 電気の車両を出すのに張る架線（wt ごと）
+CATENARY = {2: "pak256_rail_catenary", 6: "pak256_wide_catenary", 7: "pak256_tram_catenary", 8: "pak256_narrow_catenary"}  # 電気の車両を出すのに張る架線（wt ごと）
 ROW_X, ROW_Y, ROW_STEP = 60, 60, 12  # 飛行機でない物は、1 つに 1 行
 LINE_LEN = 14  # 道の長さ。車庫は西の端、停留所は東の端の手前
 

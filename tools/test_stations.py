@@ -1079,6 +1079,19 @@ class StationHouseTest(unittest.TestCase):
             self.assertEqual(len(row), 1, f"{key}: stations.md の表に無い")
 
 
+class CatenaryToolbarTest(unittest.TestCase):
+    """狭軌・広軌の架線と架線の撤去は、menuconf.tab のその waytype のツールバーに行が無いと使えない（#1546）。"""
+
+    def test_gauge_toolbars_have_catenary(self):
+        with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8", errors="replace") as f:
+            menu = f.read()
+        for waytype in (6, 8):
+            with self.subTest(waytype=waytype):
+                bar = re.search(r"(?m)^(toolbar\[\d+\])\[\d+\]=wayobjs\(%d\)\s*$" % waytype, menu)
+                self.assertIsNotNone(bar, "wayobjs の行が無い")
+                self.assertRegex(menu, r"(?m)^%s\[\d+\]=general_tool\[33\],,,%d\s*$" % (re.escape(bar[1]), waytype))
+
+
 class ExtensionToolbarTest(unittest.TestCase):
     """付属の建物（type: extension）は、その waytype の道具の並びに menuconf.tab の行が無いと建てられない（#1391）。"""
 

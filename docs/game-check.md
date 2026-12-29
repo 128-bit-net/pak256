@@ -547,7 +547,7 @@ VEHICLES = [
 | `vehicle` | 先頭の車両の name |
 | `tail` | 後ろにつなぐ車両の name の一覧（`air` は指定できない） |
 | `way`・`station`・`depot` | 道・駅・車庫の name を替える（`air` は `depot`（格納庫）だけ） |
-| `catenary` | `True`（`pak256_rail_catenary`）か架線の name。電気機関車・電車は要る |
+| `catenary` | `True`（`kind` の架線。`narrow`・`wide`・`tram` はそれぞれの架線、ほかは `pak256_rail_catenary`）か架線の name。電気機関車・電車は要る |
 
 - 出力は `work/<表のファイル名>/`（`--out` で変える）の `<name>_<e か w か park>_<x1 か x2>.png`（左が前、右が後。x1 は等倍、x2 は 2 倍）。画面全体は `before/`・`after/`（案は `variant1/` から）。
 - `--night` は夜の明るさに固定して撮る（下の「夜の画面」）。編成は夜のままで走る。

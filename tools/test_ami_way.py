@@ -3219,12 +3219,13 @@ class CloseDiagonalTest(unittest.TestCase):
         with Image.open(os.path.join(rail, "pak256_rail_catenary.png")) as im:
             expected = np.array(im.convert("RGB"))
         size = ami_way.CELL_SIZE
-        for gauge, waytype in (("narrow", "narrowgauge_track"), ("wide", "maglev_track")):
+        for gauge, waytype, money in (("narrow", "narrowgauge_track", (1000, 40)), ("wide", "maglev_track", (2250, 90))):
             name = f"pak256_{gauge}_catenary"
             folder = os.path.join(ami_way.INFRA, gauge, name)
             with open(os.path.join(folder, "way.json"), encoding="utf-8") as f:
                 spec = json.load(f)
             self.assertEqual(spec["dat"].pop("waytype"), waytype)
+            self.assertEqual((spec["dat"]["cost"], spec["dat"]["maintenance"]), money, name)
             for key in ("cost", "maintenance"):
                 spec["dat"][key] = base["dat"][key]
             self.assertEqual(spec, base, name)
@@ -3232,7 +3233,7 @@ class CloseDiagonalTest(unittest.TestCase):
                 got = np.array(im.convert("RGB"))
             self.assertEqual(got.shape, expected.shape, name)
             want = expected.copy()
-            want[:size, :2 * size] = got[:size, :2 * size]  # 0 行目の 0・1 列はアイコンとカーソル（下に敷く道を写す）
+            want[:size, :2 * size] = got[:size, :2 * size]  # 0 行目の 0・1 列はアイコンとカーソル（道の種類で地の色が違う）
             differs = sorted({(int(y) // size, int(x) // size) for y, x in zip(*np.nonzero((got != want).any(axis=2)))})
             self.assertEqual(differs, [], f"{name}: 標準軌の架線と違うコマ（行, 列）")
 
