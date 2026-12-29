@@ -193,7 +193,7 @@ class TestBoxTrucks(unittest.TestCase):
                     colors = {p[:3] for p in cell.getdata() if p[3]}
                     keys = {c[0] << 16 | c[1] << 8 | c[2] for c in colors}
                     n = sum(1 for p in cell.getdata() if p[3] and (p[0] << 16 | p[1] << 8 | p[2]) in PLAYER1)
-                    # 実測は 259〜481（運転台だけ。荷台まで塗ると上の割合が大きく増える。実測の割合は 0.14〜0.32）
+                    # 積んだ絵の無い郵便のトラックは nw が 96 なので下限を下げる。実測は 259〜481（運転台だけ。荷台まで塗ると上の割合が大きく増える。実測の割合は 0.14〜0.32）
                     self.assertGreater(n, (80 if spec["name"] in NO_CARGO else 150), f"{spec['name']} 行{r} {d}: 運転台の会社の色1 が少ない")
                     total = sum(1 for p in cell.getdata() if p[3])
                     self.assertLess(n / total, 0.35, f"{spec['name']} 行{r} {d}: 会社の色1 が広すぎる（荷台まで塗っていないか）")
@@ -207,14 +207,14 @@ NO_CARGO = ("pak256_mail_truck_1930",)
 class TestHorseCarriages(unittest.TestCase):
     """1900 年の乗合馬車と荷馬車（#1410）。箱の寸法（horse_boxes）は、Blender のモデルが描く形の外接。"""
 
-    # name: (フォルダ, 積み荷ごとの絵の貨物。無ければ None)
+    # name: (フォルダ, 積み荷ごとの絵の貨物。無ければ None, シートの行数 = 空 + 積んだ絵)
     CARRIAGES = {
-        "pak256_horse_omnibus": ("horse_omnibus", None),
-        "pak256_horse_wagon": ("horse_wagon", ("Kohle", "Eisenerz")),
-        "pak256_horse_log_wagon": ("horse_log_wagon", ("Holz", "Bretter")),
-        "pak256_horse_goods_wagon": ("horse_goods_wagon", None),
-        "pak256_horse_steel_wagon": ("horse_steel_wagon", None),
-        "pak256_horse_mail": ("horse_mail", None),
+        "pak256_horse_omnibus": ("horse_omnibus", None, 1),
+        "pak256_horse_wagon": ("horse_wagon", ("Kohle", "Eisenerz"), 3),
+        "pak256_horse_log_wagon": ("horse_log_wagon", ("Holz", "Bretter"), 3),
+        "pak256_horse_goods_wagon": ("horse_goods_wagon", None, 2),
+        "pak256_horse_steel_wagon": ("horse_steel_wagon", None, 2),
+        "pak256_horse_mail": ("horse_mail", None, 1),
     }
 
     @classmethod
@@ -222,7 +222,7 @@ class TestHorseCarriages(unittest.TestCase):
         cls.mod = load_draw_vehicles()
 
     def each(self):
-        for name, (stem, types) in self.CARRIAGES.items():
+        for name, (stem, types, _) in self.CARRIAGES.items():
             spec = next(v for v in self.mod.VEHICLES if v["name"] == name)
             d = os.path.join(ROAD_DIR, stem)
             with open(os.path.join(d, stem + ".yaml"), encoding="utf-8", newline="") as f:
@@ -239,8 +239,12 @@ class TestHorseCarriages(unittest.TestCase):
             self.assertEqual(spec["length"], V.length_from_px(spec["target_px"][0]), n)
             for key in VALUE_KEYS:
                 self.assertEqual(t[key], spec[key], f"{n} {key}")
-            rows = len(spec["boxes_rows"])
+            rows = self.CARRIAGES[n][2]
+            self.assertEqual(len(spec["boxes_rows"]), rows, n)
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL * rows), n)
+            self.assertEqual("freightimage" in t, rows > 1, n)
+            if types:
+                self.assertEqual(len(types), rows - 1, n)
             if types:
                 self.assertEqual(list(t["freightimagetype"].values()), list(types), n)
                 for k in range(len(types)):
@@ -271,7 +275,7 @@ class TestHorseCarriages(unittest.TestCase):
                     keys = [c[0] << 16 | c[1] << 8 | c[2] for c in colors]
                     # 馬が車体を隠す手前向き（se）の荷馬車は、会社の色がほとんど見えない
                     self.assertGreater(sum(k in PLAYER1 for k in keys), 0, f"{n} {row} {d}: 会社の色1")
-                    if d != "se":   # 郵便馬車の荷室の前の壁は木の色
+                    if d != "se" or not spec.get("player_sub"):   # 郵便馬車の手前向きは荷室の前の壁（木の色）が見える
                         self.assertEqual(bool(set(keys) & PLAYER2), bool(spec.get("player_sub")), f"{n} {row} {d}: 会社の色2")
                     self.assertEqual(colors.count(HEAD_LIGHT), 0, f"{n} {row} {d}: 馬車に前照灯は無い")
                     tail = colors.count(TAIL_LIGHT)
