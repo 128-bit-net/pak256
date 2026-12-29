@@ -97,6 +97,7 @@ ALLOWED = {
     **{f"infra/crossing/pak256_crossing_{n}/pak256_crossing_{n}.png": (0xFF211D,)  # 閉じた踏切の警報灯（#955）
        for n in ("rail_road_city", "rail_road_inter", "narrow_road_city", "narrow_road_inter", "wide_road_city", "wide_road_inter")},
     "infra/rail/pak256_rail/pak256_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（AMI の track_parts.py の light_white。32 画素）
+    "infra/rail/pak256_rail_light/pak256_rail_light.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品。#1511）
     "infra/rail/pak256_rail_overlay/pak256_rail_overlay.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品。#364）
     "infra/narrow/pak256_narrow_rail/pak256_narrow_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品を縮めて描く。#633）
     "infra/wide/pak256_wide_rail/pak256_wide_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品を広げて描く。#654）

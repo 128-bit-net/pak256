@@ -22,7 +22,7 @@ import ami_way_hooks  # noqa: E402
 
 CLEAR = (231, 255, 255)
 CELL = 512
-WAYS = {"pak256_rail": "infra/rail", "pak256_narrow_rail": "infra/narrow", "pak256_wide_rail": "infra/wide"}
+WAYS = {"pak256_rail": "infra/rail", "pak256_rail_light": "infra/rail", "pak256_narrow_rail": "infra/narrow", "pak256_wide_rail": "infra/wide"}
 
 
 def pinkish(colors):

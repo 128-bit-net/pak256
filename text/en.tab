@@ -277,6 +277,8 @@ pak256_builders_yard_1880
 Builders' Merchant
 pak256_builders_yard
 Builders' Merchant
+pak256_rail_light
+Light Railway Track
 pak256_rail
 Railway Track
 pak256_rail_fast
@@ -341,6 +343,8 @@ pak256_road_elev
 Elevated Road
 pak256_road_bridge
 Road Bridge
+pak256_road_bridge_stone
+Road Bridge (Stone Arch)
 pak256_road_tunnel
 Road Tunnel
 pak256_road_depot
