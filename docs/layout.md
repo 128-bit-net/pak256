@@ -116,6 +116,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_doc_code.py` | 文書とコードの名前・数の食い違いの検査（#797）: この表に `tools/` の全ファイルがあること（`vehicle_check/` の行と `tools/blender/` の段落は、その下のファイル）、[game-check.md](game-check.md) の `--drive` を受ける道具の並びが `test_run_pak.py` の表と同じこと、`docs/` の文書が指す `tools/`・`objects/` などのパスが実在すること、[smoke.md](smoke.md) の煙の表の「使う物」が表（.yaml）の `smoke:` と同じこと。道具を足したら、ここに行を足す。文の言い回しは見ない |
 | `test_crossing_table.py` | サイトの踏切の表（`site/spec/rail.md` の「踏切」）の名前・2 つの道の速さ・登場年が、`infra/crossing/` の dat と同じことの検査。表に無い踏切・dat に無い行も失敗にする（#870） |
 | `vehicle_list.py`・`test_vehicle_list.py` | サイトの「乗り物の一覧」（`site/vehicles.md`）の表を、車両の表と `text/ja.tab` から書き直す道具と、頁と元が同じことの検査（下の「乗り物の一覧の頁」。#1366） |
+| `cost_sim.py`・`cost_sim_run.mjs`・`test_cost_sim.py` | サイトの「収支を試す」（`site/spec/cost.md`）が読む値（`site/.vitepress/theme/cost-sim/data.json`）を書き出す道具と、頁の計算（同じフォルダの `calc.mjs`）が `lstar.py` と同じ結果になることの検査（下の「収支を試す頁」。#1563） |
 | `build.py` | 物を dat にして pak に組む（下の「組み方」） |
 | `layouts.py`・`test_layouts.py` | 建物と産業の向きの数を数える道具と、[directions.md](directions.md) の表と合うことの検査（#1418） |
 | `datgen.py` | 表（YAML）から dat を作る。`build.py` が使う。1 ファイルだけ試すときは `python -X utf8 tools/datgen.py <表>` |
@@ -670,6 +671,17 @@ python -X utf8 tools/record_image.py <画像 ...>   # 決まりの形にする�
 - 過去の仕様（前はこうだった、いつ変わった）は、頁の終わりの `## 変更履歴` に、新しい順の箇条書きで書く。入った版が分かる物は版で、分からない物は日付で書き、issue か PR へのリンクを付ける。過去の仕様が無い物の決定日は書かなくてよい。
 - 確かめた場所（コードのファイル、記録、日付）は、その内容のそばに HTML コメント（`<!-- 確かめた場所: … -->`）で残し、消さない。コメントの中に `--` を書かない。
 - 「確かめていないこと」は、作者が作るときに困る物だけを短く本文に書く。それ以外は HTML コメントにする。
+
+### 収支を試す頁
+
+[収支を試す](../site/spec/cost.md) は、車両の値を入れると、損益分岐の乗車率 `L*` と、目安に入る運行費を出す頁（[#1563](https://github.com/128-bit-net/pak256/issues/1563)）。**車両の表・貨物の表・`speedbonus.tab`・`lstar.py` の帯や上限を変えたときは、次を流して一緒にコミットする。** 忘れると CI の `test`（`tools/test_cost_sim.py`）が落ちる。
+
+```sh
+python -X utf8 tools/cost_sim.py           # data.json を書き直す
+python -X utf8 tools/cost_sim.py --check   # 合っているかだけを見る
+```
+
+頁の計算は `calc.mjs` に書き直してある。**`lstar.py` の式か丸め方を変えたら、`calc.mjs` も同じに直す。** 照らし合わせは Node で流す（CI は `ubuntu-latest` に入っている Node。手元に Node が無ければ飛ばす）。
 
 ### 乗り物の一覧の頁
 
