@@ -16,7 +16,7 @@
 "test_check_demo.py": {"seconds": 1, "reads": ["tools/check_demo.py", "tools/test_check_demo.py", "demo/demo.sve"], "lists": []},
 "test_check_gauge_names.py": {"seconds": 1, "reads": ["tools/check_gauge_names.py", "tools/test_check_gauge_names.py", "text/*.tab"], "lists": []},
 "test_check_names.py": {"seconds": 1, "reads": ["tools/check_demo.py", "tools/check_names.py", "tools/test_check_names.py", "tools/removed_names.txt"], "lists": []},
-"test_check_zip.py": {"seconds": 2, "reads": ["tools/check_zip.py", "tools/game.py", "tools/package.py", "tools/pakimage.py", "tools/specialcolors.py", "tools/test_check_zip.py", "tools/test_pakimage.py"], "lists": []},
+"test_check_zip.py": {"seconds": 2, "reads": ["tools/check_zip.py", "tools/game.py", "tools/package.py", "tools/pakimage.py", "tools/specialcolors.py", "tools/test_check_zip.py", "tools/test_pakimage.py", "tools/zip_readme.txt"], "lists": []},
 "test_checkmap.py": {"seconds": 29, "reads": ["infra/*.dat", "objects/*.dat", "tools/checkmap.nut", "tools/checkmap_combo.nut", "tools/checkmap_lay.nut", "infra/*.png", "objects/*.png", "tools/build.py", "tools/checkmap.py", "tools/checkmap_figures.py", "tools/datgen.py", "tools/game.py", "tools/package.py", "tools/test_checkmap.py", "text/ja.tab", "objects/*.yaml"], "lists": ["infra/**", "objects/**"]},
 "test_citycars.py": {"seconds": 4, "reads": ["docs/vehicles.md", "objects/citycar/*.png", "objects/citycar/citycars/draw_citycars.py", "tools/specialcolors.py", "tools/test_citycars.py", "tools/vehicle_testlib.py", "tools/vehicles.py", "text/*.tab", "objects/citycar/*.yaml"], "lists": []},
 "test_cityrules.py": {"seconds": 1, "reads": ["tools/test_cityrules.py", "config/cityrules.tab"], "lists": []},

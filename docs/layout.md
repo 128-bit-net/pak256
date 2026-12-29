@@ -124,6 +124,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_pakimage.py` | `pakimage.py` の検査（pak の読み方。makeobj があれば、組んで取り出した画素が元の PNG と合うことも） |
 | `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
 | `check_zip.py` | 配布の zip の実物の中身と、起動に要る道・`simuconf.tab` の道路名の検査（下の「配布の zip の検査」。CI で流す） |
+| `zip_readme.txt` | 配布の zip の `pak256/readme.txt` の元（`{version}` が版の名前になる） |
 | `test_check_zip.py` | `check_zip.py` の検査（合成した pak と zip で、抜けた物・道・道路名を見つけること） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
 | `test_check_demo.py` | `check_demo.py` の検査（保存データの名前の読み方・`makeobj list` の読み方） |
@@ -532,6 +533,7 @@ pak256/config/          config/ の中身
 pak256/text/            text/ の中身
 pak256/sound/           sound/ の中身
 pak256/demo.sve         demo/demo.sve（初期マップ）
+pak256/readme.txt       遊ぶ人向けの説明（tools/zip_readme.txt）
 pak256/LICENSE.md
 pak256/LICENSES/        許諾の本文
 pak256/CREDITS.md
@@ -598,6 +600,7 @@ CI の `build` ジョブは、`package.py` の後に `tools/check_zip.py` で作
 
 見るもの（問題は全部並べて、終了コード 1）:
 
+- 説明: `pak256/readme.txt` があり、`tools/zip_readme.txt` の版の番号を zip の名前の版にしたもの（UTF-8 の BOM と CRLF）と同じ。版の名前が無い組み方は無く、タグでない CI は `dev-<SHA の 7 字>` が版の番号になる。
 - 中身: 全部が `pak256/` の下で、上の一覧のファイルが過不足なくあり、バイトが元のファイルと同じ。あるはずの一覧は `package.py` に頼らず、道具の側でリポジトリのファイルから作る。**配布の zip に入れる物の種類を増やすときは、`check_zip.py` の `expected_files` も直す。**
 - 道: zip の中の pak に、道路と線路の、地上の普通の道（`system_type=0`）でアイコンのある物がある。道が無いと本体は起動しない（[game-check.md](game-check.md) の「道路と線路の道が無い pak では起動できない」）。
 - 道路名: zip の中の `config/simuconf.tab` の `city_road[n]`・`intercity_road[n]` の名前の道路が pak にある。どちらも `[0]` の行が要る。
