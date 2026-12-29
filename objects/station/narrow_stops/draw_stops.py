@@ -33,6 +33,7 @@ STOPS = {
     **rs.side_bridge("narrowgauge_track", "narrow_", "狭軌の"),   # 跨線橋の駅（片側ホーム。#1505）
     **rs.platforms("narrowgauge_track", "narrow_", "狭軌の"),   # 屋根の無いホーム・待合室のあるホーム（#1303・#1381）
     **rs.old("narrowgauge_track", "narrow_", "狭軌の"),   # 1900〜1949 年の古い姿（#1520）
+    **rs.old_platforms("narrowgauge_track", "narrow_", "狭軌の"),   # 屋根なし・待合の古い姿（#1524）
 }
 rs.modern(STOPS, "narrow_")
 
