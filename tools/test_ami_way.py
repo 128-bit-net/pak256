@@ -747,7 +747,7 @@ class TrimEndsTest(unittest.TestCase):
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_trim_stops_the_flat_branch_at_the_outer_rail(self):
-        """下側の横向きの枝の奥のレールは、本線の外側のレールより先が本線のコマの画素になる（#1585）。手前の行と内側は残る。"""
+        """下側の横向きの枝の奥のレールは、本線の外側のレールより先が本線のコマの画素になる（#1585）。内側は残る。"""
         size, rail_m = ami_way.CELL_SIZE, 0.75
         sheet = Image.new("RGB", (15 * size, 8 * size), ami_way_trim.CLEAR)
         line, branch = (90, 90, 90), (200, 200, 200)
@@ -760,6 +760,66 @@ class TrimEndsTest(unittest.TestCase):
                                            "we": sheet.crop((3 * size, 0, 4 * size, size)).load()}, rail_m, ami_way_trim.BOTTOM_ROW)
         self.assertEqual(sheet.getpixel((5 * size + 180, 3 * size + row)), line)
         self.assertEqual(sheet.getpixel((5 * size + 200, 3 * size + row)), branch)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_removes_straight_end_tips(self):
+        """直線の端の角は、縦向きの曲がりの縁より外の、隣の直線が同じ所を描く画素だけが消える（#1585）。"""
+        size = ami_way.CELL_SIZE
+        sheet = Image.new("RGB", (15 * size, 4 * size), ami_way_trim.CLEAR)
+        gray = (90, 90, 90)
+        mx, my = ami_way_trim.MID["n"]
+        ox, oy = ami_way_trim.OFFSET["n"]
+        for x in (mx + 8, mx + 9, mx + 10):  # 直線 ns の端の角（(0,2)）
+            sheet.putpixel((2 * size + x, my - 5), gray)
+        curve = Image.new("RGB", (size, size), ami_way_trim.CLEAR)
+        curve.putpixel((mx + 8 - ox, my - 5 - oy), gray)  # 曲がりの縁は mx+8 まで
+        neighbor = Image.new("RGB", (size, size), ami_way_trim.CLEAR)
+        for x in (mx + 8, mx + 9):  # 隣の直線は mx+9 まで描く
+            neighbor.putpixel((x - ox, my - 5 - oy), gray)
+        empty = Image.new("RGB", (size, size), ami_way_trim.CLEAR)
+        lines = dict.fromkeys(ami_way_trim.LINE_CELL, empty.load())
+        lines[ami_way_trim.STRAIGHT["n"][1]] = neighbor.load()
+        ami_way_trim._trim_end_tips(sheet, 0, {"sw": curve.load(), "ne": empty.load()}, lines)
+        self.assertEqual([sheet.getpixel((2 * size + x, my - 5)) for x in (mx + 8, mx + 9, mx + 10)],
+                         [gray, ami_way_trim.CLEAR, gray])
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_runs_the_tip_and_stub_passes(self):
+        """trim は直線の端の角と枝の奥のレールを、trim_elevated は枝の奥のレールを直し、レールの値はシートの両方の季節へ渡る（#1585）。"""
+        size = ami_way.CELL_SIZE
+        for function, rows, tips_calls in ((ami_way_trim.trim, 8, 2), (ami_way_trim.trim_elevated, 16, 0)):
+            sheet = Image.new("RGB", (15 * size, rows * size), ami_way_trim.CLEAR)
+            with mock.patch.object(ami_way_trim, "_trim_end_tips") as tips, mock.patch.object(ami_way_trim, "_cut_stubs") as stubs:
+                function(sheet, rail_m=0.75)
+            self.assertEqual((tips.call_count, stubs.call_count), (tips_calls, 2), function.__name__)
+            self.assertEqual({c.args[3] for c in stubs.call_args_list}, {0.75})
+        self.assertEqual({side for _, side, _ in ami_way_trim.STUBS}, {-1, 1})
+        self.assertEqual(ami_way_trim.rail_offset({"rail.in": 0.5, "rail.out": 1.0}), 0.75)
+        self.assertIsNone(ami_way_trim.rail_offset({}))
+
+    def test_flat_rail_head_is_wider(self):
+        """画面で横向きの経路のレールの頭だけ太い。スラブと、ほかの向きは変えない（#1585）。Blender の中の部品は偽物にする。"""
+        fakes = {name: mock.MagicMock() for name in ("bmesh", "bpy", "mathutils", "ami_way_concrete")}
+        with mock.patch.dict(sys.modules, fakes):
+            import ami_way_rail
+
+            class Point:
+                def __init__(self, x, y):
+                    self.x, self.y = x, y
+
+                def __sub__(self, other):
+                    return Point(self.x - other.x, self.y - other.y)
+
+            def width(dx, dy, look):
+                R = mock.MagicMock()
+                track = SimpleNamespace(R=R, rail=(0.7, 0.8), look=look, top=0.2)
+                ami_way_rail.Track.rail_head(track, [Point(0, 0), Point(dx, dy)], 1)
+                us = [u for u, _ in R.sweep.call_args_list[0].args[1]]
+                return max(us) - min(us)
+
+            self.assertAlmostEqual(width(5, 5, {}), width(5, 0, {}) * ami_way_rail.FLAT_HEAD_K)
+            self.assertAlmostEqual(width(5, -5, {}), width(5, 0, {}))
+            self.assertAlmostEqual(width(5, 5, {"slab": True}), width(5, 0, {}))
 
     @unittest.skipUnless(Image, "Pillow が無い")
     def test_switched_cells_have_no_stray_pixels(self):
