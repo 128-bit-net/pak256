@@ -696,7 +696,7 @@ OTRP の fork の `simmain.cc` を読み、v64 で起動して確かめた（202
 
 ### 作り方
 
-1. OTRP v64 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
+1. OTRP v64_3 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
 2. 後で消すつもりの物（仮の停留所・駅・見本の物）を置かない。pak から消すと、地図のその物が欠ける。
 3. 建てた直後の建物は、ゲームを進めて建設中の絵が終わってから保存する。
 4. 映したい場所に画面を合わせて保存し、`demo/demo.sve` に置き換える。圧縮は gzip・bzip2・無圧縮のどれか（`tools/check_demo.py` が読める形）。

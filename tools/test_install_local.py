@@ -67,14 +67,14 @@ class InstallLocalTest(unittest.TestCase):
         self.assertEqual(self.read("save", "a.sve"), "save")
 
     def test_play_bat_created_once_and_not_overwritten(self):
-        self.install()
+        self.install(make_bat=True)
         text = self.read("play.bat")
         self.assertIn("-singleuser -objects pak256/ -sound", text)
         self.assertNotIn("-midi", text)
         self.assertIn(game.EXE, text)
         self.assertIn("\r\n", text)
         put(os.path.join(self.dest, "play.bat"), "mine")
-        self.install()
+        self.install(make_bat=True)
         self.assertEqual(self.read("play.bat"), "mine")
 
     def install_output(self, bat):
@@ -94,8 +94,8 @@ class InstallLocalTest(unittest.TestCase):
         self.assertNotIn("-sound が無く", out)
         self.assertNotIn("注意", self.install_output('start "" "x.exe" -objects pak256/ -sound\r\n'))
 
-    def test_no_play_bat(self):
-        self.install(make_bat=False)
+    def test_no_play_bat_by_default(self):
+        self.install()
         self.assertFalse(self.exists("play.bat"))
 
     def test_reinstall_replaces_old_files_only(self):

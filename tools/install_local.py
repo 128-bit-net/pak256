@@ -1,10 +1,11 @@
 """手元で組んだ pak（または配布の zip）を、テストプレイのフォルダの pak256/ に入れる道具（#38）。MIT License。
 
 テストプレイのフォルダの形（本体の実行ファイルの横に pak256/ を置く）:
-    <dest>/sim-WinGDI64-OTRPv64.exe
+    <dest>/sim-WinGDI64-OTRPv64_3.exe
     <dest>/pak256/          この道具が入れる（*.pak・config/・text/・sound/・demo.sve・VERSION。VERSION は入れた物の版の名前。
                             許諾の文 LICENSE.md・CREDITS.md・LICENSES/ も入れる）
-    <dest>/play.bat         無ければ作る（-singleuser -objects pak256/ -sound を付けて起動する）。既にあれば触らず、足りなければ注意を出す
+    <dest>/play.bat         --play-bat を付けたときだけ、無ければ作る（-singleuser -objects pak256/ -sound を付けて起動する）。
+                            既にあれば触らず、足りなければ注意を出す（--play-bat が無くても）
     <dest>/save/ settings.xml ...   触らない
 
 使い方:
@@ -66,7 +67,7 @@ def check_dest(dest, exe=game.EXE, root=game.ROOT):
             raise RuntimeError(f"入れ先がこのリポジトリの中: {target}")
 
 
-def install_local(dest, zip_path=None, build=None, root=game.ROOT, exe=game.EXE, make_bat=True):
+def install_local(dest, zip_path=None, build=None, root=game.ROOT, exe=game.EXE, make_bat=False):
     """dest/pak256/ に入れて、入れた相対パスの一覧を返す。dest の save/・settings.xml などには触らない。"""
     check_dest(dest, exe, root)
     placed = game.install_pak(os.path.join(dest, PAK_FOLDER), root=root, build=build, zip_path=zip_path, clean=True,
@@ -96,7 +97,7 @@ def main():
     ap.add_argument("--zip", help="配布の zip（Release の物を含む）。無ければ手元で組んだ build/pak/ を入れる")
     ap.add_argument("--build-dir", help="手元で組んだ pak の置き場（既定は <リポジトリ>/build）")
     ap.add_argument("--build", action="store_true", help="入れる前に tools/build.py を流す（zip のときは使えない）")
-    ap.add_argument("--no-play-bat", action="store_true", help="play.bat を作らない")
+    ap.add_argument("--play-bat", action="store_true", help="play.bat が無ければ作る（既定は作らない）")
     a = ap.parse_args()
     if a.build and (a.zip or a.build_dir):
         sys.exit("[install_local] --build は --zip・--build-dir と同時に使えない（build.py は <リポジトリ>/build に組む）")
@@ -104,7 +105,7 @@ def main():
         check_dest(a.dest)  # 時間のかかる build の前に、入れ先を確かめる
         if a.build:
             subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "build.py")], check=True)
-        placed = install_local(a.dest, a.zip, a.build_dir, make_bat=not a.no_play_bat)
+        placed = install_local(a.dest, a.zip, a.build_dir, make_bat=a.play_bat)
     except subprocess.CalledProcessError as e:
         sys.exit(f"[install_local] build.py が失敗した（終了コード {e.returncode}）")
     except (RuntimeError, OSError, zipfile.BadZipFile) as e:
