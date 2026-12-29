@@ -33,6 +33,8 @@ FOCUS = {
     "freight_station": (0.645, 0.765, 0.53),
     "narrow_freight_station": (0.645, 0.765, 0.53),
     "wide_freight_station": (0.645, 0.765, 0.53),
+    **{f"{g}train_station_wood": (0.637, 0.755, 0.559) for g in ("", "narrow_", "wide_")},      # 1900〜1949 年の古い姿（#1520）
+    **{f"{g}freight_station_brick": (0.645, 0.755, 0.53) for g in ("", "narrow_", "wide_")},
     "train_station_elev": (0.60, 0.755, 0.545),
     "freight_station_elev": (0.605, 0.75, 0.50),
     "monorail_station": (0.645, 0.75, 0.70),

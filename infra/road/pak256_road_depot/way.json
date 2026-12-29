@@ -2,7 +2,7 @@
   "kind": "depot",
   "base": "ami_road_depot",
   "dat": {
-    "intro_year": 1900,
+    "intro_year": 1950,
     "cost": 700000,
     "maintenance": 1800
   },

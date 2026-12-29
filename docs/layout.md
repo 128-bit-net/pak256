@@ -47,7 +47,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/station/narrow_stops/` | 狭軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #635 |
 | `objects/station/wide_stops/` | 広軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #656 |
 | `objects/bridge/trestle/blender/` | 谷を渡る鉄橋の桁と塔のモデルと、今の橋のシートに重ねるスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_rail_bridge_trestle/`。下の「自前のインフラ」） | #1445 |
-| `objects/station/depots/blender/` | 車庫 7 種の絵のモデルと描くスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_depot/`。下の「自前のインフラ」） | #956 |
+| `objects/station/depots/blender/` | 車庫 8 種の絵のモデルと描くスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_depot/`。下の「自前のインフラ」） | #956 |
 | `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
 | `objects/pedestrian/` | 歩行者（`walkers/`。男性・女性・子ども）。[pedestrians.md](pedestrians.md) | #172 |
 
@@ -185,7 +185,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_rail_art.py` | 砂利の線路の灰色のまだら取り（`ami_way_hooks.level_track`・`level_track_in`）と、地上の線路（重ね敷きも）の絵と、高架・橋・坑口の床の上の線路の範囲に、赤紫のまだらが無いこと（8 段に落とした灰色の 0.5% 未満）の検査（#954） |
 | `test_crossing_art.py` | 踏切・跳ね橋・架線のコミット済みの絵に、灰色のまだら（赤紫・緑、夏と雪）が無いこと、上がった跳ね橋の奥の岸に欠けが無いこと、狭軌・広軌の橋の床が線路の道床を隠すこと（#974）、太さ・灯・背板・溝などの値が規格の表と同じこと、警報灯の光る赤 `FF211D` が閉じた絵だけにあること、`look` が `ami_way_crossing.py` の表の名前であること（#955） |
 | `test_depot_dims.py`・`test_pier_cap_dims.py` | 自前のインフラの車庫と坑口の入口の寸法（#430・#437・#438）と、高架の橋脚の頭の梁の寸法（#453）が、規格の表と同じことの検査（AMI・Blender は使わない） |
-| `test_depot_art.py` | 車庫 7 種の絵の検査（Blender は使わない）: シートの並びと dat、タイルと高架の床の下面からはみ出さないこと、口が塞がらないこと、奥の絵の床が道の絵に掛からないこと、会社の色が 4 つの向きで見えること、昼の白い点と灰色のまだらが無いこと（#956） |
+| `test_depot_art.py` | 車庫 8 種の絵の検査（Blender は使わない）: シートの並びと dat、タイルと高架の床の下面からはみ出さないこと、口が塞がらないこと、奥の絵の床が道の絵に掛からないこと、会社の色が 4 つの向きで見えること、昼の白い点と灰色のまだらが無いこと（#956） |
 | `way_icons.py`・`test_way_icons.py`・`icons_config.json` | 道と車庫のアイコン（48px）を置き場のシートに描く道具（[gui.md](gui.md)。#553。`ami_way.py` の描画の最後にも呼ばれる）と、その検査と、アイコン・カーソルの設定（下の「自前のインフラ」） |
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
