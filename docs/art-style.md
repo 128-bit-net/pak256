@@ -347,7 +347,7 @@ Blender で描く絵（[blender-art.md](blender-art.md)）を精細化したと�
 
 ### 馬車（[#1410](https://github.com/128-bit-net/pak256/issues/1410)）
 
-1900 年の乗合馬車 `pak256_horse_omnibus` と荷馬車 `pak256_horse_wagon`。形と色は[見本の記録](records/2026-12-27_horse-carriage-ideas.md)。
+1900 年の乗合馬車 `pak256_horse_omnibus` と荷馬車 `pak256_horse_wagon`。形と色は[見本の記録](records/2026-12-27_horse-carriage-ideas.md)。長物・雑貨・鋼材の荷馬車と郵便馬車は、馬と車を共通にして荷台と荷室で見分ける（[記録](records/2026-12-29_early-road-cargo.md)）。
 
 | 観点（部品） | 選んだ形 | 理由・値 |
 |---|---|---|
