@@ -2,7 +2,7 @@
 
 見るもの:
 - 中身: 全部が pak256/ の下で、build/pak/ の pak・config/・text/・sound/・初期マップ・許諾の文が過不足なくあり、
-  バイトが元のファイルと同じ。
+  バイトが元のファイルと同じ。説明（readme.txt）は tools/zip_readme.txt の版の番号を zip の名前の版にしたものと同じ。
   あるはずの一覧は package.py に頼らず、リポジトリのファイルから作る（package.py の壊れを見つけるため）。
 - 道: zip の中の pak に、地上の普通の道路と線路の道（本体がツールバーに出せるアイコンを持つ物）がある。無いと本体が起動しない。
 - 道路名: zip の中の simuconf.tab の city_road[n]・intercity_road[n] の名前の道路が pak にある。
@@ -18,6 +18,7 @@
 import argparse
 import glob
 import os
+import re
 import struct
 import sys
 import tempfile
@@ -30,6 +31,8 @@ import pakimage  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOP = "pak256/"
 SIMUCONF = TOP + "config/simuconf.tab"
+README = TOP + "readme.txt"
+README_TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "zip_readme.txt")
 
 # makeobj 60.12 が書く道の節の版と、その中の waytype の位置（次の 1 バイトが system_type）。
 # 本体の descriptor/reader/way_reader.cc の版 8
@@ -98,12 +101,27 @@ def expected_files(root):
     return files
 
 
+def check_readme(z, path):
+    """説明の有無と、版の番号（zip の名前 pak256-<版>.zip の版）・BOM・CRLF を見る。"""
+    found = re.fullmatch(r"pak256-(.+)\.zip", os.path.basename(path))
+    if not found:
+        return [f"zip の名前が pak256-<版>.zip でないので、{README} の版の番号を確かめられない"]
+    if README not in z.namelist():
+        return [f"zip に無い: {README}"]
+    with open(README_TEMPLATE, encoding="utf-8") as f:
+        lines = f.read().replace("{version}", found.group(1)).splitlines()
+    want = "".join(line + "\r\n" for line in lines).encode("utf-8-sig")
+    if z.read(README) != want:
+        return [f"{README} が元（zip_readme.txt。版の番号 {found.group(1)}・BOM・CRLF）と違う"]
+    return []
+
+
 def check_files(z, expected):
     """中身の食い違いを文の一覧で返す。"""
     names = z.namelist()
-    have = set(names)
+    have = set(names) - {README}  # 説明は check_readme が見る
     problems = []
-    if len(names) != len(have):
+    if len(names) != len(set(names)):
         problems.append("同じ名前のファイルが 2 つ以上ある")
     problems += [f"pak256/ の外にある: {n}" for n in sorted(have) if not n.startswith(TOP)]
     problems += [f"zip に無い: {n}" for n in sorted(set(expected) - have)]
@@ -143,7 +161,7 @@ def check(path, root=ROOT):
     """zip の問題を全部、文の一覧で返す。"""
     expected = expected_files(root)
     with zipfile.ZipFile(path) as z:
-        return check_files(z, expected) + check_roads(z)
+        return check_files(z, expected) + check_readme(z, path) + check_roads(z)
 
 
 def default_zip(root=ROOT):

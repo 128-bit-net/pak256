@@ -9,6 +9,7 @@
 
 - [配布（Releases）](https://github.com/128-bit-net/pak256/releases/latest) から zip を取り、[導入方法](https://128-bit-net.github.io/pak256/install) のとおりに置きます。
 - [ドキュメントサイト](https://128-bit-net.github.io/pak256/)（今の版の状態と、収支の目安）
+- [不具合を知らせる](https://github.com/128-bit-net/pak256/issues/new?template=01-play-problem.md)（遊んでいておかしいと思ったこと。GitHub のアカウントが要ります）
 - [X（@Pak256LS）](https://x.com/Pak256LS)（新しい版などのお知らせ）
 - [使用許諾](LICENSE.md)・[作者の一覧](CREDITS.md)
 
@@ -23,7 +24,9 @@
 
 ## 開発
 
-Python 3 と makeobj が要ります。リポジトリの直下で次を実行すると、pak が `build/pak/` にできます。
+組むだけなら、[Releases](https://github.com/128-bit-net/pak256/releases/latest) の `pak256-<版>-source.zip`（v0.25.0 から）を使います。makeobj だけで組めます。
+
+元を直すときは、YAML を直して `build.py` で組みます。Python 3 と makeobj が要ります。リポジトリの直下で次を実行すると、pak が `build/pak/` にできます。
 
 ```
 pip install -r tools/requirements.txt

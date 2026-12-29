@@ -18,6 +18,7 @@ import specialcolors  # noqa: E402
 _STOP_ROOF = (0x7497BD, 0x88ABD3, 0x9CBEE9)  # 停留所の屋根の縁の帯の会社の色1（段 4〜6）
 # 線路の駅の屋根の縁の会社の色1 と駅名の板の色2（#847）
 _RAIL_STOP = (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B)
+_RAIL_OLD = _RAIL_STOP[:-1]  # 1900 年ごろの駅（#1520）には ECE20B が無い
 # 本社の屋根の縁・庇・時計台の帯の会社の色1（日なた 段 4・日陰 段 2・上 段 5）と、旗の色2（#920）
 _HQ = (0x4C7191, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A)
 # 絵（リポジトリの根からの道）→ 使ってよい特別な色。一覧の色が無くなった絵も落とす（古い行を残さない）
@@ -90,6 +91,7 @@ ALLOWED = {
     "infra/rail/pak256_rail_depot/pak256_rail_depot.png": (0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 会社の色1（給水塔・軒・戸と、裏の妻の丸い印の色2）、夜に灯る窓 57656F（#956）
     "infra/narrow/pak256_narrow_rail_depot/pak256_narrow_rail_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 会社の色1（戸・破風板・軒）、夜に灯る窓 57656F（#956）
     "infra/wide/pak256_wide_rail_depot/pak256_wide_rail_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 会社の色1（大扉・帯・巻き上げ戸）、夜に灯る窓 57656F（#956）
+    "infra/road/pak256_road_depot_brick/pak256_road_depot_brick.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # れんがの車庫の会社の色1（破風・戸の金物）と、夜に灯る窓 57656F（#1520）
     "infra/road/pak256_road_depot/pak256_road_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC6B408, 0xD9CB0A),  # 会社の色1（屋根の縁・戸・帯と、看板の色2）、夜に灯る窓 57656F（#956）
     "infra/tram/pak256_tram_depot/pak256_tram_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（腰のタイル・帯・軒）、夜に灯る窓 57656F（#956）
     **{f"infra/crossing/pak256_crossing_{n}/pak256_crossing_{n}.png": (0xFF211D,)  # 閉じた踏切の警報灯（#955）
@@ -159,6 +161,7 @@ ALLOWED = {
     "objects/signal/wide_signal/wide_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/station/ports/pier.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x4D4D4D, 0x57656F, 0xC9C9C9, 0xB3B3B3, 0xFFFF53),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）、丸板の標識の灯り（#1028）
     "objects/station/ports/quay.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # 上屋の屋根の会社の色1 と下の帯の色2（#849）、荷役口の上と柱の頭の灯の夜の灯り（#964）、倉庫の窓（#1210）
+    "objects/station/ports/quay_brick_cursor.png": (0x244B67, 0x395E7C, 0x4C7191, 0x8E6F04, 0xB49D07, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # 同上（暗い段の会社の色）
     "objects/station/ports/quay_busy.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # 岸壁に部品を足した絵（#1258）
     "objects/station/ports/quay_crane.png": (0x4D4D4D, 0x57656F),  # 岸壁のクレーンの小屋の窓の夜の灯り（#1393）
     "objects/station/ports/quay_crane_cursor.png": (0x4D4D4D, 0x57656F),  # 同上
@@ -221,6 +224,39 @@ ALLOWED = {
     "objects/station/cargo_yard/cargo_yard_crane_cursor.png": (0x4D4D4D, 0x57656F, 0x9B9B9B),  # 同上
     "objects/station/cargo_yard/cargo_yard_lamp.png": (0x4D4D4D, 0xC9C9C9),  # 荷さばき場の灯り（#1391）
     "objects/station/cargo_yard/cargo_yard_lamp_cursor.png": (0x9B9B9B, 0xC9C9C9),  # 灯の頭と、足元の光を重ねて出る色（#1391）
+    "objects/station/rail_stops/train_station_wood.png": _RAIL_OLD + (0xC9C9C9,),  # 木造の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/rail_stops/train_station_both_wood.png": _RAIL_OLD + (0xC9C9C9,),  # 木造の両側の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/rail_stops/train_station_terminus_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D),  # 木造の行き止まりの駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/rail_stops/freight_station_brick.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9),  # れんがの貨物の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_wood.png": _RAIL_OLD + (0xC9C9C9,),  # 木造の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_both_wood.png": _RAIL_OLD + (0xC9C9C9,),  # 木造の両側の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_terminus_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D),  # 木造の行き止まりの駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/narrow_stops/narrow_freight_station_brick.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9),  # れんがの貨物の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/wide_stops/wide_train_station_wood.png": _RAIL_OLD + (0xC9C9C9,),  # 木造の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/wide_stops/wide_train_station_both_wood.png": _RAIL_OLD + (0xC9C9C9,),  # 木造の両側の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/wide_stops/wide_train_station_terminus_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9, 0xFF211D),  # 木造の行き止まりの駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/wide_stops/wide_freight_station_brick.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9),  # れんがの貨物の駅（#1520）。名板の文字・街灯などの夜の灯り
+    "objects/station/rail_stops/train_station_open_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/rail_stops/train_station_open_both_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/rail_stops/train_station_wait_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/rail_stops/train_station_wait_both_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_open_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_open_both_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_wait_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/narrow_stops/narrow_train_station_wait_both_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/wide_stops/wide_train_station_open_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/wide_stops/wide_train_station_open_both_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
+    "objects/station/wide_stops/wide_train_station_wait_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/wide_stops/wide_train_station_wait_both_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
+    "objects/station/road_stops/bus_stop_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 木造のバス停（#1476）。今のバス停と同じ夜の灯り
+    "objects/station/road_stops/bus_stop_both_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 同上の升を組んだ物
+    "objects/station/road_stops/truck_stop_brick.png": _STOP_ROOF + (0x57656F, 0x4D4D4D, 0xFFFF53),  # れんがの荷役所の窓と黄の標識の夜の灯り（#1476）
+    "objects/station/tram_stops/tram_stop_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 木造の路面電車の停留所（#1476）
+    "objects/station/tram_stops/tram_stop_both_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 同上の升を組んだ物
+    "objects/station/ports/quay_brick.png": (0x244B67, 0x395E7C, 0x4C7191, 0x8E6F04, 0xB49D07, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # れんがの上屋の屋根の会社の色1 と帯の色2、夜の灯り（#1476）
+    "objects/station/road_stops/bus_stop_wood_glow.png": (0x4D4D4D,),  # 床の灯り（#1476）
+    "objects/station/tram_stops/tram_stop_wood_glow.png": (0x4D4D4D,),  # 床の灯り（#1476）
+    "objects/station/ports/quay_brick_glow.png": (0x4D4D4D,),  # 床の灯り（#1476）
     "objects/station/road_stops/bus_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # バス停の升を組んだ物（#1319）
     "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）
@@ -248,6 +284,9 @@ ALLOWED = {
     "objects/vehicle/road/steel_truck_1930/steel_truck_1930.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # ボンネット型。運転台と鼻の会社の色（戸は 2 段下）、夜の前照灯・尾灯（#1290）
     "objects/vehicle/road/horse_omnibus/horse_omnibus.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 窓の下の会社の色、夜の客室の窓と後ろの灯り（#1410）
     "objects/vehicle/road/horse_wagon/horse_wagon.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 荷台の側板の会社の色、夜のランタン（#1410）
+    "objects/vehicle/road/horse_goods_wagon/horse_goods_wagon.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 荷台の会社の色、夜のランタンと後ろの灯り（#1456）
+    "objects/vehicle/road/horse_log_wagon/horse_log_wagon.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 荷台の会社の色、夜のランタンと後ろの灯り（#1456）
+    "objects/vehicle/road/horse_steel_wagon/horse_steel_wagon.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 荷台の会社の色、夜のランタンと後ろの灯り（#1456）
     "objects/vehicle/road/log_truck/log_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）、夜の前照灯・尾灯（#963）
     "objects/vehicle/road/log_truck_1930/log_truck_1930.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # ボンネット型。運転台と鼻の会社の色（戸は 2 段下）、夜の前照灯・尾灯（#1290）
     "objects/vehicle/road/furniture_truck/furniture_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 運転台の会社の色（戸は 2 段下。荷台・積み荷は塗らない。#821）、夜の前照灯・尾灯（#963）
@@ -256,6 +295,8 @@ ALLOWED = {
     "objects/vehicle/road/log_truck_2/log_truck_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 2 代目のトラック: 運転台の会社の色（丸い面の段。戸の線は 2 段下。#1088）、夜の前照灯・尾灯
     "objects/vehicle/road/furniture_truck_2/furniture_truck_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 2 代目のトラック: 運転台の会社の色（丸い面の段。戸の線は 2 段下。#1088）、夜の前照灯・尾灯
     "objects/vehicle/road/mail_truck/mail_truck.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 運転台と帯は会社の色1、箱の車体は会社の色2（決まりより 1 段下。#821・#1012）、夜の前照灯・尾灯（#963）
+    "objects/vehicle/road/horse_mail/horse_mail.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xFF211D),  # 色1 の帯・色2 の荷室、ランタンと後ろの灯り（#1456）
+    "objects/vehicle/road/mail_truck_1930/mail_truck_1930.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 郵便のトラックと同じ色（#1456）
     "objects/vehicle/road/post_truck/post_truck.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 運転台と帯は会社の色1、箱の車体は会社の色2（決まりより 1 段下。#821・#1012。後ろの扉の線はさらに 1 段下。#1243）、夜の前照灯・尾灯（#963）
     "objects/vehicle/rail/emu/emu.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・機器の面は下の段。#814）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/emu_trailer/emu_trailer.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#814）と、夜の窓（#963）
@@ -336,14 +377,16 @@ ALLOWED = {
 ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "rail_stops/train_station", "rail_stops/freight_station", "rail_stops/train_station_terminus",
     "rail_stops/train_station_both", "rail_stops/train_station_bridge",
-    *(f"{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("open", "open_both", "wait", "wait_both")),
+    *(f"{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("open", "open_both", "wait", "wait_both", "open_wood", "open_both_wood", "wait_wood", "wait_both_wood")),
     "narrow_stops/narrow_train_station", "narrow_stops/narrow_freight_station", "narrow_stops/narrow_train_station_terminus",
     "narrow_stops/narrow_train_station_both", "narrow_stops/narrow_train_station_bridge",
     "wide_stops/wide_train_station", "wide_stops/wide_freight_station", "wide_stops/wide_train_station_terminus",
     "wide_stops/wide_train_station_both", "wide_stops/wide_train_station_bridge",
     *(f"{d}_stops/{p}train_station_bridge_side" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))),
     "monorail_stops/monorail_station", "monorail_stops/monorail_station_elev", "monorail_stops/monorail_freight_station",
-    "ports/quay", "ports/quay_busy", "ports/quay_moor", "ports/quay_crane", "ports/large_jetty", "road_stops/bus_stop", "road_stops/bus_stop_both", "tram_stops/tram_stop", "tram_stops/tram_stop_both",
+    "ports/quay", "ports/quay_brick", "ports/quay_busy", "ports/quay_moor", "ports/quay_crane", "ports/large_jetty", "road_stops/bus_stop", "road_stops/bus_stop_both", "tram_stops/tram_stop", "tram_stops/tram_stop_both",
+    "road_stops/bus_stop_wood", "road_stops/bus_stop_both_wood", "tram_stops/tram_stop_wood", "tram_stops/tram_stop_both_wood",
+    *(f"{d}_stops/{p}{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("train_station_wood", "train_station_both_wood", "train_station_terminus_wood", "freight_station_brick")),  # #1520
 )})
 
 

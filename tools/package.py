@@ -6,6 +6,7 @@ zip の中身（先頭のフォルダ名は pak256。本体の pak のフォル�
     pak256/text/              text/ の中身（同上）
     pak256/sound/             sound/ の中身（音。docs/sound.md）
     pak256/demo.sve           demo/demo.sve（保存データが無いときに本体が読む初期マップ。docs/layout.md の「初期マップ」）
+    pak256/readme.txt         遊ぶ人向けの短い説明（tools/zip_readme.txt の {version} を版の名前にして、BOM と CRLF で書く）
     pak256/LICENSE.md
     pak256/LICENSES/          許諾の本文（CC BY-SA 4.0・MIT）
     pak256/CREDITS.md
@@ -30,6 +31,8 @@ SETTING_DIRS = ("config", "text", "sound")  # build/pak/ の pak と一緒に入
 LICENSE_FILES = ("LICENSE.md", "CREDITS.md")  # 配布の zip の pak256/ 直下に入る許諾の文
 LICENSE_DIR = "LICENSES"  # 許諾の本文（LICENSE.md が相対リンクで引く）
 DEMO = "demo.sve"  # 本体が pak のフォルダから読む初期マップの名前。元はリポジトリの demo/demo.sve
+README = "readme.txt"  # zip の説明。元は README_TEMPLATE
+README_TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "zip_readme.txt")
 FIXED_TIME = (2026, 1, 1, 0, 0, 0)  # 同じ中身なら同じ zip になるように
 
 
@@ -98,6 +101,13 @@ def collect(root=ROOT, build=BUILD):
     return files
 
 
+def readme(version):
+    """zip の説明のバイト列。Windows のメモ帳で読めるように、UTF-8 の BOM と CRLF で書く。"""
+    with open(README_TEMPLATE, encoding="utf-8") as f:  # 改行は読むときに LF にそろう
+        text = f.read()
+    return text.replace("{version}", version).replace("\n", "\r\n").encode("utf-8-sig")
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -107,16 +117,20 @@ def main():
     files = collect()
     os.makedirs(DIST, exist_ok=True)
     out = os.path.join(DIST, f"pak256-{version}.zip")
+    entries = []
+    for arc, path in files:
+        with open(path, "rb") as f:
+            entries.append((arc, f.read()))
+    entries.append((f"{TOP}/{README}", readme(version)))
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for arc, path in files:
+        for arc, data in entries:
             info = zipfile.ZipInfo(arc, FIXED_TIME)
             info.create_system = 3
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o644 << 16
-            with open(path, "rb") as f:
-                z.writestr(info, f.read())
-    print(f"[package] {os.path.relpath(out, ROOT)}（{len(files)} ファイル）")
-    for arc, _ in files:
+            z.writestr(info, data)
+    print(f"[package] {os.path.relpath(out, ROOT)}（{len(entries)} ファイル）")
+    for arc, _ in entries:
         print("    " + arc)
 
 

@@ -48,7 +48,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/station/wide_stops/` | 広軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #656 |
 | `objects/bridge/stone_arch/blender/` | 石のアーチの道路橋（1900〜1930 年）のモデルと、今の橋のシートの並びに組むスクリプト（表は無い。絵と dat の置き場は `infra/road/pak256_road_bridge_stone/`。下の「自前のインフラ」） | #1512 |
 | `objects/bridge/trestle/blender/` | 谷を渡る鉄橋の桁と塔のモデルと、今の橋のシートに重ねるスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_rail_bridge_trestle/`。下の「自前のインフラ」） | #1445 |
-| `objects/station/depots/blender/` | 車庫 7 種の絵のモデルと描くスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_depot/`。下の「自前のインフラ」） | #956 |
+| `objects/station/depots/blender/` | 車庫 8 種の絵のモデルと描くスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_depot/`。下の「自前のインフラ」） | #956 |
 | `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
 | `objects/pedestrian/` | 歩行者（`walkers/`。男性・女性・子ども）。[pedestrians.md](pedestrians.md) | #172 |
 
@@ -117,6 +117,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_doc_code.py` | 文書とコードの名前・数の食い違いの検査（#797）: この表に `tools/` の全ファイルがあること（`vehicle_check/` の行と `tools/blender/` の段落は、その下のファイル）、[game-check.md](game-check.md) の `--drive` を受ける道具の並びが `test_run_pak.py` の表と同じこと、`docs/` の文書が指す `tools/`・`objects/` などのパスが実在すること、[smoke.md](smoke.md) の煙の表の「使う物」が表（.yaml）の `smoke:` と同じこと。道具を足したら、ここに行を足す。文の言い回しは見ない |
 | `test_crossing_table.py` | サイトの踏切の表（`site/spec/rail.md` の「踏切」）の名前・2 つの道の速さ・登場年が、`infra/crossing/` の dat と同じことの検査。表に無い踏切・dat に無い行も失敗にする（#870） |
 | `vehicle_list.py`・`test_vehicle_list.py` | サイトの「乗り物の一覧」（`site/vehicles.md`）の表を、車両の表と `text/ja.tab` から書き直す道具と、頁と元が同じことの検査（下の「乗り物の一覧の頁」。#1366） |
+| `cost_sim.py`・`cost_sim_run.mjs`・`test_cost_sim.py` | サイトの「収支を試す」（`site/spec/cost.md`）が読む値（`site/.vitepress/theme/cost-sim/data.json`）を書き出す道具と、頁の計算（同じフォルダの `calc.mjs`）が `lstar.py` と同じ結果になることの検査（下の「収支を試す頁」。#1563） |
 | `build.py` | 物を dat にして pak に組む（下の「組み方」） |
 | `layouts.py`・`test_layouts.py` | 建物と産業の向きの数を数える道具と、[directions.md](directions.md) の表と合うことの検査（#1418） |
 | `datgen.py` | 表（YAML）から dat を作る。`build.py` が使う。1 ファイルだけ試すときは `python -X utf8 tools/datgen.py <表>` |
@@ -125,12 +126,18 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_pakimage.py` | `pakimage.py` の検査（pak の読み方。makeobj があれば、組んで取り出した画素が元の PNG と合うことも） |
 | `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
 | `check_zip.py` | 配布の zip の実物の中身と、起動に要る道・`simuconf.tab` の道路名の検査（下の「配布の zip の検査」。CI で流す） |
+| `source_zip.py` | `build/dat/`・`build/dat_infra/` の dat と PNG を、makeobj だけで pak を組める zip にまとめる（下の「makeobj だけで組む zip」） |
+| `source_readme.txt` | makeobj だけで組む zip の `readme.txt` の元 |
+| `test_source_zip.py` | `source_zip.py` の検査（小さい物の zip を広げ、中のスクリプトで組み直して同じ pak になること） |
+| `zip_readme.txt` | 配布の zip の `pak256/readme.txt` の元（`{version}` が版の名前になる） |
 | `test_check_zip.py` | `check_zip.py` の検査（合成した pak と zip で、抜けた物・道・道路名を見つけること） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
 | `test_check_demo.py` | `check_demo.py` の検査（保存データの名前の読み方・`makeobj list` の読み方） |
-| `check_names.py` | 前の版の Release の物の名前が、`build/pak/` に全部あるかの検査（下の「物を消す・名前を変えるとき」。CI で流す） |
+| `check_names.py` | 公開した全部の版の物と `build/pak/` を比べ、前の版の地図が壊れる変更を止める検査（下の「物を消す・名前を変えるとき」。CI で流す） |
+| `pak_meta.py` | pak の節を直に読み、物の名前と、大きさ・向き・道の種類などの値を出す（`check_names.py` が使う） |
+| `released_objects.py`・`released_objects.json` | 公開した版の物の表と、版を出した後に表へ足す道具（下の「物を消す・名前を変えるとき」） |
 | `removed_names.txt` | `check_names.py` が通す、消してよい物の一覧（理由つき） |
-| `test_check_names.py` | `check_names.py` の検査（前の版の選び方・比べ方・一覧の読み方・取れないときに失敗すること） |
+| `test_check_names.py` | `check_names.py`・`pak_meta.py`・`released_objects.py` の検査（合成した pak で、名前が消える・大きさ・道の種類・向きの変化・最後の 1 つで落ちること） |
 | `check_gauge_names.py`・`test_check_gauge_names.py` | 本体の訳の名前のうち「リニア」「マグレブ」「ナロー」を含む物を、`text/ja.tab`・`en.tab` が上書きしているかの検査（#367。本体の `ja.tab` を読む。使い方はファイルの先頭）と、その検査 |
 | `track_roles.py` | 軌道の種類ごとの役割の値の案（`PROPOSAL`）と、案を入れる前の値と案の収支の見積もり（案は入った後なので、`--set proposal` は二重に掛かる）（[balance.md](balance.md) の 6 章。#811）。`lstar.py` の式を使う |
 | `lstar.py` | 車両の yaml から、編成ごと・年ごとの損益分岐の乗車率 `L*` を出す（[balance.md](balance.md) の 5 章） |
@@ -186,7 +193,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_rail_art.py` | 砂利の線路の灰色のまだら取り（`ami_way_hooks.level_track`・`level_track_in`）と、地上の線路（重ね敷きも）の絵と、高架・橋・坑口の床の上の線路の範囲に、赤紫のまだらが無いこと（8 段に落とした灰色の 0.5% 未満）の検査（#954） |
 | `test_crossing_art.py` | 踏切・跳ね橋・架線のコミット済みの絵に、灰色のまだら（赤紫・緑、夏と雪）が無いこと、上がった跳ね橋の奥の岸に欠けが無いこと、狭軌・広軌の橋の床が線路の道床を隠すこと（#974）、太さ・灯・背板・溝などの値が規格の表と同じこと、警報灯の光る赤 `FF211D` が閉じた絵だけにあること、`look` が `ami_way_crossing.py` の表の名前であること（#955） |
 | `test_depot_dims.py`・`test_pier_cap_dims.py` | 自前のインフラの車庫と坑口の入口の寸法（#430・#437・#438）と、高架の橋脚の頭の梁の寸法（#453）が、規格の表と同じことの検査（AMI・Blender は使わない） |
-| `test_depot_art.py` | 車庫 7 種の絵の検査（Blender は使わない）: シートの並びと dat、タイルと高架の床の下面からはみ出さないこと、口が塞がらないこと、奥の絵の床が道の絵に掛からないこと、会社の色が 4 つの向きで見えること、昼の白い点と灰色のまだらが無いこと（#956） |
+| `test_depot_art.py` | 車庫 8 種の絵の検査（Blender は使わない）: シートの並びと dat、タイルと高架の床の下面からはみ出さないこと、口が塞がらないこと、奥の絵の床が道の絵に掛からないこと、会社の色が 4 つの向きで見えること、昼の白い点と灰色のまだらが無いこと（#956） |
 | `way_icons.py`・`test_way_icons.py`・`icons_config.json` | 道と車庫のアイコン（48px）を置き場のシートに描く道具（[gui.md](gui.md)。#553。`ami_way.py` の描画の最後にも呼ばれる）と、その検査と、アイコン・カーソルの設定（下の「自前のインフラ」） |
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
@@ -268,7 +275,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
 | `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）、モノレールの確かめ（`monorail.nut`・`monorail_city.nut`・`monorail_run.py`。#156）、線路の曲がり・坂の試験（`rail_curve.nut`・`rail_curve_run.py`。#71）、ホームが短すぎるときの条件を絞る試験（`platform_short_run.py`。#651）、トンネルの口に列車を止めて撮る場面（`portal_train.nut`。#412）、坂を 0・1・2 段にした直線の線路で編成を往復させ、通過時間から坂での速さと遅れを測る試験（`slope.nut`・`slope_run.py`・`slope_table.py`。#811）、版を出すときの確かめの道路と線路（`release_land.nut`。`release_check.py` が使う）。走らせる道具に共通の引数と起動は `launch.py`。旅客の駅の周りに街の建物を並べる `station_houses.nut`（#771）。版の確かめの extra の場面の旅客の線 `extra.nut`（α0.19 で足した物。#1133）。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
 
-物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`digest_run.py` = 描かずに組んで場面の値を書き出す入口、`scene_digest.py` = 場面の値の読み方、`shadow.py` = 地面の影を半透明の黒の画素にする、`post.py` = 縮め方、`iconsize.py` = 道具の絵の元を描く解像度（#926）、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`device.py` = GPU か CPU で描くかの決め方（#794）、`cells.py` = 大きい物（3x3 タイルの産業など）の 1 枚の絵をタイル番号の絵でセルに切る（#831）、`coplanar.py` = 同じ平面で重なる面を探す手元の確かめ（#799）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`roof_parts.py` = 車両（線路の車両と路面電車・路線バス）の屋根の描き込み（通風器・継ぎ目・煤・ファン。#1029）、`gap.py` = 連結する車両の車体を前後で短くする部品（#814）、`litwin.py` = 夜に灯る窓を画素の境にそろえる部品（#963）、`motion.py` = 複数タイルの物の動く部分を front のコマに分ける道具（#1018）、`bonnet_parts.py` = ボンネット型の道路の車両の共通部品、`horse_parts.py` = 馬と馬具の部品（#1410）、`carriage_parts.py` = 馬車の部品（#1410）、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品、`body_parts.py` = 車体を断面と輪郭で組む汎用の部品（#1088。#1083 の案の部品から移した）、`truck_1960_parts.py` = 2 代目の貨物トラックの運転台と車台（#1088）、`rail_body_parts.py` = 丸い車体の線路の車両の共通部品（#1089）、`lowfloor_tram_parts.py` = 低床の路面電車の形（#1089）、`express_emu_parts.py` = 高速の電車の形（#1089）、`wagon_parts.py` = 貨車と郵便車のモデルの共通部品、`kept.py` = 向きを増やして描き直すときに、今の PNG の配置 0・1 の行を残す（#1433）、`bulk_loads.py` = ばら積みの積み荷（石炭・鉄鉱石）の色と山、`steel_loads.py` = 鋼材の積み荷（コイル。#1185））。
+物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`digest_run.py` = 描かずに組んで場面の値を書き出す入口、`scene_digest.py` = 場面の値の読み方、`shadow.py` = 地面の影を半透明の黒の画素にする、`post.py` = 縮め方、`iconsize.py` = 道具の絵の元を描く解像度（#926）、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`device.py` = GPU か CPU で描くかの決め方（#794）、`cells.py` = 大きい物（3x3 タイルの産業など）の 1 枚の絵をタイル番号の絵でセルに切る（#831）、`coplanar.py` = 同じ平面で重なる面を探す手元の確かめ（#799）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`roof_parts.py` = 車両（線路の車両と路面電車・路線バス）の屋根の描き込み（通風器・継ぎ目・煤・ファン。#1029）、`gap.py` = 連結する車両の車体を前後で短くする部品（#814）、`litwin.py` = 夜に灯る窓を画素の境にそろえる部品（#963）、`motion.py` = 複数タイルの物の動く部分を front のコマに分ける道具（#1018）、`bonnet_parts.py` = ボンネット型の道路の車両の共通部品、`horse_parts.py` = 馬と馬具の部品（#1410）、`flat_wagon_parts.py`（長物・雑貨・鋼材の荷馬車の共通部品）・`carriage_parts.py` = 馬車の部品（#1410）、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品、`body_parts.py` = 車体を断面と輪郭で組む汎用の部品（#1088。#1083 の案の部品から移した）、`truck_1960_parts.py` = 2 代目の貨物トラックの運転台と車台（#1088）、`rail_body_parts.py` = 丸い車体の線路の車両の共通部品（#1089）、`lowfloor_tram_parts.py` = 低床の路面電車の形（#1089）、`express_emu_parts.py` = 高速の電車の形（#1089）、`wagon_parts.py` = 貨車と郵便車のモデルの共通部品、`kept.py` = 向きを増やして描き直すときに、今の PNG の配置 0・1 の行を残す（#1433）、`bulk_loads.py` = ばら積みの積み荷（石炭・鉄鉱石）の色と山、`steel_loads.py` = 鋼材の積み荷（コイル。#1185））。
 
 ## 全部を描き直して差を確かめる
 
@@ -535,6 +542,7 @@ pak256/config/          config/ の中身
 pak256/text/            text/ の中身
 pak256/sound/           sound/ の中身
 pak256/demo.sve         demo/demo.sve（初期マップ）
+pak256/readme.txt       遊ぶ人向けの説明（tools/zip_readme.txt）
 pak256/LICENSE.md
 pak256/LICENSES/        許諾の本文
 pak256/CREDITS.md
@@ -543,7 +551,7 @@ pak256/CREDITS.md
 CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.github/workflows/docs-lint.yml`（全部の PR と main への push。版は `ci.env`）。
 
 - PR と main への push では、`changes` のジョブの後に、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
-  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」）。zip は artifact `pak256-zip` に置く。
+  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」） → `tools/source_zip.py`（下の「makeobj だけで組む zip」）。配布の zip は artifact `pak256-zip`、makeobj だけで組む zip は `pak256-source-zip` に置く。
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 2 組に分けて 2 本のジョブ（`test (1)`・`test (2)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。`--shard` の分母はジョブの数（`strategy.job-total`）で、組を増やすときは `ci.yml` の matrix に番号を足す。#746）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。描き直しが `.md` を開いたら失敗にする。
 - **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
@@ -554,7 +562,23 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
 - 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 4 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
-- `v*` のタグを打つと、同じ zip を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+- `v*` のタグを打つと、同じ zip と、下の「makeobj だけで組む zip」を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+
+### makeobj だけで組む zip
+
+ソースを取った人が、Python の道具なしで pak を組めるように、Release には `pak256-<版>-source.zip` も添付する（[#1560](https://github.com/128-bit-net/pak256/issues/1560)）。`objects/` に dat を置かないのは、表（YAML）と同じ中身を 2 つ持つことになるため。
+
+```
+python -X utf8 tools/build.py
+python -X utf8 tools/source_zip.py <版の名前> --check
+```
+
+- `dist/source/pak256-<版の名前>-source.zip` を作る。`dist/` の直下に置かないのは、artifact `pak256-zip`（`dist/*.zip`）に混ざらないようにするため。
+- 中身は、`build/dat/`（`objects/` の下）と `build/dat_infra/`（`infra/` の下）の dat と PNG、全部の pak を組む `build.bat`・`build.sh`、`readme.txt`（`tools/source_readme.txt`）、許諾の文と作者の一覧。
+- `config/`・`text/`・`sound/`・`demo.sve` は入れない。pak に組まないファイルで、配布の zip にある。
+- スクリプトは `build.py` と同じく、`.dat` を名前の順に渡し、`Warning`・`ERROR` の行で止まる。
+- `--check` は zip を空のフォルダに広げて組み、`build/pak/` とバイトまで比べる。CI ではタグのときだけ付ける。PR では `test_source_zip.py` が小さい物で同じことを見る。
+- CI の artifact は `pak256-source-zip`。大きさは約 160MB（2026-12-29。ほとんどが描いたシートの PNG）。
 
 ### 手元で流すテスト
 
@@ -601,6 +625,7 @@ CI の `build` ジョブは、`package.py` の後に `tools/check_zip.py` で作
 
 見るもの（問題は全部並べて、終了コード 1）:
 
+- 説明: `pak256/readme.txt` があり、`tools/zip_readme.txt` の版の番号を zip の名前の版にしたもの（UTF-8 の BOM と CRLF）と同じ。版の名前が無い組み方は無く、タグでない CI は `dev-<SHA の 7 字>` が版の番号になる。
 - 中身: 全部が `pak256/` の下で、上の一覧のファイルが過不足なくあり、バイトが元のファイルと同じ。あるはずの一覧は `package.py` に頼らず、道具の側でリポジトリのファイルから作る。**配布の zip に入れる物の種類を増やすときは、`check_zip.py` の `expected_files` も直す。**
 - 道: zip の中の pak に、道路と線路の、地上の普通の道（`system_type=0`）でアイコンのある物がある。道が無いと本体は起動しない（[game-check.md](game-check.md) の「道路と線路の道が無い pak では起動できない」）。
 - 道路名: zip の中の `config/simuconf.tab` の `city_road[n]`・`intercity_road[n]` の名前の道路が pak にある。どちらも `[0]` の行が要る。
@@ -643,12 +668,24 @@ python -X utf8 tools/record_image.py <画像 ...>   # 決まりの形にする�
 
 サイトに載せるのは、遊ぶ人とアドオンの作者に要る情報だけ（[#855](https://github.com/128-bit-net/pak256/issues/855)。見本は [線路・架線・踏切](../site/spec/rail.md)。ほかの仕様の頁は順に直す）。
 
+- 文の書き方は [サイトの文の書き方](site-writing.md)（結論を先に、1 項目 1 操作など）。
 - 仕様の頁の読み手は、pak256 に合うアドオンを作る人。pak256 の道具の使い方や、pak256 の中で描くときの都合は書かない。開発者向けの内容は `docs/` に置く（AMI との違いは[記録](records/2026-12-22_ami-differences.md)）。
 - 本文は、今の仕様だけを結論から書く。
 - 「決定: 日付、issue の番号、判断の番号」のような注記は本文に書かない。
 - 過去の仕様（前はこうだった、いつ変わった）は、頁の終わりの `## 変更履歴` に、新しい順の箇条書きで書く。入った版が分かる物は版で、分からない物は日付で書き、issue か PR へのリンクを付ける。過去の仕様が無い物の決定日は書かなくてよい。
 - 確かめた場所（コードのファイル、記録、日付）は、その内容のそばに HTML コメント（`<!-- 確かめた場所: … -->`）で残し、消さない。コメントの中に `--` を書かない。
 - 「確かめていないこと」は、作者が作るときに困る物だけを短く本文に書く。それ以外は HTML コメントにする。
+
+### 収支を試す頁
+
+[収支を試す](../site/spec/cost.md) は、車両の値を入れると、損益分岐の乗車率 `L*` と、目安に入る運行費を出す頁（[#1563](https://github.com/128-bit-net/pak256/issues/1563)）。**車両の表・貨物の表・`speedbonus.tab`・`lstar.py` の帯や上限を変えたときは、次を流して一緒にコミットする。** 忘れると CI の `test`（`tools/test_cost_sim.py`）が落ちる。
+
+```sh
+python -X utf8 tools/cost_sim.py           # data.json を書き直す
+python -X utf8 tools/cost_sim.py --check   # 合っているかだけを見る
+```
+
+頁の計算は `calc.mjs` に書き直してある。**`lstar.py` の式か丸め方を変えたら、`calc.mjs` も同じに直す。** 照らし合わせは Node で流す（CI は `ubuntu-latest` に入っている Node。手元に Node が無ければ飛ばす）。
 
 ### 乗り物の一覧の頁
 
@@ -677,7 +714,7 @@ python -X utf8 tools/page_shot.py --port 4391 --width 1024 --out work/tree.png /
 python -X utf8 tools/page_shot.py --out work/x.png http://localhost:4391/pak256/spec/tree.html
 ```
 
-- ページは `/` で始まる道筋（サイトの `/pak256` の後ろ）か、`http://` の URL。道筋のときは `--port` が要る。Git Bash では `/` で始まる引数がパスに変換されるので、`MSYS_NO_PATHCONV=1` を前に付ける（PowerShell では要らない）。
+- ページは `/` で始まる道筋（サイトの `/pak256` の後ろ）か、`http://` の URL。道筋のときは `--port` が要る。Git Bash では、出力先を `C:/…` の形にし、頁は URL の全体で渡す（`/c/…` の出力先や `/` で始まる引数は、別のパスに化けることがある。道筋で渡すなら `MSYS_NO_PATHCONV=1` を前に付ける）。
 - 出力は `--out`（1 ページ）か `--out-dir`（ファイル名は道筋から。`/spec/tree.html` は `spec-tree.png`）。幅の既定は 1280。
 - 画像を全部読み込ませてから（遅延読み込みの画像も）、高さを測って撮る。読み込めなかった画像があれば、その URL を出して、そのページは撮らずに失敗にする（終了コード 1。撮れたページの PNG は残る）。ページが HTTP 4xx・5xx を返したとき（ページ名の打ち間違い）と、高さが 16000px を超えるページも失敗にする。
 - Edge は `--user-data-dir` を一時のフォルダにして起動し、終わったら起動した PID を木ごと閉じて一時のフォルダを消す。Edge の場所は `C:\Program Files (x86)\Microsoft\Edge\Application\` か `C:\Program Files\Microsoft\Edge\Application\`、違う所なら環境変数 `PAK256_EDGE`。
@@ -699,13 +736,13 @@ OTRP の fork の `simmain.cc` を読み、v64 で起動して確かめた（202
 
 ### 作り方
 
-1. OTRP v64 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
+1. OTRP v64_3 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
 2. 後で消すつもりの物（仮の停留所・駅・見本の物）を置かない。pak から消すと、地図のその物が欠ける。
 3. 建てた直後の建物は、ゲームを進めて建設中の絵が終わってから保存する。
 4. 映したい場所に画面を合わせて保存し、`demo/demo.sve` に置き換える。圧縮は gzip・bzip2・無圧縮のどれか（`tools/check_demo.py` が読める形）。
    - スクリプトの `world.save_game("<名前>")` でも保存できる（戻りは成功が `null`。2026-12-12、#505、OTRP v64、`tools/game.py` で開いたゲーム）。作業フォルダの `save/<名前>.sve` にできる。`game.py` は閉じると作業フォルダを消すので、閉じる前に写すか、`--keep` を付ける（残しても、同じポートで次に起動すると作り直して消えるので、その前に写す）。
      - 形式は bzip2 になる（本体の `config/simuconf.tab` の `saveformat`。検証環境の指定もコードの既定も bzip2）。`check_demo.py` と `demo_citycar.py` の読み方で読めた。
-     - 1 行目の pak の名前は、本体の `-objects` に渡した作業フォルダの pak のフォルダの名前になる。`game.py` では `--pak` を付けても常に `Simutrans 0.122.0.64-pak`（今の `demo.sve` は `-pak256`）。`-pak` の物を `demo.sve` に置いても、起動の画面に映った。
+     - 1 行目の pak の名前は、本体の `-objects` に渡した作業フォルダの pak のフォルダの名前になる。`game.py` では `--pak` を付けても常に `Simutrans 0.122.0.64-pak`（`demo.sve` は `-pak256` に書き直して置く）。`-pak` の物を `demo.sve` に置いても、起動の画面に映った。
      - 画面の位置は残る（升の単位。`gui.jump` で飛んだ所で確かめた）。拡大率は残らない（`gui.set_zoom(5)` のまま保存して読み直すと、位置は同じで、拡大率は起動の既定に戻った）。
 5. `python -X utf8 tools/build.py` の後、`python -X utf8 tools/check_demo.py` を流す。街の車の値は `python -X utf8 tools/demo_citycar.py` で確かめる（CI も同じものを流す。違えば `--write`。下の「街の車の値を合わせる」）。
 6. ゲームで確かめる: `-load` を付けずに起動して、地図が映ることを画面で見る（`tools/title_shot.py`。[game-check.md](game-check.md) の「起動の画面を撮る」）。保存データの中に手元のパスや個人の情報が無いことも見る。
@@ -729,12 +766,26 @@ python -X utf8 tools/demo_citycar.py --write   # demo.sve の 2 つの値だけ�
 
 CI が `tools/check_demo.py` を流し、`demo.sve` が使う `pak256_`・`ami_` の名前が組んだ pak に無ければ失敗する。失敗したら、`demo.sve` を作り直す。名前を変えない中身の変更（大きさ・way の種類など）と、`pak256_`・`ami_` で始まらない名前（貨物・地面など）は、この検査で分からない。
 
-遊ぶ人の保存データのために、CI の `build` ジョブは `tools/check_names.py` も流す（[#313](https://github.com/128-bit-net/pak256/issues/313)）。前の版の Release の zip と `build/pak/` を `makeobj list` で比べ、前の版にある (種類, 名前) が 1 つでも無ければ失敗する。名前の頭は問わず、よそから取り込んだ物が消えた場合も、種類だけが変わった物も止まる。ただし、地面・GUI・煙の pak（`ground.*.pak`・`gui.pak`・`smoke.pak`）は `makeobj list` の表に行が出ないので、この検査では分からない。
+遊ぶ人の保存データのために、CI の `build` ジョブは `tools/check_names.py` も流す（[#313](https://github.com/128-bit-net/pak256/issues/313)・[#1538](https://github.com/128-bit-net/pak256/issues/1538)）。公開した全部の版（プレリリースも）の物と `build/pak/` を比べる。保存データは物を名前で引き、名前が同じでも中身の形が変わると、置いてある物が壊れるため。
 
-- 前の版は、公開済み（下書き・プレリリースでない）の `v*` の Release のうち番号がいちばん大きい物。タグの CI では、そのタグより小さい番号から選ぶ。それより前の版にだけある名前は見ない。
-- 消してよいときは、`tools/removed_names.txt` に 1 行 1 つで「種類 名前 # 理由」を足す（種類と名前は失敗のログのとおり。理由は省けない）。次の版を出すと行は効かなくなる（ログに「消してよい」と出る）ので、消す。
-- 当てはまる Release が 1 つも無いときは通す。Release の一覧か zip が取れない・読めないときは失敗する（黙って通さない。GitHub の側の一時の失敗なら、ジョブを流し直す）。
-- 手元では `python -X utf8 tools/build.py` の後に `python -X utf8 tools/check_names.py`（`gh auth login` が要る。zip を持っていれば `--prev <zip>`）。
+| 変更 | 結果 |
+|---|---|
+| (種類, 名前) が消える（名前の頭は問わない。種類だけが変わっても同じ） | 止める。`tools/removed_names.txt` に書くと通る |
+| 建物・産業の大きさ、向きの数の減り・並べ替え、道・橋・トンネル・車両・標識などの waytype・system_type、車庫・停留所の建物の種類 | 止める。通す口は無いので、別の名前で足して古い物は隠して残す |
+| 道・橋・トンネルの waytype と system_type の組ごと、踏切の道の組ごとの数が 0 になる。道と橋は、道具の欄に出る（アイコンのある）物が 0 になる | 止める（`removed_names.txt` に書いても通らない）。置いた地図が開けないか、別の物に替わるため |
+| 道・橋・トンネルの最高速度、道と道の組に使う踏切（直前の版から） | 知らせるだけ |
+
+- 向きの並べ替えと途中への差し込みは、「前の版の番号の絵がその番号に無くなり、別の番号にある」で見る。並べ替えと描き直しを同時にした物は見つからないので、しない。
+- 例外は、片側ホームの駅の向き 0〜7 と 8〜15 の入れ替えだけ（[#1550](https://github.com/128-bit-net/pak256/issues/1550)。`check_names.py` の `SWAPPED` の名前を、v0.25.0 より前の版と比べるときに限る）。ほかの並べ替えは止める。
+- 送電線の system_type は比べない（本体の `leitung_t::rdwr` は名前だけで引く）。
+- 地面・GUI・煙の pak は物の名前が無いので、見ない。
+- pak は `makeobj list` でなく節を直に読む（`makeobj list` は `power.pak` の途中で一覧を打ち切り、`pak256_powerline`・`pak256_power_tunnel` が出ない。2026-12-29 に makeobj 60.12 で確かめた）。
+- 消してよいときは、`tools/removed_names.txt` に 1 行 1 つで「種類 名前 # 理由」を足す（種類と名前は失敗のログのとおり。理由は省けない）。版を出しても行は消さない。
+- 比べる相手は `tools/released_objects.json`（版ごとの zip を毎回取らないための表）。表に無い公開済みの版は、CI がその場で zip を取って比べるので、足し忘れても抜けない。
+- **版を公開した後**（プレリリースでも）: `python -X utf8 tools/released_objects.py` で表に足し、差分を PR にする（`gh auth login` が要る。表を作り直すときは `--rebuild`。版の数だけ zip を取る）。
+- タグの CI で表に無い版を取るときは、そのタグより前の版だけを取る（表にある版は全部比べる）。
+- 表や zip が取れない・読めないときは失敗する（黙って通さない。GitHub の側の一時の失敗なら、ジョブを流し直す）。makeobj を上げて節の版が変わったら `pak_meta.py` の読む位置を直す。
+- 手元では `python -X utf8 tools/build.py` の後に `python -X utf8 tools/check_names.py`（1 つの版とだけ比べるときは `--prev <zip>`）。
 
 ## AMI の同梱をやめた（#335）
 

@@ -27,7 +27,7 @@ PLATFORM_Z = D.PLATFORM_Z    # ホームの上面の高さ（車両の検査が�
 ELEV_SHIFT = D.ELEV_SHIFT    # 高架の駅の絵を上へずらした分（検査が読む）
 
 def freight_column(layout):
-    """貨物の駅の向き（0〜15。rail_stops/draw_stops.py の先頭の並び）→ シートの列（layout.py の FREIGHT_COLUMNS）。
+    """貨物の駅の絵の番号（0〜15。8 以上が線路の奥。向きとの対応は rail_stops/draw_stops.py の column_of）→ シートの列（layout.py の FREIGHT_COLUMNS）。
 
     クレーンのある升は、単独（両端）と南・東の端。北・西の端と長い駅の中間は、クレーンの無い升（#1080）。
     """

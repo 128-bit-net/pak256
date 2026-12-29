@@ -741,7 +741,7 @@ class RealInfraAffectedTest(unittest.TestCase):
         self.assertNotIn("pak256_rail", got)
 
     def test_dims_file_selects_the_objects_that_read_it(self):
-        self.assertEqual(self.affected("infra/road/dims.json"), ["pak256_road_depot", "pak256_road_tunnel"])
+        self.assertEqual(self.affected("infra/road/dims.json"), ["pak256_road_depot", "pak256_road_depot_brick", "pak256_road_tunnel"])
 
     def test_ground_way_selects_the_deck_tunnel_and_catenary(self):
         got = self.affected("infra/rail/pak256_rail/way.json")

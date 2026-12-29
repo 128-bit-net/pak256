@@ -339,6 +339,8 @@ pak256_road_tunnel
 Road Tunnel
 pak256_road_depot
 Road Depot
+pak256_road_depot_brick
+Brick Road Depot
 pak256_crossing_rail_road_city
 Level Crossing (Railway, Town Road)
 pak256_crossing_rail_road_inter
@@ -523,22 +525,36 @@ pak256_road_min_speed_60
 Minimum Speed 60
 pak256_bus_stop
 Bus Stop
+pak256_bus_stop_wood
+Wooden Bus Stop
 pak256_bus_stop_both
 Bus Stop (Shelters on Both Sides)
+pak256_bus_stop_both_wood
+Wooden Bus Stop (Shelters on Both Sides)
 pak256_truck_stop
 Truck Loading Bay
+pak256_truck_stop_brick
+Brick Truck Loading Bay
 pak256_tram_stop
 Tram Stop
+pak256_tram_stop_wood
+Wooden Tram Stop
 pak256_tram_stop_both
 Tram Stop (Shelters on Both Sides)
+pak256_tram_stop_both_wood
+Wooden Tram Stop (Shelters on Both Sides)
 pak256_train_station
 Train Station
+pak256_train_station_wood
+Wooden Station
 pak256_train_station_elev
 Elevated Train Station
 pak256_pier
 Pier
 pak256_quay
 Quay
+pak256_quay_brick
+Quay (Brick Shed)
 pak256_quay_busy
 Quay (Loading)
 pak256_quay_plain
@@ -563,20 +579,34 @@ pak256_monorail_freight_station
 Monorail Freight Station
 pak256_narrow_train_station
 Narrow Gauge Station
+pak256_narrow_train_station_wood
+Narrow Gauge Wooden Station
 pak256_narrow_freight_station
 Narrow Gauge Freight Station
+pak256_narrow_freight_station_brick
+Narrow Gauge Brick Freight Station
 pak256_wide_train_station
 Broad Gauge Station
+pak256_wide_train_station_wood
+Broad Gauge Wooden Station
 pak256_wide_freight_station
 Broad Gauge Freight Station
+pak256_wide_freight_station_brick
+Broad Gauge Brick Freight Station
 pak256_freight_station
 Freight Station
+pak256_freight_station_brick
+Brick Freight Station
 pak256_freight_station_elev
 Elevated Freight Station
 pak256_train_station_terminus
 Terminal Station
+pak256_train_station_terminus_wood
+Wooden Terminal Station
 pak256_train_station_both
 Two-Platform Station
+pak256_train_station_both_wood
+Wooden Two-Platform Station
 pak256_train_station_open
 Open Platform Station
 pak256_train_station_open_both
@@ -585,14 +615,26 @@ pak256_train_station_wait
 Waiting Room Station
 pak256_train_station_wait_both
 Two-Platform Waiting Room Station
+pak256_train_station_open_wood
+Wooden Open Platform Station
+pak256_train_station_open_both_wood
+Wooden Open Two-Platform Station
+pak256_train_station_wait_wood
+Wooden Waiting Room Station
+pak256_train_station_wait_both_wood
+Wooden Two-Platform Waiting Room Station
 pak256_train_station_bridge
 Footbridge Station
 pak256_train_station_bridge_side
 Footbridge Station, one side
 pak256_narrow_train_station_terminus
 Narrow Gauge Terminal Station
+pak256_narrow_train_station_terminus_wood
+Narrow Gauge Wooden Terminal Station
 pak256_narrow_train_station_both
 Narrow Gauge Two-Platform Station
+pak256_narrow_train_station_both_wood
+Narrow Gauge Wooden Two-Platform Station
 pak256_narrow_train_station_bridge
 Narrow Gauge Footbridge Station
 pak256_narrow_train_station_bridge_side
@@ -605,10 +647,22 @@ pak256_narrow_train_station_wait
 Narrow Gauge Waiting Room Station
 pak256_narrow_train_station_wait_both
 Narrow Gauge Two-Platform Waiting Room Station
+pak256_narrow_train_station_open_wood
+Narrow Gauge Wooden Open Platform Station
+pak256_narrow_train_station_open_both_wood
+Narrow Gauge Wooden Open Two-Platform Station
+pak256_narrow_train_station_wait_wood
+Narrow Gauge Wooden Waiting Room Station
+pak256_narrow_train_station_wait_both_wood
+Narrow Gauge Wooden Two-Platform Waiting Room Station
 pak256_wide_train_station_terminus
 Broad Gauge Terminal Station
+pak256_wide_train_station_terminus_wood
+Broad Gauge Wooden Terminal Station
 pak256_wide_train_station_both
 Broad Gauge Two-Platform Station
+pak256_wide_train_station_both_wood
+Broad Gauge Wooden Two-Platform Station
 pak256_wide_train_station_bridge
 Broad Gauge Footbridge Station
 pak256_wide_train_station_bridge_side
@@ -621,6 +675,14 @@ pak256_wide_train_station_wait
 Broad Gauge Waiting Room Station
 pak256_wide_train_station_wait_both
 Broad Gauge Two-Platform Waiting Room Station
+pak256_wide_train_station_open_wood
+Broad Gauge Wooden Open Platform Station
+pak256_wide_train_station_open_both_wood
+Broad Gauge Wooden Open Two-Platform Station
+pak256_wide_train_station_wait_wood
+Broad Gauge Wooden Waiting Room Station
+pak256_wide_train_station_wait_both_wood
+Broad Gauge Wooden Two-Platform Waiting Room Station
 pak256_station_house_small
 Small Station Building
 pak256_station_house_large
@@ -771,6 +833,14 @@ pak256_horse_omnibus
 Horse Omnibus
 pak256_horse_wagon
 Horse Wagon
+pak256_horse_log_wagon
+Horse Timber Wagon
+pak256_horse_goods_wagon
+Horse Goods Wagon
+pak256_horse_steel_wagon
+Horse Steel Wagon
+pak256_horse_mail
+Horse Mail Coach
 pak256_bus_1930
 Bonnet Bus
 pak256_coal_truck_1930
@@ -785,6 +855,8 @@ pak256_city_bus
 City Bus
 pak256_mail_truck
 Mail Truck
+pak256_mail_truck_1930
+Bonnet Mail Truck
 pak256_post_truck
 Post Van
 pak256_coal_truck

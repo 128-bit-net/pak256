@@ -1478,6 +1478,38 @@ class DriveLangTest(unittest.TestCase):
         self.assertEqual(len(self.clicks(g)), 1)
         self.assertEqual((g.state["drive_left"], g.state["signals_on_left"]), (True, False))
 
+    def test_left_signals_sets_both(self):
+        g = self.run_set("left-signals", left=False, signals=False)
+        self.assertEqual(len(self.clicks(g)), 2)
+        self.assertEqual((g.state["drive_left"], g.state["signals_on_left"]), (True, True))
+
+    def test_left_signals_on_left_map_still_checks_signals(self):
+        g = self.run_set("left-signals", left=True, signals=False)
+        self.assertEqual(len(self.clicks(g)), 1)
+        self.assertTrue(g.state["signals_on_left"])
+
+    def test_left_signals_stops_when_signals_box_stays_off(self):
+        original = self.fake
+
+        def fake(**kw):
+            g = original(**kw)
+            sq = g.sq
+            signals_y = self.WY + game.DRIVE_BOXES["signals_on_left"]
+
+            def stubborn(code, **k):  # signals_on_left のクリックだけ効かない
+                if "gui.click" in code and code.endswith(f", {signals_y}); return 1"):
+                    g.log.append(code)
+                    return "1"
+                return sq(code, **k)
+
+            g.sq = stubborn
+            return g
+
+        self.fake = fake
+        with self.assertRaises(RuntimeError) as cm:
+            self.run_set("left-signals", left=False, signals=False)
+        self.assertIn("狙いと違う", str(cm.exception))
+
     def test_left_already_left_does_not_open_window(self):
         g = self.run_set("left", left=True)
         self.assertEqual(g.log, ["return settings.get_drive_on_left()"])
