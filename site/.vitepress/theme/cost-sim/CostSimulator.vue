@@ -103,7 +103,8 @@ const result = computed(() => {
   const [head, ...cars] = m.groups
   const isLoco = m.way === 'track' && kind(m.good) === 'passenger' && head.payload === 0 && head.power > 0 && cars.some((g) => g.payload > 0)
   return {
-    loco: isLoco ? costRange(data, m, ym, data.locoBand) : null,
+    // 目安に入る範囲と、pak128 の多くが入る帯の両方に入る運行費
+    loco: isLoco && range ? overlap(range, costRange(data, m, ym, data.locoBand)) : null,
     band, pct, speed, ym, range, why,
     state: verdict(pct, band),
     base: baseSpeed(data, m.way, ym),
@@ -115,6 +116,14 @@ const result = computed(() => {
     sum: summarize(data, m, form.intro, retire.value),
   }
 })
+
+// 2 つの運行費の範囲 [下, 上] の重なり。無ければ null
+function overlap(a, b) {
+  if (!b) return null
+  const low = Math.max(a[0], b[0])
+  const high = Math.min(a[1], b[1])
+  return low <= high ? [low, high] : null
+}
 
 const STATES = {
   cheap: { mark: '↓', word: '安すぎる' },
@@ -215,7 +224,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
           </p>
         </div>
 
-        <p v-if="result.loco" class="notice">pak128 の機関車 + 客車 4 両の多くは {{ data.locoBand[0] }}〜{{ data.locoBand[1] }}% です。この編成なら、運行費 <strong>{{ n(result.loco[0]) }}〜{{ n(result.loco[1]) }}</strong> にあたります。</p>
+        <p v-if="result.loco" class="notice">機関車が客車を引く編成は、<strong>運行費 {{ n(result.loco[0]) }}〜{{ n(result.loco[1]) }}</strong> から選ぶと、pak128 の手本に近くなります。目安の {{ result.band[0] }}〜{{ result.band[1] }}% は電車や気動車も合わせた広い範囲で、pak128 の機関車 + 客車 4 両の多くは {{ data.locoBand[0] }}〜{{ data.locoBand[1] }}% です。</p>
         <p v-if="result.why && 'zero' in result.why" class="notice">
           相手の車両の費用だけで、目安の上の {{ result.band[1] }}% を超えています（自分の車両の運行費が 0 でも {{ n(result.why.zero) }}%）。相手の車両の運行費を下げるか、定員や両数を見直してください。
         </p>
@@ -331,8 +340,8 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
             <input v-model.number="loadPct" type="range" min="0" max="100" step="1" />
           </label>
           <dl class="money">
-            <dt>収入</dt><dd class="b"><i class="rev" :style="{ width: `${trip.wRevenue}%` }" /></dd><dd class="v">{{ money(trip.revenue) }}</dd>
-            <dt>費用</dt><dd class="b"><i class="cost" :style="{ width: `${trip.wCost}%` }" /></dd><dd class="v">{{ money(trip.cost) }}</dd>
+            <dt>収入</dt><dd class="b"><i class="rev" :style="{ width: `${trip.wRevenue}%` }" /></dd><dd class="v">${{ money(trip.revenue) }}</dd>
+            <dt>費用</dt><dd class="b"><i class="cost" :style="{ width: `${trip.wCost}%` }" /></dd><dd class="v">${{ money(trip.cost) }}</dd>
           </dl>
           <p class="profit"><span>{{ trip.profit > 0 ? '利益（黒字）' : trip.profit < 0 ? '損（赤字）' : '損得なし' }}</span><strong :class="{ minus: trip.profit < 0 }">{{ trip.profit < 0 ? '−' : '' }}${{ money(Math.abs(trip.profit)) }}</strong></p>
           <p class="payback">
@@ -394,7 +403,7 @@ const title = (i) => (i === 0 ? '自分の車両' : `相手の車両 ${i}`)
 .over { background: repeating-linear-gradient(135deg, var(--vp-c-red-2) 0 2px, var(--vp-c-red-soft) 2px 7px); }
 .bar .aim { width: 12px; margin-left: -6px; }
 .aim { background: var(--vp-c-green-2); }
-.bar .needle { top: -4px; bottom: -4px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--vp-c-text-1); box-shadow: 0 0 0 2px var(--vp-c-bg); }
+.bar .needle { top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--vp-c-text-1); }
 .ticks { position: relative; height: 22px; margin-top: 6px; color: var(--vp-c-text-2); }
 .ticks span { position: absolute; transform: translateX(-50%); line-height: 20px; }
 .ticks span:first-child { transform: none; }
