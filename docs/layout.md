@@ -132,6 +132,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `zip_readme.txt` | 配布の zip の `pak256/readme.txt` の元（`{version}` が版の名前になる） |
 | `test_check_zip.py` | `check_zip.py` の検査（合成した pak と zip で、抜けた物・道・道路名を見つけること） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
+| `load_check.py` | 組んだ pak を直に読み（途中で切れた pak・参照先の無い参照・同じ名前の物）、`--sim` を付けると画面なしの本体に読ませる（下の「本体に読ませる確かめ」。CI の `build` ジョブ） |
+| `test_load_check.py` | `load_check.py` の検査（手で組んだ pak と、本体の出力の行。本体は使わない） |
 | `test_check_demo.py` | `check_demo.py` の検査（保存データの名前の読み方・`makeobj list` の読み方） |
 | `check_names.py` | 公開した全部の版の物と `build/pak/` を比べ、前の版の地図が壊れる変更を止める検査（下の「物を消す・名前を変えるとき」。CI で流す） |
 | `pak_meta.py` | pak の節を直に読み、物の名前と、大きさ・向き・道の種類などの値を出す（`check_names.py` が使う） |
@@ -155,6 +157,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` を記録する部品（`run_tests.py` と CI の `redraw` が使う） |
 | `ci/read_trace/sitecustomize.py` | 検査が開いた全部のファイルを記録する部品（`pick_tests.py --record` が使う） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する。まず gh で本家の配布物を取り、取れなければ `ci.env` の `MAKEOBJ_FALLBACK_URL` から curl で取る（下の「クラウドの Claude Code」）。どちらも取れなければ理由を出して 0 以外で終わる |
+| `ci/setup_otrp.sh` | CI の Linux に、画面なしで動かす OTRP の公開版の実行ファイルを用意する（タグと zip の SHA-256 は `ci.env`。下の「本体に読ませる確かめ」） |
 | `ci/setup_cloud.sh` | クラウドの Claude Code の環境のセットアップスクリプトから呼ぶ。`tools/requirements.txt`・makeobj・bpy（PyPI の Blender）を入れ、`blender` のふりをするスクリプトを PATH に置く（下の「クラウドの Claude Code」。#781） |
 | `ci/bpy_blender.py`・`test_bpy_blender.py` | PyPI の bpy を `blender` の実行ファイルのふりで動かす入口（`render.py` が呼ぶ引数を読んで、スクリプトを bpy の中で流す）と、その引数の読み方の検査（bpy は使わない。#781） |
 | `test_balance_run.py` | `vehicle_check/balance_run.py` の読み取り（月の集め方・列の順）と、保存データの年代設定の書き換え、`convoy_stats.py` の読む順の検査。ゲームは起動しない |
@@ -553,7 +556,7 @@ pak256/CREDITS.md
 CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.github/workflows/docs-lint.yml`（全部の PR と main への push。版は `ci.env`）。
 
 - PR と main への push では、`changes` のジョブの後に、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
-  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」） → `tools/source_zip.py`（下の「makeobj だけで組む zip」）。配布の zip は artifact `pak256-zip`、makeobj だけで組む zip は `pak256-source-zip` に置く。
+  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」） → `tools/source_zip.py`（下の「makeobj だけで組む zip」）。配布の zip は artifact `pak256-zip`、makeobj だけで組む zip は `pak256-source-zip` に置く。最後に、組んだ pak を画面なしの本体に読ませる（下の「本体に読ませる確かめ」）。
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 2 組に分けて 2 本のジョブ（`test (1)`・`test (2)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。`--shard` の分母はジョブの数（`strategy.job-total`）で、組を増やすときは `ci.yml` の matrix に番号を足す。#746）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。描き直しが `.md` を開いたら失敗にする。
 - **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
@@ -563,7 +566,7 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - makeobj は警告（`Warning`）でも終了コード 0 なので、`build.py` がログの `Warning`・`ERROR` の行で失敗にする。CI も同じ。
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
-- 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 4 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
+- 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`・`OTRP_TAG`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 5 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
 - `v*` のタグを打つと、同じ zip と、下の「makeobj だけで組む zip」を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
 
 ### makeobj だけで組む zip
@@ -581,6 +584,22 @@ python -X utf8 tools/source_zip.py <版の名前> --check
 - スクリプトは `build.py` と同じく、`.dat` を名前の順に渡し、`Warning`・`ERROR` の行で止まる。
 - `--check` は zip を空のフォルダに広げて組み、`build/pak/` とバイトまで比べる。CI ではタグのときだけ付ける。PR では `test_source_zip.py` が小さい物で同じことを見る。
 - CI の artifact は `pak256-source-zip`。大きさは約 160MB（2026-12-29。ほとんどが描いたシートの PNG）。
+
+### 本体に読ませる確かめ
+
+`tools/load_check.py`（[#1537](https://github.com/128-bit-net/pak256/issues/1537)）。CI の `build` ジョブが zip を置いた後に流す。手元（Windows）では `python -X utf8 tools/build.py` の後に `python -X utf8 tools/load_check.py` で、pak を直に読む方だけを流せる。
+
+- **直に読む**: 途中で切れた pak、参照先の無い参照、種類と名前の同じ物。
+- **本体に読ませる**（`--sim`・`--data`。Linux だけ）: `demo.sve` を読み込むシナリオを流し、終わりの行まで進むこと、誤りの行（`ERROR`・`FATAL ERROR`・スクリプトの誤り・`is overlaid` など）、pak から数えた名前が本体で全部引けることを見る。名前を引けない種類（街の車・歩行者・地面の物・踏切・煙・地面や道具の絵）は、直に読む方と誤りの行だけで見る。
+- 本体は `ci.env` の `OTRP_TAG` の公開版の Linux 版（zip を SHA-256 で確かめる。`tools/ci/setup_otrp.sh`）と、そのコミット（`OTRP_COMMIT`）の `simutrans/` のフォルダ。画面と音は SDL の `dummy` にする。実行に要る `libsdl2-2.0-0`・`libminiupnpc17` は、runner の ubuntu-24.04 の apt から入れる（版は固定しない）。ソースからは組まない。版を上げるときは 3 つを一緒に変える（`tools/game.py` の `EXE` とそろえる）。`ubuntu-24.04` で組まれた物なので、`build` ジョブの runner もこの版に固定する。
+- 本体の動き（OTRP v64_3、2026-12-29 に壊した pak で確かめた。[記録](records/2026-12-29_load-check.md)）:
+  - **必須でない参照の切れは、何も出ない**（連結の相手などが黙って空になる）。直に読む方だけが見つける。
+  - 必須の参照の切れは `FATAL ERROR` を出して、終わらずに残る。道具はこの行を見たら止める。
+  - 途中で切れた pak は `ERROR` を出して、その pak の物を飛ばして読み進める。
+  - 同じ名前の物は `Warning: object … is overlaid!` を出して、後の物を使う。
+  - 名前の一覧と本体の数は、同じ pak のフォルダから数えるので、pak ごと消えた物は分からない（それは `check_names.py` と `check_demo.py`）。
+- 本体の誤りの行のうち、pak の誤りでない物は `load_check.py` の `ALLOWED_ERRORS` に理由と一緒に書く（今は大きいロゴの pak が無い行だけ）。
+- 保存データの踏切の行（[game-check.md](game-check.md) の「踏切のログ」）は、地図の地面の踏切の升と座標が合い、升ごとに 1 回までなら通す。地図の向きを回して保存し直すと、本体の行の座標は回した後の値になり、合わずに落ちる（コードの読み）。
 
 ### 手元で流すテスト
 

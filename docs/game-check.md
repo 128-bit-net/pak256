@@ -922,7 +922,7 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 **踏切は、どれが敷かれたかを script から読めない。** 本体は敷いた道の速度に近い踏切を選ぶので、道具は踏切の `speed[i]` と同じ最高速度の道で敷く。pak に踏切が欠けていると別の踏切が敷かれて「置けた」になるので、`--pak` で配布の zip を確かめるときは、踏切の区画の画面も見る。
 
-**踏切のログ**: 保存データを開き直すと、本体は踏切 1 か所につき 1 回 `crossing_t::finish_rd: way/ground missing at x,y => ignore` を出す。遊びに害は無いので、件数と座標が置いた踏切と合えば合格にする。同じ座標が 2 回出る・踏切の無い升で出る・`disjoint diagonal legs`・`requested for waytypes` は失敗にする。
+**踏切のログ**: 保存データを開き直すと、本体は踏切 1 か所につき 1 回 `crossing_t::finish_rd: way/ground missing at x,y => ignore` を出す。遊びに害は無いので、件数と座標が置いた踏切と合えば合格にする。同じ座標が 2 回出る・踏切の無い升で出る・`disjoint diagonal legs`・`requested for waytypes` は失敗にする。この行が出るのは、本体が升を読んでいる途中（`grund_t::rdwr`）に踏切の `finish_rd` を 1 回呼び、読み途中の升がまだ引けないためと読める。全部読んだ後の 2 回目（`plans_finish_rd`）で道とつながる（OTRP v64_3 のコードの読み、2026-12-29、#1537）。CI の `load_check.py` も同じ形で合否を決める。
 
 ## 描き直しの検査を手で絞る（共通のファイルを直したとき、#1396）
 
