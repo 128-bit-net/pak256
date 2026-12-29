@@ -677,6 +677,19 @@ class TrimEndsTest(unittest.TestCase):
     }
     KEPT = {(2, 5): ((206, 217), (195, 253)), (2, 7): ((305, 217), (323, 253)), (2, 8): ((180, 279), (331, 279), (266, 287))}  # 消してはいけない画素（斜めの隣に覆われない所と、道床の中）
 
+    @staticmethod
+    def parts(row, col):
+        """角の形を作るコマ (行, 列)。曲がりは直線、T 字・十字は直線と曲がり（切り替わった絵は残る曲がり）。"""
+        if row == 2 and col < 10:
+            corner = next(n for n, c in ami_way_trim.CORNERS.items() if c[1] == col)
+            return [ami_way_trim.STRAIGHT[edge][0] for edge in corner]
+        for name, (first, straight, turns) in ami_way_trim.JUNCTIONS.items():
+            for state, cell in enumerate(ami_way_trim.junction_cells(*first)):
+                if cell == (row, col):
+                    return ([ami_way_trim.LINE_CELL[k] for k in straight]
+                            + [(2, ami_way_trim.CORNERS[t][1]) for t in ami_way_trim.cell_turns(name, turns, state)])
+        raise ValueError((row, col))
+
     def rail_only(self, name):
         """レールだけの絵の道（profile.rail_only。#364）。下の位置を決めた画素の検査は道床の画素を指すので、この道には当てない。"""
         return bool(ami_way.load_spec(ami_way.specs()[name]).get("profile", {}).get("rail_only"))
@@ -696,6 +709,7 @@ class TrimEndsTest(unittest.TestCase):
             def pixel(row, col, x, y):
                 return sheet.getpixel((col * ami_way.CELL_SIZE + x, row * ami_way.CELL_SIZE + y))
 
+            apron = ami_way_trim.has_apron(ami_way.load_spec(ami_way.specs()[name]))
             removed = dict(self.REMOVED)
             for (row, col), points in self.REMOVED.items():
                 if row == 3:  # 分岐器が切り替わった時の絵（2・3 行の 10〜14 列）も同じ点が消える（#527）
@@ -705,6 +719,8 @@ class TrimEndsTest(unittest.TestCase):
                     for x, y in points:
                         if (row, col, x, y) == (2, 5, 204, 216) and pixel(season, 3, x, y) != ami_way_trim.CLEAR:
                             continue  # どの軌間も、直線のコマにも画素がある点は、直線の帯の外ではない（狭軌は直線の縁の草が出る。#954）
+                        if apron and any(pixel(r + season, c, x, y) != ami_way_trim.CLEAR for r, c in self.parts(row, col)):
+                            continue  # 路肩のある線路は帯が広く、形を作る直線・曲がりにある点は形の外ではない（#1511）
                         self.assertEqual(pixel(row + season, col, x, y), ami_way_trim.CLEAR, (name, row + season, col, x, y))
                 # 切り替えの絵の奥の角は、重なる曲がりと直線があるセル（値 1 の nse・sew・nsew）だけ、y=217 まで直線の画素になっている
                 for col, x0, source in ((10, 304, (0, 2)), (13, 204, (0, 3)), (14, 204, (0, 3)), (14, 304, (0, 2))):
