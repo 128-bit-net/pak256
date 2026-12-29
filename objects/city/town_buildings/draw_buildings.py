@@ -363,15 +363,15 @@ BUILDINGS = {
         name="pak256_farmhouse",
         layouts=4,   # 向きを道具で選んで置く（#1488）
         lit=True,
-        dat={"type": "res", "level": 1, "chance": 0, "preservation_year": 1},
-        note="手で置く古い農家。街は建てない（chance=0）。建て替えない（preservation_year=1。年代設定が有効のとき）",
+        dat={"type": "cur", "passengers": 0, "chance": 0},
+        note="手で置く古い農家。名所（旅客 0）。市域に入らず、街は建てない（chance=0）",
     ),
     "barn": dict(
         name="pak256_barn",
         layouts=4,
         lit=True,
-        dat={"type": "res", "level": 1, "chance": 0, "preservation_year": 1},
-        note="手で置く古い納屋。街は建てない（chance=0）。建て替えない（preservation_year=1。年代設定が有効のとき）",
+        dat={"type": "cur", "passengers": 0, "chance": 0},
+        note="手で置く古い納屋。名所（旅客 0）。市域に入らず、街は建てない（chance=0）",
     ),
 }
 

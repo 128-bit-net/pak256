@@ -1,5 +1,6 @@
 """損益分岐の乗車率 L* の道具（lstar.py）の検査と、現役の間の上限（docs/balance.md の 5.3）の検査。MIT License。"""
 import copy
+import json
 import os
 import sys
 import unittest
@@ -7,9 +8,9 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lstar  # noqa: E402
 
-# 上限（docs/balance.md の 5.3）。飛行機は引退年を整数の年に丸めたので、表の値（%、四捨五入）で 109 まで（#732）
-LIMIT = 100
-AIR_LIMIT = 109
+# 上限（docs/balance.md の 5.3）。飛行機は表の値（%、四捨五入）で AIR_LIMIT まで
+LIMIT = lstar.LIMIT
+AIR_LIMIT = lstar.AIR_LIMIT
 
 # 上限を超えている編成: ラベル → (今の現役の間の最大 %, 理由)。値は直していない（理由の欄の扱い。docs/balance.md の 5.3。#705）。
 # 最大がこの数と違ったら落ちる（悪くなっても、良くなっても書き直す）。上限に収まったら、この一覧から外さないと落ちる
@@ -207,6 +208,20 @@ class TestLimit(unittest.TestCase):
                           extra=(("pak256_express_emu_middle", 1), ("pak256_express_emu_tail", 1)))
         peak = max(x for _, x in lstar.series(self.vehicles, self.goods, self.bonus, c))
         self.assertLessEqual(peak * 100, LIMIT)
+
+    def test_shortest_super_express_emu_stays_within_the_limit(self):
+        c = lstar.Consist("super_express_emu 3 両", "pak256_super_express_emu_lead",
+                          extra=(("pak256_super_express_emu_middle", 1), ("pak256_super_express_emu_tail", 1)))
+        peak = max(x for _, x in lstar.series(self.vehicles, self.goods, self.bonus, c))
+        self.assertLessEqual(peak * 100, LIMIT)
+
+    def test_super_express_emu_keeps_its_speed(self):
+        # 4 両と 8 両は満員でも 240km/h で、高速の線路の制限を超えない（#1522）
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "infra", "rail", "pak256_rail_fast", "way.json"), encoding="utf-8") as f:
+            limit = json.load(f)["dat"]["topspeed"]
+        for n in (4, 8):
+            cars = [(self.vehicles[f"pak256_super_express_emu_{p}"], k) for p, k in (("lead", 1), ("middle", n - 2), ("tail", 1))]
+            self.assertEqual(lstar.speed_kmh(self.goods, cars, 1.0), limit, f"{n} 両")
 
     def broken(self, name, change):
         vehicles = copy.deepcopy(self.vehicles)

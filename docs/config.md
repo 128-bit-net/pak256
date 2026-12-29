@@ -36,7 +36,7 @@ pak256 の道路の名前（`pak256_road_city`・`pak256_road_cobble`・`pak256_
 | キー | 値 | 理由 |
 |---|---|---|
 | `city_road[0]` | `pak256_road_city,1920,2999` | 1920 年からの街の中は舗装の街の道路（40km/h）。年代設定を切った地図では、本体は一覧の最初の道路を使うので、舗装を必ず 0 番に置く（`dataobj/settings.cc` の `get_timeline_road_type`。[#1406](https://github.com/128-bit-net/pak256/issues/1406)・[#1408](https://github.com/128-bit-net/pak256/issues/1408)）。 |
-| `city_road[1]` | `pak256_road_cobble,0,1920` | 1920 年までは石畳の道（40km/h）。登場年の 0 は、本体がその道路自身の登場年（1900 年）に置き換える。1900 年より前に始めたときは、本体が速さ 50km/h 以下の別の道路で代わりにする（街どうしは 80km/h 以下）。開始年は 1930 年なので影響しない。 |
+| `city_road[1]` | `pak256_road_cobble,0,1920` | 1920 年までは石畳の道（39km/h）。登場年の 0 は、本体がその道路自身の登場年（1900 年）に置き換える。1900 年より前に始めたときは、本体が速さ 50km/h 以下の別の道路で代わりにする（街どうしは 80km/h 以下）。開始年は 1930 年なので影響しない。 |
 | `intercity_road[0]` | `pak256_road_city,0,1930` | 1930 年までは街どうしも街の道路。 |
 | `intercity_road[1]` | `pak256_road_inter,1930,2999` | 1930 年から街どうしの道路（120km/h）。 |
 | `city_road` の並び | — | 年代設定を切った地図は、一覧の**最初の行**を街の道路にする（`dataobj/settings.cc` の `get_timeline_road_type`。2026-12-27 にゲームでも確かめた。#1406）。古い街の道路を足すときは、今の舗装を `city_road[0]` に置く。街は、歩道の無い道を含め、建物の隣の道を 1 升ずつ今の `city_road` に張り替える（`simcity.cc` の `update_city_street`。「街の道路にしない」の道は除く）。 |
@@ -154,7 +154,7 @@ pak256 の道路の名前（`pak256_road_city`・`pak256_road_cobble`・`pak256_
 - 路面軌道の架線 `pak256_tram_catenary` は、線路の段の架線（`wayobjs(2)`）に並ぶ。本体は `tram_track` の way-object を線路（`wt_rail`）の物として扱う。そのため路面電車の段にも `wayobjs(2)` と架線の撤去（`general_tool[33]` の道の種類 2）を置く（線路の架線も一緒に並ぶ）。
 - 路面電車の道具（`toolbar[5]`。#153。アイコンはバーの 3 番）は `ways(2,7)`（本体は `tram_track` の way を線路の路面軌道として扱う）・架線（`wayobjs(2)`）・路面電車の信号だけのボタン（`general_tool[20],,,pak256_tram_signal`。#1415）・信号（`signs(2)`。本体は路面電車の信号を線路の信号として読むので、線路の信号も並ぶ。[signals.md](signals.md)）・信号の撤去（`general_tool[46]`）・軌道の撤去（`general_tool[17]` の線路。アイコンは線路の撤去と同じ 46 番）・架線の撤去（`general_tool[33]`）・`buildings(33,7)`（車庫）・`buildings(34,7)`（停留所）・`buildings(35,7)`（拡張。今は無い）。`ways(2,7)` には、`waytype=tram_track` の way が並ぶ（今は `pak256_tram_track`・石の `pak256_tram_track_cobble`（#1464）と、狭軌・広軌の道に重ねる `pak256_rail_overlay`）。
 
-- **景観ツール**（`toolbar[14]`。#1485。特殊 `toolbar[11]` の中から開く。アイコンはバーの 65 番）は、地面の飾りを 1 つずつ置く道具（`general_tool[44]`）と、手で置く古い建物を向きごとに置く道具（`general_tool[22]`。#1488）を並べる。書き方は [scenery.md](scenery.md)。
+- **景観ツール**（`toolbar[14]`。#1485。特殊 `toolbar[11]` の中から開く。アイコンはバーの 65 番）は、地面の飾りを 1 つずつ置く道具（`general_tool[44]`）と、手で置く古い建物を置く道具（`general_tool[22]`。#1488・#1544。物ごとに 1 つで、向きは乱数）を並べる。書き方は [scenery.md](scenery.md)。
 
 ### ほかの pak セットと比べて足した道具（#1219）
 

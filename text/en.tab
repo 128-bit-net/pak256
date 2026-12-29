@@ -277,14 +277,24 @@ pak256_builders_yard_1880
 Builders' Merchant
 pak256_builders_yard
 Builders' Merchant
+pak256_rail_light
+Light Railway Track
 pak256_rail
 Railway Track
+pak256_rail_fast
+High-speed Railway Track
+pak256_rail_fast_elev
+High-speed Elevated Railway
 pak256_rail_elev
 Elevated Railway
+pak256_rail_fast_bridge
+High-speed Railway Bridge
 pak256_rail_bridge
 Railway Bridge
 pak256_rail_bridge_trestle
 Railway Bridge (Trestle)
+pak256_rail_fast_tunnel
+High-speed Railway Tunnel
 pak256_rail_tunnel
 Railway Tunnel
 pak256_rail_depot
@@ -335,6 +345,8 @@ pak256_road_elev
 Elevated Road
 pak256_road_bridge
 Road Bridge
+pak256_road_bridge_stone
+Road Bridge (Stone Arch)
 pak256_road_tunnel
 Road Tunnel
 pak256_road_depot
@@ -615,6 +627,14 @@ pak256_train_station_wait
 Waiting Room Station
 pak256_train_station_wait_both
 Two-Platform Waiting Room Station
+pak256_train_station_open_wood
+Wooden Open Platform Station
+pak256_train_station_open_both_wood
+Wooden Open Two-Platform Station
+pak256_train_station_wait_wood
+Wooden Waiting Room Station
+pak256_train_station_wait_both_wood
+Wooden Two-Platform Waiting Room Station
 pak256_train_station_bridge
 Footbridge Station
 pak256_train_station_bridge_side
@@ -639,6 +659,14 @@ pak256_narrow_train_station_wait
 Narrow Gauge Waiting Room Station
 pak256_narrow_train_station_wait_both
 Narrow Gauge Two-Platform Waiting Room Station
+pak256_narrow_train_station_open_wood
+Narrow Gauge Wooden Open Platform Station
+pak256_narrow_train_station_open_both_wood
+Narrow Gauge Wooden Open Two-Platform Station
+pak256_narrow_train_station_wait_wood
+Narrow Gauge Wooden Waiting Room Station
+pak256_narrow_train_station_wait_both_wood
+Narrow Gauge Wooden Two-Platform Waiting Room Station
 pak256_wide_train_station_terminus
 Broad Gauge Terminal Station
 pak256_wide_train_station_terminus_wood
@@ -659,6 +687,14 @@ pak256_wide_train_station_wait
 Broad Gauge Waiting Room Station
 pak256_wide_train_station_wait_both
 Broad Gauge Two-Platform Waiting Room Station
+pak256_wide_train_station_open_wood
+Broad Gauge Wooden Open Platform Station
+pak256_wide_train_station_open_both_wood
+Broad Gauge Wooden Open Two-Platform Station
+pak256_wide_train_station_wait_wood
+Broad Gauge Wooden Waiting Room Station
+pak256_wide_train_station_wait_both_wood
+Broad Gauge Wooden Two-Platform Waiting Room Station
 pak256_station_house_small
 Small Station Building
 pak256_station_house_large
@@ -803,6 +839,12 @@ pak256_express_emu_middle
 High-speed EMU Middle Car
 pak256_express_emu_tail
 High-speed EMU Tail Car
+pak256_super_express_emu_lead
+Super Express EMU Head Car
+pak256_super_express_emu_middle
+Super Express EMU Middle Car
+pak256_super_express_emu_tail
+Super Express EMU Tail Car
 pak256_bus
 Bus
 pak256_horse_omnibus

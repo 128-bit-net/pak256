@@ -52,15 +52,16 @@ INTENTIONAL = [
     ("pak256_tram_stop_wood", "frontimage", 16, "同上（木造の停留所。#1476）"),
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
-      for w in ("narrow_rail", "rail", "road", "wide_rail", "canal") for key in ("frontpillar", "frontimage2", "frontpillar2")),
+      for w in ("narrow_rail", "rail", "rail_fast", "road", "wide_rail", "canal") for key in ("frontpillar", "frontimage2", "frontpillar2")),
     *((f"pak256_{w}_bridge_trestle", key, 4, _BRIDGE)
       for w in ("narrow_rail", "rail") for key in ("frontpillar", "frontimage2", "frontpillar2")),
+    *(("pak256_road_bridge_stone", key, 4, _BRIDGE) for key in ("frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_monorail_track_bridge", key, 4, _MONO_BRIDGE)
       for key in ("frontimage", "frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_monorail_track_bridge", key, 8, _MONO_BRIDGE)
       for key in ("frontstart", "frontramp", "frontstart2", "frontramp2")),
-    *((f"pak256_{w}", "frontimage", 6, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev")),
-    *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev", "road_elev")),
+    *((f"pak256_{w}", "frontimage", 6, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "rail_fast_elev", "wide_rail_elev")),
+    *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "rail_fast_elev", "wide_rail_elev", "road_elev")),
     *(("pak256_power_bridge", key, 4, _POWER_BRIDGE) for key in ("frontpillar", "frontpillar2")),
     ("pak256_road_elev", "frontimage", 4, _ELEVATED),
     *(("pak256_canal_elev", key, n, "画面で縦に延びる斜めは、船と重ならないので欄干を全部奥の絵に描く（#1276）")
@@ -79,7 +80,9 @@ INTENTIONAL = [
         "freight_station", "freight_station_elev", "monorail_station", "narrow_freight_station", "narrow_train_station",
         "train_station", "train_station_elev", "train_station_open", "train_station_wait", "wide_freight_station", "wide_train_station", "monorail_station_elev",
         "train_station_wood", "freight_station_brick", "narrow_train_station_wood", "narrow_freight_station_brick", "wide_train_station_wood", "wide_freight_station_brick",
-        "narrow_train_station_open", "narrow_train_station_wait", "wide_train_station_open", "wide_train_station_wait")),
+        "narrow_train_station_open", "narrow_train_station_wait", "wide_train_station_open", "wide_train_station_wait",
+        "train_station_open_wood", "train_station_wait_wood", "narrow_train_station_open_wood", "narrow_train_station_wait_wood",
+        "wide_train_station_open_wood", "wide_train_station_wait_wood")),
     ("pak256_monorail_station_elev", "backimage", 32, _LAYERS + "。手前のホームの向きは後ろの絵も床の光も空（#1288）"),
     ("pak256_monorail_station", "backimage", 16, _GLOW),
     ("pak256_monorail_freight_station", "backimage", 16, _GLOW),
