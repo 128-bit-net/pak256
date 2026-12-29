@@ -116,6 +116,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_doc_code.py` | 文書とコードの名前・数の食い違いの検査（#797）: この表に `tools/` の全ファイルがあること（`vehicle_check/` の行と `tools/blender/` の段落は、その下のファイル）、[game-check.md](game-check.md) の `--drive` を受ける道具の並びが `test_run_pak.py` の表と同じこと、`docs/` の文書が指す `tools/`・`objects/` などのパスが実在すること、[smoke.md](smoke.md) の煙の表の「使う物」が表（.yaml）の `smoke:` と同じこと。道具を足したら、ここに行を足す。文の言い回しは見ない |
 | `test_crossing_table.py` | サイトの踏切の表（`site/spec/rail.md` の「踏切」）の名前・2 つの道の速さ・登場年が、`infra/crossing/` の dat と同じことの検査。表に無い踏切・dat に無い行も失敗にする（#870） |
 | `vehicle_list.py`・`test_vehicle_list.py` | サイトの「乗り物の一覧」（`site/vehicles.md`）の表を、車両の表と `text/ja.tab` から書き直す道具と、頁と元が同じことの検査（下の「乗り物の一覧の頁」。#1366） |
+| `cost_sim.py`・`cost_sim_run.mjs`・`test_cost_sim.py` | サイトの「収支を試す」（`site/spec/cost.md`）が読む値（`site/.vitepress/theme/cost-sim/data.json`）を書き出す道具と、頁の計算（同じフォルダの `calc.mjs`）が `lstar.py` と同じ結果になることの検査（下の「収支を試す頁」。#1563） |
 | `build.py` | 物を dat にして pak に組む（下の「組み方」） |
 | `layouts.py`・`test_layouts.py` | 建物と産業の向きの数を数える道具と、[directions.md](directions.md) の表と合うことの検査（#1418） |
 | `datgen.py` | 表（YAML）から dat を作る。`build.py` が使う。1 ファイルだけ試すときは `python -X utf8 tools/datgen.py <表>` |
@@ -124,6 +125,9 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_pakimage.py` | `pakimage.py` の検査（pak の読み方。makeobj があれば、組んで取り出した画素が元の PNG と合うことも） |
 | `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
 | `check_zip.py` | 配布の zip の実物の中身と、起動に要る道・`simuconf.tab` の道路名の検査（下の「配布の zip の検査」。CI で流す） |
+| `source_zip.py` | `build/dat/`・`build/dat_infra/` の dat と PNG を、makeobj だけで pak を組める zip にまとめる（下の「makeobj だけで組む zip」） |
+| `source_readme.txt` | makeobj だけで組む zip の `readme.txt` の元 |
+| `test_source_zip.py` | `source_zip.py` の検査（小さい物の zip を広げ、中のスクリプトで組み直して同じ pak になること） |
 | `zip_readme.txt` | 配布の zip の `pak256/readme.txt` の元（`{version}` が版の名前になる） |
 | `test_check_zip.py` | `check_zip.py` の検査（合成した pak と zip で、抜けた物・道・道路名を見つけること） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
@@ -376,6 +380,7 @@ python -X utf8 tools/build.py
   - `profile`（省ける。`road` は必須）: AMI の描き分けのうち差し替えるキー。道路で書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。`profile` に書く長さ（`body_inset` など）は **m でなく描く道具の単位**（1 単位 = 2.64m）で、換算されずにそのまま使われる。`dims` の値は m で、道具が 2.64 で割る（`body_inset` を 1.2m にするつもりで `profile` に `1.2` を書くと約 3.2m になる。[#519](https://github.com/128-bit-net/pak256/issues/519)）。
   - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える（`tunnel`・`monorail_tunnel` は `way` が必須）。AMI の dat に無いキーは止まる。例外は橋の `max_length`（1 本の長さの上限。升の数）で、道具が dat に行を足す。橋の kind（`bridge`・`road_bridge`・`canal_bridge`・`monorail_bridge`）では必須で、今は 6 種とも 64（[#1364](https://github.com/128-bit-net/pak256/issues/1364)）。
   - 狭軌（`infra/narrow/`。#633）: 標準軌の線路（`infra/rail/`）と同じ `kind: track`・`base: ami_rail_ballast` で、`dims.json` の軌間（`rail.in`・`rail.out`・`rail.stop_post_u`・車止めの `rail.buffer_*`）と `dat.waytype`（`narrowgauge_track`）だけを替える。軌間は 0.60m（`rail.in`・`rail.out` 0.25・0.35、`rail.stop_post_u` 0.30、車止めの `rail.buffer_*` は標準軌の値の 0.400 倍。2026-12-18 に 0.88m から変更。判断 466〜470）。見た目は `look` の `rural`（下の「砂利の線路の部品」）で、砕石を土の色に寄せ、縁に草を生やす。レールは標準軌より暗くくすませて、上に重ねる標準軌のレールと 4 本が見分けやすいようにした（暗くするのはユーザーの決定、2026-12-18。比べは [記録](records/2026-12-18_narrowgauge-stage1.md)）。まくらぎ・道床の幅（`rail.sleeper_len`・`rail.ballast_*`）は標準軌と同じ値のまま（上に重ねる標準軌のレールを乗せるため。ユーザーの決定、2026-12-17）。橋・高架・トンネル（`pak256_narrow_rail_bridge`・`_elev`・`_tunnel`。[#634](https://github.com/128-bit-net/pak256/issues/634)）は、標準軌の同名の物（`pak256_rail_bridge` など）の `way.json` を写し、`look`・`dat.waytype`・速さ・費用だけを替える。`dims` は狭軌の物を共有し、高架の橋脚の梁（`pier.cap_across`・`pier.cap_d`・`pier.cap_end_d`）は標準軌と同じ値（10.8・1.2・0.5）を `infra/narrow/dims.json` に足した（桁の幅が同じなので梁も同じ。`test_pier_cap_dims.py` が規格の表と突き合わせる）。
+  - 低速の線路（`infra/rail/pak256_rail_light`。#1511）: 標準軌と同じ軌間・`kind: track` で、`look` が `branch`、速さ・値段だけが違う。`dims.json` は標準軌の写しで、道床の幅（`rail.ballast_top_half`・`rail.ballast_bottom_half`）だけを狭める（ほかは標準軌と同じ値に保つ。`test_ami_way.py` が検査する）。外の土の路肩は `LOOKS["branch"]` の `apron`（色と経路からの距離）・`mottle`（夏の色のむら）・`peek`（雪の間の土）。`dims` は m、`LOOKS` の長さは描く道具の 1 単位（2.64m）。橋・高架・トンネル・車庫・踏切・駅・架線は標準軌の物を使う。
   - 標準軌のレールだけの重ねる道（`infra/rail/pak256_rail_overlay`。#364）: 標準軌（`pak256_rail`）と同じ `way.json`（`dims`・`trim_ends`・速さ・費用）に、`profile.rail_only: true`（道床・まくらぎ・汚れを描かない）と `dat.system_type: 7`（路面軌道の扱い）を足した物。狭軌・広軌の道の上に 1 升ずつ重ねる（路面軌道ツールバーに並ぶ）。位置を決めた画素の検査（`TrimEndsTest` の削る点・残す点・奥の角）は道床の画素を指すので、この道には当てず、切り替えの絵のはみ出しだけを許す（新・北南西・十字の状態 2 は、直線より長い横のレールの両端の 20 画素ちょうどで y=222〜223、ほかは 0。これとは別に、升の境のレールの端の 1 画素ずれ（y>280 で、直線か曲がりの画素の隣）をセルごとに 3 つまで）。決まりと確かめは [記録](records/2026-12-18_overlay-track.md)。
   - 谷を渡る鉄橋（`infra/rail/pak256_rail_bridge_trestle`・`infra/narrow/pak256_narrow_rail_bridge_trestle`。[#1445](https://github.com/128-bit-net/pak256/issues/1445)）: `way.json` を持たず、`objects/bridge/trestle/blender/render_trestle.py` が今の橋（`pak256_rail_bridge`・`pak256_narrow_rail_bridge`）のシートに、床の下のトラス桁と鉄の塔の脚を重ね、青い鋼を桁の色に塗り替えて書く。dat は今の橋の dat の名前と絵の指定だけを替える（値は同じ）。雪の桁は行 8、雪の脚は今の橋のシートで空いている行 10 に置き、`backpillar[s][1]`・`[w][1]` をそこへ向ける（雪の土地では脚も段ごとに雪の絵になる。`obj/pillar.cc` の `calc_image`）。今の橋のシートか dat を変えたら描き直す（`python -X utf8 objects/bridge/trestle/blender/render_trestle.py`。`tools/test_trestle.py` が床の画素と dat の一致を見る）。本体は橋脚の 1 段の絵を段の数だけ積むので、地面の所だけの基礎や影は描かない。
   - 広軌（`infra/wide/`。#654）: 標準軌と同じ `kind: track`・`base: ami_rail_ballast` で、`dims.json` の軌間と `dat.waytype`（`maglev_track`。本体の枠の名前で、リニアではなく広軌として使う）だけを替える。軌間は 2.40m（`rail.in`・`rail.out` 1.15・1.25、`rail.stop_post_u` 1.2、車止めの `rail.buffer_*` は標準軌の値の 1.6 倍。2.12・2.26・2.40m を描いて比べて決めた。2026-12-18、判断 483）。まくらぎ・道床の幅は標準軌と同じ値で、外側のレール（中心から 1.25m）はまくらぎ（±1.4m）の内側に収まる。手前の絵（`frontimage`）は持たない（上に重ねる標準軌のレールを隠すので。`tools/test_ami_way.py` が検査する）。速さ 120・建設費 36000・維持費 720 は標準軌の速さ 160・建設費 24000・維持費 480 と違う（広軌の役割。#811。橋・高架・トンネル・車庫も建設費と維持費を標準軌の 1.5 倍、速さは 120）。梁 `pier.cap_*` は最初から標準軌と同じ値を入れてある。橋・高架・トンネル（`pak256_wide_rail_bridge`・`_elev`・`_tunnel`。[#655](https://github.com/128-bit-net/pak256/issues/655)）は、標準軌の同名の物（`pak256_rail_bridge` など）の `way.json` を写し、`dat.waytype`（`maglev_track`）だけを替える（速さ・費用・維持費は上のとおり標準軌と違う。`dims` は広軌の物を共有）。
@@ -411,7 +416,7 @@ python -X utf8 tools/build.py
 
     `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。高架の橋脚で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`pier` は橋脚の `base`（AMI の名前。`ami_pier_rail`・`ami_pier_road`）と `offset`（直線と坂の柱の、道の中心からの距離 m）。`canal`・`monorail`・`monorail_tunnel` の `base` は `ami_canal`・`ami_monorail_straddle`・`ami_monorail_straddle_tunnel` だけで、`canal` と `depot` では `profile` は効かない。`tram`・`tram_catenary`・`catenary` の `base` は `ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary` だけ（架線の `base` は dat の並びの手本）。`catenary` は線路と同じ下げ幅で描くので、`dims` の架線の高さ（`catenary.pole_base`・`pole_top`・`wire_z`・`messenger_z`）はレールの頭の高さ（`rail.top`）を足した値にする。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` のどれか。戸口の寸法は `dims` の `depot.<rail|road|canal|monorail|tram>.door_w`・`door_h`（m）に、[運河・モノレール・車庫](../site/spec/canal-monorail-depot.md) の「入口」の表と同じ値を書く（`door_w` は半幅の 2 倍。`tools/test_depot_dims.py` が照らし、無いときも失敗にする）。`monorail_elevated` の `base` は `ami_monorail_straddle_elev_center` だけ。直線と坂の門はタイルの両端に置く（規格の置き方。`ami_way_blender.mono_gate_edges`）。
   - `weathering`（省ける。砂利の線路・道路・路面軌道には無い）: 色と汚れ。運河（`canal`）のキーは `water`・`wall`・`coping`・`bank`（水面・護岸の壁・笠石・岸の道の明るさの倍率）、モノレール（`monorail`・`monorail_elevated`・`monorail_bridge`・`monorail_tunnel`）のキーは `beam`・`pier`（桁・高架の柱の明るさの倍率）。踏切のキーは、`crossing` が `panel`（踏板の明るさの倍率）、`canal_crossing` が `railing`・`deck`（欄干・線路の床の板の明るさの倍率）で、雪の踏板と床は変えない（`look` を書いた物では `panel`・`railing` は効かない）。運河に `look` を書いた物では `water`・`coping`・`bank` は効かず、`wall` は雪の壁だけに効く。省くと `base` のまま（[#340 の記録](records/2026-12-10_road-weathering.md)）。
-  - `trim_ends`（省ける。`track` と `elevated`。`true`）: 曲がり・T 字・十字の角で、直線の帯の外に点になって出る道床のはみ出しを、描いた後に消す（`tools/ami_way_trim.py`）。T 字・十字は、分岐器が切り替わった時の絵（2・3 行の 10〜14 列）も直す。`track` は、曲がりを斜めと別のコマ（2・6 行の 5〜8 列）に置き、dat の `image[sw]` などをそこへ向ける。`diagonal[..]` は変えない。`elevated` は床があるので画素を消さず、奥の角の横 4px だけを直線か北西の曲がりの画素に置きかえる。分岐器が切り替わった時の絵は道床が消した向きに無いので、重なる曲がりと相手（北西の曲がりか直線）がそのセルにある角だけを置きかえる（地上も同じ。無い角を置きかえると小さく出っ張る。[#581](https://github.com/128-bit-net/pak256/issues/581)）（[#506 の記録](records/2026-12-12_tee-edge-shadow.md)・[#527 の記録](records/2026-12-13_elevated-corner.md)・[#581 の記録](records/2026-12-16_switch-nub.md)）。
+  - `trim_ends`（省ける。`track` と `elevated`。`true`）: 曲がり・T 字・十字の角で、直線の帯の外に点になって出る道床のはみ出しを、描いた後に消す（`tools/ami_way_trim.py`）。T 字・十字は、分岐器が切り替わった時の絵（2・3 行の 10〜14 列）も直す。`track` は、曲がりを斜めと別のコマ（2・6 行の 5〜8 列）に置き、dat の `image[sw]` などをそこへ向ける。`diagonal[..]` は変えない。`elevated` は床があるので画素を消さず、奥の角の横 4px だけを直線か北西の曲がりの画素に置きかえる。分岐器が切り替わった時の絵は道床が消した向きに無いので、重なる曲がりと相手（北西の曲がりか直線）がそのセルにある角だけを置きかえる（地上も同じ。無い角を置きかえると小さく出っ張る。[#581](https://github.com/128-bit-net/pak256/issues/581)）。路肩のある線路（`look` が `branch`）は、路肩の分だけ直線の絵が広いので、形の外で土だけのコマに重なる砂利を土の色にする（[#1511](https://github.com/128-bit-net/pak256/issues/1511)）（[#506 の記録](records/2026-12-12_tee-edge-shadow.md)・[#527 の記録](records/2026-12-13_elevated-corner.md)・[#581 の記録](records/2026-12-16_switch-nub.md)）。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
 - **AMI の口を使う所**（差し替えではない。`profile` のキーは物ごとに `way.json` に書く。書き忘れは `test_ami_way.py` が止める）:
   - 斜めの線路の幅: `track`・`elevated`・`bridge`・`tram`・`tram_catenary`・`catenary` の `profile` の `diag_widths`（軌間・道床とも直線の 1/√2）。
@@ -544,7 +549,7 @@ pak256/CREDITS.md
 CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.github/workflows/docs-lint.yml`（全部の PR と main への push。版は `ci.env`）。
 
 - PR と main への push では、`changes` のジョブの後に、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
-  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」）。zip は artifact `pak256-zip` に置く。
+  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」） → `tools/source_zip.py`（下の「makeobj だけで組む zip」）。配布の zip は artifact `pak256-zip`、makeobj だけで組む zip は `pak256-source-zip` に置く。
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 2 組に分けて 2 本のジョブ（`test (1)`・`test (2)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。`--shard` の分母はジョブの数（`strategy.job-total`）で、組を増やすときは `ci.yml` の matrix に番号を足す。#746）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。描き直しが `.md` を開いたら失敗にする。
 - **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
@@ -555,7 +560,23 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
 - 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 4 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
-- `v*` のタグを打つと、同じ zip を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+- `v*` のタグを打つと、同じ zip と、下の「makeobj だけで組む zip」を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+
+### makeobj だけで組む zip
+
+ソースを取った人が、Python の道具なしで pak を組めるように、Release には `pak256-<版>-source.zip` も添付する（[#1560](https://github.com/128-bit-net/pak256/issues/1560)）。`objects/` に dat を置かないのは、表（YAML）と同じ中身を 2 つ持つことになるため。
+
+```
+python -X utf8 tools/build.py
+python -X utf8 tools/source_zip.py <版の名前> --check
+```
+
+- `dist/source/pak256-<版の名前>-source.zip` を作る。`dist/` の直下に置かないのは、artifact `pak256-zip`（`dist/*.zip`）に混ざらないようにするため。
+- 中身は、`build/dat/`（`objects/` の下）と `build/dat_infra/`（`infra/` の下）の dat と PNG、全部の pak を組む `build.bat`・`build.sh`、`readme.txt`（`tools/source_readme.txt`）、許諾の文と作者の一覧。
+- `config/`・`text/`・`sound/`・`demo.sve` は入れない。pak に組まないファイルで、配布の zip にある。
+- スクリプトは `build.py` と同じく、`.dat` を名前の順に渡し、`Warning`・`ERROR` の行で止まる。
+- `--check` は zip を空のフォルダに広げて組み、`build/pak/` とバイトまで比べる。CI ではタグのときだけ付ける。PR では `test_source_zip.py` が小さい物で同じことを見る。
+- CI の artifact は `pak256-source-zip`。大きさは約 160MB（2026-12-29。ほとんどが描いたシートの PNG）。
 
 ### 手元で流すテスト
 
@@ -645,12 +666,24 @@ python -X utf8 tools/record_image.py <画像 ...>   # 決まりの形にする�
 
 サイトに載せるのは、遊ぶ人とアドオンの作者に要る情報だけ（[#855](https://github.com/128-bit-net/pak256/issues/855)。見本は [線路・架線・踏切](../site/spec/rail.md)。ほかの仕様の頁は順に直す）。
 
+- 文の書き方は [サイトの文の書き方](site-writing.md)（結論を先に、1 項目 1 操作など）。
 - 仕様の頁の読み手は、pak256 に合うアドオンを作る人。pak256 の道具の使い方や、pak256 の中で描くときの都合は書かない。開発者向けの内容は `docs/` に置く（AMI との違いは[記録](records/2026-12-22_ami-differences.md)）。
 - 本文は、今の仕様だけを結論から書く。
 - 「決定: 日付、issue の番号、判断の番号」のような注記は本文に書かない。
 - 過去の仕様（前はこうだった、いつ変わった）は、頁の終わりの `## 変更履歴` に、新しい順の箇条書きで書く。入った版が分かる物は版で、分からない物は日付で書き、issue か PR へのリンクを付ける。過去の仕様が無い物の決定日は書かなくてよい。
 - 確かめた場所（コードのファイル、記録、日付）は、その内容のそばに HTML コメント（`<!-- 確かめた場所: … -->`）で残し、消さない。コメントの中に `--` を書かない。
 - 「確かめていないこと」は、作者が作るときに困る物だけを短く本文に書く。それ以外は HTML コメントにする。
+
+### 収支を試す頁
+
+[収支を試す](../site/spec/cost.md) は、車両の値を入れると、損益分岐の乗車率 `L*` と、目安に入る運行費を出す頁（[#1563](https://github.com/128-bit-net/pak256/issues/1563)）。**車両の表・貨物の表・`speedbonus.tab`・`lstar.py` の帯や上限を変えたときは、次を流して一緒にコミットする。** 忘れると CI の `test`（`tools/test_cost_sim.py`）が落ちる。
+
+```sh
+python -X utf8 tools/cost_sim.py           # data.json を書き直す
+python -X utf8 tools/cost_sim.py --check   # 合っているかだけを見る
+```
+
+頁の計算は `calc.mjs` に書き直してある。**`lstar.py` の式か丸め方を変えたら、`calc.mjs` も同じに直す。** 照らし合わせは Node で流す（CI は `ubuntu-latest` に入っている Node。手元に Node が無ければ飛ばす）。
 
 ### 乗り物の一覧の頁
 
@@ -679,7 +712,7 @@ python -X utf8 tools/page_shot.py --port 4391 --width 1024 --out work/tree.png /
 python -X utf8 tools/page_shot.py --out work/x.png http://localhost:4391/pak256/spec/tree.html
 ```
 
-- ページは `/` で始まる道筋（サイトの `/pak256` の後ろ）か、`http://` の URL。道筋のときは `--port` が要る。Git Bash では `/` で始まる引数がパスに変換されるので、`MSYS_NO_PATHCONV=1` を前に付ける（PowerShell では要らない）。
+- ページは `/` で始まる道筋（サイトの `/pak256` の後ろ）か、`http://` の URL。道筋のときは `--port` が要る。Git Bash では、出力先を `C:/…` の形にし、頁は URL の全体で渡す（`/c/…` の出力先や `/` で始まる引数は、別のパスに化けることがある。道筋で渡すなら `MSYS_NO_PATHCONV=1` を前に付ける）。
 - 出力は `--out`（1 ページ）か `--out-dir`（ファイル名は道筋から。`/spec/tree.html` は `spec-tree.png`）。幅の既定は 1280。
 - 画像を全部読み込ませてから（遅延読み込みの画像も）、高さを測って撮る。読み込めなかった画像があれば、その URL を出して、そのページは撮らずに失敗にする（終了コード 1。撮れたページの PNG は残る）。ページが HTTP 4xx・5xx を返したとき（ページ名の打ち間違い）と、高さが 16000px を超えるページも失敗にする。
 - Edge は `--user-data-dir` を一時のフォルダにして起動し、終わったら起動した PID を木ごと閉じて一時のフォルダを消す。Edge の場所は `C:\Program Files (x86)\Microsoft\Edge\Application\` か `C:\Program Files\Microsoft\Edge\Application\`、違う所なら環境変数 `PAK256_EDGE`。
@@ -707,7 +740,7 @@ OTRP の fork の `simmain.cc` を読み、v64 で起動して確かめた（202
 4. 映したい場所に画面を合わせて保存し、`demo/demo.sve` に置き換える。圧縮は gzip・bzip2・無圧縮のどれか（`tools/check_demo.py` が読める形）。
    - スクリプトの `world.save_game("<名前>")` でも保存できる（戻りは成功が `null`。2026-12-12、#505、OTRP v64、`tools/game.py` で開いたゲーム）。作業フォルダの `save/<名前>.sve` にできる。`game.py` は閉じると作業フォルダを消すので、閉じる前に写すか、`--keep` を付ける（残しても、同じポートで次に起動すると作り直して消えるので、その前に写す）。
      - 形式は bzip2 になる（本体の `config/simuconf.tab` の `saveformat`。検証環境の指定もコードの既定も bzip2）。`check_demo.py` と `demo_citycar.py` の読み方で読めた。
-     - 1 行目の pak の名前は、本体の `-objects` に渡した作業フォルダの pak のフォルダの名前になる。`game.py` では `--pak` を付けても常に `Simutrans 0.122.0.64-pak`（今の `demo.sve` は `-pak256`）。`-pak` の物を `demo.sve` に置いても、起動の画面に映った。
+     - 1 行目の pak の名前は、本体の `-objects` に渡した作業フォルダの pak のフォルダの名前になる。`game.py` では `--pak` を付けても常に `Simutrans 0.122.0.64-pak`（`demo.sve` は `-pak256` に書き直して置く）。`-pak` の物を `demo.sve` に置いても、起動の画面に映った。
      - 画面の位置は残る（升の単位。`gui.jump` で飛んだ所で確かめた）。拡大率は残らない（`gui.set_zoom(5)` のまま保存して読み直すと、位置は同じで、拡大率は起動の既定に戻った）。
 5. `python -X utf8 tools/build.py` の後、`python -X utf8 tools/check_demo.py` を流す。街の車の値は `python -X utf8 tools/demo_citycar.py` で確かめる（CI も同じものを流す。違えば `--write`。下の「街の車の値を合わせる」）。
 6. ゲームで確かめる: `-load` を付けずに起動して、地図が映ることを画面で見る（`tools/title_shot.py`。[game-check.md](game-check.md) の「起動の画面を撮る」）。保存データの中に手元のパスや個人の情報が無いことも見る。
@@ -741,6 +774,7 @@ CI が `tools/check_demo.py` を流し、`demo.sve` が使う `pak256_`・`ami_`
 | 道・橋・トンネルの最高速度、道と道の組に使う踏切（直前の版から） | 知らせるだけ |
 
 - 向きの並べ替えと途中への差し込みは、「前の版の番号の絵がその番号に無くなり、別の番号にある」で見る。並べ替えと描き直しを同時にした物は見つからないので、しない。
+- 例外は、片側ホームの駅の向き 0〜7 と 8〜15 の入れ替えだけ（[#1550](https://github.com/128-bit-net/pak256/issues/1550)。`check_names.py` の `SWAPPED` の名前を、v0.25.0 より前の版と比べるときに限る）。ほかの並べ替えは止める。
 - 送電線の system_type は比べない（本体の `leitung_t::rdwr` は名前だけで引く）。
 - 地面・GUI・煙の pak は物の名前が無いので、見ない。
 - pak は `makeobj list` でなく節を直に読む（`makeobj list` は `power.pak` の途中で一覧を打ち切り、`pak256_powerline`・`pak256_power_tunnel` が出ない。2026-12-29 に makeobj 60.12 で確かめた）。
