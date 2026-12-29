@@ -35,6 +35,9 @@ PX_UP = 5.94                  # 高さ 1m の画面の px
 STEP = draw_ground.STEP       # 地面の高さ 1 段の画面の px
 CLEAR = (231, 255, 255)
 COPYRIGHT = "pak256.LongScale チーム"
+# 本体に無い気候の名前。どの気候のくじにも入らないので、重みのある飾りのアドオンを足しても勝手に生えない。
+# 手で置くには menuconf.tab の引数の先頭を 10,（気候を見ない）にする（docs/scenery.md）。
+CLIMATES = "hidden"
 # 坂の番号 = sw + 3*se + 9*ne + 27*nw。平地と 1 段の坂 14 種（全部の角が上がる形は使わない）
 SLOPES = tuple(sorted(sw + 3 * se + 9 * ne + 27 * nw
                       for sw in (0, 1) for se in (0, 1) for ne in (0, 1) for nw in (0, 1) if not (sw and se and ne and nw)))
@@ -297,14 +300,14 @@ def open_sheet(pattern, solid=0.5):
     return out
 
 
-def table(name, png, cost, climates, comment, trees_on_top=0):
+def table(name, png, cost, comment, trees_on_top=0):
     """地面の飾り 1 つの表（YAML）。絵の無い番号は '-'。trees_on_top=1 は、同じ升に木も生える。"""
     lines = [
         comment,
         "obj: ground_obj",
         f"name: {name}",
         f"copyright: {COPYRIGHT}",
-        f"climates: {climates}",
+        f"climates: {CLIMATES}",
         "distributionweight: 0",
         f"trees_on_top: {trees_on_top}",
         f"cost: {cost}",
