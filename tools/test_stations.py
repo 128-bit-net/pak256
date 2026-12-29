@@ -806,7 +806,7 @@ NIGHT_CELLS = {
     # 1900 年ごろの駅（#1520）。升の分け方と灯りの段は今の駅と同じ
     **{f"{d}_stops/{p}{k}": v for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k, v in (
         ("train_station_wood", _RAIL), ("freight_station_brick", _FREIGHT),
-        ("train_station_terminus_wood", [["Cw", "Cw", "C", "C"], ["C", "C", "Cw", "Cw"], ["."] * 4]),
+        ("train_station_terminus_wood", [["C"] * 4, ["C", "C", "Cw", "Cw"], ["."] * 4]),  # 向き 0・1 の奥の絵は、屋根に隠れる窓を光らせない
         ("train_station_both_wood", [["C"] * 8, ["C"] * 8, _NONE8]))},
     "road_stops/bus_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "road_stops/bus_stop_both": [["C"] * 8, ["C"] * 8, _NONE8], "tram_stops/tram_stop": [["C"] * 8 + _NONE8, _NONE8 + ["C"] * 8, ["."] * 16], "tram_stops/tram_stop_both": [["C"] * 8, ["C"] * 8, _NONE8],
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],

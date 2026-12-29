@@ -102,7 +102,7 @@ def head_roof(s, k):
 
     spans = [(-T, -1.55, (False, False)), (1.55, T, (False, True))]
     if h > 0 and s.layer == "b" and not s.whole:        # 奥の絵で隠した回り込みの屋根は、奥のホームの屋根が差し込む所を空ける（同じ理由）
-        spans[:1] = [(-T, -c1 + 0.3, (False, False)), (-c0 - 0.3, -1.55, (False, False))]
+        spans[:1] = [(-T, -c1 - 0.3, (False, False)), (-c0 + 0.3, -1.55, (False, False))]
     for a0, a1, ends in spans:
         W.gable(t, a0, a1, *BAR, EAVE, RIDGE, ends, inset=0.06, low=0.13, clip=clip, finials=(False, False), snow=(a0, a1),
                 eaves=([q for q in wing if q[0] * a0 > 0 and a0 - 0.5 < q[1] and q[0] < a1], [(max(a0, q[0]), min(a1, q[1])) for q in outer if q[0] * a0 > 0]))
@@ -164,7 +164,7 @@ def kiosk(s, k, c0, c1):
     a0, a1 = sorted((h * 9.6, h * 11.6))
     B = k.B
     B(a0, a1, c0, c1, Z, Z + 2.45, "creamboard", name="kiosk")
-    B(a1, a1 + 0.04, c0 + 0.3, c1 - 0.3, Z + 1.0, Z + 2.0, V.light_mat(k.M["glass"], "window"), name="kioskopen")
+    B(a1, a1 + 0.04, c0 + 0.3, c1 - 0.3, Z + 1.0, Z + 2.0, "glass", name="kioskopen")
     B(a1, a1 + 0.45, c0 + 0.15, c1 - 0.15, Z + 0.85, Z + 1.0, "timber", name="counter")
     B(a1, a1 + 0.08, c0 + 0.1, c1 - 0.1, Z + 0.1, Z + 0.85, "door", name="kioskfront")
     n = 5
