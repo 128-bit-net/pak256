@@ -79,12 +79,13 @@ def beam(a, b, w, h=None):
 class Crossing:
     """踏切 1 つの部品を作る。scope は AMI の crossing.py の名前の表"""
 
-    def __init__(self, scope, look):
+    def __init__(self, scope, look, lined=True):
         if look not in CROSSINGS:
             raise SystemExit(f"[ami_way] 踏切の look は {'・'.join(CROSSINGS)}: {look}")
         self.s, self.name, self.look = scope, look, CROSSINGS[look]
+        self.lined = lined  # 停止線を引くか（白線の無い道には引かない）
         self.road = None  # 下地の道路のセルの、絵のある所
-        self.lit = 0
+        self.lit = self.split = 0
 
     def paint(self, name, rgb, rough=0.8, **kw):
         return self.s["make_material"]((f"pak256_crossing_{self.name}_{name}", rgb, rough, *kw.values()), name)
@@ -155,17 +156,13 @@ class Crossing:
             put((0.095, 0.060, 0.042), -20, 20, *sorted((side * (w - 0.22), side * w)), 2)
 
     def stop_lines(self, assemblies):
-        """停止線。位置・太さ・白は AMI と同じで、10 個の箱に分けて描く（1 個にすると、線の端の画素の色が 3 段までずれて絵が変わる）"""
-        s, n, obs = self.s, 10, []
-        dist, wide, long = s["STOP_D"], s["STOP_W"], s["EDGE_LINE"]
-        for _, a, f, _ in assemblies:
-            a, f = Vector((*a, 0.0)), Vector((*f, 0.0))
-            for i in range(n):
-                c = f * dist - a * (long * (i + 0.5) / n)
-                sx, sy = (wide, long / n) if f.x else (long / n, wide)
-                box = s["box"](c.x, c.y, s["LINE_TOP"] / 2, sx, sy, s["LINE_TOP"])
-                obs.append(self.solid("crossing_stop_line", box, s["make_material"](s["_M_LINE"], "road_line")))
-        return obs
+        """停止線。線路の両側に、道の幅いっぱい（両方の路側線まで）に引く（#1555）。位置・太さ・白は AMI と同じ（分け方は ami_way_hooks.stop_line_boxes）"""
+        s = self.s
+        if not self.lined:
+            return []
+        boxes = ami_way_hooks.stop_line_boxes(assemblies, s["STOP_D"], s["STOP_W"], s["EDGE_LINE"])
+        return [self.solid("crossing_stop_line", s["box"](x, y, s["LINE_TOP"] / 2, sx, sy, s["LINE_TOP"]),
+                           s["make_material"](s["_M_LINE"], "road_line")) for x, y, sx, sy in boxes]
 
     # ---------------------------------------------------------------- 警報機・遮断機
     def striped(self, name, p, d, length, r, bands, square=False):
@@ -232,7 +229,7 @@ class Crossing:
         return m
 
     def cabinet(self, pos, a, f):
-        """制御の箱（線路の奥の側だけ。車両に掛からない）。警報機から道路と反対の側へ離して立てる（近いと、警報灯の後ろに重なる）"""
+        """制御の箱（線路の奥の側だけ。列車に掛からない）。警報機から道路と反対の側へ離して立てる（近いと、警報灯の後ろに重なる）"""
         a, f = Vector((*a, 0.0)), Vector((*f, 0.0))
         c = Vector((*pos, 0.0)) - a * CABINET_OFF * M
         block = lambda x, y, z0, z1, off=0.0: beam(c + f * off - a * (x / 2) + UP * ((z0 + z1) / 2), c + f * off + a * (x / 2) + UP * ((z0 + z1) / 2), y, z1 - z0)
@@ -247,6 +244,9 @@ class Crossing:
     # ---------------------------------------------------------------- 描く
     def layer(self, plain):
         def drawn(cname, obs_on, all_obs, mask=None, alpha=0):
+            if cname.endswith(("_open_back", "_open_front")):  # 開いた絵の柱は、AMI の分け方（線路の奥・手前）でなく、道路の奥・手前で分ける
+                obs_on = [ob for ob in all_obs if ob.get("open_layer") == cname.rsplit("_", 1)[1]]
+                self.split += len(obs_on) > 0
             img = plain(cname, obs_on, all_obs, mask, alpha)
             if cname.endswith("_stop"):  # 停止線は AMI の白のまま
                 return img
@@ -277,14 +277,20 @@ class Crossing:
 
         def assembly(pos, a, f, closed, lamp=None):
             obs = self.assembly(pos, a, f, closed, lamp)
-            front = next(fr for _, posts in s["_ASSEMBLIES"].values() for q, b, _, fr in posts if q == pos and b == a)
-            return obs if front else obs + self.cabinet(pos, a, f)
+            if pos in ami_way_hooks.cabinet_posts(s["_ASSEMBLIES"]):
+                obs += self.cabinet(pos, a, f)
+            if not closed:
+                for ob in obs:
+                    ob["open_layer"] = "front" if ami_way_hooks.open_front(a) else "back"
+            return obs
 
         s.update(_deck=self.deck, _stop_lines=self.stop_lines, _assembly=assembly, _layer=self.layer(s["_layer"]), _erase_center=road_cell)
 
         def check():
             if self.lit != 8:  # 夏と雪 × 2 向き × 奥と手前の、閉じた絵
                 raise SystemExit(f"[ami_way] 踏切の警報灯の光る色が入らない（8 枚のはずが {self.lit} 枚）")
+            if self.split != 8:  # 同じく、開いた絵
+                raise SystemExit(f"[ami_way] 踏切の開いた絵の柱が、道路の奥と手前に分かれない（8 枚のはずが {self.split} 枚）")
         return check
 
 
