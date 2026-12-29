@@ -13,7 +13,7 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAYOUTS = 8  # 停留所の向きの数（バス停と路面電車の停留所は NEAR_STOP_LAYOUTS）
-# 線路・モノレール・狭軌の駅は 16 通り（8〜15 は線路の奥のホーム。#481）
+# 線路・モノレール・狭軌の駅は 16 通り（向き 0〜7 は線路の奥のホーム、8〜15 は手前。シートの列は逆で、0〜7 が手前。#481・#1550）
 FOLDER_LAYOUTS = {"road_stops": 8, "rail_stops": 16, "tram_stops": 8, "monorail_stops": 16, "narrow_stops": 16, "wide_stops": 16}
 # 1 枚の升に両側のホームがある駅（#1086）は、名前の終わりで向きの数が決まる（行き止まりは 4、ほかは 8。奥のホームの向きは無い）
 VARIANT_LAYOUTS = {"train_station_terminus": 4, "train_station_both": 8, "train_station_bridge": 8,
@@ -153,7 +153,40 @@ def glow_names(stem, col, shift=0):
     return {0: f"{stem}_glow.0.{col},0,{256 + shift}", 1: f"{stem}_glow.1.{col},0,{256 + shift}"}
 
 
+def sheet_column(stem, i, layouts):
+    """向き i の絵があるシートの列。16 通りの片側ホームの駅は 0〜7 と 8〜15 が入れ替わる（#1550）。バス停・路面電車の停留所はそのまま。"""
+    columns = COLUMNS.get(stem, range(layouts))
+    return columns[i ^ 8 if layouts == 16 and stem not in NEAR_STOP_LAYOUTS else i]
+
+
 class StationTest(unittest.TestCase):
+    def test_platform_side_order(self):
+        """dims 1,1,16 の停留所は、向き i が奥・i + 8 が手前（#1550）。本体は 1 つ目を 0〜7、平行な隣の停留所を 8〜15 にするので、
+        種類で並びがそろわないと、同じ順に置いても側が逆になる。画面の上にある絵ほど奥。"""
+        import numpy as np
+        from PIL import Image
+        found = 0
+        for p, d in stops():
+            if str(d["dims"]) != "1,1,16":
+                continue
+            found += 1
+
+            def height(i):
+                ys = []
+                for key in ("backimage", "frontimage"):
+                    ref = d[key][i][0][0][0][0]   # 高さ 0 の夏の絵
+                    ref = ref[0] if isinstance(ref, dict) else ref
+                    stem, row, col = str(ref).split(",")[0].split(".")
+                    with Image.open(os.path.join(os.path.dirname(p), stem + ".png")) as im:
+                        cell = np.asarray(im.convert("RGB").crop((int(col) * 256, int(row) * 256, int(col) * 256 + 256, int(row) * 256 + 256)))
+                    ys.append(np.nonzero((cell != (231, 255, 255)).any(-1))[0])
+                return float(np.concatenate(ys).mean())
+
+            with self.subTest(table=os.path.basename(p)):
+                for i in range(8):
+                    self.assertGreater(height(i + 8) - height(i), 3, f"向き {i} が奥、{i + 8} が手前になっていない")
+        self.assertGreaterEqual(found, 36)
+
     def test_found(self):
         self.assertTrue(list(stops()), "停留所の表が見つからない")
 
@@ -192,20 +225,20 @@ class StationTest(unittest.TestCase):
                     self.assertEqual(sorted(d[key]), list(range(layouts)), f"{p}: {key} の向きが {layouts} 通りにならない")
                     for i in range(layouts):
                         entry = d[key][i]
+                        col = sheet_column(stem, i, layouts)
                         if key == "backimage" and stem in GLOW_STOPS:   # 高さ 1 は光の絵だけ
                             heights = entry[0][0]
                             self.assertEqual(sorted(heights), [0, 1], f"{p}: {key}[{i}] の高さ")
-                            self.assertEqual(heights[1], {0: glow_names(stem, columns[i], ELEV_SHIFT if elev else 0)}, f"{p}: {key}[{i}] の光の絵")
+                            self.assertEqual(heights[1], {0: glow_names(stem, col, ELEV_SHIFT if elev else 0)}, f"{p}: {key}[{i}] の光の絵")
                             entry = heights[0]
                         n = names(entry)
                         shift = f",0,{ELEV_SHIFT}" if elev else ""  # 絵を上へずらした分の戻し（yoff）
                         # 雪の季節の行。雪の載らない後ろの絵（SUMMER_BACK）は、夏の絵を指す
-                        snow = row if row == 0 and i in SUMMER_BACK.get(stem, ()) else row + SNOW_ROW
-                        col = columns[i]
+                        snow = row if row == 0 and col in SUMMER_BACK.get(stem, ()) else row + SNOW_ROW
                         want = [f"{stem}.{r}.{col}{shift}" for r in (row, snow)]  # 夏と雪
                         self.assertEqual(n, want, f"{p}: {key}[{i}] の絵")
                         self.assertEqual(has_art(row + SNOW_ROW, col), has_art(row, col), f"{sheet}: {row} 行 {col} 列の雪の絵の有無が夏と違う")
-                        if i >= 8 and stem not in NEAR_STOP_LAYOUTS:  # 線路の奥のホーム: 全部が後ろの絵（車の下）。前の絵は空
+                        if layouts == 16 and i < 8 and stem not in NEAR_STOP_LAYOUTS:  # 線路の奥のホーム: 全部が後ろの絵（車の下）。前の絵は空
                             # 貨物の駅の奥のクレーンだけは、桁の手前に脚が出るので前の絵がある（脚が列車の通る所に入らないことは test_monorail_freight.py）
                             crane_front = stem == "monorail_freight_station" and col in (4, 5)
                             bridge_front = stem.endswith("train_station_bridge_side")   # 跨線橋は車両の上なので前の絵（#1505）

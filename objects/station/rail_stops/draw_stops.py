@@ -1,9 +1,11 @@
 """駅（線路）の表を書き出す（docs/stations.md）。道路の停留所は objects/station/road_stops/ にある（#94）。線路の駅は pak256 の物（#73）。MIT License。
 PNG は blender/render_rail.py（Blender。#847・#848）が描く。狭軌・広軌・モノレールの駅の道具（*_stops/draw_stops.py）は、このファイルの table を使う。
 
-- 駅は 1x1 タイル。向きは 16 通り（本体の決まり）。0〜7 は線路の手前のホーム（0 NS 中、1 EW 中、2 NS 南端、3 EW 東端、
-  4 NS 北端、5 EW 西端、6 NS 両端、7 EW 両端）、8〜15 は同じ並びで線路の奥のホーム（#481）。NS は v の向き（左下）、
-  EW は u の向き（右下）。南は +v、東は +u。奥の向きは、c を 1 - c に写して、全部を後ろの絵に描く（前の絵は空。車の下になる）。
+- 駅は 1x1 タイル。向きは 16 通り（本体の決まり）。0〜7 は線路の奥のホーム（0 NS 中、1 EW 中、2 NS 南端、3 EW 東端、
+  4 NS 北端、5 EW 西端、6 NS 両端、7 EW 両端）、8〜15 は同じ並びで線路の手前のホーム。本体は 1 つ目を 0〜7（奥）、
+  平行な隣を 8〜15（手前）にするので、バス停・路面電車の停留所・pak128・AMI と同じ並びになる（#1550）。NS は v の向き
+  （左下）、EW は u の向き（右下）。南は +v、東は +u。奥の向きは、c を 1 - c に写して、全部を後ろの絵に描く（前の絵は空。車の下になる）。
+- シートの列は向きの番号と逆で、0〜7 が手前のホーム、8〜15 が奥のホーム（描く道具は変えていない。表が `column_of` で入れ替える）。
 - 絵は 後ろ（車の下）と 前（車の上）の 2 枚に分ける。シートは 16 列（向き）× 5 行（0 行 = 後ろ、1 行 = 前、2 行 = 道具の絵、3・4 行 = 雪の後ろ・前）。
   セルの名前は <名前>.<行>.<列>。道具の絵（icon）は 2 行 0 列。
 - 向きの数は物ごとの layouts（省くと 16。#1086）。両側ホーム・跨線橋は 8（上の 0〜7 と同じ並び）、行き止まりは 4（0 = 線路が南へつながる、1 = 東、2 = 北、3 = 西。本体が行き止まりの升にだけ建てる）。
@@ -115,7 +117,7 @@ STOPS = {
         name="pak256_train_station_elev",
         dat={"waytype": "track", "enables_pax": 1, "enables_post": 1, "level": 2, "intro_year": 1900},
         note="高架の駅（旅客・郵便）。高架の床の中に収まる細いホームに、屋根つきの待合",
-        summer_back=(0, 1),  # この向きの後ろの絵はホームの床だけで雪が載らないので、雪の季節も夏の絵を指す
+        summer_back=(0, 1),  # このシートの列の後ろの絵はホームの床だけで雪が載らないので、雪の季節も夏の絵を指す
     ),
     "freight_station_elev": dict(
         name="pak256_freight_station_elev",
@@ -136,6 +138,12 @@ def fmt(v):
 
 
 SNOW_ROW = 3  # シートの雪の絵の最初の行（道具の絵の行の下）
+
+
+def column_of(o, i):
+    """向き i の絵があるシートの列。16 通り（片側ホーム）は、0〜7 と 8〜15 を入れ替える（#1550）。"""
+    layouts = o.get("layouts", LAYOUTS)
+    return o.get("columns", range(layouts))[i ^ 8 if layouts == LAYOUTS else i]
 
 
 def image(key, row, i, share=False):
@@ -175,14 +183,14 @@ def table(key, o):
         lines.insert(lines.index("noinfo: 1"), f"height_clearance: {o.get('clearance', 0)}  # 上に空けておく段数。"
                      + ("絵の上の端から数えた値（本体の式。32px で 1 段。#1463）" if o.get("clearance") else "床の灯りの絵を足す前に本体が絵から決めていた値")
                      + "（2 枚目の絵があると本体は数え直して高くする。#1288）")
-    columns = o.get("columns", range(layouts))  # 向きごとのシートの列（同じ絵を 2 つ以上の向きで使う駅は、列が向きより少ない）
-    for i in range(layouts):
-        back = image(key, 0, columns[i], i in o.get("summer_back", ()))
-        upper = f", 1: {{0: {glow_image(key, columns[i])}}}" if glow else ""
+    for i in range(layouts):   # 同じ絵を 2 つ以上の向きで使う駅は、columns の列が向きより少ない
+        col = column_of(o, i)
+        back = image(key, 0, col, col in o.get("summer_back", ()))
+        upper = f", 1: {{0: {glow_image(key, col)}}}" if glow else ""
         lines.append(f"  {i}: {{0: {{0: {{0: {{0: {back}}}{upper}}}}}}}")
     lines.append("frontimage:")
     for i in range(layouts):
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, columns[i])}}}}}}}}}")
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {image(key, 1, column_of(o, i))}}}}}}}}}")
     return "\n".join(lines) + "\n"
 
 
