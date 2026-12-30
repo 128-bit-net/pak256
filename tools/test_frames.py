@@ -10,6 +10,8 @@ import unittest
 
 from PIL import Image, ImageDraw
 
+from specialcolors import PLAYER1, SPECIAL
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GROUND = os.path.join(ROOT, "objects", "ground", "temperate")
 GUI = os.path.join(ROOT, "objects", "gui")
@@ -149,14 +151,17 @@ class CursorFrameTest(unittest.TestCase):
                 self.assertEqual(set(got), low | set(range(top[x], top[x] + n)), x)
 
     def test_marked(self):
-        """Marked は、升の中央に立つ赤い看板と根元の影だけ（#1226）。地面の塗りと枠は無い。色は 8 の倍数（本体が切り捨てても変わらない）。"""
+        """Marked は、升の中央に立つ看板と根元の影だけ（#1226）。板の面は持ち主の会社の色になる（#1623）。地面の塗りと枠は無い。
+        会社の色でない色は 8 の倍数（本体が切り捨てても変わらない）。"""
         img = cell(os.path.join(GUI, "cursor_marked.png"), 0, 10)
         x0, y0, x1, y1 = img.getbbox()
         self.assertTrue(96 <= x0 and x1 <= 160 and y0 >= 128 and 194 <= y1 <= 204, (x0, y0, x1, y1))    # 升の中央の小さな看板
         self.assertEqual({c[3] for _, c in img.getcolors()} - {0, 255}, {72, 120})                  # 半透明は影だけ
         opaque = [(n, c) for n, c in img.getcolors() if c[3] == 255]
-        self.assertFalse([c for _, c in opaque if any(v % 8 for v in c[:3])])
-        self.assertGreater(sum(n for n, c in opaque if c[:3] in ((232, 80, 64), (208, 64, 56))), 700, "赤い板が無い")
+        player = [(n, c) for n, c in opaque if (c[0] << 16 | c[1] << 8 | c[2]) in SPECIAL]
+        self.assertTrue(all((c[0] << 16 | c[1] << 8 | c[2]) in PLAYER1 for _, c in player), "会社の色1 でない特別な色がある")
+        self.assertGreater(sum(n for n, _ in player), 800, "会社の色の板が無い")
+        self.assertFalse([c for _, c in opaque if (c[0] << 16 | c[1] << 8 | c[2]) not in SPECIAL and any(v % 8 for v in c[:3])])
         self.assertEqual(img.getpixel((128, 180))[3], 255, "升の中心の上に柱が無い")
         board = img.crop((97, 132, 160, 162))
         self.assertGreater(sum(n for n, c in board.getcolors() if c == (248, 248, 248, 255)), 200, "板の白い縁が無い")

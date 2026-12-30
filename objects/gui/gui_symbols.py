@@ -6,15 +6,21 @@
 - 11〜16px の記号は点の絵（rows）。文字は PAL の色、"." は透明、"_" は地の色、"x" は縁の色。影は picture() が落とす（顔には落とさない）。
 - 32px・64px の記号は、画面の 1px を単位にした座標で 768px の下地に描いて縮める（picture_px）。
 - システムのフォントは使わない（どの環境でも同じ絵になるように）。
-- makeobj の特別な色は、書き出す draw_gui.safe が避ける（色の設定の印だけは、会社の色をそのまま使う）。
+- makeobj の特別な色は、書き出す draw_gui.safe が避ける（色の設定の印と目印の看板は、会社の色をそのまま使う）。
 
 大きさの上限は本体の置き方から決まる:
 - 状態の行の印は 14px 間隔で、行の高さ 15px の中に置く（simwin.cc）。13px 四方にして、隣と 1px 空ける。
 - 地図の駅の種類の印は 12px 間隔の升に重ねて置く（minimap.cc）。11px まで。
 """
+import os
+import sys
+
 from PIL import Image, ImageChops, ImageDraw
 
 import icon_parts as ip
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+from specialcolors import SPECIAL_COLORS  # noqa: E402  会社の色の RGB
 
 PAL = {     # 大文字は同じ色の陰
     "w": ip.W, "W": ip.W2, "k": ip.INK, "K": ip.INK2, "d": (84, 112, 148), "y": ip.YEL, "Y": ip.YEL2, "r": ip.RED, "R": ip.RED2,
@@ -836,13 +842,15 @@ MARK_FOOT = (128, 194)        # 柱の足元（升の菱形の中心のすぐ下
 MARK_INK = (48, 56, 72)
 MARK_POST = ((112, 120, 136), (248, 248, 248), (248, 248, 248), (216, 224, 232), (216, 224, 232),
              (168, 176, 192), (168, 176, 192), MARK_INK)    # 柱の列ごとの色（左が明るい）
-MARK_RED = ((248, 120, 96), (232, 80, 64), (208, 64, 56), (168, 48, 40))    # 板: 左上の縁・面・面の右下・右下の縁と厚み
+MARK_FACE = tuple((c >> 16, c >> 8 & 255, c & 255) for c in SPECIAL_COLORS[:8])    # 会社の色1 の 8 段。ゲームが持ち主の色に置き換える
 
 
 def marked_sign():
-    """升の中央に立つ看板（影・柱・根元の台・赤い板に白い内側の縁）。256px のセル。"""
+    """升の中央に立つ看板（影・柱・根元の台・会社の色の板に白い内側の縁と濃い外側の縁）。256px のセル。
+
+    板の面は会社の色1 の RGB のまま描く（本体は完全に一致する不透明の画素だけを持ち主の色にする。書き出す側はずらさない）。
+    """
     white, pale, dim, grey = MARK_POST[1], MARK_POST[3], MARK_POST[0], MARK_POST[5]
-    hi, face, face_low, lo = MARK_RED
     cx, foot = MARK_FOOT
     im = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -857,24 +865,17 @@ def marked_sign():
     d.line((cx - 5, foot - 3, cx + 1, foot - 3), fill=pale)
 
     x0, y0, x1, y1 = cx - 31, foot - 62, cx + 30, foot - 33                      # 板の外形（62×30）
-    d.rounded_rectangle((x0, y0, x1, y1), 4, fill=lo, outline=MARK_INK)
-    x0, y0, x1, y1 = x0 + 1, y0 + 1, x1 - 2, y1 - 2                             # 面（右と下に 2px の厚みを残す）
-    d.line((cx - 3, y1 + 3, cx + 2, y1 + 3), fill=dim)                          # 柱に落ちる板の影
-    d.line((cx - 3, y1 + 4, cx + 2, y1 + 4), fill=grey)
-    mask = Image.new("L", im.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle((x0, y0, x1, y1), 3, fill=255)
-    inside, px = mask.load(), im.load()
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            if not inside[x, y]:
-                continue
-            col = face if (x - x0) / (x1 - x0) + (y - y0) / (y1 - y0) < 4 / 3 else face_low
-            if not (inside[x - 1, y] and inside[x, y - 1]):
-                col = hi
-            elif not (inside[x + 1, y] and inside[x, y + 1] and inside[x + 1, y + 1]):
-                col = lo
-            px[x, y] = (*col, 255)
-    d.rounded_rectangle((x0 + 3, y0 + 3, x1 - 3, y1 - 3), 2, outline=white, width=2)
+    d.line((cx - 3, y1 + 1, cx + 2, y1 + 1), fill=dim)                          # 柱に落ちる板の影
+    d.line((cx - 3, y1 + 2, cx + 2, y1 + 2), fill=grey)
+    d.rounded_rectangle((x0, y0, x1, y1), 4, fill=MARK_INK)
+    d.rounded_rectangle((x0 + 2, y0 + 2, x1 - 2, y1 - 2), 3, fill=white)
+    fx0, fy0, fx1, fy1 = x0 + 5, y0 + 5, x1 - 5, y1 - 5                       # 面。左上は段 4、右下は 1 段暗い段 3
+    for y in range(fy0, fy1 + 1):
+        for x in range(fx0, fx1 + 1):
+            upper = (x - fx0) / (fx1 - fx0) + (y - fy0) / (fy1 - fy0) < 4 / 3
+            im.putpixel((x, y), (*MARK_FACE[4 if upper else 3], 255))
+    d.line((fx0, fy0, fx1, fy0), fill=MARK_FACE[6])                            # 面の上の端は明るく、下の端は暗く
+    d.line((fx0, fy1, fx1, fy1), fill=MARK_FACE[2])
     return im
 
 
