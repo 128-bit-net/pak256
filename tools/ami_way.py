@@ -800,7 +800,8 @@ def render(ami, env, blender, name, found):
         if level:  # 路面と敷石の灰色（#988）
             level_sheet(stage, level=level)
         if spec.get("trim_ends"):
-            ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")), ami_way_trim.has_apron(spec))
+            ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")), ami_way_trim.has_apron(spec),
+                                   ami_way_trim.rail_offset(ami_way_hooks.dims_of(spec, path)))
         if spec.get("kind") == "monorail_elevated":
             paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
         if spec["kind"] in ami_way_hooks.LEVEL_KINDS:
