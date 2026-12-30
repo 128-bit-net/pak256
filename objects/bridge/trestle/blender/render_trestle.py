@@ -2,7 +2,7 @@
 
 元の橋のシートに、床の下のトラス桁と鉄の塔の脚（形は trestle_parts.py）を足し、床の縁と欄干の青い鋼を桁と同じ灰緑に塗り替える。
 シートの大きさと並びは元の橋と同じ。線路・道床・コンクリート・雪の画素は元のまま。
-dat は元の橋の dat の名前と絵の指定だけを替えて書き（値は同じ）、アイコン（セル 0.0）は新しい絵から tools/way_icons.py が描く。way.json は持たない。
+dat は元の橋の dat の名前と絵の指定を替え（標準軌だけは VALUES の速さと値段も替える。#1645）、アイコン（セル 0.0）は新しい絵から tools/way_icons.py が描く。way.json は持たない。
 
     python -X utf8 objects/bridge/trestle/blender/render_trestle.py                 # 標準軌と狭軌（部材は同じ）
     python -X utf8 objects/bridge/trestle/blender/render_trestle.py narrow          # 種類を絞る
@@ -35,6 +35,8 @@ THINGS = {
     "rail": ("infra/rail/pak256_rail_bridge", "infra/rail/pak256_rail_bridge_trestle"),
     "narrow": ("infra/narrow/pak256_narrow_rail_bridge", "infra/narrow/pak256_narrow_rail_bridge_trestle"),
 }
+# 元の橋と違える dat の値（#1645）。標準軌は低速の線路用の橋（狭軌は元の橋と同じ）
+VALUES = {"rail": {"topspeed": 80, "cost": 50000, "maintenance": 1100}}
 AXES = ("ns", "ew")
 RUST = "2"                       # 錆の強さ（trestle_parts.py の RUSTS）
 STREAK = {"0": 0.0, "1": 0.3, "2": 0.55, "3": 0.9}    # 錆の強さ → 欄干の錆の筋の濃さ
@@ -121,13 +123,17 @@ def assemble(source, work, rust=RUST):
     return out
 
 
-def write_dat(source, target):
+def write_dat(source, target, values=None):
     """元の橋の dat の名前と絵の指定を新しい名前に替え、雪の脚の指定を雪のセルに向けて書き、書いた文面を返す。"""
     old, new = os.path.basename(source), os.path.basename(target)
     with open(os.path.join(ROOT, source, old + ".dat"), encoding="utf-8") as f:
         lines = [ln for ln in f.read().split("\n") if not ln.startswith("#")]
     text = "\n".join(re.sub(re.escape(old) + r"(?=\.\d)", new, ln).replace(f"name={old}", f"name={new}") for ln in lines)
     text = re.sub(r"(?m)^(backpillar\[[sw]\]\[1\]=.*\.)2(?=\.[01],)", rf"\g<1>{SNOW_PIER_ROW}", text)
+    for key, value in (values or {}).items():
+        text, n = re.subn(rf"(?m)^{key}=.*$", f"{key}={value}", text)
+        if n != 1:
+            raise SystemExit(f"{old} の dat に {key} の行が 1 つでない（{n}）")
     head = f"# {new}: objects/bridge/trestle/blender/render_trestle.py が {old} の dat から書き出す。手で直さない\n"
     with open(os.path.join(ROOT, target, new + ".dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write(head + text)
@@ -152,7 +158,7 @@ def main(argv=None):
         path = sheet_path(target)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         sheet = assemble(np.array(Image.open(sheet_path(source)).convert("RGB")), work)
-        sheet = ami_way_hooks.bridge_wall_front(sheet, write_dat(source, target))  # 桁を足した後の隣に合わせる（#1556）
+        sheet = ami_way_hooks.bridge_wall_front(sheet, write_dat(source, target, VALUES.get(k)))  # 桁を足した後の隣に合わせる（#1556）
         Image.fromarray(sheet).save(path, optimize=True)
         name = os.path.basename(target)
         way_icons.write(path, name, {name: os.path.join(ROOT, target, "way.json")})   # 使うのは置き場のフォルダだけ

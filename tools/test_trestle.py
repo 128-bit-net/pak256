@@ -1,6 +1,6 @@
 """谷を渡る鉄橋（pak256_*_rail_bridge_trestle。#1445）の確かめ。MIT License。
 
-シートは今の橋のシートに部材を重ねた物（objects/bridge/trestle/blender/render_trestle.py）。床・レール・枕木の画素と dat の値が今の橋と同じで、
+シートは今の橋のシートに部材を重ねた物（objects/bridge/trestle/blender/render_trestle.py）。床・レール・枕木の画素と dat の値が今の橋と同じで（標準軌だけは速さと値段が低速の橋の値。#1645）、
 今の橋の青い鋼が残らないことを見る。雪の脚だけは新しいセル（行 10）に持つ。
 """
 import os
@@ -21,6 +21,7 @@ CELL = 512
 PAIRS = (("rail", "pak256_rail_bridge"), ("narrow", "pak256_narrow_rail_bridge"))
 PILLARS = ((2, 0), (2, 1), (10, 0), (10, 1))  # 橋脚のセル（行, 列。行 10 は雪）。描き直す
 DECKS = ((0, 2), (0, 3), (8, 2), (8, 3))  # 桁を足す平らな区間のセル（夏と雪の南北・東西）
+VALUES = {"pak256_rail_bridge": {"topspeed": 80, "cost": 50000, "maintenance": 1100}}  # 今の橋と違える値（#1645）
 CURSOR_SIGN = 188  # カーソルのセル（0.1）のこの行より上は道具の印。塗り替えない
 
 
@@ -48,11 +49,14 @@ def dat_lines(group, name):
 
 
 class TrestleTest(unittest.TestCase):
-    def test_dat_is_same_as_current_bridge(self):
+    def test_dat_matches_current_bridge(self):
         for group, name in PAIRS:
             new = name + "_trestle"
             want = [re.sub(re.escape(name) + r"(?=\.\d)", new, ln).replace(f"name={name}", f"name={new}") for ln in dat_lines(group, name)]
             want = [re.sub(r"^(backpillar\[[sw]\]\[1\]=.*\.)2(?=\.[01],)", r"\g<1>10", ln) for ln in want]  # 雪の脚
+            values = VALUES.get(name, {})
+            want = [f"{k}={values[k]}" if (k := ln.split("=")[0]) in values else ln for ln in want]
+            self.assertEqual(sum(f"{k}={v}" in want for k, v in values.items()), len(values), f"{new}: 値の行が無い")
             self.assertEqual(sum(".10." in ln for ln in want), 2, f"{new}: 雪の脚の行が 2 つでない")
             self.assertEqual(dat_lines(group, new), want, new)
 
