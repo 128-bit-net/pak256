@@ -14,18 +14,19 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import industry_art as art  # noqa: E402
+sys.path.insert(0, HERE)
+import grain_field_art  # noqa: E402
 
 CELL = 256
 FIELD_NAME = "pak256_grain_field"
 
-# 農地の絵: 1〜3 月・4〜6 月・7〜9 月・10〜12 月・雪（本体は最後の 1 枚を雪に使う。obj/field.cc）
-FIELD_COLORS = [(132, 108, 68), (86, 146, 52), (214, 176, 66), (176, 140, 84), (232, 238, 244)]
+# 農地の絵（grain_field_art.py）: 1〜3 月・4〜6 月・7〜9 月・10〜12 月・雪（本体は最後の 1 枚を雪に使う。obj/field.cc）
+FIELD_IMAGES = 5
 
 GRAIN_FARM = dict(
     key="grain_farm", name="pak256_grain_farm", w=2, h=2,
     # 建物: (x0, y0, x1, y1, 高さ m, 色)。タイル単位
-    boxes=[(0.25, 0.2, 1.0, 0.8, 6.0, (150, 70, 50)), (1.2, 1.0, 1.7, 1.75, 9.0, (110, 100, 90))],
-    ground=(160, 140, 100),
+    seasons=2, layouts=4, lit=True, png_by="blender/render_grain_farm.py",
     dat={
         "location": "Land", "mapcolor": 31, "distributionweight": 1,
         "outputgood": ["grain"], "outputcapacity": [800],
@@ -36,7 +37,7 @@ GRAIN_FARM = dict(
         "min_fields": 8, "start_fields": 12, "max_fields": 12, "probability_to_spawn": 0,
         "needs_ground": 1, "intro_year": 1870,
     },
-    note="穀物の農場（仮の絵）。2x2 タイル。農地を持つ。値は pak128 の grain_farm_w_fields が目安",
+    note="穀物の農場。2x2 タイル。農地を持つ。値は pak128 の grain_farm_w_fields が目安",
 )
 
 FOOD_FACTORY = dict(
@@ -79,7 +80,8 @@ STORE_NEW = store("food_store", "pak256_food_store", 1960, None, (60, 110, 96),
 
 OBJECTS = [GRAIN_FARM, FOOD_FACTORY, STORE_OLD, STORE_NEW]
 for _o in OBJECTS:
-    _o["art"] = "仮の色の面"
+    if "png_by" not in _o:
+        _o["art"] = "仮の色の面"
 
 
 def quad(d, x0, y0, x1, y1, z, color):
@@ -111,35 +113,24 @@ def sheet(o):
     return img
 
 
-def field_sheet():
-    img = Image.new("RGBA", (CELL * len(FIELD_COLORS), CELL))
-    for i, color in enumerate(FIELD_COLORS):
-        cell = Image.new("RGBA", (CELL, CELL))
-        d = ImageDraw.Draw(cell)
-        quad(d, 0, 0, 1, 1, 0, color + (255,))
-        for k in range(1, 8):   # 畝
-            d.line([art.db.P(k / 8, 0.04, 0), art.db.P(k / 8, 0.96, 0)], fill=tuple(int(c * 0.75) for c in color) + (255,), width=3)
-        img.paste(cell, (CELL * i, 0))
-    return img
-
-
 def field_table():
     lines = [
-        "# 農地（穀物の農場の畑。仮の絵）。この表と PNG は draw_food_chain.py が書き出す。直すときはスクリプトを直して流し直す。",
+        "# 農地（穀物の農場の畑）。この表と PNG は draw_food_chain.py が書き出す。直すときはスクリプトを直して流し直す。",
         "obj: field",
         f"name: {FIELD_NAME}",
         "copyright: pak256.LongScale チーム",
         "image:   # 0〜3 は 1〜12 月を 4 つに分けた姿、4 は雪",
     ]
-    lines += [f"  {i}: grain_field.0.{i}" for i in range(len(FIELD_COLORS))]
+    lines += [f"  {i}: grain_field.0.{i}" for i in range(FIELD_IMAGES)]
     return "\n".join(lines) + "\n"
 
 
 def main():
     art.write(HERE, OBJECTS, "draw_food_chain.py")
     for o in OBJECTS:
-        sheet(o).save(os.path.join(HERE, o["key"] + ".png"))
-    field_sheet().save(os.path.join(HERE, "grain_field.png"))
+        if "png_by" not in o:   # Blender で描く物（blender/render_*.py）
+            sheet(o).save(os.path.join(HERE, o["key"] + ".png"))
+    grain_field_art.field_sheet().save(os.path.join(HERE, "grain_field.png"))
     with open(os.path.join(HERE, "grain_field.yaml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(field_table())
 
