@@ -13,13 +13,17 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import furniture_store_b as B  # noqa: E402  裏の面の窓・庇・戸
 import parts_old_store as Q  # noqa: E402
 from parts_old_store import F, N, O, T, S, Z0, Kit, bmat, site  # noqa: E402,F401
+from parts import light_inside  # noqa: E402
 from parts_industry import split_layout, turn_site, turned_variants  # noqa: E402,F401
 
 TAU = 2 * math.pi
 MARK = Z0 + 0.025
+KERB, KERB_IN = 0.55, 0.3        # 縁石の幅と、その下へ地面の板を入れる所
 # 野菜と果物: 名前 → (粒の材質, 粒の半径)
 PRODUCE = {"apple": ("g_red", 0.21), "orange": ("g_orange", 0.21), "lemon": ("g_yellow", 0.19), "cabbage": ("g_pale", 0.29), "lettuce": ("g_green", 0.27),
-           "grape": ("g_purple", 0.19), "potato": ("g_tan", 0.20), "carrot": ("g_orange", 0.17), "tomato": ("g_red", 0.18), "bread": ("g_bread", 0.26), "egg": ("g_white", 0.17)}
+           "grape": ("g_purple", 0.19), "potato": ("g_tan", 0.20), "carrot": ("g_orange", 0.17), "tomato": ("g_red", 0.18), "bread": ("g_bread", 0.26), "egg": ("g_white", 0.17),
+           "rose": ("fl_pink", 0.25), "daisy": ("fl_white", 0.23), "marigold": ("fl_gold", 0.24), "violet": ("fl_violet", 0.25)}
+FLOWERS = ("rose", "daisy", "marigold", "violet")
 MIX = ("apple", "cabbage", "orange", "lettuce", "lemon", "grape", "tomato", "potato")
 FRUIT = ("orange", "apple", "lemon", "grape", "lettuce")
 VEG = ("lettuce", "carrot", "cabbage", "tomato", "potato")
@@ -38,11 +42,17 @@ def mats(P, prefix, joinery=(0.16, 0.040, 0.030), hi=None):
         add(key, c, rough=0.6, spec=0.25)
     add("joinery", joinery, rough=0.45, spec=0.4, noise=(1.0, 0.05))
     add("joinery_hi", hi or tuple(min(1, 1.7 * v + 0.02) for v in joinery), rough=0.45, spec=0.4, noise=(1.0, 0.05))
-    add("aw_red", (0.520, 0.045, 0.032), rough=0.85, spec=0.12)
-    add("aw_gold", (0.720, 0.360, 0.045), rough=0.85, spec=0.12)
-    add("aw_blue", (0.070, 0.170, 0.330), rough=0.85, spec=0.12)
-    add("aw_leaf", (0.150, 0.300, 0.060), rough=0.85, spec=0.12)
-    add("aw_w", (0.780, 0.730, 0.610), rough=0.85, spec=0.12)
+    add("aw_red", (0.360, 0.078, 0.055), rough=0.9, spec=0.08)
+    add("aw_gold", (0.500, 0.315, 0.110), rough=0.9, spec=0.08)
+    add("aw_blue", (0.082, 0.122, 0.172), rough=0.9, spec=0.08)
+    add("aw_leaf", (0.135, 0.205, 0.095), rough=0.9, spec=0.08)
+    add("aw_canvas", (0.540, 0.460, 0.325), rough=0.95, spec=0.06, noise=(0.9, 0.06))
+    add("aw_ecru", (0.420, 0.355, 0.255), rough=0.95, spec=0.06, noise=(0.9, 0.06))
+    for key, c in (("fl_pink", (0.560, 0.190, 0.235)), ("fl_gold", (0.660, 0.400, 0.055)), ("fl_violet", (0.255, 0.145, 0.360)), ("fl_white", (0.640, 0.590, 0.500)), ("fl_leaf", (0.075, 0.165, 0.045))):
+        add(key, c, rough=0.8, spec=0.12)
+    add("wagon", (0.085, 0.150, 0.205), rough=0.55, spec=0.3, noise=(1.0, 0.05))
+    add("water", (0.130, 0.235, 0.265), rough=0.15, spec=0.5)
+    add("aw_w", (0.640, 0.585, 0.465), rough=0.9, spec=0.08)
     add("buff", (0.560, 0.390, 0.205), rough=0.92, spec=0.12, noise=(2.2, 0.07), noise2=(0.6, 0.05, 0.35, 0.65), bump=(70, 0.25), streak=(1.4, 0.10, True))
     T.worn_brick(m["buff"], P)
     add("sack", (0.500, 0.385, 0.225), rough=0.95, spec=0.08, noise=(2.0, 0.08))
@@ -59,10 +69,49 @@ def shingles(m, P, key, color, course=0.29, **kw):
     m[key] = Q.shingle(bmat("fd_" + key, color, P, rough=0.75, spec=0.2, noise=(1.2, 0.06)), P, course, **kw)
 
 
+def slates(m, P, key, color):
+    """広い屋根のスレート: 段ごとの石の色の違いに、大きな区画のむら・葺き替えた所・雨の筋を重ねる（1 か所が 4px 以上なので、ざらつかない）"""
+    shingles(m, P, key, color, var=0.15, moss=0.30)
+    w = T.Wear(m[key], P)
+    u = w.op("ADD", w.op("MULTIPLY", w.x, 0.12), w.y)                         # 広い斜面はどれも棟が y の向き
+    w.mul(w.ramp(w.cell(u, w.z, 3.0, 1.16, 9.0, 0.5), 0.0, 1.0, 0.94, 1.06))
+    w.blend(tuple(1.55 * c for c in color), w.ramp(w.cell(u, w.z, 2.2, 0.58, 21.0, 0.5), 0.930, 0.935, 0.0, 0.30))
+    w.mul(w.ramp(w.noise(0.45, 0.06, u, w.z, 3, 27.0), 0.40, 0.62, 1.05, 0.88))
+    w.done()
+
+
+def kerb(k, gap=None):
+    """敷地の 4 辺の縁石。手前の歩道の縁と同じ高さと幅で、街の歩道とつなぐ。gap = 手前の辺を切る所（車の出入り口の x0, x1）。
+    地面の板は縁石の外の面まで出さない（KERB_IN まで。同じ面に重なると、裏の向きで黒い線が出る）"""
+    e = KERB
+    front = ((0, S),) if gap is None else ((0, gap[0]), (gap[1], S))
+    for q in (*((a, b, S - e, S) for a, b in front), (S - e, S, 0, S - e), (0, e, 0, S - e), (e, S - e, 0, e)):
+        k.box("concrete", *q, 0, Z0 + 0.08)
+
+
 def ground(m, P, key, color, panel, lines=(), dust=0.12, blobs=(), **kw):
     m[key] = F.ground("fd_" + key, color, P, panel=panel, var=0.07, joint=0.78, blobs=list(blobs))
     if panel:
         T.worn_paving(m[key], P, panel, var=0.09, crack=0.0, oil=0.2, dust=dust, lines=lines, **kw)
+
+
+class Variants(tuple):
+    """変種の名前: summer・winter と 4 向き。観点 aspects の案も "summer-o_roof1-o_back2_2"（季節-観点と案の番号…_配置）の名前で描ける"""
+    def __new__(cls, aspects):
+        v = super().__new__(cls, turned_variants(("summer", "winter")))
+        v.aspects = aspects
+        return v
+
+    def __contains__(self, name):
+        season, _, pick = split(name)
+        return season in ("summer", "winter") and all(a in self.aspects and n in (0, 1, 2) for a, n in pick.items())
+
+
+def split(variant):
+    """変種の名前を (季節, 配置, {観点: 案の番号}) に分ける。書いていない観点は 0（土台）"""
+    head, layout = split_layout(variant)
+    season, *opts = head.split("-")
+    return season, layout, {o[:-1]: int(o[-1]) if o[-1].isdigit() else -1 for o in opts}
 
 
 class Put:
@@ -93,8 +142,10 @@ class Put:
         mt, r = PRODUCE[kind]
         rnd = random.Random(f"{kind}{u0:.2f}{v0:.2f}{z:.2f}{seed}{self.x:.1f}{self.y:.1f}")
         self.box(wood, u0, u1, v0, v1, z, z + h)
-        self.box(mt, u0 + 0.09, u1 - 0.09, v0 + 0.09, v1 - 0.09, z + h - 0.05, z + h + 0.07)
-        nu, nv = max(1, round((u1 - u0 - 0.15) / (1.75 * r))), max(1, round((v1 - v0 - 0.12) / (1.75 * r)))
+        leafy = kind in FLOWERS
+        self.box("fl_leaf" if leafy else mt, u0 + 0.09, u1 - 0.09, v0 + 0.09, v1 - 0.09, z + h - 0.05, z + h + (0.16 if leafy else 0.07))
+        gap = (2.05 if leafy else 1.75) * r                                       # 花は間を空けて葉を見せる
+        nu, nv = max(1, round((u1 - u0 - 0.15) / gap)), max(1, round((v1 - v0 - 0.12) / gap))
         for i in range(nu):
             for j in range(nv):
                 q = (i + 0.5) / nu, (j + 0.5) / nv
@@ -118,7 +169,7 @@ def stand(k, x, y, w, rot=0, kinds=MIX, tiers=3, z=Z0, deep=0.80, z0=0.45, up=0.
 
 
 def stall(k, x, y, w=4.4, rot=0, a="aw_red", kinds=MIX, tiers=2, b="aw_w"):
-    """市の屋台: 縞の切妻の布の屋根・4 本の柱・ひな壇の台。(x, y) = 中心"""
+    """市の屋台: 切妻の布の屋根・4 本の柱・ひな壇の台。(x, y) = 中心。b を a と同じにすると無地の布"""
     p = Put(k, x, y, rot)
     d, ze, zr = 1.75, 2.65, 3.55
     for u in (-w / 2 + 0.15, w / 2 - 0.15):
@@ -131,6 +182,10 @@ def stall(k, x, y, w=4.4, rot=0, a="aw_red", kinds=MIX, tiers=2, b="aw_w"):
         for s in (-1, 1):
             p.quad(mt, [(u, v, h) for u in (u0, u1) for v, h in ((0.0, zr - 0.08), (0.0, zr), (s * d, ze), (s * d, ze - 0.08))])
             p.box(mt, u0, u1, *sorted((s * d, s * (d + 0.07))), ze - 0.42 + (0.09 if i % 2 else 0), ze)
+    if "snow" in k.m:                                                         # 雪は棟の側だけ。軒の側に布の色を残す
+        for s in (-1, 1):
+            c, h = 0.66 * d, zr - 0.66 * (zr - ze)
+            p.quad("snow", [(u, v, z) for u in (-w / 2 - 0.12, w / 2 + 0.12) for v, z in ((0.0, zr - 0.02), (0.0, zr + 0.14), (s * c, h + 0.10), (s * c, h - 0.02))])
     q = p.at(0, -0.75)
     stand(k, q[0], q[1], w - 0.7, rot, kinds, tiers, deep=0.85, z0=0.55, up=0.42)
 
@@ -177,22 +232,26 @@ def crates(k, x, y, seed=1):
     N.crate4(k, x + 1.75, y + rnd.uniform(-0.2, 0.2), 1.4, 1.4, 1.0)
 
 
-def farm_wagon(k, P, m, x, y, rot=0, kinds=("cabbage", "potato", "apple", "carrot"), paint="aw_blue"):
-    """野菜を積んで来た、屋根の無い荷馬車（馬は外してある）。前は rot の向き"""
+def farm_wagon(k, P, m, x, y, rot=0, kinds=("cabbage", "potato", "apple", "carrot"), paint="wagon"):
+    """野菜を積んで来た、屋根の無い荷馬車（馬は外してある）。前は rot の向き。荷台・車輪・梶棒は、家具店の箱馬車（Q.furniture_wagon）と同じ大きさ"""
     p = Put(k, x, y, rot)
-    p.box("wood", -0.95, 0.95, -2.1, 2.1, 0.92, 1.08)
-    for u in (-0.98, 0.90):
-        p.box(paint, u, u + 0.08, -2.1, 2.1, 1.05, 1.62)
-    for v in (-2.14, 2.06):
-        p.box(paint, -0.98, 0.98, v, v + 0.08, 1.05, 1.62)
+    p.box("iron", -0.75, 0.75, -2.2, 2.9, 0.50, 0.72)
+    p.box("wood", -1.08, 1.08, -2.5, 2.2, 0.72, 0.95)
+    for u in (-1.10, 1.02):
+        p.box(paint, u, u + 0.08, -2.5, 2.2, 0.92, 1.62)
+        p.box("van_hi", u - 0.02, u + 0.10, -2.54, 2.24, 1.60, 1.70)
+    for v in (-2.54, 2.14):
+        p.box(paint, -1.08, 1.08, v, v + 0.08, 0.92, 1.70)
+    n = len(kinds)
     for i, kd in enumerate(kinds):
-        v = -2.0 + 1.0 * i
-        p.bin(kd, -0.88, 0.88, v, v + 0.98, 1.08, 0.52)
-    p.box(paint, -0.85, 0.85, 2.15, 2.75, 1.45, 1.60)
-    for u in (-0.4, 0.4):
-        p.bar("wood", (u, 2.1, 0.8), (u, 4.6, 0.12), 0.12)
-    for v, r in ((-1.35, 0.66), (1.45, 0.54)):
-        for u in (-1.12, 1.12):
+        v = -2.44 + 4.58 * i / n
+        p.bin(kd, -1.0, 1.0, v, v + 4.58 / n - 0.03, 0.95, 0.72)
+    p.box("wood", -0.95, 0.95, 2.2, 2.95, 1.25, 1.42)
+    p.box(paint, -0.95, 0.95, 2.85, 2.98, 0.75, 1.25)
+    for u in (-0.45, 0.45):
+        p.bar("wood", (u, 2.9, 0.62), (u, 5.3, 0.10), 0.12)
+    for v, r in ((-1.55, 0.62), (1.75, 0.50)):
+        for u in (-1.18, 1.18):
             q = p.at(u, v)
             Q.wood_wheel(k, P, m, q[0], q[1], r, "x" if rot % 2 == 0 else "y")
 
@@ -229,7 +288,11 @@ def glazed(k, side, p, a0, a1, z0, z1, panes=3, paper="paper0", dep=1.35, frame=
         k.wall(paper, side, p, a, a + 0.07, -dep, -0.2, z0, z1)
     k.wall("linen", side, p, a0, a1, -dep, -0.05, z0, z0 + 0.08)
     shelves(k, side, p, a0 + 0.1, a1 - 0.1, dep - 0.02, z0 + 0.08, z1 - 0.35, seed, pal)
-    k.wall("pane", side, p, a0, a1, -0.12, -0.09, z0 + 0.08, z1)
+    g = Kit(k.P, k.m, "fd_window")                                            # ガラスは別の物にして、縁を残して夜に点ける（家具店の陳列窓と同じ）
+    g.wall("pane", side, p, a0, a1, -0.12, -0.09, z0 + 0.08, z1)
+    before = set(k.P.children)
+    g.flush()
+    light_inside(k.P, before, side, a0 + 0.12, a1 - 0.2, z0 + 0.25, z1 - 0.3, {k.m["pane"]: "warm_dim"})
     for i in range(1, panes):
         c = a0 + (a1 - a0) * i / panes
         k.wall(frame, side, p, c - 0.06, c + 0.06, -0.14, 0.03, z0, z1)
@@ -265,6 +328,7 @@ def doors(k, side, p, a, w, h, frame="frame", z=Z0):
         c0, c1 = a - w / 2 + w * i / n + 0.06, a - w / 2 + w * (i + 1) / n - 0.06
         k.wall("glass_lo", side, p, c0, c1, 0, 0.17, z + 0.22, z + h * 0.7)
         k.wall("glass_hi", side, p, c0, c1, 0, 0.17, z + h * 0.7 + 0.13, z + h)
+        k.wall(F.lit(k, "glass_lo", "entrance"), side, p, c0 + 0.12, c1 - 0.12, 0, 0.185, z + 0.34, z + h * 0.7 - 0.1)
 
 
 def awning(k, side, p, a0, a1, z, out=2.3, drop=0.95, a="aw_red", b="aw_w", stripe=0.95):
@@ -276,6 +340,14 @@ def awning(k, side, p, a0, a1, z, out=2.3, drop=0.95, a="aw_red", b="aw_w", stri
         mt = b if i % 2 else a
         k.convex(mt, [N.out_at(side, p, q, d, h) for q in (q0, q1) for d, h in ((0.0, z - 0.12), (0.0, z), (out, z - drop), (out, z - drop - 0.10))], F.QUADS)
         k.wall(mt, side, p, q0, q1, out - 0.05, out + 0.05, z - drop - (0.32 if i % 2 else 0.42), z - drop - 0.01)
+    if "snow" in k.m:                                                         # 雪は壁の側だけ
+        e = 0.62
+        k.convex("snow", [N.out_at(side, p, q, d, h) for q in (a0 + 0.08, a1 - 0.08) for d, h in ((0.0, z - 0.02), (0.0, z + 0.14), (e * out, z - e * drop + 0.10), (e * out, z - e * drop - 0.02))], F.QUADS)
+
+
+def arch_light(k, mt, light, side, p, a, z, w, h, d, g=0.22):
+    """arch の口（引数は同じ。d は口の前の面）を夜に点ける。縁 g m は残す"""
+    arch(k, F.lit(k, mt, light), side, p, a, z + g, w - 2 * g, h - 2 * g, 0, d + 0.01)
 
 
 def arch(k, mt, side, p, a, z, w, h, d0, d1, n=14):
@@ -382,14 +454,35 @@ def trolleys(k, x, y, n=5, rot=0):
             p.box("frame", u - 0.06, u + 0.06, v - 0.06, v + 0.06, 0, 0.95)
 
 
+def truck(k, P, m, x, y, d=(0, 1), paint="van"):
+    """配送の箱車（6.4 × 2.2 × 2.9m）。鼻の無い、前の平らな運転台で、年代が強く出ない形。前は d の向き。荷箱の両側にりんごの印"""
+    z = Z0
+    F._loft("truckcab", P, m[paint], [(1.32, 1.0, 0.95, z + 0.45, z + 2.32), (2.55, 1.0, 0.93, z + 0.45, z + 2.28), (3.02, 1.0, 0.98, z + 0.45, z + 1.42), (3.14, 0.97, 0.95, z + 0.48, z + 1.30)], x, y, d, 0.07)
+    F._loft("truckglass", P, m["carglass"], [(2.60, 0.84, 0.80, z + 1.45, z + 2.22), (3.05, 0.86, 0.86, z + 1.42, z + 1.46)], x, y, d)
+    p = Put(k, x, y, {(0, 1): 0, (1, 0): 1, (0, -1): 2, (-1, 0): 3}[d])
+    p.box("carlow", -0.8, 0.8, -3.1, 3.0, 0.35, 0.62)
+    p.box("vanbox", -1.1, 1.1, -3.2, 1.15, 0.62, 2.9)
+    p.box("unit_d", -1.13, 1.13, -3.22, 1.17, 0.62, 0.82)
+    for u in (-1, 1):
+        p.box("carglass", *sorted((u * 0.90, u * 1.0)), 1.62, 2.45, 1.45, 2.05)
+        p.box("carlamp", *sorted((u * 0.55, u * 0.88)), 3.05, 3.17, 0.72, 0.94)
+    p.box("carlow", -0.98, 0.98, 3.05, 3.2, 0.42, 0.60)
+    a, b = p.at(-1.1, -3.2), p.at(1.1, 1.15)
+    k.cap(*sorted((a[0], b[0])), *sorted((a[1], b[1])), z + 2.9, 0.18)
+    for v in (-2.0, 2.2):
+        for u in (-0.92, 0.92):
+            q = p.at(u, v)
+            F.wheel(P, m, q[0], q[1], 0.46, 0.28, "x" if d[0] == 0 else "y")
+
+
 def delivery(k, P, m, x, y, d):
     """印の付いた配送の箱車"""
-    F.van(P, m, x, y, d, icon_name=None)
+    truck(k, P, m, x, y, d)
     for side, p, a in (("+x", x + 1.1, y - d[1]), ("-x", x - 1.1, y - d[1])) if d[0] == 0 else (("+y", y + 1.1, x - d[0]), ("-y", y - 1.1, x - d[0])):
         mark(k, "apple", side, p, a, Z0 + 1.15, 1.45, 0.05)
 
 
-def modern(m, P, van=(0.42, 0.045, 0.030)):
+def modern(m, P, van=(0.30, 0.050, 0.036)):
     """1960 年からの形の材質（舗装・車・壁）"""
     m["van"] = bmat("fd_van", van, P, rough=0.4, spec=0.45)
     m["vanbox"] = bmat("fd_vanbox", (0.66, 0.63, 0.55), P, rough=0.5, spec=0.35, noise=(1.0, 0.03))
@@ -402,5 +495,5 @@ def asphalt(m, P, blobs=()):
 
 
 def seed_winter(P, m, grounds):
-    """雪の変種（下描きでは描いていない）"""
+    """雪の変種の材質"""
     T.winter(P, m, grounds)
