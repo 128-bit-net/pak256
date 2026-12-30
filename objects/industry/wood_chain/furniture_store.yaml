@@ -21,6 +21,8 @@ inputsupplier: [0]
 inputfactor: [100]
 needs_ground: 1
 intro_year: 1940
+sound: pak256_shop.wav
+sound_interval: 12000
 animation_time: 200
 dims: 2,2,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_wood_chain.py が書く
