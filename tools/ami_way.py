@@ -535,7 +535,8 @@ GROUND_STAMP = ".ground.txt"  # 型に使った地上のシートの控え（<�
 
 def ground_stamp(name, found):
     """name が型に使う地上のシート（ground_sheet）の控えの中身「<地上の道の名前> <画素の指紋>」。使わない物は None。
-    PNG のバイトは同じ絵でも変わるので、画素から取る。test_ami_way.py が今のシートと比べて、描き直しの忘れを見つける。"""
+    PNG のバイトは同じ絵でも変わるので、画素から取る。アイコンとカーソルの升は型に使わないので除く
+    （速さの数字だけ直したアイコンで、描き直しを求めない）。test_ami_way.py が今のシートと比べて、描き直しの忘れを見つける。"""
     way = ground_sheet(name, found)
     if way is None:
         return None
@@ -544,6 +545,10 @@ def ground_stamp(name, found):
     folder = os.path.dirname(found[way])
     with Image.open(os.path.join(folder, way + ".png")) as img:
         rgb = img.convert("RGB")
+    dat = way_icons.read_dat(os.path.join(folder, way + ".dat"))
+    for key in ("icon", "cursor"):
+        row, col = way_icons.cell_of(dat[key])
+        rgb.paste((0, 0, 0), (col * CELL_SIZE, row * CELL_SIZE, (col + 1) * CELL_SIZE, (row + 1) * CELL_SIZE))
     return f"{way} {hashlib.sha256(repr(rgb.size).encode() + rgb.tobytes()).hexdigest()}\n"
 
 

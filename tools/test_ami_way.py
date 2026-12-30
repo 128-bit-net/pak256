@@ -2782,7 +2782,29 @@ class RenderTest(IconFixture):
                     mock.patch.object(ami_way.ami_way_trim, "trim_file"):
                 self.render(name)
             with self.subTest(kind):
-                self.assertEqual(os.path.isfile(os.path.join(folder, name + ami_way.GROUND_STAMP)), written)
+                path = os.path.join(folder, name + ami_way.GROUND_STAMP)
+                self.assertEqual(os.path.isfile(path), written)
+                if written:
+                    self.assertEqual(self.read(path), b"stamp\n")
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_ground_stamp_ignores_the_icon_and_cursor_cells(self):
+        folder = self.thing("pak256_rail_x", {"kind": "track"})
+        self.thing("pak256_rail_x_bridge", {"kind": "bridge"})
+        with open(os.path.join(folder, "pak256_rail_x.dat"), "w", encoding="utf-8") as f:
+            f.write("icon=> pak256_rail_x.0.0\ncursor=pak256_rail_x.0.1,-128,-64\n")
+        size = ami_way.CELL_SIZE
+
+        def stamp(cell=None):
+            sheet = Image.new("RGB", (size * 3, size))
+            if cell is not None:
+                sheet.putpixel((size * cell, 0), (255, 0, 0))
+            sheet.save(os.path.join(folder, "pak256_rail_x.png"))
+            return ami_way.ground_stamp("pak256_rail_x_bridge", self.sheet)
+
+        base = stamp()
+        self.assertEqual([stamp(0), stamp(1)], [base, base])  # アイコンとカーソルの升
+        self.assertNotEqual(stamp(2), base)  # 線路の升
 
     def test_plain_sheet_gets_icons_and_replaces_the_old_one(self):
         folder = self.thing("pak256_road_x", {"kind": "road"})
