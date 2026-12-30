@@ -27,6 +27,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 名前で決める発電所を足すときは、ここにも足す。
 POWER_PLANTS_BY_NAME = {"pak256_coal_kraftwerk"}
 
+# 本番の絵（Blender の絵と夜の灯り）がまだの産業。表の名前（<名前>.yaml）。描いた issue で外す（#1604〜#1606）
+PLACEHOLDER_ART = {"grain_farm", "food_store_1900", "food_store"}
+
 CELL_SIZES = (256, 512)
 CLEAR = (0xE7, 0xFF, 0xFF)  # 透明色
 REF = re.compile(r"(?:>\s*)?(?P<stem>[^.,\s][^.,]*)\.(?P<row>\d+)\.(?P<col>\d+)(?P<offset>,-?\d+,-?\d+)?")
@@ -281,6 +284,9 @@ class ScriptTest(unittest.TestCase):
                 with open(os.path.join(folder, key + ".yaml"), encoding="utf-8") as f:
                     self.assertEqual(f.read(), module.art.table(o, os.path.basename(path)), key)
                 with Image.open(os.path.join(folder, key + ".png")) as got:
+                    if key in PLACEHOLDER_ART:   # 仮の絵は、同じスクリプトが描く。画素まで同じことを見る
+                        self.assertEqual(got.convert("RGBA").tobytes(), module.sheet(o).tobytes(), key)
+                        continue
                     self.assertIn("png_by", o, f"{key}: 絵を描くスクリプト（png_by）が要る")  # Blender で描く（#831）
                     self.assertTrue(os.path.isfile(os.path.join(folder, o["png_by"])), f"{key}: png_by のスクリプトが無い")
                     self.assertRegex(os.path.basename(o["png_by"]), r"^render_.*\.py$", key)  # redraw_check.py --blender が拾う名前
@@ -354,7 +360,7 @@ class IndustryTest(unittest.TestCase):
             with self.subTest(name=os.path.basename(p)):
                 self.assertEqual(season_problems(d), [])
                 seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
-        self.assertEqual(seen, 15, "季節の絵を持つ産業は 15 のはず")
+        self.assertEqual(seen, 16, "季節の絵を持つ産業は 16 のはず")
 
 
 # 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 4D4D4D の下限（#1004）, back の赤い灯 FF211D の下限)。季節ごと
@@ -362,7 +368,8 @@ class IndustryTest(unittest.TestCase):
 LIT_MAX = {"coal_mine": (32, 0), "coal_power_plant": (40, 17), "forest_plantation": (0, 0),
            "furniture_factory": (10, 0), "furniture_store": (0, 0), "furniture_store_b": (20, 0), "sawmill": (8, 0),
            "gas_station_a": (0, 0), "gas_station_b": (30, 0), "refinery": (130, 15), "oil_field": (30, 0),
-           "iron_mine": (60, 0), "steel_mill": (130, 1400), "builders_yard": (60, 0), "builders_yard_b": (40, 0)}
+           "iron_mine": (60, 0), "steel_mill": (130, 1400), "builders_yard": (60, 0), "builders_yard_b": (40, 0),
+           "food_factory": (90, 6)}
 LIT_MIN = {
     "coal_mine": (300, 20, 0),
     "coal_power_plant": (3000, 28, 10),
@@ -379,7 +386,47 @@ LIT_MIN = {
     "steel_mill": (10000, 80, 1000),   # front は溶けた鉄と照り返し、back の赤は溶けた鉄と赤い灯
     "builders_yard": (800, 30, 0),
     "builders_yard_b": (500, 20, 0),
+    "food_factory": (1200, 50, 2),
 }
+
+
+# 積み荷の絵（ばら積みの車両の freightimage）をこれから足す貨物。足したら外す（穀物は #1607。それまでは 0 番の絵が出る）
+GOODS_WITHOUT_BULK_ART = {"grain"}
+
+
+def field_group_problems(factory, fields):
+    """農地を持つ産業の表の崩れ。fields は名前 → obj: field の表。"""
+    name = factory.get("fields")
+    if name is None:
+        return []
+    problems = []
+    if name not in fields:
+        problems.append(f"fields={name} の obj: field が無い")
+    else:
+        images = fields[name].get("image") or {}
+        need = 1 + factory.get("has_snow", 1)
+        if len(images) < need:
+            problems.append(f"{name} の絵は {need} 枚以上（最後の 1 枚が雪）")
+    low, start, high = (factory.get(k) for k in ("min_fields", "start_fields", "max_fields"))
+    if None in (low, start, high):
+        problems.append("min_fields・start_fields・max_fields を書く（省くと本体の既定 5 になる）")
+    elif not low <= start <= high:
+        problems.append(f"min_fields {low} <= start_fields {start} <= max_fields {high} でない"
+                        "（start が min 未満だと、最大まで置き続ける。simfab.cc）")
+    if factory.get("probability_to_spawn") != 0:
+        problems.append("probability_to_spawn は 0 と書く（省くと本体の既定 10 になり、建てた後も畑が増える）")
+    return problems
+
+
+def field_tables():
+    found = {}
+    for p in glob.glob(os.path.join(ROOT, "objects", "industry", "**", "*.yaml"), recursive=True):
+        with open(p, encoding="utf-8") as f:
+            docs = yaml.safe_load(f)
+        for d in docs if isinstance(docs, list) else [docs]:
+            if d.get("obj") == "field":
+                found[d["name"]] = d
+    return found
 
 
 # 専用の車両をこれから足す貨物（産業を先に入れるときだけ書き、車両を足したら外す）
@@ -400,9 +447,24 @@ class ChainTest(unittest.TestCase):
                 good = d.get("freight")
                 if d.get("obj") != "vehicle" or catg.get(good) != 2 or "freightimage" not in d:
                     continue   # タンク車（分類 4）は中身が見えないので見ない
-                same = {g for g, c in catg.items() if c == 2}
+                same = {g for g, c in catg.items() if c == 2} - GOODS_WITHOUT_BULK_ART
                 self.assertLessEqual(same, set(d.get("freightimagetype", {}).values()), p)
 
+
+    def test_field_groups(self):
+        fields = field_tables()
+        self.assertTrue(fields)
+        self.assertEqual({d.get("name"): d["fields"] for _, d in factories() if d.get("fields")},
+                         {"pak256_grain_farm": "pak256_grain_field"})
+        for p, d in factories():
+            self.assertEqual(field_group_problems(d, fields), [], p)
+
+    def test_field_group_checker(self):
+        fields = {"f": {"image": {0: "a", 1: "b"}}}
+        ok = {"fields": "f", "min_fields": 8, "start_fields": 12, "max_fields": 12, "probability_to_spawn": 0}
+        self.assertEqual(field_group_problems(ok, fields), [])
+        for broken in ({"start_fields": 5}, {"start_fields": 50}, {"fields": "g"}, {"min_fields": None}, {"has_snow": 2}, {"probability_to_spawn": None}, {"probability_to_spawn": 10}):
+            self.assertNotEqual(field_group_problems({**ok, **broken}, fields), [], broken)
 
     def test_goods_have_vehicles(self):
         with open(os.path.join(ROOT, "objects", "goods", "goods.yaml"), encoding="utf-8") as f:
@@ -467,8 +529,10 @@ class LightTest(unittest.TestCase):
     def test_lights(self):
         seen = set()
         for p, d in factories():
-            self.assertIn("frontimage", d, p)
             key = os.path.splitext(os.path.basename(p))[0]
+            if key in PLACEHOLDER_ART:
+                continue
+            self.assertIn("frontimage", d, p)
             seen.add(key)
             front_min, lamp_min, tail_min = LIT_MIN[key]
             h = int(str(d["dims"]).split(",")[1])
@@ -508,6 +572,8 @@ class LightTest(unittest.TestCase):
         moving = set()
         for p, d in factories():
             key = os.path.splitext(os.path.basename(p))[0]
+            if key in PLACEHOLDER_ART:
+                continue
             with Image.open(p[:-5] + ".png") as img:
                 rgba = img.convert("RGBA")
             for y, cols in d["frontimage"][0].items():
@@ -538,6 +604,8 @@ class LightTest(unittest.TestCase):
         """front の参照は back と同じ列の 2h 行下で、灯りの画素は back の不透明な画素の上だけ（光は自分の絵の上）。
         動く部品（不透明）は、back の外にも出る。"""
         for p, d in factories():
+            if os.path.splitext(os.path.basename(p))[0] in PLACEHOLDER_ART:
+                continue
             with self.subTest(name=os.path.basename(p)):
                 h = int(str(d["dims"]).split(",")[1])
                 for y, cols in d["backimage"][0].items():

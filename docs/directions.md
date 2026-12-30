@@ -70,5 +70,8 @@ OTRP の fork（`OTRP-KUTAv6`、c0e87f65）のコードの読み。「ゲーム�
 |---|---|---|---|
 | `pak256_corner_l_e` | 2 | 足さない | 足すと道が北・西の街で裏が選ばれ、噴水の広場が奥に隠れる。向き違いの 2 つの dat で街に 2 つの形が出る（#1433） |
 | `pak256_corner_l_s` | 2 | 足さない | 同上 |
+| `pak256_grain_farm` | 1 | [#1604](https://github.com/128-bit-net/pak256/issues/1604) で本番の絵にするときに決める | 仮の色の面の絵で、向きの違いが無い（#1603） |
+| `pak256_food_store_1900` | 1 | [#1606](https://github.com/128-bit-net/pak256/issues/1606) で本番の絵にするときに決める | 仮の色の面の絵で、向きの違いが無い（#1603） |
+| `pak256_food_store` | 1 | [#1606](https://github.com/128-bit-net/pak256/issues/1606) で本番の絵にするときに決める | 仮の色の面の絵で、向きの違いが無い（#1603） |
 | `pak256_heliport_through` | 2 | 足さない | 通り抜けの 2 向きで、前後の区別が無い |
 | `pak256_airport_terminal_pier` | 2 | 足さない | 両側が同じ搭乗棟で、前後の区別が無い（#1468） |

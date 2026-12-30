@@ -23,7 +23,7 @@ import datgen  # noqa: E402
 
 # 絵を指すキー。値はセルの参照か `-`（絵なし）。絵でないキー（貨物の名前・数）は NOT_PICTURES に名指しする
 PICTURE_KEY = re.compile(r"(?i)^[a-z_]*(image|icon|cursor|pillar|ramp|start|diagonal)")
-NOT_PICTURES = ("freightimagetype", "pillar_distance", "pillar_asymmetric")  # 値は貨物の名前・橋脚の間隔・橋脚を手前に描くか
+NOT_PICTURES = ("freightimagetype", "pillar_distance", "pillar_asymmetric", "start_fields")  # 値は貨物の名前・橋脚の間隔・橋脚を手前に描くか・初めの畑の数
 REF_RE = re.compile(r"^(?:>\s*)?((?:[\w\-]+/|\./)*[\w\-]+)\.(\d+)\.(\d+)(?:,\s*-?\d+\s*,\s*-?\d+)?$")
 TRANSPARENT = (231, 255, 255)  # makeobj が透明にする色
 
@@ -104,6 +104,7 @@ INTENTIONAL = [
     ("pak256_steel_mill", "frontimage", 36, _FRONT),
     ("pak256_builders_yard_1880", "frontimage", 12, _FRONT),
     ("pak256_builders_yard", "frontimage", 14, _FRONT),
+    ("pak256_food_factory", "frontimage", 40, "夜の灯りの無いタイルは手前の絵が空"),
 ]
 
 
