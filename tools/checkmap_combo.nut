@@ -154,7 +154,7 @@ function combo_5(x, y) {
     road_line("apron", x + 13, y + 14, x + 19, y + 14),
     road_line("apron", x + 13, y + 15, x + 19, y + 15),
     road_line("taxiway", x + 11, y + 13, x + 13, y + 13),
-    // ヘリの停車場の行き止まり 4 向き（西・東・北・南へ開く）
+    // 1 タイルのヘリポートの乗り場（誘導路の行き止まりに置く。向き 2 通り）
     road_line("taxiway", x + 5, y + 10, x + 5, y + 7),
     road_line("taxiway", x + 17, y + 10, x + 17, y + 13),
     need_ways(x + 11, y + 10, wt_air, 4)
@@ -169,7 +169,7 @@ function combo_5(x, y) {
   e = road_line("apron_line", x + 13, y + 15, x + 19, y + 15);
   if (e != null) return "apron_line: " + e;
   foreach (p in [[3, 10], [19, 10], [5, 7], [11, 18]]) {
-    e = station_at("heliport_stop", x + p[0], y + p[1]);
+    e = station_at("heliport_single", x + p[0], y + p[1]);
     if (e != null) return e;
   }
   return seq([way_is(x + 4, y + 3, wt_air, "runway_large"), way_is(x + 11, y + 3, wt_air, "runway_large"),

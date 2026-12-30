@@ -1,18 +1,15 @@
-"""ヘリポートの乗り場（pak256_heliport_stop）のモデル: 待合の小屋・吹き流し・照明の柱・消火の箱と、停まる円（#1075 の案。#1081）。MIT License。
-会社の色は、小屋の屋根の縁と妻の H の看板（色1）と、戸の上のひさし（色2。段を下げて控えめに）。変種は parts_airport.py（ヘリの上に描く物は無いので、層は全部 = 後ろの絵）。
-建物は駅の決まりどおり脇の奥の辺に寄せる（向き 0 と 2、1 と 3 で同じ）。停まる円は升の中央で、誘導の線はつながる辺から円まで。
+"""ヘリポートの乗り場の小屋・吹き流し・照明の柱・消火の箱の部品（#1075 の案。#1081）。MIT License。heliport_single.py が使う。
+会社の色は、小屋の屋根の縁と妻の H の看板（色1）と、戸の上のひさし（色2。段を下げて控えめに）。
+建物は駅の決まりどおり脇の奥の辺に寄せる（向き 0 と 1 で同じ）。
 夜の灯り: 小屋の窓と戸（重ねる灯り）と、照明の灯具と吹き流しの柱の頭（不透明の置き換え）。地面に光は落とさない。
 """
 import math
 
 from common import G, light_mat, mat
-from parts_airport import PLACE_EDGE, T, Site, bag_cart, extrude_xz, flat, rect, snow_sheet, uv, variants
-from parts import _make_consistent, bmat, mesh_obj
+from parts_airport import extrude_xz, flat, rect, snow_sheet
+from parts import _make_consistent, mesh_obj
 
 CELL, ORIGIN_Y = 256, 192
-VARIANTS = variants("a")
-STOP = 0.5                         # 停まる円の中心（升の中央。どの向きでも同じ。#1168。機体の絵の側のずらしは表の emptyimage）
-R0, R1 = 5.0, 5.6                  # 停まる円の線の内側・外側の半径（m）
 X0, X1, Y0, Y1 = -12.8, -9.3, -0.6, 9.4   # 待合の小屋（奥行き 3.5m・長さ 10m）。軒の先まで、回転翼（半径 7m）の外に置く
 EAVE = 1.25                        # 乗り場の側の軒の出（m）
 BAYS = 5                           # 正面のガラスの区切り
@@ -23,7 +20,7 @@ WIND = (math.cos(math.radians(-20)), math.sin(math.radians(-20)))   # 吹き流�
 LIT = (("lit_low", "glass", "warm_dim"), ("lit_high", "glass_hi", "warm_dim"), ("lit_door", "glass_hi", "warm"))
 
 
-# ---------- 地面 ----------
+# ---------- 地面の丸 ----------
 def clipped(pts, y0):
     """多角形 pts の y >= y0 の部分。"""
     out = []
@@ -39,10 +36,6 @@ def circle(cy, r, n=96):
     return [(r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-def disc(sc, cy, r, z, m, lo):
-    flat(sc, clipped(circle(cy, r), lo), z, m, "disc")
-
-
 def ring(sc, cy, r0, r1, z, m, lo):
     a, b = circle(cy, r0), circle(cy, r1)
     n = len(a)
@@ -53,35 +46,9 @@ def ring(sc, cy, r0, r1, z, m, lo):
             flat(sc, pts, z, m, "ring")
 
 
-def ground(sc):
-    """升の端までの舗装・目地と、停まる円・つながる辺からの誘導の線。"""
-    lo, hi = (uv(0.02), uv(0.98)) if sc.icon else (-T, T)
-    sc.M["spot"] = bmat("hp_spot", (0.300, 0.288, 0.254), sc.P, rough=0.95, spec=0.15, noise=(0.5, 0.04))
-    rect(sc, lo, hi, lo, hi, 0.0, "pave", "pave")
-    cy = uv(1 - STOP)
-    disc(sc, cy, R1 - 0.1, 0.006, "spot", lo)          # 円の中は少し暗い舗装（明るい舗装の上で黄色の線を読ませる）
-    for t in (1 / 3, 2 / 3):
-        rect(sc, uv(t) - 0.1, uv(t) + 0.1, -hi, hi, 0.012, "pavejoint")
-        rect(sc, -hi, hi, uv(t) - 0.1, uv(t) + 0.1, 0.018, "pavejoint")
-    ring(sc, cy, R0, R1, 0.028, "yellow", lo)
-    disc(sc, cy, 0.8, 0.028, "yellow", lo)             # 円の中心
-    rect(sc, -0.42, 0.42, cy + R1 - 0.05, hi, 0.036, "yellow", "lead")
-
-
 def on_site(sc, *a):
     """建物と一緒に回す地面の印。"""
     rect(sc, *a).parent = sc.P
-
-
-def walkway(sc):
-    """小屋の前の歩く所と、停まる円の側への横断の印。"""
-    sc.M["walk"] = bmat("hp_walk", (0.42, 0.25, 0.15), sc.P, rough=0.9, spec=0.15, noise=(1.2, 0.05))
-    sc.M["paint"] = mat("hp_white", (0.74, 0.74, 0.72), rough=0.8)
-    on_site(sc, X1 + 0.35, X1 + 1.95, Y0 - 0.1, Y1 + 0.1, 0.030, "walk", "walkway")
-    on_site(sc, X1 + 1.95, X1 + 2.13, Y0 - 0.1, Y1 + 0.1, 0.034, "paint", "walkedge")
-    y = door_y()
-    for k in range(4):
-        on_site(sc, X1 + 2.4, X1 + 3.7, y - 1.75 + k * 0.98, y - 1.19 + k * 0.98, 0.030, "paint", "zebra")
 
 
 # ---------- 待合の小屋 ----------
@@ -201,15 +168,3 @@ def firebox(sc, x, y):
     B(x + 0.43, x + 0.49, y - 0.40, y + 0.40, 0.55, 1.10, "white", name="firemark")
     B(x - 0.28, x + 0.28, y + 0.66, y + 0.72, 0.55, 1.10, "white", name="firemark")
     sc.cap(x - 0.52, x + 0.52, y - 0.76, y + 0.76, 1.60, 0.18)
-
-
-def build(variant):
-    sc = Site(variant, PLACE_EDGE)
-    ground(sc)
-    walkway(sc)
-    hut(sc)
-    windsock(sc)
-    flood(sc, -11.8, 11.6)
-    firebox(sc, -9.5, -2.4)
-    bag_cart(sc, -11.5, -4.6)
-    return sc.finish()
