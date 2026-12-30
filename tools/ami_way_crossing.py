@@ -272,8 +272,10 @@ class Crossing:
         erase = s["_erase_center"]
 
         def road_cell(cell, *args):
-            self.road = cell[..., 3] > 0
-            return erase(cell, *args)
+            self.road = np.zeros(cell.shape[:2], bool)  # 試し #1638: 下地の路面を写さない
+            out = erase(cell, *args)
+            out[..., 3] = 0
+            return out
 
         def assembly(pos, a, f, closed, lamp=None):
             obs = self.assembly(pos, a, f, closed, lamp)
