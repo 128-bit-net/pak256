@@ -193,6 +193,27 @@ class AirportTest(unittest.TestCase):
                 for axis in zip(*on):
                     self.assertAlmostEqual((min(axis) + max(axis)) / 2, 0.5, delta=0.011, msg=ribi)
 
+    def test_heliport_single_mark(self):
+        """1 タイルの乗り場は、升の中央に離着陸場と同じ寸法の白い輪・黄色い輪・H を持つ（#1197）。"""
+        with Image.open(os.path.join(OBJ, "airport", "heliport_single", "heliport_single.png")) as im:
+            sheet = im.convert("RGBA")
+        def at(i, row, u, v):
+            return sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))[:3]
+        white = sum(airport.PAD_WHITE_RING) / 2
+        yellow = sum(airport.PAD_YELLOW_RING) / 2
+        for i in range(2):   # 0 = 南北・1 = 東西
+            for row in (0, 1):   # 夏・雪
+                hits = {"white": 0, "yellow": 0}
+                for k in range(32):
+                    a = 2 * math.pi * k / 32
+                    r, g, b = at(i, row, 0.5 + white * math.cos(a), 0.5 + white * math.sin(a))
+                    hits["white"] += min(r, g, b) > 150
+                    r, g, b = at(i, row, 0.5 + yellow * math.cos(a), 0.5 + yellow * math.sin(a))
+                    hits["yellow"] += r > 140 and r - b > 50
+                self.assertGreaterEqual(hits["white"], 28, (i, row, hits))   # 手前の小屋に少し隠れる
+                self.assertGreaterEqual(hits["yellow"], 30, (i, row, hits))
+                self.assertGreater(min(at(i, row, 0.5, 0.5)), 150, (i, row, "H の横棒"))
+
     def test_heliport_through_circle(self):
         """通り抜けの乗り場の停まる丸は、行き止まりの乗り場と同じく升の中央に 1 つだけ（#1168）。"""
         radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4

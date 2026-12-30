@@ -4,7 +4,7 @@
 夜の灯り: 小屋・照明の柱・吹き流しのほかに、縁の低い灯（worklamp。昼は暗い灰、夜は暖色）。
 """
 from common import mat
-from heliport_stop import CELL, ORIGIN_Y, X1, Y0, Y1, disc, firebox, flood, hut, on_site, ring, windsock  # noqa: F401
+from heliport_stop import CELL, ORIGIN_Y, X1, Y0, Y1, firebox, flood, hut, on_site, ring, windsock  # noqa: F401
 from parts import bmat
 from parts_airport import PLACE_EDGE, T, Site, bag_cart, rect, uv
 
