@@ -142,7 +142,7 @@ def load_spec(path):
             die(f"{path}: pole_shift の軸ごとの形は x と y の m の数")
     elif isinstance(shift, bool) or not isinstance(shift, (int, float)):
         die(f"{path}: pole_shift は m の数" + ("（線路の架線は {\"x\": m, \"y\": m} も可）" if kind == "catenary" else ""))
-    for key in ("trim_ends", "mound"):
+    for key in ("trim_ends", "mound", "road_below"):
         if not isinstance(spec.get(key, False), bool):
             die(f"{path}: {key} は true か false")
     dims = spec.get("dims", {})

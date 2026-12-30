@@ -1649,7 +1649,9 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         for line in ('"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)}', 'check = trim_deck(',
                      # 白線の無いコンクリートの道には停止線を引かない（#1555）
-                     'lined = ami_way_hooks.road_lined(way.get("look"))', 'SPEC["look"], lined).install()', '        check()\n',
+                     'lined = ami_way_hooks.road_lined(way.get("look"))', 'SPEC["look"], lined, below_half).install()', '        check()\n',
+                     # 下の道を見せる踏切は、道床の裾まで踏板を広げる（#1638）
+                     '["rail.ballast_bottom_half"] / UNIT_M',
                      'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)',
                      'v.co.z = max(v.co.z, top - PANEL_SKIN)', 'if len(flat) != len(done):', 'if 0.0 in shifted:', 'PANEL_SKIN = 0.0005 ',
                      'v.co[axis] = max(lo, min(hi, v.co[axis]))',

@@ -117,8 +117,12 @@ class CrossingArtTest(unittest.TestCase):
         """街の道路の踏切（road_below）は道路の下地を写さない。踏板の外は透明で、下の道の way の絵（土の道・石畳の道も）が見える（#1638）。
         奥の絵が道路の直線の画素を覆う割合で見る（踏板は約 3 割。下地を写す踏切は全部）"""
         found = [f for f in sheets("crossing") if f[1].get("road_below")]
+        parts = source("tools", "ami_way_crossing.py")
+        for line in ("NEAR_EXT = 0.8 ", "= half + NEAR_EXT * M", "PANEL_HALF=self.below_half"):  # 踏板を広げないと道床の裾が帯で残る
+            self.assertIn(line, parts)
         self.assertEqual([name for name, _, _ in found], [f"pak256_crossing_{g}_road_city" for g in ("narrow", "rail", "wide")])
         for name, spec, png in found:
+            self.assertFalse(os.path.exists(os.path.splitext(png)[0] + ".road_cells.txt"), name)  # 写さないので控えは無い
             road = os.path.normpath(os.path.join(os.path.dirname(png), spec["ways"][0]))
             with Image.open(png) as a, Image.open(os.path.join(road, os.path.basename(road) + ".png")) as b:
                 sheet, plain = a.convert("RGB"), b.convert("RGB")
