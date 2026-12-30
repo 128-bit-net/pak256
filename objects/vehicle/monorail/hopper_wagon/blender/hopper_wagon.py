@@ -23,7 +23,7 @@ from container_wagon import BOGIE_X, frame  # noqa: E402
 
 CELL = 256
 ORIGIN_Y = 192
-ROWS = ("empty", "Kohle", "Eisenerz")
+ROWS = ("empty", "Kohle", "Eisenerz", "grain")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 REAL_LENGTH_M = 15.0

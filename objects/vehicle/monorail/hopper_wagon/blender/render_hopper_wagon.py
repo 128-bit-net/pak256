@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "..", "tools", "bl
 import render  # noqa: E402
 
 KEYS = ("hopper_wagon",)
-ROWS = ("empty", "Kohle", "Eisenerz")
+ROWS = ("empty", "Kohle", "Eisenerz", "grain")
 
 
 def main(argv=None):

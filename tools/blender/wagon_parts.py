@@ -19,6 +19,7 @@ from common import FACE_STEPS, box, cyl, mat, pivot, player_paint
 from road_vehicle_parts import lin, log_pile
 from vehicle_parts import hull, side_y
 
+import food_boxes
 import vehicles as V
 
 BOGIE_FRONT = -1.5 * V.M_PER_UNIT   # 台車の箱の前の端（外接の決まり。前から 1.5 単位）
@@ -320,6 +321,9 @@ def build_mixed(variant, name, real_length_m, width_m, floor_m, top_m, gear, loa
     finish_flat(P, m, L)
     if row == "Moebel":
         furniture(P, m, L, floor_m + SLAB, [(a, b, f * width_m, h) for a, b, f, h in loads])
+    elif row == "canned_food":   # 家具の 3 つの箱の範囲と、一番高い箱の高さ
+        z0 = floor_m + SLAB
+        food_boxes.stack(P, name, -loads[0][0] * L, -loads[-1][1] * L, min(max(f for _, _, f, _ in loads) * width_m, hw - 0.16), z0, z0 + max(h for *_, h in loads))
     return P
 
 

@@ -1,6 +1,6 @@
 """海の雑貨船（pak256_freighter。#1277）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel、向きは V.DIRECTIONS）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel・canned_food、向きは V.DIRECTIONS）。
 実物 42m の中型船（実物比例）: 長さ 25 単位 = 41.25m・幅 9m。胴の真ん中が基準点で水路の中心、喫水線が z = 0。
 船室・操舵室・煙突を胴の真ん中に置き、前と後ろに倉口 2 つずつと、荷を吊る柱と腕を立てる（船尾に船室があり、1 つの長い倉の開く貨物船・
 緑の甲板の油槽船と見分ける）。0 行 = 空（倉口が開いて暗い倉の内が見える）、1 行 = 積んだ絵（倉口をシートで覆い、甲板にも木箱を積み、

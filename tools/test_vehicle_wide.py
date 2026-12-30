@@ -93,7 +93,7 @@ class TestWideVehicles(RailChecks):
             self.assertEqual(spec["engine_type"], "diesel")  # 架線の要らない種類（広軌は架線を作らない）
         self.assertNotIn("engine_type", wagon)
         self.assertEqual((loco["freight"], loco["payload"]), ("None", 0))
-        self.assertEqual(self.mod.rows_of(wagon), 2)  # 空の絵と積んだ絵
+        self.assertEqual(self.mod.rows_of(wagon), 3)  # 空の絵と、家具・加工食品の積んだ絵
 
     def test_generation_2_is_the_standard_gauge_pair_scaled_by_the_length_ratio(self):
         # 広軌の 2 形（#726）: 標準軌の 2 形の出力・積載・重さ・費用を長さ比 1.25 で拡げた値（速さ・gear・登場年は同じ）。

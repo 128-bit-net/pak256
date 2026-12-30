@@ -1,6 +1,6 @@
 """Blender で描く広軌の混載貨車（pak256_wide_mixed_wagon。#762）の絵を書き出す（docs/blender-art.md・docs/vehicles.md）。MIT License。
 
-このフォルダの mixed_wagon.py（Blender の中で動くモデル）を 2 行（空・Moebel）× 8 方向描き、物のフォルダの mixed_wagon.png
+このフォルダの mixed_wagon.py（Blender の中で動くモデル）を 3 行（空・Moebel・canned_food）× 8 方向描き、物のフォルダの mixed_wagon.png
 （512 のセル・8 方向 × 2 行の RGBA）に書く。表（.yaml）は draw_wide.py が書く。引数と書き方は tools/blender/render.py の vehicle()。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH。書き出した PNG は git に入れる）:
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "..", "tools", "bl
 import render  # noqa: E402
 
 KEYS = ("mixed_wagon",)
-ROWS = ("empty", "Moebel")
+ROWS = ("empty", "Moebel", "canned_food")
 
 
 def main(argv=None):

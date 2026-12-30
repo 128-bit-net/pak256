@@ -1,7 +1,7 @@
 """ばら積みはしけ（pak256_barge_bulk。動力なし。#1277）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz、向きは V.DIRECTIONS）。
-シートは 0 行 = 空（開いた倉の内の床）、1・2 行 = 積んだ絵（倉に盛った石炭・鉄鉱石の山。材質は tools/blender/bulk_loads.py）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz・grain、向きは V.DIRECTIONS）。
+シートは 0 行 = 空（開いた倉の内の床）、1〜3 行 = 積んだ絵（倉に盛った石炭・鉄鉱石・穀物の山。材質は tools/blender/bulk_loads.py）。
 船体と端の甲板は、はしけで共有の objects/vehicle/water/blender/parts_barge.py（積んだ絵は船体が沈む）。灯り・煙は無い。
 """
 import math
@@ -19,7 +19,7 @@ import parts_ship as S  # noqa: E402
 
 CELL = 512
 ORIGIN_Y = 320
-ROWS = ("empty", "Kohle", "Eisenerz")
+ROWS = ("empty", "Kohle", "Eisenerz", "grain")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 HULL_Z = 1.4
@@ -27,7 +27,7 @@ HOLD = (0.13, 0.89, 0.78)    # 倉（船首からの始め・終わりの割合�
 HOLD_TOP = HULL_Z + 0.65     # 倉の縁の上
 FLOOR_Z = 0.4                # 倉の底
 LOAD_TOP = HULL_Z + 1.8      # 積み荷の山の頂
-CREST = {"Kohle": (0.050, 0.050, 0.054), "Eisenerz": (0.34, 0.085, 0.050)}   # 山の頂の色（線形）
+CREST = {"Kohle": (0.050, 0.050, 0.054), "Eisenerz": (0.34, 0.085, 0.050), "grain": (0.82, 0.50, 0.12)}   # 山の頂の色（線形）
 
 
 def heap(x0, x1, hw, m, P, piles=4, seed=1277):
