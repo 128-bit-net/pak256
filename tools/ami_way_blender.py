@@ -376,23 +376,43 @@ def road_profile(name, **extra):
     return profile
 
 
+CURB_FLAT_H = 0.004  # 下げた帯の高さ（約 1cm）。0 にすると路面の板と同じ面になり、どちらの色が出るか決まらない
+CURB_CUT = 0.04  # 分岐の角を切る位置（ns の帯の面からの距離。約 0.1m、画面で 2px 以下）
+
+
 def flatten_curb_sides(ob):
-    """縁石のメッシュの、道に沿う長い縦の面のうち、法線が ±Y の面（dat の ew の向きの道）を、上の頂点を下の頂点の高さに下げて無くす
-    （pak256 #1589）。0.15m の面は画面で 1px に満たず、ew の手前の縁石で点の列になる。ns の向きの面は線に見えるので残す。
-    下げた面の数を返す。"""
+    """縁石のメッシュの、道に沿う向きが x の帯（dat の ew の向きの道）の高さをほぼ 0 にする（pak256 #1589）。0.15m の縦の面は画面で
+    1px に満たず、ew の手前の縁石で点の列になる。ns の向きの帯は線に見えるので残す。分岐の角は 2 つの帯が頂点を共有するので、
+    角の近くで切ってから下げる（角の頂点は ns の帯に残す）。下げた長い面の数を返す。"""
+    import bmesh
     me = ob.data
-    me.update()
+
+    def long_faces(bm, axis):
+        """法線が axis でない側を向き（±45 度の道の面は除く）、もう片方の向きに長い縦の面"""
+        bm.normal_update()
+        return [f for f in bm.faces if abs(f.normal[axis]) > 0.9
+                and max(v.co[1 - axis] for v in f.verts) - min(v.co[1 - axis] for v in f.verts) > 1.0]
+
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    if long_faces(bm, 1):
+        for x in sorted({round(f.verts[0].co.x, 3) for f in long_faces(bm, 0)}):
+            for side in (-CURB_CUT, CURB_CUT):
+                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x + side, 0, 0), plane_no=(1, 0, 0))
     at = lambda v: (round(v.co.x, 3), round(v.co.y, 3))
+    faces = long_faces(bm, 1)
+    kept = {at(v) for f in long_faces(bm, 0) for v in f.verts}
+    flat = {at(v) for f in faces for v in f.verts} - kept
     low = {}
-    for v in me.vertices:
+    for v in bm.verts:
         low[at(v)] = min(v.co.z, low.get(at(v), v.co.z))
-    faces = [f for f in me.polygons if abs(f.normal.y) > 0.9  # 斜めの道の面（±45 度）と、縁石の端の小さな面は変えない
-             and max(me.vertices[i].co.x for i in f.vertices) - min(me.vertices[i].co.x for i in f.vertices) > 1.0]
-    flat = {at(me.vertices[i]) for f in faces for i in f.vertices}
-    for v in me.vertices:
-        if at(v) in flat:
-            v.co.z = low[at(v)]
-    return len(faces)
+    for v in bm.verts:
+        if at(v) in flat and v.co.z > low[at(v)] + CURB_FLAT_H:
+            v.co.z = low[at(v)] + CURB_FLAT_H
+    count = len(faces)
+    bm.to_mesh(me)
+    bm.free()
+    return count
 
 
 def deck_curb():

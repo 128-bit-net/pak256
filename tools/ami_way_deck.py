@@ -418,12 +418,18 @@ def install(R, profile, road, bridge, sidewalk=None, slab=False):
         hits.add("footing")
 
     def tuck(ob, edge, half):
-        """ob の、道の中心から half の位置の横の面を TUCK だけ内へ寄せる（edge は陸の側の辺の向き）"""
-        axis = 0 if edge[0] == 0 else 1
+        """ob の、道の中心から half の位置の横の面と、橋の側の辺の端の面を TUCK だけ内へ寄せる（edge は陸の側の辺の向き）"""
+        side, along = (0, 1) if edge[0] == 0 else (1, 0)
+        moved = [0, 0]
         for v in ob.data.vertices:
-            if abs(v.co[axis]) > half - TUCK:
-                v.co[axis] -= math.copysign(TUCK, v.co[axis])
-        hits.add("tuck")
+            if abs(v.co[side]) > half - TUCK:
+                v.co[side] -= math.copysign(TUCK, v.co[side])
+                moved[0] += 1
+            if v.co[along] * edge[along] < -(TILE / 2 - TUCK):
+                v.co[along] += TUCK * edge[along]
+                moved[1] += 1
+        if all(moved):
+            hits.add("tuck")
 
     def extras(name, obs):
         """壁と同じ組み立て方で作る、足す部品。分岐では、壁と同じく、ほかの線路の通り道に入る所が削られる（corridor）"""
@@ -455,7 +461,7 @@ def install(R, profile, road, bridge, sidewalk=None, slab=False):
                     weld(beside, ob)
                     hits.add("plate")
         if bridge and road and edge:
-            # 坂から始まる端の躯体の横の面は、桁の面と同じ位置にあり、まだらに混ざる（pak256 #1589）。少し内へ寄せて桁を通す。
+            # 坂から始まる端の躯体の横と橋の側の端の面は、桁の面と同じ位置にあり、まだらに混ざる（pak256 #1589）。少し内へ寄せて桁を通す。
             # 線路の橋は混ざりが 3 倍でも見えないので、そのまま
             for ob in [o for o in obs if o.name.startswith("startbody")]:
                 tuck(ob, edge, look.wu + look.ww)
