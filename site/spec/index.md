@@ -63,7 +63,7 @@ pak256 の今の費用と性能は、値の早見表（[車両](./values.md)・[
 
 | 項目 | 内容 |
 |---|---|
-| 本体 | OTRP v64_3 の Windows 版で確かめています。ほかの版の OTRP と本家の Simutrans では確かめていません |
+| 本体 | OTRP v64_3 の Windows 版で確かめています（v64_3_1 は保存データの読み込みと起動だけ）。ほかの版の OTRP と本家の Simutrans では確かめていません |
 | makeobj | 60.12（本家 125.0 に付く版） |
 
 OTRP は、[配布元の Releases](https://github.com/teamhimeh/simutrans/releases) から入手します。
