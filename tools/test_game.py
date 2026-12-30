@@ -1301,6 +1301,56 @@ class InboxTest(unittest.TestCase):
             game.main()
         self.assertEqual(sent, [f"@capture_at 1,2,3 {os.path.abspath('work/a.png')}"])
 
+    def test_host_path_reads_git_bash_form(self):
+        # Git Bash は、文の中のパスを直さずに渡す（#1626）。/c/… を abspath にかけると E:\c\… になる
+        import ntpath
+        for given in ("/c/tmp/a.png", "C:/tmp/a.png", "C:\\tmp\\a.png"):
+            self.assertEqual(ntpath.normpath(game.host_path(given, windows=True)), "C:\\tmp\\a.png", given)
+        self.assertEqual(game.host_path("/e/a.png", windows=True), "E:/a.png")
+        self.assertEqual(game.host_path("/c", windows=True), "C:/")
+        for same in ("work/a.png", "a.png", "//server/share/a.png", ""):
+            self.assertEqual(game.host_path(same, windows=True), same)
+        for bad in ("/tmp/a.png", "/a.png", "/cc/a.png"):
+            with self.assertRaises(ValueError, msg=bad) as cm:
+                game.host_path(bad, windows=True)
+            self.assertIn("C:/", str(cm.exception))
+        for posix in ("/c/a.png", "/tmp/a.png"):
+            self.assertEqual(game.host_path(posix, windows=False), posix)
+
+    def test_main_send_converts_git_bash_path(self):
+        sent = []
+        for text in ("@capture /c/tmp/a.png", "@capture_at 1,2,3 /c/tmp/a.png"):
+            argv = ["game.py", "--port", "47880", "--send", text]
+            with mock.patch.object(game, "WINDOWS", True), mock.patch.object(sys, "argv", argv), \
+                    mock.patch.object(game, "send_command", lambda inbox, t, timeout: sent.append(t) or (True, "")), \
+                    self.assertRaises(SystemExit):
+                game.main()
+        self.assertEqual(sent, [f"@capture {os.path.abspath('C:/tmp/a.png')}",
+                                f"@capture_at 1,2,3 {os.path.abspath('C:/tmp/a.png')}"])
+
+    def test_unknown_slash_path_stops_before_anything(self):
+        def never(*args, **kwargs):
+            raise AssertionError("ここまで来てはいけない")
+        base = ["game.py", "--port", "47880"]
+        launch = ["--env", "e", "--save", "s"]
+        for extra in (["--send", "@capture /tmp/a.png"], ["--send", "@capture_at 1,2 /tmp/a.png"],
+                      launch + ["--capture", "/tmp/a.png"], launch + ["--work", "/tmp/w"],
+                      ["--env", "/tmp/e", "--save", "s"]):
+            with mock.patch.object(game, "WINDOWS", True), mock.patch.object(sys, "argv", base + extra), \
+                    mock.patch.object(game, "send_command", never), mock.patch.object(game, "Game", never), \
+                    self.assertRaises(SystemExit) as cm:
+                game.main()
+            self.assertIn("C:/", str(cm.exception.code), extra)
+
+    def test_capture_rejects_unknown_slash_path_without_side_effects(self):
+        # 見張る側（@capture・@capture_at）と、Game を直に使う道具の口。飛ぶ・フォルダを作るより前に止まる
+        g = object.__new__(game.Game)
+        with mock.patch.object(game, "WINDOWS", True), mock.patch.object(os, "makedirs") as made:
+            for text in ("@capture /tmp/a.png", "@capture_at 1,2 /tmp/a.png"):
+                with self.assertRaisesRegex(ValueError, "C:/", msg=text):
+                    game.run_command(g, text)
+        made.assert_not_called()
+
     def test_serve_and_send_round_trip(self):
         import threading
         with tempfile.TemporaryDirectory() as t:
