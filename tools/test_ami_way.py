@@ -366,7 +366,8 @@ class CommittedTest(unittest.TestCase):
 
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
-            if spec.get("kind") not in ami_way.CROSSING_KINDS or spec["kind"] == "rail_crossing":  # rail_crossing は道路の下地を写さない
+            # rail_crossing と road_below の踏切（#1638）は道路の下地を写さない
+            if spec.get("kind") not in ami_way.CROSSING_KINDS or spec["kind"] == "rail_crossing" or spec.get("road_below"):
                 continue
             folders = {n + ".png": d for n, d, _ in ami_way.way_files(path, spec)}
             with open(os.path.join(os.path.dirname(path), name + ".road_cells.txt"), encoding="utf-8") as f:

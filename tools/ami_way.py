@@ -62,7 +62,8 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", 
          "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
          "crossing": ("ways",), "canal_crossing": ("ways",), "rail_crossing": ("ways",)}
 # 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）。
-# rail_crossing は狭軌 × 標準軌の直角の交差（絵は下の標準軌のレールだけ。道路の下地を写さないので、控えの .road_cells.txt は無い）
+# rail_crossing は狭軌 × 標準軌の直角の交差（絵は下の標準軌のレールだけ。道路の下地を写さないので、控えの .road_cells.txt は無い。
+# way.json に road_below がある踏切も同じ。#1638）
 CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
@@ -105,6 +106,8 @@ def load_spec(path):
     if kind not in KINDS:
         die(f"{path}: kind は {'・'.join(KINDS)}")
     required, optional = {"kind", "base", "dat"} | set(KINDS[kind]), {"profile", "dims"}
+    if kind == "crossing":
+        optional.add("road_below")  # 下地の路面を写さず、下の道の絵を見せる（ami_way_crossing。#1638）
     if kind in ("road_elevated", "road_bridge"):
         optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
     if kind in ("canal", "monorail", "monorail_elevated", "monorail_bridge", "monorail_tunnel",
@@ -821,7 +824,7 @@ def render(ami, env, blender, name, found):
             compose_close_diagonals(stage, os.path.join(os.path.dirname(path), name + ".dat"))
 
     place_sheet(sheet, dst, finish)
-    if spec.get("kind") in CROSSING_KINDS and spec["kind"] != "rail_crossing":
+    if spec.get("kind") in CROSSING_KINDS and spec["kind"] != "rail_crossing" and not spec.get("road_below"):
         # 写したセルの控え。道を描き直して踏切を描き忘れると、test_ami_way.py が見つける
         stamp = os.path.splitext(sheet)[0] + ".road_cells.txt"
         shutil.copyfile(stamp, os.path.splitext(dst)[0] + ".road_cells.txt")
