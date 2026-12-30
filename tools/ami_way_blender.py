@@ -60,7 +60,7 @@ def track_profile(name, base_name=None, **extra):
     rail_only = options.pop("rail_only", False)
     profile.update(extra, **options)
     # 差し替え: 道床・まくらぎ・レールを pak256 の部品にする（tools/ami_way_rail.py。#954）。rail_only は、下の別の軌間の道に重ねるレールだけの絵（#633）
-    ami_way_rail.Track(R, render, SPEC.get("look", "standard")).apply(profile, rail_only=rail_only, deck=SPEC["kind"] != "track")
+    ami_way_rail.Track(R, render, SPEC.get("look", "standard")).apply(profile, rail_only=rail_only, deck=SPEC["kind"] != "track", flush=SPEC["kind"] in ("elevated", "bridge"))
     R.TRACK_PROFILES[name] = profile
     return profile
 
@@ -577,7 +577,7 @@ def portal_dress():
     import ami_way_portal
     if SPEC["kind"] in ami_way_hooks.MONO_KINDS:
         return ami_way_portal.monorail
-    return functools.partial(ami_way_deck.portal, stone=SPEC["kind"] in ("tunnel", "canal_tunnel"))
+    return functools.partial(ami_way_deck.portal, stone=SPEC["kind"] in ("tunnel", "canal_tunnel") and SPEC.get("look") != "slab")  # 高速の線路は打ち放し（#1522）
 
 
 def tunnel_portal(name):
@@ -1006,13 +1006,14 @@ SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.828, 0.905, 0.985))
 
 def crossing(name):
     """線路 × 道路の踏切。下地は道路のシート、レールは線路の way と同じ寸法・下げ幅。"""
-    (road, _), (_, rail) = way_specs()
+    (road, way), (_, rail) = way_specs()
+    lined = ami_way_hooks.road_lined(way.get("look"))
     override(R.crossing_sheet, {k: (lambda v, m=m: m / UNIT_M) for k, m in SIGN_M.items()})
     override(R.crossing_sheet, {k: (lambda v, m=m: tuple(x / UNIT_M for x in m)) for k, m in SIGN_BOX_M.items()})
     override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})
-    override(R.crossing_sheet, {"_ASSEMBLIES": ami_way_hooks.right_hand})
+    override(R.crossing_sheet, {"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)})
     override(R.crossing_sheet, {"_M_RAIL_HEAD": lambda v: ami_way_rail.rail_colors(rail)[0]})
-    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"]).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
+    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"], lined).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
     check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])
     datum = R.Datum(rail["drop"], 0)
 
@@ -1252,7 +1253,7 @@ def deck_target(name, kind, mask):
         piers = pier_sheets(name) if kind == "elevated" else lambda: None
         if kind != "bridge":  # 橋の dat は切り替わった絵を指さない
             switch_bed_on_rails()
-        deck = ami_way_deck.install(R, profile, False, kind == "bridge")
+        deck = ami_way_deck.install(R, profile, False, kind == "bridge", slab=SPEC.get("look") == "slab")
         return lambda: (mask(lambda: R.track_sheet(name)), check(), deck(), piers())
     if kind == "canal_tunnel":
         return canal_tunnel(name, mask)

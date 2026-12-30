@@ -1,4 +1,4 @@
-"""地面の飾り（ground_obj）を、1 升ぶんの模様から平地と 1 段の坂 14 種の絵にする部品（numpy と Pillow）。MIT License。
+"""地面の飾り（ground_obj）を、1 升ぶんの模様から本体で作れる坂の全部（65 種）の絵にする部品（numpy と Pillow）。MIT License。
 
 模様は升の地面の座標 (u, v) の上で作る。u は北西の角から北東へ（画面の右下）、v は北西から南西へ（画面の左下）で、
 どちらも 0〜1 が 1 升。模様は両方向に 1 周期にする（隣の升と続けて 1 枚に見える）。模様の関数は次の 2 つの面を返す。
@@ -35,11 +35,16 @@ PX_UP = 5.94                  # 高さ 1m の画面の px
 STEP = draw_ground.STEP       # 地面の高さ 1 段の画面の px
 CLEAR = (231, 255, 255)
 COPYRIGHT = "pak256.LongScale チーム"
-# 坂の番号 = sw + 3*se + 9*ne + 27*nw。平地と 1 段の坂 14 種（全部の角が上がる形は使わない）
+# 本体に無い気候の名前。どの気候のくじにも入らないので、重みのある飾りのアドオンを足しても勝手に生えない。
+# 手で置くには menuconf.tab の引数の先頭を 10,（気候を見ない）にする（docs/scenery.md）。
+CLIMATES = "hidden"
+# 坂の番号 = sw + 3*se + 9*ne + 27*nw。本体で作れる 65 種（各隅 0〜2 で、全部の角が上がる形を除く）
 SLOPES = tuple(sorted(sw + 3 * se + 9 * ne + 27 * nw
-                      for sw in (0, 1) for se in (0, 1) for ne in (0, 1) for nw in (0, 1) if not (sw and se and ne and nw)))
+                      for sw in range(3) for se in range(3) for ne in range(3) for nw in range(3) if min(sw, se, ne, nw) == 0))
+# 平地と 1 段の坂の 15 種。畑の手前の縁の抜き方は、この中だけの共通部分で決める（前に出した絵と同じになる）
+ONE_STEP = tuple(s for s in SLOPES if all(c < 2 for c in (s % 3, s // 3 % 3, s // 9 % 3, s // 27)))
 COLUMNS = 5                   # シートの横のマスの数
-SLOPE_ROWS = 3                # 季節 1 つの行の数（15 の形）
+SLOPE_ROWS = (len(SLOPES) + COLUMNS - 1) // COLUMNS   # 季節 1 つの行の数（65 の形で 13）
 
 
 def corners(slope):
@@ -172,23 +177,27 @@ REACH = 6                     # 辺から出る葉を見る高さ（px）
 
 
 def cells(colour, height, fray=False):
-    """15 の形の絵を {坂: 絵} で返す。
+    """坂の形ごとの絵を {坂: 絵} で返す。
 
     fray は、手前の 2 辺を不ぞろいにする。手前の升に同じ飾りがあれば、その升の葉が必ずかぶさる画素だけを透明に抜く。
     並べた中では 1 画素も変わらず、草の地面と接する辺だけに、下の地面が入り込む。
+    平地と 1 段の坂の絵は、その 15 種だけの共通部分で抜く。2 段の坂の絵は、全部の坂の共通部分で抜く。
     """
     parts = {s: layers(colour, height, s) for s in SLOPES}
     if fray:
         spans = {s: np.ceil(draw_ground.column_span(*corners(s))).astype(int) for s in SLOPES}
-        over = {}                                   # (奥の辺の左右, 辺の傾き) -> どの坂でも葉がかぶさる画素
+        one, every = {}, {}                         # (奥の辺の左右, 辺の傾き) -> どの坂でも葉がかぶさる画素
         for s in SLOPES:
             sw, se, ne, nw = corners(s)
             for side, tilt in ((0, nw - sw), (1, ne - nw)):
                 xs = range(side * 128, side * 128 + 128)
                 up = np.array([[parts[s][2][spans[s][x][0] - k, x] if spans[s][x][0] >= k else False
                                 for k in range(1, REACH + 1)] for x in xs])
-                over[side, tilt] = over.get((side, tilt), True) & up
+                every[side, tilt] = every.get((side, tilt), True) & up
+                if s in ONE_STEP:
+                    one[side, tilt] = one.get((side, tilt), True) & up
         for s in SLOPES:
+            over = one if s in ONE_STEP else every
             sw, se, ne, nw = corners(s)
             opaque = parts[s][1]
             # 右下の辺（ne-se）は手前の升の左上の辺（nw-sw）、左下の辺（sw-se）は手前の升の右上の辺（nw-ne）
@@ -202,7 +211,7 @@ def cells(colour, height, fray=False):
 
 
 def sheet(pattern, light=lambda snow: {}, fray=False):
-    """pattern(snow) -> (colour, height) から、夏と雪の 15 の形のシートを作る。light(snow) は shade に渡す光の割合。"""
+    """pattern(snow) -> (colour, height) から、夏と雪の坂の形ごとのシートを作る。light(snow) は shade に渡す光の割合。"""
     out = Image.new("RGB", (CELL * COLUMNS, CELL * SLOPE_ROWS * 2), CLEAR)
     for season, snow in enumerate((False, True)):
         colour, height = pattern(snow)
@@ -269,10 +278,32 @@ def stand(points, slope, solid=0.5):
     return rgb, cover >= solid * SS * SS
 
 
+def overhang(opaque, bottom):
+    """不透明な画素が、列ごとの地面の下の端より下へ出る px の最大（菱形の左右の端の 16 列は見ない）。"""
+    lowest = CELL - opaque[::-1].argmax(0)
+    return int(np.where(opaque.any(0), lowest - bottom, 0)[16:CELL - 16].max())
+
+
+def shrink(points, k):
+    """点の並びの位置と根元を、升の中心へ k 倍に寄せる（高さと半径は変えない）。"""
+    if not len(points["u"]):
+        return points
+    moved = dict(points)
+    for key in ("u", "v", "root"):
+        moved[key] = 0.5 + (points[key] - 0.5) * k
+    return moved
+
+
 def open_cell(points, dark, slope, solid=0.5):
     """地面が透ける 1 マス（RGBA）。dark は 1 升の地面に落ちる影の濃さ（行が v、列が u。0.05 未満は影なし、shadow.CAP で頭打ち）。
     影は木と同じ半透明の黒で、升の中だけ。"""
     rgb, opaque = stand(points, slope, solid)
+    if max(corners(slope)) == 2:                # 急な坂は、辺をまたぐ株が地面の下へ出すぎることがある。内へ寄せて収める
+        bottom = np.ceil(draw_ground.column_span(*corners(slope))).astype(int)[:, 1]
+        for k in range(99, 89, -1):
+            if overhang(opaque, bottom) <= STEP // 2:
+                break
+            rgb, opaque = stand(shrink(points, k / 100), slope, solid)
     u, v = ground_points(slope)
     inside = ~np.isnan(u)
     n = len(dark)
@@ -287,7 +318,7 @@ def open_cell(points, dark, slope, solid=0.5):
 
 
 def open_sheet(pattern, solid=0.5):
-    """pattern(snow) -> (points, dark) から、地面が透ける飾りの、夏と雪の 15 の形のシート（RGBA）を作る。並びは sheet と同じ。"""
+    """pattern(snow) -> (points, dark) から、地面が透ける飾りの、夏と雪の坂の形ごとのシート（RGBA）を作る。並びは sheet と同じ。"""
     out = Image.new("RGBA", (CELL * COLUMNS, CELL * SLOPE_ROWS * 2), CLEAR + (0,))
     for season, snow in enumerate((False, True)):
         points, dark = pattern(snow)
@@ -297,14 +328,14 @@ def open_sheet(pattern, solid=0.5):
     return out
 
 
-def table(name, png, cost, climates, comment, trees_on_top=0):
+def table(name, png, cost, comment, trees_on_top=0):
     """地面の飾り 1 つの表（YAML）。絵の無い番号は '-'。trees_on_top=1 は、同じ升に木も生える。"""
     lines = [
         comment,
         "obj: ground_obj",
         f"name: {name}",
         f"copyright: {COPYRIGHT}",
-        f"climates: {climates}",
+        f"climates: {CLIMATES}",
         "distributionweight: 0",
         f"trees_on_top: {trees_on_top}",
         f"cost: {cost}",

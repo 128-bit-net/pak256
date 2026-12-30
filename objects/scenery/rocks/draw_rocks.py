@@ -1,6 +1,6 @@
 """斜面に置く転石 2 種のシートと表を書き出す（docs/scenery.md）。MIT License。
 
-形と描き方は rock_art.py。シートの並びは ../decor/ground_decor.py の open_sheet と同じ（夏と雪の 15 の形、RGBA）。
+形と描き方は rock_art.py。シートの並びは ../decor/ground_decor.py の open_sheet と同じ（夏と雪の坂の形ごと、RGBA）。
 
 使い方（書き出した表と PNG は git に入れる）:
     python -X utf8 objects/scenery/rocks/draw_rocks.py                     # シートと表
@@ -24,7 +24,6 @@ import rock_art  # noqa: E402
 
 LABELS = {"boulders": "転石のかたまり", "boulders_scattered": "散らばった転石"}
 COST = 500                     # 置くときと撤去のときの費用
-CLIMATES = "temperate,mediterran,tropic,desert,tundra,rocky,arctic"
 
 
 def draw(job):
@@ -59,7 +58,7 @@ def main():
             continue
         header = f"# 斜面に置く岩（{LABELS[kind]}）。この表と PNG は draw_rocks.py が書き出す。直すときはスクリプトを直して流し直す。"
         with open(os.path.join(HERE, stem + ".yaml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(G.table(f"pak256_rock_{kind}", stem, COST, CLIMATES, header, trees_on_top=1))
+            f.write(G.table(f"pak256_rock_{kind}", stem, COST, header, trees_on_top=1))
 
 
 if __name__ == "__main__":

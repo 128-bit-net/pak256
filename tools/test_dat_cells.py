@@ -52,15 +52,16 @@ INTENTIONAL = [
     ("pak256_tram_stop_wood", "frontimage", 16, "同上（木造の停留所。#1476）"),
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
-      for w in ("narrow_rail", "rail", "road", "wide_rail", "canal") for key in ("frontpillar", "frontimage2", "frontpillar2")),
+      for w in ("narrow_rail", "rail", "rail_fast", "road", "wide_rail", "canal") for key in ("frontpillar", "frontimage2", "frontpillar2")),
     *((f"pak256_{w}_bridge_trestle", key, 4, _BRIDGE)
       for w in ("narrow_rail", "rail") for key in ("frontpillar", "frontimage2", "frontpillar2")),
+    *(("pak256_road_bridge_stone", key, 4, _BRIDGE) for key in ("frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_monorail_track_bridge", key, 4, _MONO_BRIDGE)
       for key in ("frontimage", "frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_monorail_track_bridge", key, 8, _MONO_BRIDGE)
       for key in ("frontstart", "frontramp", "frontstart2", "frontramp2")),
-    *((f"pak256_{w}", "frontimage", 6, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev")),
-    *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "wide_rail_elev", "road_elev")),
+    *((f"pak256_{w}", "frontimage", 6, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "rail_fast_elev", "wide_rail_elev")),
+    *((f"pak256_{w}", "frontdiagonal", 4, _ELEVATED) for w in ("narrow_rail_elev", "rail_elev", "rail_fast_elev", "wide_rail_elev", "road_elev")),
     *(("pak256_power_bridge", key, 4, _POWER_BRIDGE) for key in ("frontpillar", "frontpillar2")),
     ("pak256_road_elev", "frontimage", 4, _ELEVATED),
     *(("pak256_canal_elev", key, n, "画面で縦に延びる斜めは、船と重ならないので欄干を全部奥の絵に描く（#1276）")
@@ -68,6 +69,7 @@ INTENTIONAL = [
     ("pak256_refinery", "frontimage", 48, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空（4 向きの 12 ずつ。#1430）"),
     ("pak256_oil_field", "frontimage", 48, "夜の灯りの無いタイル（配置 2 が 2 つ、配置 3 が 1 つ）は手前の絵が空（16 ずつ。#1430）"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),
+    *((f"pak256_{n}_catenary", "backimage", 9, _CATENARY) for n in ("narrow", "wide")),  # 絵は標準軌の架線と同じ（#1546）
     ("pak256_tram_catenary", "backimage", 11, _CATENARY),
     *((f"pak256_crossing_{n}_canal", "front_openimage", 4, _CANAL)
       for n in ("narrow", "rail", "road_city", "road_inter", "wide")),

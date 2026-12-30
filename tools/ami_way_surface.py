@@ -8,9 +8,10 @@
 - 縁の物（側溝・笠石の目地）は、縁からの距離と縁に沿う距離で決める。升の辺は、いつも石 1 つの真ん中に来る。
 - 舗装の地（asphalt）は、街の道路・街どうしの道路・橋などの床・軌道の間で同じ物を使う。境で色が変わらない。
 - 舗装の色は、描いた後に level_pavement でも整え（夜に赤く浮く明るさの段を使わない）、grain_pavement が 1 画素の粒を入れる（#1193）。
+- 土の道とコンクリートの道は、描いた後の level_dirt・level_concrete が専用の粒とざらつきを入れる（#1616）。
 - マンホールは丁字・十字だけに置く（直線は同じ絵が並ぶので、置くと列に見える）。
 
-見た目は way.json の look（道路は ROADS・石畳の SETTS・土の道の DIRTS、軌道は TRAMS、運河は CANALS の名前）。省くと、この部品は使わず AMI の材質のまま。
+見た目は way.json の look（道路は ROADS・石畳の SETTS・土の道の DIRTS・コンクリートの道の MIDS、軌道は TRAMS、運河は CANALS の名前）。省くと、この部品は使わず AMI の材質のまま。
 長さは描く単位（1 = 2.64m、升の 1 辺 = 10。画面では横 12.8px・縦 6.4px）。色は線形の値。
 """
 import functools
@@ -54,7 +55,27 @@ SETT_SEED = 1329
 # 土の道（#1408）。ragged は縁の出入りの幅、cut は路面の端からこれより内側だけを塗る幅（どちらも 1 = 2.64m）、rut はわだちの暗さ、rut_wide は
 # わだちの半分の幅。only は残す部品（歩道・縁石・線は持たない）
 DIRTS = {
-    "dirt": dict(ragged=0.50, cut=0.40, rut=0.26, rut_wide=0.42, curb=None, crosswalk=False, only=("asphalt",)),
+    # pebble は路面の絵に描く明るい小石の濃さ。濃いと、かたまりが升ごとに並ぶ明るい筋に見える（小石は描いた後の level_dirt が散らす。#1616）
+    "dirt": dict(ragged=0.50, cut=0.40, rut=0.26, rut_wide=0.42, curb=None, crosswalk=False, only=("asphalt",), pebble=0.25),
+}
+# 中速の道路（#1530）。縁石・側溝・横断歩道は無い。色はどれも、描いた後の値（0〜255。8 段きざみの段の真ん中に置く）。only は残す部品、
+# level は路面の板の切り口も平らと同じ光にする（縁が点線に見える）
+# 本番の値では使わないキー（dash の線・tone・center の diagonal と single・bevel・soil）は、記録の案（docs/records/2026-12-29_concrete-road-refine/）を描き直すために残す
+MIDS = {
+    # コンクリート舗装。色は版の色 slab と、そこからの差（引く値）で決める。joint は道に直角の目地、seam は中央の縦の目地、rut は車輪の通る帯、
+    # stain は縁の土の汚れ。wet は雪の日の濡れた版の色で、wet_joint・wet_seam はそこからの差（黄みを付けない）。
+    # slabs は版の数（直線の升の 1 辺・斜め）。直線の目地は升の辺から半枚ずらして置く（#1530。辺に置くと、隣の升と線の半分ずつになり、曲がりとの境で点線になる）。
+    # 斜めの目地は升の辺の中点から始める。斜めの升は辺で 45 度に切れるので、半枚ずらすと、隣が直線のとき目地が版の途中で切れる
+    # dash は中央の破線の（色, 直線の本数, 斜めの本数, ずれ（周期が 1。0 は升の辺が線の真ん中））。None なら引かない
+    # tracks は車輪の通る帯の（道の中心からの距離 m の並び, 半分の幅）。丁字・十字の口の中は直線と同じ帯。cross_track は真ん中の四角の中の帯の
+    # 半分の幅（色は 8 段きざみの 1 段より弱くできないので、細くして薄く見せる）。None なら、丁字の通り抜ける道の帯だけを直線と同じ幅で通す
+    # cross_rut は真ん中の四角を一様に塗る濃さ（0〜1）
+    # tone は版ごとの明るさの差（引く値, まだらにするか）か None、center は丁字・十字の真ん中の割り方（"quarter" 4 枚・"diagonal" 対角・"single" 1 枚）、
+    # bevel は目地の片側の明るい線（足す値）、soil は路肩際の土の（色の差, 幅, 縁の出入り）か None
+    "concrete": dict(slab=(140, 139, 131), joint=(40, 40, 38), seam=(48, 48, 45), rut=(9, 9, 9), stain=(16, 17, 19),
+                     wet=(116, 116, 116), wet_joint=(24, 24, 24), wet_seam=(32, 32, 32),
+                     slabs=(3, 2), dash=None, tracks=((4.0, 5.9), 0.27), cross_track=0.12, cross_rut=0.0, tone=None, center="quarter", bevel=0, soil=None,
+                     level="all", curb=None, crosswalk=False, only=("asphalt",)),  # 白い線の部品（停止線も）は持たない
 }
 # 路面電車の軌道。sett はレールの外の敷石の（明るさ, 石 1 つの長さ, 石ごとの差, 目地の暗さ）、edge は軌道の縁の石（同じ並びで、明るさの倍率）
 TRAMS = {
@@ -402,9 +423,12 @@ def drop_parts(obs, keep):
     return kept
 
 
-def wheel_marks(d, wide):
-    """道の中心からの距離 d での、車輪の通る 2 本の帯（中心から 4.0m・5.9m）の濃さ。wide は帯の半分の幅"""
-    return np.maximum(ramp(np.abs(d - 4.0 * M), wide, 0.08), ramp(np.abs(d - 5.9 * M), wide, 0.08))
+WHEELS = (4.0, 5.9)  # 車輪の通る帯の、道の中心からの距離（m）
+
+
+def wheel_marks(d, wide, wheels=WHEELS):
+    """道の中心からの距離 d での、車輪の通る帯の濃さ。wide は帯の半分の幅"""
+    return np.maximum.reduce([ramp(np.abs(d - w * M), wide, 0.08) for w in wheels])
 
 
 # 曲がりのわだち（#1220）。車は曲がる升の中を、入る辺の車線の点から出る辺の車線の点へ斜めにまっすぐ進む（本体の
@@ -430,7 +454,7 @@ def turn_path(e1, e2, side, off):
 
 
 @functools.lru_cache(maxsize=32)
-def junction_ruts(ends, wide):
+def junction_ruts(ends, wide, wheels=WHEELS):
     """丁字・十字のわだち（0〜1）。まっすぐ抜ける道の帯は区間と同じ位置で切らずに通し（升の中ほどは薄く）、隣り合う口は
     右左折の弧で結ぶ（丁字の枝の帯は、両側の弧に分かれる）。重なりは濃い方を取る（足さない）。通行の向きで絵が変わらない
     ように、左側通行と右側通行の両方の線を描く"""
@@ -439,12 +463,12 @@ def junction_ruts(ends, wide):
     for i, e1 in enumerate(ends):
         if (-e1[0], -e1[1]) in ends:
             along, across = (X * e1[0] + Y * e1[1]) / HALF, np.abs(X * e1[1] - Y * e1[0]) / HALF
-            ruts = np.maximum(ruts, center * wheel_marks(across, wide) * (along > -0.1))
+            ruts = np.maximum(ruts, center * wheel_marks(across, wide, wheels) * (along > -0.1))
         for e2 in ends[i + 1:]:
             if e1[0] * e2[0] + e1[1] * e2[1]:
                 continue
             for side, strength in ((1, 1.0), (-1, TURN_WIDE)):
-                for off in (4.0 * M, 5.9 * M):
+                for off in (w * M for w in wheels):
                     ruts = np.maximum(ruts, strength * ramp(distance_near(turn_path(e1, e2, side, off), wide), wide, 0.08))
     ruts.flags.writeable = False  # キャッシュを呼び出し元が書き換えないように
     return ruts
@@ -626,7 +650,7 @@ def dirt_road_image(look, paths, corners, half, wear, lane, snow):
     rgb = blend(rgb, DRY * tone[..., None], ramp(ragged, 1.15, 0.45))
     rgb = rgb * (1 - look["rut"] * rut)[..., None]
     pebble = ramp(noise(60, 84), 0.74, 0.84) * (1 - rut)  # 小石
-    rgb = blend(rgb, np.asarray((0.26, 0.22, 0.17)), 0.7 * pebble)
+    rgb = blend(rgb, np.asarray((0.26, 0.22, 0.17)), look["pebble"] * pebble)
     if snow:  # 縁ほど多く残る雪
         w = into + 0.20 * (noise(7, 61) - 0.5) + 0.12 * (noise(19, 62) - 0.5)
         cover = (0.45 * ramp(w, 1.5, 1.1) + 0.3 * ramp(w, 0.95, 0.7) + 0.15) * (1 - 0.55 * rut)
@@ -635,12 +659,173 @@ def dirt_road_image(look, paths, corners, half, wear, lane, snow):
     return np.dstack([rgb, alpha])
 
 
+# ---------------------------------------------------------------- 中速の道路（#1530）
+def tone_of(rgb):
+    """描いた後に rgb（0〜255）になる、平らな面の色（線形）"""
+    return np.array([float(shown(v)) for v in rgb]) * WARM
+
+
+def lane_ruts(paths, ends, wear, lane, wide, wheels=WHEELS):
+    """車輪の通る帯の濃さ（0〜1）。行き止まりは端の手前で消す"""
+    if len(ends) > 2:
+        return junction_ruts(tuple(ends), wide, wheels)
+    rut = np.zeros_like(X)
+    for path in wear:
+        fade = 1.0
+        if len(paths) == 1 and max(abs(path[0][0]), abs(path[0][1])) < HALF - 0.01:
+            (ax, ay), (bx, by) = path[0][:2], path[-1][:2]
+            fade = ramp(((X - ax) * (bx - ax) + (Y - ay) * (by - ay)) / math.hypot(bx - ax, by - ay), 0.0, 1.6)
+        rut = np.maximum(rut, fade * wheel_marks(distance(path) / lane, wide, wheels))
+    return rut
+
+
+FAR = 1e9
+PX = 11.45  # 升の辺に平行な線の、太さの 1 単位の画素数（線に直角に測る）。斜めの升の線は向きで違う（thick）
+JOINT_PX, SEAM_PX, DASH_PX = 0.80, 0.80, 0.72  # 目地・縦の目地・破線の半分の太さ（画素）
+
+
+def thick(n):
+    """向き n（単位ベクトル）に直角な線の、太さの 1 単位の画素数"""
+    if min(abs(n[0]), abs(n[1])) < 0.1:
+        return PX
+    return 12.8 * math.sqrt(2) if n[0] * n[1] > 0 else 6.4 * math.sqrt(2)
+
+
+def below(n):
+    """向き n に直角な線を、画面の下（縦の線は右）へ 1.7 画素ずらす量（描く単位）"""
+    step = 1.7 / thick(n)
+    down = 1 if n[0] - n[1] > 0.1 or (abs(n[0] - n[1]) <= 0.1 and n[0] > 0) else -1  # 画面の下は x が正・y が負の向き
+    return n[0] * step * down, n[1] * step * down
+
+
+def moved(mask, by):
+    """模様を by（描く単位）だけずらす"""
+    return np.roll(mask, (round(by[1] * DENSITY), round(by[0] * DENSITY)), (0, 1))
+
+
+def stroke(px, half):
+    """線の濃さ（0〜1）。px は線の真ん中からの画素数、half は半分の太さ"""
+    return ramp(px, half + 0.35, half - 0.35)
+
+
+def concrete_plan(look, paths, ends, half):
+    """コンクリートの版の割り: [(道に直角の目地, 向き), ...]・[(縦の目地, 向き), ...]・破線（どれも線の濃さ 0〜1）・版ごとの差の濃さ"""
+    straight, slant = look["slabs"]
+    white, *counts, shift = look["dash"] or (None, 4, 3, 0.0)
+
+    def dashes(s, u, long, k):  # 道に沿う距離 s（升の辺で 0）・横の位置 u の破線
+        pitch = long / counts[long != TILE]
+        off = np.abs(np.mod(s / pitch - shift + 0.5, 1) - 0.5) * pitch
+        near = ramp(off, pitch / 4 + 0.03, pitch / 4 - 0.03) if look["dash"] else np.zeros_like(X)
+        return near * stroke(np.abs(u) * k, DASH_PX), 1 - near  # 線の濃さと、縦の目地を残す所（線の下では引かず、線の端とすき間なくつなぐ）
+
+    if len(ends) < 3:
+        s, u, d, long = road_frame(paths)
+        n, side = (straight, slant)[long != TILE], np.array((-d[1], d[0]))
+        pitch = long / n
+        start = 0.0 if long != TILE else 0.5  # 最初の目地の位置（版の長さが 1）
+        off = np.abs(np.mod(s / pitch - start + 0.5, 1) - 0.5) * pitch
+        if long != TILE:  # 斜め: 辺の中点を通る目地は、外側の半分がこの升、内側の半分が隣の升に入り、どちらも縦の目地で終わる。升の外へ出る切れ端は描かない
+            off = np.where((s > -pitch / 4) & (s < long + pitch / 4), off, FAR)
+        across = stroke(off * thick(d), JOINT_PX)
+        # 升の辺に掛かる版（直線は番号 0、斜めは両端）はいつも地の色で、隣の升・丁字・十字とそろう
+        table = {2: ((0, 1), (0, 0)), 3: ((0, 1, 0), (0, 0, 1)), 4: ((0, 1, 0, 1), (0, 0, 1, 0))}[n]
+        if long != TILE:
+            table = (tuple(int(0 < i < n - 1) for i in range(n)), (0,) * n)
+        k = np.mod(np.floor(s / pitch + start).astype(int), n)
+        tone = np.where(u > 0, np.array(table[0])[k], np.array(table[1])[k]).astype(float)
+        dash, rest = dashes(s, u, long, thick(side))
+        return [(across, d)], [(rest * stroke(np.abs(u) * thick(side), SEAM_PX), side)], dash, tone
+    # 丁字・十字: 口ごとに、真ん中の四角の辺へ目地を置く。口の無い側の四角の辺は、道の縁なので置かない
+    across, along, dash = [], [], np.zeros_like(X)
+    ax, ay = np.abs(X), np.abs(Y)
+    inside = np.maximum(ax, ay) < half
+    closed = [e for e in ((HALF, 0), (0, HALF), (-HALF, 0), (0, -HALF)) if e not in ends]
+    for ex, ey in ends:
+        ex, ey = ex / HALF, ey / HALF
+        t, u = X * ex + Y * ey, Y * ex - X * ey
+        across.append((stroke(np.where(np.abs(u) < half, np.abs(t - half), FAR) * PX, JOINT_PX), (ex, ey)))
+        seam = stroke(np.where(t > half, np.abs(u), FAR) * PX, SEAM_PX)
+        line, rest = dashes(t + HALF, u, TILE, PX)
+        along.append((seam * rest, (-ey, ex)))
+        dash = np.maximum(dash, (t > half) * line)
+    cut = lambda at, n, where=True: along.append((stroke(np.where(inside & where, np.abs(at), FAR) * thick(n), SEAM_PX), n))
+    if look["center"] == "quarter":
+        cut(X, (1, 0))
+        cut(Y, (0, 1))
+    elif look["center"] == "diagonal":  # 丁字は、枝の側だけを対角にし、通り抜ける道の縦の目地を通す
+        near = X * -closed[0][0] + Y * -closed[0][1] > 0 if closed else True
+        r = 1 / math.sqrt(2)
+        cut((X - Y) * r, (r, -r), near)
+        cut((X + Y) * r, (r, r), near)
+        if closed:
+            cut(*((X, (1, 0)) if closed[0][0] else (Y, (0, 1))))
+    elif look["center"] != "single":
+        raise ValueError(look["center"])
+    for axis in look.get("through", ()):  # 優先の道（分岐の絵）は、破線が升の中も通る
+        dash = np.maximum(dash, dashes((X, Y)[axis] + HALF, (Y, X)[axis], TILE, PX)[0])
+    return across, along, dash, np.zeros_like(X)
+
+
+def concrete_image(look, paths, corners, half, wear, lane, snow):
+    """road_image の、コンクリート舗装の版（引数は同じ）"""
+    into = road_edge(paths, corners, half).into / lane
+    ends = exits(paths)
+    wheels, wide = look["tracks"]
+    if len(ends) > 2:  # 右左折の弧は、重なりの間に三角の斑や細かい網の模様が残るので描かない。太い帯の端は真ん中の四角の目地に置く
+        rut = look["cross_rut"] * (np.maximum(np.abs(X), np.abs(Y)) <= half)
+        for ex, ey in ((HALF, 0), (0, HALF), (-HALF, 0), (0, -HALF)):
+            t = (X * ex + Y * ey) / HALF
+            if (ex, ey) not in ends:  # 丁字の口の無い側: 縁の明るい帯を、隣の升から切らずに通す
+                rut = rut * ramp(t - max(wheels) * M, wide, 0.08)
+        for ex, ey in ends:
+            t, u = (X * ex + Y * ey) / HALF, (Y * ex - X * ey) / HALF
+            if look["cross_track"]:  # どの口の帯も、升の中心の線まで細くして延ばす（重なりは濃い方を取る）
+                rut = np.maximum(rut, (t > -0.1) * wheel_marks(np.abs(u), look["cross_track"], wheels))
+            through = not look["cross_track"] and len(ends) == 3 and (-ex, -ey) in ends
+            rut = np.maximum(rut, (t > (-0.1 if through else half)) * wheel_marks(np.abs(u), wide, wheels))
+    else:
+        rut = lane_ruts(paths, ends, wear, lane, wide, tuple(wheels))
+    across, along, dash, tone = concrete_plan(look, paths, ends, half)
+    ground = np.array(look["wet"] if snow else look["slab"], float)
+    less = lambda drop: tone_of(ground - np.asarray(drop))
+    rgb = np.broadcast_to(less(0), (*X.shape, 3))
+    if look["tone"]:
+        drop, patchy = look["tone"]
+        rgb = blend(rgb, less(drop), tone * (ramp(noise(7, 98) + 0.5 * (noise(19, 99) - 0.5), 0.46, 0.50) if patchy else 1.0))
+    if not snow:  # 雪の日は濡れて一様
+        rgb = blend(rgb, rgb * less(look["rut"]) / less(0), rut)
+        rgb = blend(rgb, less(look["stain"]), ramp(into + 0.16 * (noise(9, 97) - 0.5), 0.26, 0.10))  # 縁の土の汚れ
+        if look["soil"]:
+            drop, reach, ragged = look["soil"]
+            rgb = blend(rgb, less(drop), ramp(into + ragged * (noise(8, 87) - 0.5) + 0.5 * ragged * (noise(23, 88) - 0.5), reach + 0.03, reach - 0.03))
+    if look["bevel"]:
+        for mask, n in across + along:
+            rgb = blend(rgb, less(-look["bevel"]), moved(mask, below(n)))
+    lines = lambda marks: np.maximum.reduce([mask for mask, _ in marks])
+    rgb = blend(rgb, less(look["wet_joint" if snow else "joint"]), lines(across))
+    rgb = blend(rgb, less(look["wet_seam" if snow else "seam"]), lines(along))
+    if snow:  # 縁の雪は目地の上にもかぶさる
+        w = into + 0.20 * (noise(7, 61) - 0.5) + 0.12 * (noise(19, 62) - 0.5)
+        cover = 0.35 * ramp(w, 0.95, 0.75) + 0.60 * ramp(w, 0.50, 0.34)
+        rgb = blend(rgb, SNOW_LO + (SNOW_HI - SNOW_LO) * noise(26, 63)[..., None], cover)
+    return blend(rgb, tone_of(look["dash"][0]), dash) if look["dash"] else rgb
+
+
+def through_axes(lines):
+    """中央線が升の端から端まで通る向き（0 は東西、1 は南北）"""
+    long = lambda path, i: abs(path[-1][i] - path[0][i]) >= TILE - 0.01
+    return tuple(i for i in (0, 1) if any(line[2:] and line[2] in CENTER_KINDS and long(line[0], i) and not long(line[0], 1 - i) for line in lines))
+
+
 def road_image(look, paths, corners, half, wear, lane, snow):
     """路面の平面の絵。half は舗装の半幅、wear は車輪の通る経路、lane は車線の横の倍率"""
     if "rows" in look:  # 石畳（SETTS）
         return sett_road_image(look, paths, corners, half, wear, lane, snow)
     if "ragged" in look:  # 土の道（DIRTS）
         return dirt_road_image(look, paths, corners, half, wear, lane, snow)
+    if "slab" in look:  # コンクリート舗装（MIDS）
+        return concrete_image(look, paths, corners, half, wear, lane, snow)
     edge = road_edge(paths, corners, half)
     into = edge.into
     k = asphalt()
@@ -698,7 +883,7 @@ def curb_image(look, paths, corners, half):
 def install_road(R, name, least=30):
     """差し替え: 道路の組み立て（AMI の build_road）に渡す材質。形は変えない。返す関数は、描いた後に呼んで、当たったことを
     確かめる。least は、違う形の路面の数の下限（夏と雪 × 直線・行き止まり・斜め・丁字・十字）"""
-    looks = {**ROADS, **SETTS, **DIRTS}
+    looks = {**ROADS, **SETTS, **DIRTS, **MIDS}
     if name not in looks:
         raise SystemExit(f"[ami_way] 道路の look は {'・'.join(looks)}: {name}")
     look, scope = looks[name], R.road_sheet.__globals__
@@ -714,8 +899,13 @@ def install_road(R, name, least=30):
         snow = "snow" in (v["groups"] or ())
         wear = paths if v["wear_paths"] is None else v["wear_paths"]
         key = (tuple(tuple((round(p[0], 3), round(p[1], 3)) for p in q) for ps in (paths, wear) for q in ps), len(corners), round(half, 3), snow)
+        dress = look
+        if "slab" in look:  # 中央の破線は、縦の目地とずれないように、路面の絵に描く
+            dress = dict(look, through=through_axes(v["lines"]) if len(exits(paths)) > 2 else ())
+            v["lines"] = [line for line in v["lines"] if not (line[2:] and line[2] in CENTER_KINDS)]
+            key += (dress["through"],)
         tag = f"pak256_surface_{name}_{keys.setdefault(key, len(keys))}"
-        top = lambda: material(tag, lambda: road_image(look, paths, corners, half, wear, 1.0 if scale == 1.0 else scope["DIAG_EDGE"], snow), level=True)
+        top = lambda: material(tag, lambda: road_image(dress, paths, corners, half, wear, 1.0 if scale == 1.0 else scope["DIAG_EDGE"], snow), level=look.get("level", True))
         skin = dict(v["skin"] or {}, **{n: top for n in ("asphalt", "oil", "wear0", "wear1", "wear2", "slush0", "slush1", "slush2")})
         if not snow and look["curb"]:
             skin["edge_curb"] = lambda: material(tag + "_curb", lambda: curb_image(look, paths, corners, half))

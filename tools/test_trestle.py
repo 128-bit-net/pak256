@@ -62,7 +62,7 @@ class TrestleTest(unittest.TestCase):
             with Image.open(path(group, name, "png")) as a, Image.open(path(group, new, "png")) as b:
                 self.assertEqual(a.size, b.size, new)
                 old, got = a.convert("RGB").load(), b.convert("RGB").load()
-                changed, left = [], []
+                changed, left, cleared = [], [], 0
                 for y in range(a.height):
                     for x in range(a.width):
                         if (y // CELL, x // CELL) in PILLARS:
@@ -70,12 +70,16 @@ class TrestleTest(unittest.TestCase):
                         if (y < CELL and x < CELL) or (y < CURSOR_SIGN and CELL <= x < 2 * CELL):  # アイコンとカーソルの印
                             continue
                         p, q = old[x, y], got[x, y]
-                        if p != CLEAR and (q == CLEAR or (not steel(p) and p != q)):
+                        # 端の手前の絵の壁（#1556）は、足した桁の下になる画素を消してある（塗り替えで奥と同じ色になる欄干の画素も数 px）
+                        wall = q == CLEAR and y // CELL in (5, 7, 13, 15) and (steel(p) or p == old[x, y - 4 * CELL])
+                        cleared += wall and p != CLEAR
+                        if p != CLEAR and not wall and (q == CLEAR or (not steel(p) and p != q)):
                             changed.append((x, y))
                         if (p != CLEAR or y // CELL != 8) and q != CLEAR and blue(q):  # 雪の桁（行 8）の足した雪の影は青みがあってよい
                             left.append((x, y))
             self.assertEqual((len(changed), changed[:5]), (0, []), f"{new}: 今の橋の床・レールの画素が変わった")
             self.assertEqual((len(left), left[:5]), (0, []), f"{new}: 青い鋼が残る")
+            self.assertLess(cleared, 200, f"{new}: 端の手前の壁が消えすぎ")  # 消えるのは桁の端の下の数 px ずつ
 
     def test_truss_and_tower_are_drawn(self):
         for group, name in PAIRS:

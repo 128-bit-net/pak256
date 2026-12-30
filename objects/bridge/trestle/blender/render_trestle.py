@@ -23,6 +23,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path[:0] = [os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT, "tools")]
+import ami_way_hooks  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import way_icons  # noqa: E402
@@ -121,7 +122,7 @@ def assemble(source, work, rust=RUST):
 
 
 def write_dat(source, target):
-    """元の橋の dat の名前と絵の指定を新しい名前に替え、雪の脚の指定を雪のセルに向けて書く。"""
+    """元の橋の dat の名前と絵の指定を新しい名前に替え、雪の脚の指定を雪のセルに向けて書き、書いた文面を返す。"""
     old, new = os.path.basename(source), os.path.basename(target)
     with open(os.path.join(ROOT, source, old + ".dat"), encoding="utf-8") as f:
         lines = [ln for ln in f.read().split("\n") if not ln.startswith("#")]
@@ -130,6 +131,7 @@ def write_dat(source, target):
     head = f"# {new}: objects/bridge/trestle/blender/render_trestle.py が {old} の dat から書き出す。手で直さない\n"
     with open(os.path.join(ROOT, target, new + ".dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write(head + text)
+    return head + text
 
 
 def main(argv=None):
@@ -149,8 +151,9 @@ def main(argv=None):
         source, target = THINGS[k]
         path = sheet_path(target)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        Image.fromarray(assemble(np.array(Image.open(sheet_path(source)).convert("RGB")), work)).save(path, optimize=True)
-        write_dat(source, target)
+        sheet = assemble(np.array(Image.open(sheet_path(source)).convert("RGB")), work)
+        sheet = ami_way_hooks.bridge_wall_front(sheet, write_dat(source, target))  # 桁を足した後の隣に合わせる（#1556）
+        Image.fromarray(sheet).save(path, optimize=True)
         name = os.path.basename(target)
         way_icons.write(path, name, {name: os.path.join(ROOT, target, "way.json")})   # 使うのは置き場のフォルダだけ
         print(f"[trestle] {os.path.relpath(path, ROOT)} を書いた", flush=True)

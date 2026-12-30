@@ -9,14 +9,24 @@
 
 自前のインフラ（infra/<種類>/<物>/。docs/layout.md の「自前のインフラ」）も同じ build/pak/ に組む。
 
+同じ作業ツリーで同時に組むと、片方が消した物をもう片方が使って落ちるので、build/build.lock に OS のファイルの鍵をかけて
+1 つずつ組む（別の作業ツリーは待たない。鍵はプロセスが途中で切れても残らない）。
+
 使い方（リポジトリのどこからでも）:
     python -X utf8 tools/build.py
 """
 import argparse
+import contextlib
 import os
 import shutil
 import subprocess
 import sys
+import time
+
+if os.name == "nt":
+    import msvcrt
+else:
+    import fcntl
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import datgen  # noqa: E402
@@ -30,6 +40,50 @@ INFRA = os.path.join(ROOT, "infra")  # 自前のインフラ（道・橋・高�
 INFRA_DAT_OUT = os.path.join(BUILD, "dat_infra")  # objects/ の物と同じ名前のフォルダが混ざらないように分ける
 CELL = 256  # 自前の物の既定のセル（1 タイル）。docs/layout.md の「セルの大きさ」
 MAKEOBJ = os.environ.get("MAKEOBJ", "makeobj")
+LOCK_TIMEOUT = 900  # 鍵を待つ上限の秒。1 回の組み立ては約 3 分、ほかの作業と重なると約 5 分（2026-12-30 の手元の実測）
+LOCK_AT = 1 << 30  # 鍵をかける位置。先頭には持ち主を書く（Windows は、鍵をかけた範囲を他のプロセスが読めない）
+
+
+def _lock(f, on):
+    """f の鍵をかける（on が偽なら外す）。ほかが持っていれば OSError。"""
+    if os.name == "nt":
+        f.seek(LOCK_AT)
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK if on else msvcrt.LK_UNLCK, 1)
+    else:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB if on else fcntl.LOCK_UN)
+
+
+@contextlib.contextmanager
+def build_lock(path, timeout, poll=1.0):
+    """path の鍵を持つ間だけ中を流す。取れなければ、持ち主を 1 行出して待ち、timeout 秒を過ぎたら 0 以外で終わる。
+
+    待つ知らせは標準エラーに出す（checkmap.py は build.py の標準出力を捨てる）。
+    """
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with os.fdopen(os.open(path, os.O_RDWR | os.O_CREAT), "r+b", buffering=0) as f:
+        deadline = time.monotonic() + timeout
+        waiting = False
+        while True:
+            try:
+                _lock(f, True)
+                break
+            except OSError:
+                f.seek(0)
+                owner = f.read(200).decode("utf-8", "replace").strip() or "持ち主は不明"
+                if time.monotonic() >= deadline:
+                    sys.exit(f"[build] 同じ作業ツリーのほかの組み立てが {timeout} 秒たっても終わらない（{owner}）。"
+                             "そのプロセスが止まっていないかを確かめる")
+                if not waiting:
+                    print(f"[build] 同じ作業ツリーでほかが組んでいるので待つ（{owner}）", file=sys.stderr, flush=True)
+                    waiting = True
+                time.sleep(poll)
+        try:
+            f.seek(0)
+            f.truncate()
+            f.write(f"PID {os.getpid()}、{time.strftime('%Y-%m-%d %H:%M:%S')} に開始".encode("utf-8"))
+            yield
+        finally:
+            _lock(f, False)
 
 
 def object_dirs(base=None):
@@ -97,8 +151,9 @@ def pak_name(rel):
     return rel.replace(os.sep, ".").replace("/", ".") + ".pak"
 
 
-def makeobj(rel, dat_dir):
-    pak = os.path.join(PAK_OUT, pak_name(rel))
+def makeobj(rel, dat_dir, pak_dir=None):
+    """pak_dir は pak の置き場（既定は build/pak/。左側通行の差し替えは別の場所。tools/left_traffic.py）。"""
+    pak = os.path.join(pak_dir or PAK_OUT, pak_name(rel))
     # 相対のパスで渡す（makeobj の出力に手元の絶対パスを出さないため）
     rel_dir = os.path.relpath(dat_dir, ROOT).replace(os.sep, "/")
     dats = dat_files(dat_dir)
@@ -128,18 +183,20 @@ def build_infra():
 def main():
     argparse.ArgumentParser(description=__doc__.splitlines()[0]).parse_args()
 
-    for d in (DAT_OUT, PAK_OUT, INFRA_DAT_OUT):
-        shutil.rmtree(d, ignore_errors=True)
-    os.makedirs(PAK_OUT)
-    dirs = object_dirs()
-    try:
-        staged = [stage(d) for d in dirs]
-        for rel, dst in staged:
-            makeobj(rel, dst)
-        print(f"[build] 自前の物 {len(staged)} 個のフォルダを組んだ")
-        build_infra()
-    except datgen.DatError as e:
-        sys.exit(f"[build] {e}")
+    # 鍵は消すフォルダ（build/dat・build/pak・build/dat_infra）の外に置き、消す前から組み終わりまで持つ
+    with build_lock(os.path.join(os.path.dirname(PAK_OUT), "build.lock"), LOCK_TIMEOUT):
+        for d in (DAT_OUT, PAK_OUT, INFRA_DAT_OUT):
+            shutil.rmtree(d, ignore_errors=True)
+        os.makedirs(PAK_OUT)
+        dirs = object_dirs()
+        try:
+            staged = [stage(d) for d in dirs]
+            for rel, dst in staged:
+                makeobj(rel, dst)
+            print(f"[build] 自前の物 {len(staged)} 個のフォルダを組んだ")
+            build_infra()
+        except datgen.DatError as e:
+            sys.exit(f"[build] {e}")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ config/               設定ファイル（simuconf.tab など。#3）
 text/                 物の名前の訳と街の名前（#10）
 sound/                車両と産業の効果音と sound.tab（sound.md。#175）
 demo/                 初期マップ demo.sve（下の「初期マップ」。#79）
+left_traffic/         左側通行用の差し替えの絵（配布の zip に入れない。下の「左側通行の差し替え pak」。#1553）
 tools/                道具（下の「道具」）
 docs/                 文書（README に載せる画像は docs/images/）
 site/                 公開する説明書のサイトの元（下の「公開のサイト」。#200）
@@ -46,6 +47,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/vehicle/wide/` | 広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形（ディーゼル機関車 2 形・気動車 2 形）・客車。[vehicles.md](vehicles.md)） | #658 |
 | `objects/station/narrow_stops/` | 狭軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #635 |
 | `objects/station/wide_stops/` | 広軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #656 |
+| `objects/bridge/stone_arch/blender/` | 石のアーチの道路橋（1900〜1930 年）のモデルと、今の橋のシートの並びに組むスクリプト（表は無い。絵と dat の置き場は `infra/road/pak256_road_bridge_stone/`。下の「自前のインフラ」） | #1512 |
 | `objects/bridge/trestle/blender/` | 谷を渡る鉄橋の桁と塔のモデルと、今の橋のシートに重ねるスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_rail_bridge_trestle/`。下の「自前のインフラ」） | #1445 |
 | `objects/station/depots/blender/` | 車庫 8 種の絵のモデルと描くスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_depot/`。下の「自前のインフラ」） | #956 |
 | `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
@@ -117,6 +119,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_crossing_table.py` | サイトの踏切の表（`site/spec/rail.md` の「踏切」）の名前・2 つの道の速さ・登場年が、`infra/crossing/` の dat と同じことの検査。表に無い踏切・dat に無い行も失敗にする（#870） |
 | `vehicle_list.py`・`test_vehicle_list.py` | サイトの「乗り物の一覧」（`site/vehicles.md`）の表を、車両の表と `text/ja.tab` から書き直す道具と、頁と元が同じことの検査（下の「乗り物の一覧の頁」。#1366） |
 | `cost_sim.py`・`cost_sim_run.mjs`・`test_cost_sim.py` | サイトの「収支を試す」（`site/spec/cost.md`）が読む値（`site/.vitepress/theme/cost-sim/data.json`）を書き出す道具と、頁の計算（同じフォルダの `calc.mjs`）が `lstar.py` と同じ結果になることの検査（下の「収支を試す頁」。#1563） |
+| `value_list.py`・`test_value_list.py` | サイトの「値の早見表」（`site/spec/values*.md`）の表を書く道具と、頁と元が合うこと・載せた数が組む物の数と合うことの検査（下の「値の早見表の頁」。#1559） |
 | `build.py` | 物を dat にして pak に組む（下の「組み方」） |
 | `layouts.py`・`test_layouts.py` | 建物と産業の向きの数を数える道具と、[directions.md](directions.md) の表と合うことの検査（#1418） |
 | `datgen.py` | 表（YAML）から dat を作る。`build.py` が使う。1 ファイルだけ試すときは `python -X utf8 tools/datgen.py <表>` |
@@ -128,9 +131,12 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `source_zip.py` | `build/dat/`・`build/dat_infra/` の dat と PNG を、makeobj だけで pak を組める zip にまとめる（下の「makeobj だけで組む zip」） |
 | `source_readme.txt` | makeobj だけで組む zip の `readme.txt` の元 |
 | `test_source_zip.py` | `source_zip.py` の検査（小さい物の zip を広げ、中のスクリプトで組み直して同じ pak になること） |
+| `left_traffic.py`・`left_traffic_readme.txt`・`test_left_traffic.py` | 左側通行で遊ぶ人向けの、腕木式の信号の差し替え pak と zip（下の「左側通行の差し替え pak」）と、その説明の元と検査 |
 | `zip_readme.txt` | 配布の zip の `pak256/readme.txt` の元（`{version}` が版の名前になる） |
 | `test_check_zip.py` | `check_zip.py` の検査（合成した pak と zip で、抜けた物・道・道路名を見つけること） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
+| `load_check.py` | 組んだ pak を直に読み（途中で切れた pak・参照先の無い参照・同じ名前の物）、`--sim` を付けると画面なしの本体に読ませる（下の「本体に読ませる確かめ」。CI の `build` ジョブ） |
+| `test_load_check.py` | `load_check.py` の検査（手で組んだ pak と、本体の出力の行。本体は使わない） |
 | `test_check_demo.py` | `check_demo.py` の検査（保存データの名前の読み方・`makeobj list` の読み方） |
 | `check_names.py` | 公開した全部の版の物と `build/pak/` を比べ、前の版の地図が壊れる変更を止める検査（下の「物を消す・名前を変えるとき」。CI で流す） |
 | `pak_meta.py` | pak の節を直に読み、物の名前と、大きさ・向き・道の種類などの値を出す（`check_names.py` が使う） |
@@ -154,6 +160,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` を記録する部品（`run_tests.py` と CI の `redraw` が使う） |
 | `ci/read_trace/sitecustomize.py` | 検査が開いた全部のファイルを記録する部品（`pick_tests.py --record` が使う） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する。まず gh で本家の配布物を取り、取れなければ `ci.env` の `MAKEOBJ_FALLBACK_URL` から curl で取る（下の「クラウドの Claude Code」）。どちらも取れなければ理由を出して 0 以外で終わる |
+| `ci/setup_otrp.sh` | CI の Linux に、画面なしで動かす OTRP の公開版の実行ファイルを用意する（タグと zip の SHA-256 は `ci.env`。下の「本体に読ませる確かめ」） |
 | `ci/setup_cloud.sh` | クラウドの Claude Code の環境のセットアップスクリプトから呼ぶ。`tools/requirements.txt`・makeobj・bpy（PyPI の Blender）を入れ、`blender` のふりをするスクリプトを PATH に置く（下の「クラウドの Claude Code」。#781） |
 | `ci/bpy_blender.py`・`test_bpy_blender.py` | PyPI の bpy を `blender` の実行ファイルのふりで動かす入口（`render.py` が呼ぶ引数を読んで、スクリプトを bpy の中で流す）と、その引数の読み方の検査（bpy は使わない。#781） |
 | `test_balance_run.py` | `vehicle_check/balance_run.py` の読み取り（月の集め方・列の順）と、保存データの年代設定の書き換え、`convoy_stats.py` の読む順の検査。ゲームは起動しない |
@@ -196,6 +203,8 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `way_icons.py`・`test_way_icons.py`・`icons_config.json` | 道と車庫のアイコン（48px）を置き場のシートに描く道具（[gui.md](gui.md)。#553。`ami_way.py` の描画の最後にも呼ばれる）と、その検査と、アイコン・カーソルの設定（下の「自前のインフラ」） |
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
+| `test_stone_arch.py` | 石のアーチの道路橋（`pak256_road_bridge_stone`）の検査。引退年が今の道路橋の登場年と同じで、値が決めた値で、今の道路橋の絵の指定を全部持ち、アイコンがシートと合うこと |
+| `test_bridge_wall.py` | 橋（運河・モノレールを除く）のシートで、端の手前の絵に欄干の下の壁が入っていること（[#1556](https://github.com/128-bit-net/pak256/issues/1556)） |
 | `test_trestle.py` | 谷を渡る鉄橋（`pak256_*_rail_bridge_trestle`）の検査。dat の値が今の橋と同じこと、橋脚のセル（夏の 2 つと雪の 2 つ）のほかは今の橋のシートの画素を青い鋼の塗り替えだけで使うこと、青い鋼が残らないこと、桁と塔が描かれていること、アイコンがシートと合うこと |
 | `vehicle_art.py`・`test_vehicle_art.py` | 車両を描くスクリプト（`objects/vehicle/`）の共通の部品（描く面と仕上げ・試験の印・dat の動力と音と積んだ絵の行・試し描きの引数 `--marker`・`--out`・`--only`。飛行機の `draw_aircraft.py` は絵を書かないので `--out`・`--only` だけ）と、その検査 |
 | `tool_art.py`・`test_tool_art.py` | 停留所・駅・港・信号・空港の道具の絵（アイコン。[gui.md](gui.md) の「物のアイコン（道具の絵）」）とカーソル（上げる。信号・一方通行の標識は置く絵の上へ逃がす）を組む部品と、その検査（建物に会社の色がある物は、全部、道具の絵にも会社の色があること。画面の 1px の単位にそろうこと） |
@@ -244,7 +253,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `scene_shot.py` | 物を種類ごと・遊ぶ場面ごとに並べて置いて撮り、まとめの図にする。置けない物があれば名前を出して失敗する（[game-check.md](game-check.md) の「物を並べて撮る」） |
 | `scene_gallery.py` | `scene_shot.py` の既定の表（駅・建物・産業・車庫・信号・木・遊ぶ場面） |
 | `test_scene_shot.py` | `scene_shot.py` の検査（ゲームは起動しない。並べる絵の検査は Pillow が要る） |
-| `test_scenery.py` | 地面の飾り（[scenery.md](scenery.md)）の検査: `menuconf.tab` の地面の飾りの欄の名前が `objects/` の表に全部あること、表が地図に散らばらず 15 の坂の絵を持つこと、絵の上下や影が坂の形の地面に合うこと |
+| `test_scenery.py` | 地面の飾り（[scenery.md](scenery.md)）の検査: `menuconf.tab` の地面の飾りの欄の名前が `objects/` の表に全部あること、表が地図に散らばらず（重み 0、`climates` は `hidden`）15 の坂の絵を持つこと、欄の引数が気候を見ない `10,` であること、絵の上下や影が坂の形の地面に合うこと |
 | `page_shot.py` | 組んだサイトのページ全体を PNG にする道具（Edge の headless。[「サイトのページ全体を撮る」](#サイトのページ全体を撮る)。Windows だけ） |
 | `test_page_shot.py` | `page_shot.py` の検査（ブラウザは起動しない） |
 | `lint_config.py`・`test_lint_config.py` | `config/` の設定ファイルの書き方の検査（本体が黙って捨てる誤りを見つける。検査は `test_lint_config.py`） |
@@ -273,7 +282,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_title_shot.py` | `title_shot.py` の検査（ゲームは起動しない） |
 | `vehicle_check/` | 収支の確かめ（`balance_run.py`。[balance.md](balance.md) の 3 章）と、車両を道路で走らせて向きごとに撮る試験（`course.nut`・`run.py`。[vehicles.md](vehicles.md) の「試験」。飛行機は `air.nut`・`air_run.py`（[airport.md](airport.md)）。信号の周回は `signal.nut`（#73）、道路の停留所でバスと石炭のトラックを走らせる確かめは `road_stop_bus.nut`・`road_stop_coal.nut`（#94））、路面電車を道路の上と専用の軌道で走らせる試験（`tram.nut`・`tram_cities.nut`・`tram_run.py`。#153）、船と港の確かめ（`ship.nut`・`ship_ports.nut`。#154）と、線路で列車を往復させて撮る試験（`rail.nut`・`rail_run.py`。#46）、狭軌の周回線で車両・信号・踏切・駅を確かめる試験（`narrow.nut`・`narrow_city.nut`・`narrow_run.py`。#637）、広軌の周回線・信号・踏切・駅で車両を確かめる試験（`wide.nut`・`wide_city.nut`・`wide_signals.nut`・`wide_crossings.nut`・`wide_run.py`。#658）、川の確かめ（`river_run.py`・`river_terrain.nut`・`river_enlarge.nut`・`river_ship.nut`・`river_slopes.nut`。#158）、モノレールの確かめ（`monorail.nut`・`monorail_city.nut`・`monorail_run.py`。#156）、線路の曲がり・坂の試験（`rail_curve.nut`・`rail_curve_run.py`。#71）、ホームが短すぎるときの条件を絞る試験（`platform_short_run.py`。#651）、トンネルの口に列車を止めて撮る場面（`portal_train.nut`。#412）、坂を 0・1・2 段にした直線の線路で編成を往復させ、通過時間から坂での速さと遅れを測る試験（`slope.nut`・`slope_run.py`・`slope_table.py`。#811）、版を出すときの確かめの道路と線路（`release_land.nut`。`release_check.py` が使う）。走らせる道具に共通の引数と起動は `launch.py`。旅客の駅の周りに街の建物を並べる `station_houses.nut`（#771）。版の確かめの extra の場面の旅客の線 `extra.nut`（α0.19 で足した物。#1133）。音を耳で確かめる場面（`sound_run.py`。[sound.md](sound.md)）、貨物の線路（機関車と貨車で炭鉱 → 発電所・植林地 → 製材所、郵便車。`freight_run.py`）と、木材の連鎖をトラックで運ぶ確かめ（`wood_run.py`。#305。どちらも既定は右側通行）。組む道具ではない |
 
-物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`digest_run.py` = 描かずに組んで場面の値を書き出す入口、`scene_digest.py` = 場面の値の読み方、`shadow.py` = 地面の影を半透明の黒の画素にする、`post.py` = 縮め方、`iconsize.py` = 道具の絵の元を描く解像度（#926）、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`device.py` = GPU か CPU で描くかの決め方（#794）、`cells.py` = 大きい物（3x3 タイルの産業など）の 1 枚の絵をタイル番号の絵でセルに切る（#831）、`coplanar.py` = 同じ平面で重なる面を探す手元の確かめ（#799）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`roof_parts.py` = 車両（線路の車両と路面電車・路線バス）の屋根の描き込み（通風器・継ぎ目・煤・ファン。#1029）、`gap.py` = 連結する車両の車体を前後で短くする部品（#814）、`litwin.py` = 夜に灯る窓を画素の境にそろえる部品（#963）、`motion.py` = 複数タイルの物の動く部分を front のコマに分ける道具（#1018）、`bonnet_parts.py` = ボンネット型の道路の車両の共通部品、`horse_parts.py` = 馬と馬具の部品（#1410）、`flat_wagon_parts.py`（長物・雑貨・鋼材の荷馬車の共通部品）・`carriage_parts.py` = 馬車の部品（#1410）、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品、`body_parts.py` = 車体を断面と輪郭で組む汎用の部品（#1088。#1083 の案の部品から移した）、`truck_1960_parts.py` = 2 代目の貨物トラックの運転台と車台（#1088）、`rail_body_parts.py` = 丸い車体の線路の車両の共通部品（#1089）、`lowfloor_tram_parts.py` = 低床の路面電車の形（#1089）、`express_emu_parts.py` = 高速の電車の形（#1089）、`wagon_parts.py` = 貨車と郵便車のモデルの共通部品、`kept.py` = 向きを増やして描き直すときに、今の PNG の配置 0・1 の行を残す（#1433）、`bulk_loads.py` = ばら積みの積み荷（石炭・鉄鉱石）の色と山、`steel_loads.py` = 鋼材の積み荷（コイル。#1185））。
+物をまたいで使う Blender の描画の道具は `tools/blender/` に置く（[blender-art.md](blender-art.md)。`common.py` = 場面・光・材質・会社の色のマスク、`run.py` = Blender の中の入口、`digest_run.py` = 描かずに組んで場面の値を書き出す入口、`scene_digest.py` = 場面の値の読み方、`shadow.py` = 地面の影を半透明の黒の画素にする、`post.py` = 縮め方、`iconsize.py` = 道具の絵の元を描く解像度（#926）、`render.py` = Blender を流す部品と線路・道路の車両の書き出し、`priority.py` = 描画のプロセスの優先度（#783）、`slots.py` = 1 本が取る枠の数とスレッドの数（#783）、`device.py` = GPU か CPU で描くかの決め方（#794）、`cells.py` = 大きい物（3x3 タイルの産業など）の 1 枚の絵をタイル番号の絵でセルに切る（#831）、`coplanar.py` = 同じ平面で重なる面を探す手元の確かめ（#799）、`vehicle_parts.py` = 線路の車両のモデルの共通部品、`roof_parts.py` = 車両（線路の車両と路面電車・路線バス）の屋根の描き込み（通風器・継ぎ目・煤・ファン。#1029）、`gap.py` = 連結する車両の車体を前後で短くする部品（#814）、`litwin.py` = 夜に灯る窓を画素の境にそろえる部品（#963）、`motion.py` = 複数タイルの物の動く部分を front のコマに分ける道具（#1018）、`bonnet_parts.py` = ボンネット型の道路の車両の共通部品、`horse_parts.py` = 馬と馬具の部品（#1410）、`flat_wagon_parts.py`（長物・雑貨・鋼材の荷馬車の共通部品）・`carriage_parts.py` = 馬車の部品（#1410）、`road_vehicle_parts.py` = 道路の車両のモデルの共通部品、`body_parts.py` = 車体を断面と輪郭で組む汎用の部品（#1088。#1083 の案の部品から移した）、`truck_1960_parts.py` = 2 代目の貨物トラックの運転台と車台（#1088）、`rail_body_parts.py` = 丸い車体の線路の車両の共通部品（#1089）、`lowfloor_tram_parts.py` = 低床の路面電車の形（#1089）、`express_emu_parts.py` = 高速の電車の形（#1089）、`super_express_emu_parts.py` = 超高速の電車の形（#1522）、`wagon_parts.py` = 貨車と郵便車のモデルの共通部品、`kept.py` = 向きを増やして描き直すときに、今の PNG の配置 0・1 の行を残す（#1433）、`bulk_loads.py` = ばら積みの積み荷（石炭・鉄鉱石）の色と山、`steel_loads.py` = 鋼材の積み荷（コイル。#1185））。
 
 ## 全部を描き直して差を確かめる
 
@@ -302,7 +311,7 @@ python -X utf8 tools/redraw_check.py --content --changed
 
 ## Blender で描く物を描き直して差を確かめる
 
-`python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。街の建物の `render_buildings.py`・車両の `blender/render_*.py`・`infra/` に絵を置く車庫の `render_depots.py` など）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/`・`infra/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
+`python -X utf8 tools/redraw_check.py --blender`（`--content` も使える）。Blender で描く物（`redraw_check.py` の `BLENDER_SCRIPTS`。街の建物の `render_buildings.py`・車両の `blender/render_*.py`・`infra/` に絵を置く車庫の `render_depots.py` など）を **1 本ずつ**流し、コミット済みの絵と差が無いかを確かめる（[#681](https://github.com/128-bit-net/pak256/issues/681)）。流す前から `objects/`・`infra/`・`left_traffic/` に変更があれば、何も流さずに終了コード 2。差・失敗があれば終了コード 1。
 
 - **差が無い絵は残さない**（[#1143](https://github.com/128-bit-net/pak256/issues/1143)）: 描き直して「差なし」とした PNG は、流す前の中身に戻す。作業ツリーに残るのは差のある絵だけ。描くスクリプトが失敗したときの絵は、そのまま残る。
 - **場面が同じ物は描かない**: `--changed` では、場面の中身が基点と同じ物は描かずに済ませる（[blender-art.md](blender-art.md) の「場面が同じ物は描かない」）。
@@ -378,9 +387,11 @@ python -X utf8 tools/build.py
 - **`way.json`**: `kind`（必須）で物の種類を選ぶ。
   - `base`: 手本にする AMI の物の名前（`ami_road_local`・`ami_rail_ballast` など）。形・材質・dat のセルの並びを、そこから受け継ぐ。
   - `profile`（省ける。`road` は必須）: AMI の描き分けのうち差し替えるキー。道路で書けるキーは AMI の `sheetlib/core.py` の `ROAD_PROFILE_KEYS`（`center`・`curve`・`label` など）で、綴り違いは描くときに止まる。JSON に書けない材質の差し替えは、この形では替えられない。`profile` に書く長さ（`body_inset` など）は **m でなく描く道具の単位**（1 単位 = 2.64m）で、換算されずにそのまま使われる。`dims` の値は m で、道具が 2.64 で割る（`body_inset` を 1.2m にするつもりで `profile` に `1.2` を書くと約 3.2m になる。[#519](https://github.com/128-bit-net/pak256/issues/519)）。
-  - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える（`tunnel`・`monorail_tunnel` は `way` が必須）。AMI の dat に無いキーは止まる。例外は橋の `max_length`（1 本の長さの上限。升の数）で、道具が dat に行を足す。橋の kind（`bridge`・`road_bridge`・`canal_bridge`・`monorail_bridge`）では必須で、今は 6 種とも 64（[#1364](https://github.com/128-bit-net/pak256/issues/1364)）。
+  - `dat`: `intro_year`・`topspeed`（`depot` は不要）・`cost`・`maintenance`。ほかのキー（`waytype`・`way`・`pillar_distance` など）は AMI の dat の行を差し替える（`tunnel`・`monorail_tunnel` は `way` が必須）。AMI の dat に無いキーは止まる。例外は橋の `max_length`（1 本の長さの上限。升の数）で、道具が dat に行を足す。橋の kind（`bridge`・`road_bridge`・`canal_bridge`・`monorail_bridge`）では必須で、今はどの橋も 64（[#1364](https://github.com/128-bit-net/pak256/issues/1364)）。
   - 狭軌（`infra/narrow/`。#633）: 標準軌の線路（`infra/rail/`）と同じ `kind: track`・`base: ami_rail_ballast` で、`dims.json` の軌間（`rail.in`・`rail.out`・`rail.stop_post_u`・車止めの `rail.buffer_*`）と `dat.waytype`（`narrowgauge_track`）だけを替える。軌間は 0.60m（`rail.in`・`rail.out` 0.25・0.35、`rail.stop_post_u` 0.30、車止めの `rail.buffer_*` は標準軌の値の 0.400 倍。2026-12-18 に 0.88m から変更。判断 466〜470）。見た目は `look` の `rural`（下の「砂利の線路の部品」）で、砕石を土の色に寄せ、縁に草を生やす。レールは標準軌より暗くくすませて、上に重ねる標準軌のレールと 4 本が見分けやすいようにした（暗くするのはユーザーの決定、2026-12-18。比べは [記録](records/2026-12-18_narrowgauge-stage1.md)）。まくらぎ・道床の幅（`rail.sleeper_len`・`rail.ballast_*`）は標準軌と同じ値のまま（上に重ねる標準軌のレールを乗せるため。ユーザーの決定、2026-12-17）。橋・高架・トンネル（`pak256_narrow_rail_bridge`・`_elev`・`_tunnel`。[#634](https://github.com/128-bit-net/pak256/issues/634)）は、標準軌の同名の物（`pak256_rail_bridge` など）の `way.json` を写し、`look`・`dat.waytype`・速さ・費用だけを替える。`dims` は狭軌の物を共有し、高架の橋脚の梁（`pier.cap_across`・`pier.cap_d`・`pier.cap_end_d`）は標準軌と同じ値（10.8・1.2・0.5）を `infra/narrow/dims.json` に足した（桁の幅が同じなので梁も同じ。`test_pier_cap_dims.py` が規格の表と突き合わせる）。
+  - 低速の線路（`infra/rail/pak256_rail_light`。#1511）: 標準軌と同じ軌間・`kind: track` で、`look` が `branch`、速さ・値段だけが違う。`dims.json` は標準軌の写しで、道床の幅（`rail.ballast_top_half`・`rail.ballast_bottom_half`）だけを狭める（ほかは標準軌と同じ値に保つ。`test_ami_way.py` が検査する）。外の土の路肩は `LOOKS["branch"]` の `apron`（色と経路からの距離）・`mottle`（夏の色のむら）・`bare`（雪の間の土）、古びたまくらぎの色は `old_ties`、行き止まりで砂利と土が尽きる所は `gravel_end`・`earth_end`。`dims` は m、`LOOKS` の長さは描く道具の 1 単位（2.64m）。橋・高架・トンネル・車庫・踏切・駅・架線は標準軌の物を使う。
   - 標準軌のレールだけの重ねる道（`infra/rail/pak256_rail_overlay`。#364）: 標準軌（`pak256_rail`）と同じ `way.json`（`dims`・`trim_ends`・速さ・費用）に、`profile.rail_only: true`（道床・まくらぎ・汚れを描かない）と `dat.system_type: 7`（路面軌道の扱い）を足した物。狭軌・広軌の道の上に 1 升ずつ重ねる（路面軌道ツールバーに並ぶ）。位置を決めた画素の検査（`TrimEndsTest` の削る点・残す点・奥の角）は道床の画素を指すので、この道には当てず、切り替えの絵のはみ出しだけを許す（新・北南西・十字の状態 2 は、直線より長い横のレールの両端の 20 画素ちょうどで y=222〜223、ほかは 0。これとは別に、升の境のレールの端の 1 画素ずれ（y>280 で、直線か曲がりの画素の隣）をセルごとに 3 つまで）。決まりと確かめは [記録](records/2026-12-18_overlay-track.md)。
+  - 石のアーチの道路橋（`infra/road/pak256_road_bridge_stone`。[#1512](https://github.com/128-bit-net/pak256/issues/1512)）: `way.json` を持たず、`objects/bridge/stone_arch/blender/render_stone_arch.py` が橋の形を描き、床には石畳の道のシートの画素を敷いて組む。シートの並びと dat の絵の指定は今の道路の橋（`pak256_road_bridge`）の dat から取り、違うのは名前と値と雪の橋脚のセル（行 10）。橋脚は 1 升ごと（`pillar_distance=1`）で、手前の辺に立つので `pillar_asymmetric=1`。今の橋のシートか石畳の道を変えたら流し直す。
   - 谷を渡る鉄橋（`infra/rail/pak256_rail_bridge_trestle`・`infra/narrow/pak256_narrow_rail_bridge_trestle`。[#1445](https://github.com/128-bit-net/pak256/issues/1445)）: `way.json` を持たず、`objects/bridge/trestle/blender/render_trestle.py` が今の橋（`pak256_rail_bridge`・`pak256_narrow_rail_bridge`）のシートに、床の下のトラス桁と鉄の塔の脚を重ね、青い鋼を桁の色に塗り替えて書く。dat は今の橋の dat の名前と絵の指定だけを替える（値は同じ）。雪の桁は行 8、雪の脚は今の橋のシートで空いている行 10 に置き、`backpillar[s][1]`・`[w][1]` をそこへ向ける（雪の土地では脚も段ごとに雪の絵になる。`obj/pillar.cc` の `calc_image`）。今の橋のシートか dat を変えたら描き直す（`python -X utf8 objects/bridge/trestle/blender/render_trestle.py`。`tools/test_trestle.py` が床の画素と dat の一致を見る）。本体は橋脚の 1 段の絵を段の数だけ積むので、地面の所だけの基礎や影は描かない。
   - 広軌（`infra/wide/`。#654）: 標準軌と同じ `kind: track`・`base: ami_rail_ballast` で、`dims.json` の軌間と `dat.waytype`（`maglev_track`。本体の枠の名前で、リニアではなく広軌として使う）だけを替える。軌間は 2.40m（`rail.in`・`rail.out` 1.15・1.25、`rail.stop_post_u` 1.2、車止めの `rail.buffer_*` は標準軌の値の 1.6 倍。2.12・2.26・2.40m を描いて比べて決めた。2026-12-18、判断 483）。まくらぎ・道床の幅は標準軌と同じ値で、外側のレール（中心から 1.25m）はまくらぎ（±1.4m）の内側に収まる。手前の絵（`frontimage`）は持たない（上に重ねる標準軌のレールを隠すので。`tools/test_ami_way.py` が検査する）。速さ 120・建設費 36000・維持費 720 は標準軌の速さ 160・建設費 24000・維持費 480 と違う（広軌の役割。#811。橋・高架・トンネル・車庫も建設費と維持費を標準軌の 1.5 倍、速さは 120）。梁 `pier.cap_*` は最初から標準軌と同じ値を入れてある。橋・高架・トンネル（`pak256_wide_rail_bridge`・`_elev`・`_tunnel`。[#655](https://github.com/128-bit-net/pak256/issues/655)）は、標準軌の同名の物（`pak256_rail_bridge` など）の `way.json` を写し、`dat.waytype`（`maglev_track`）だけを替える（速さ・費用・維持費は上のとおり標準軌と違う。`dims` は広軌の物を共有）。
   - `kind` ごとのキー:
@@ -415,7 +426,7 @@ python -X utf8 tools/build.py
 
     `drop` はレールの頭を地面の高さに下げる画面の px、`pier_box` は橋脚の太さ [横切る向き, 沿う向き]（m）。高架の橋脚で効くのは横切る向きだけで、沿う向きは寸法のキー `pier.along`。`pier` は橋脚の `base`（AMI の名前。`ami_pier_rail`・`ami_pier_road`）と `offset`（直線と坂の柱の、道の中心からの距離 m）。`canal`・`monorail`・`monorail_tunnel` の `base` は `ami_canal`・`ami_monorail_straddle`・`ami_monorail_straddle_tunnel` だけで、`canal` と `depot` では `profile` は効かない。`tram`・`tram_catenary`・`catenary` の `base` は `ami_tram`・`ami_tram_catenary`・`ami_wall_rail_center_catenary` だけ（架線の `base` は dat の並びの手本）。`catenary` は線路と同じ下げ幅で描くので、`dims` の架線の高さ（`catenary.pole_base`・`pole_top`・`wire_z`・`messenger_z`）はレールの頭の高さ（`rail.top`）を足した値にする。`depot` の `base` は `ami_rail_depot`・`ami_road_depot`・`ami_canal_depot`・`ami_monorail_depot`・`ami_tram_depot` のどれか。戸口の寸法は `dims` の `depot.<rail|road|canal|monorail|tram>.door_w`・`door_h`（m）に、[運河・モノレール・車庫](../site/spec/canal-monorail-depot.md) の「入口」の表と同じ値を書く（`door_w` は半幅の 2 倍。`tools/test_depot_dims.py` が照らし、無いときも失敗にする）。`monorail_elevated` の `base` は `ami_monorail_straddle_elev_center` だけ。直線と坂の門はタイルの両端に置く（規格の置き方。`ami_way_blender.mono_gate_edges`）。
   - `weathering`（省ける。砂利の線路・道路・路面軌道には無い）: 色と汚れ。運河（`canal`）のキーは `water`・`wall`・`coping`・`bank`（水面・護岸の壁・笠石・岸の道の明るさの倍率）、モノレール（`monorail`・`monorail_elevated`・`monorail_bridge`・`monorail_tunnel`）のキーは `beam`・`pier`（桁・高架の柱の明るさの倍率）。踏切のキーは、`crossing` が `panel`（踏板の明るさの倍率）、`canal_crossing` が `railing`・`deck`（欄干・線路の床の板の明るさの倍率）で、雪の踏板と床は変えない（`look` を書いた物では `panel`・`railing` は効かない）。運河に `look` を書いた物では `water`・`coping`・`bank` は効かず、`wall` は雪の壁だけに効く。省くと `base` のまま（[#340 の記録](records/2026-12-10_road-weathering.md)）。
-  - `trim_ends`（省ける。`track` と `elevated`。`true`）: 曲がり・T 字・十字の角で、直線の帯の外に点になって出る道床のはみ出しを、描いた後に消す（`tools/ami_way_trim.py`）。T 字・十字は、分岐器が切り替わった時の絵（2・3 行の 10〜14 列）も直す。`track` は、曲がりを斜めと別のコマ（2・6 行の 5〜8 列）に置き、dat の `image[sw]` などをそこへ向ける。`diagonal[..]` は変えない。`elevated` は床があるので画素を消さず、奥の角の横 4px だけを直線か北西の曲がりの画素に置きかえる。分岐器が切り替わった時の絵は道床が消した向きに無いので、重なる曲がりと相手（北西の曲がりか直線）がそのセルにある角だけを置きかえる（地上も同じ。無い角を置きかえると小さく出っ張る。[#581](https://github.com/128-bit-net/pak256/issues/581)）（[#506 の記録](records/2026-12-12_tee-edge-shadow.md)・[#527 の記録](records/2026-12-13_elevated-corner.md)・[#581 の記録](records/2026-12-16_switch-nub.md)）。
+  - `trim_ends`（省ける。`track` と `elevated`。`true`）: 曲がり・T 字・十字の角で、直線の帯の外に点になって出る道床のはみ出しを、描いた後に消す（`tools/ami_way_trim.py`）。T 字・十字は、分岐器が切り替わった時の絵（2・3 行の 10〜14 列）も直す。`track` は、曲がりを斜めと別のコマ（2・6 行の 5〜8 列）に置き、dat の `image[sw]` などをそこへ向ける。`diagonal[..]` は変えない。`elevated` は床があるので画素を消さず、奥の角の横 4px だけを直線か北西の曲がりの画素に置きかえる。分岐器が切り替わった時の絵は道床が消した向きに無いので、重なる曲がりと相手（北西の曲がりか直線）がそのセルにある角だけを置きかえる（地上も同じ。無い角を置きかえると小さく出っ張る。[#581](https://github.com/128-bit-net/pak256/issues/581)）。路肩のある線路（`look` が `branch`）は、路肩の分だけ直線の絵が広いので、形の外で土だけのコマに重なる砂利を土の色にする（[#1511](https://github.com/128-bit-net/pak256/issues/1511)）（[#506 の記録](records/2026-12-12_tee-edge-shadow.md)・[#527 の記録](records/2026-12-13_elevated-corner.md)・[#581 の記録](records/2026-12-16_switch-nub.md)）。
   - `dims`（省ける）: sheetlib の定数で決まる寸法の差し替え。`{"road.half": 9.5}` のように、キーと値（m）の組で書く。道具が `build/ami_way/out/<名前>/dims.json` に写し、環境変数 `SHEET_DIMS` で AMI の描画に渡す（AMI [#496](https://github.com/128na/simutrans-addon-dev/issues/496)）。キーの一覧と意味は、AMI のリポジトリの道具の README（`tools/` の下）の「寸法の設定」。知らないキーは描くときに止まる。
 - **AMI の口を使う所**（差し替えではない。`profile` のキーは物ごとに `way.json` に書く。書き忘れは `test_ami_way.py` が止める）:
   - 斜めの線路の幅: `track`・`elevated`・`bridge`・`tram`・`tram_catenary`・`catenary` の `profile` の `diag_widths`（軌間・道床とも直線の 1/√2）。
@@ -438,6 +449,7 @@ python -X utf8 tools/build.py
   - 路面軌道の架線の直線の柱の位置: 柱を決める関数を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（m。11.5）だけ軸に沿って画面の奥の側へずらす（`ami_way_blender.shift_tram_poles`。[#331](https://github.com/128-bit-net/pak256/issues/331)）。AMI はタイルの中ほどに立てるので、道路の十字を軌道がまっすぐ通る所で、柱が交差する道の中に立つ。直線の絵は 1 つで下の道路を見分けられないので、どの直線でもずらす。分岐の通り抜ける直線の柱と、行き止まりの柱も同じにずらす。ずらした先に線が無い行き止まり、曲がり、斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 線路の架線の直線の柱の位置: AMI の柱の一覧（`_mast_spots`）を包み、東西・南北の直線の柱を、`way.json` の `pole_shift`（軸ごとの `{"x": m, "y": m}`。今は x = −11.5（東西の直線は手前の端）、y = 11.5（南北の直線は奥の端）。正は画面の奥、負は手前）だけ軸に沿ってずらす（`ami_way_blender.shift_rail_poles`・`ami_way_hooks.shift_mast_spots`。[#405](https://github.com/128-bit-net/pak256/issues/405)）。AMI は中ほどに立てるので、踏切のタイルで道路の中に立つ。ずらした先に線が無い柱と、曲がり・斜めの柱は動かさない。東西か南北の直線に当たらなければ描くときに止まる。
   - 線路の架線の柱と腕を奥の絵に描く: 柱は線路の奥の側に立つので、柱と腕（AMI の部品 `cat_pole_mast`・`cat_arm_mast`）は位置に関わらず奥の絵（`backimage`。車両の奥）に入れる。AMI は部品の範囲の中心が手前の向きに寄れば手前の絵にするので、#405 で東西の直線の柱を手前の端へずらすと柱が手前の絵に入り、車両の屋根の上に描かれた。手前の絵を描く前に呼ばれる AMI の `cells.near_camera` を包んで、この 2 つを外す（`ami_way_blender.far_masts_back`・`ami_way_hooks.masts_behind`。[#680](https://github.com/128-bit-net/pak256/issues/680)）。吊り金具と線は手前の絵のまま。当たらなければ描くときに止まる。本体は手前の絵を、その升の車両を描いた後に描く（`boden/grund.cc` の `display_obj_fg`）ので、手前の絵に柱があると、車両のどこにいても柱が上に重なる。分岐の升（T 字・十字）の枝の線は手前の絵のままで、車両の上に重なるのは本体の描画順どおり（直さないと決めた。画面の真縦に映って柱に見えるが柱ではない。[記録](records/2026-12-19_branch-catenary-wire.md)・[#688](https://github.com/128-bit-net/pak256/issues/688)）。
+  - 狭軌・広軌の架線（`pak256_narrow_catenary`・`pak256_wide_catenary`。#1546）: `way.json` は標準軌の架線の物の写しで、`dat` の `waytype`・`cost`・`maintenance` だけが違う。柱は線路の中心から 3.3m で、3 軌間の道床・ホーム・橋脚・トンネルの寸法が同じなので、絵は標準軌と画素まで同じ（違うのは、道の種類ごとの地の色を使うアイコンとカーソルの 2 コマだけ）。標準軌の架線を直したら、3 つを一緒に描き直す（`tools/test_ami_way.py` が、`way.json` の残りの値とシートの一致を見る）。
   - 架線の近い斜めの絵（`backdiagonal[close1]`・`[close2]` と `front…`。[#1417](https://github.com/128-bit-net/pak256/issues/1417)）: 道の pak に `diagonal[close1]` があると、本体は近い斜めの 2 本が通る升を 1 つの 4 方向の道にする（軌道だけ・道路と軌道のどちらも。`get_way_dirs` が 15）。架線にこの絵が無いと、その升の架線は十字になる（2026-12-28、OTRP v64 で確かめた）。`ami_way_hooks.close_diagonal_dat`・`close_diagonal_sheet` が、向かい合う斜めのコマ（close1 = 北西と南東、close2 = 北東と南西）を重ねて、シートの 9 行目に置く。架線の方式を足すときも同じ。組むのは本家の makeobj（125.0 の `way_obj_writer.cc` は close のキーを書く）。OTRP の fork の writer は書かないので、fork から組んだ makeobj では絵が落ちる（`makeobj dump` で斜めの一覧の 4・5 番目に絵が入るかで確かめる）。
   - 線路の橋脚の斜めの梁: 梁を描く関数（`_pier_cap`）を包み、斜め（`diag_`・`close` で始まる名前）の梁の長さだけ AMI の `DIAG_EDGE`（1/√2）倍にする。柱は変えない（`ami_way_blender.narrow_diag_pier_cap`。[#434](https://github.com/128-bit-net/pak256/issues/434)）。斜めの床と桁は 1/√2 に縮むので、直線と同じ長さの梁は床の外にはみ出す。道路の橋脚は AMI が `diag_k` で縮めるので要らない。斜めに当たらなければ描くときに止まる。
   - 高架の道路・線路の橋脚の下端: 柱の上端と下端を返す関数（`_pier_top_bottom`）を包み、下端を地面の高さにする（AMI は地面より下まで描き、持ち分の菱形で切るので、タイルの手前の端の柱が欠ける）。直線と坂の柱（`_legs`）を描く間は梁（`_pier_cap`）も描かない（`ami_way_blender.pier_sheets`・`ami_way_hooks.ground_foot`。[#499](https://github.com/128-bit-net/pak256/issues/499)）。下端の関数が一度も呼ばれなければ描くときに止まる。
@@ -456,7 +468,7 @@ python -X utf8 tools/build.py
   - 路面軌道の行き止まりの床: AMI はタイルの端まで床と縁の帯を敷くので、pak256 は床をレールの終点から帯の幅（`TRAM_END_BAND`）だけ先まで、縁の帯はその倍の先までで止める（`ami_way_blender.tram_dead_ends`・`ami_way_hooks.tram_dead_ends`。[#1460](https://github.com/128-bit-net/pak256/issues/1460)）。そのままだとレールの無い黒い四辺形が端の先に残り、草や土の上で板が浮いて見えた。
   - 高架の道路の分岐の切り替わった絵（`nse1`〜`sew2`）の枝の口: 元の T 字・十字と同じ経路（枝つき）で壁と床を作る。AMI の `sheetlib.py` の `_road_sheet` は、壁を way-object に分ける版（`if wall_sheet:`）でだけ枝の経路を足すので、壁を焼き込む高架では本線だけになり、枝の口に壁が立つ。定数や関数の差し替えでは直せないので、ソースのその 1 行を書き換えて組み直す（`ami_way_blender.open_switch_mouths`・`ami_way_hooks.open_switch_mouths`。[#557](https://github.com/128-bit-net/pak256/issues/557)）。差し替える所が 1 か所でなければ描くときに止まる。
   - トンネルの口の雪: 雪の絵の行の口の中の道を夏の絵にし、躯体の上向きの面を車庫の屋根の雪の材質にする。その上に、坑口の見た目の雪の板が載る（`ami_way_blender.tunnel_snow`。AMI の `build_road`・`track_profile_skin`・`render_cell` を包む。境の帯は上の `extend_mouths` のとおり隣の雪の道の絵。[#445](https://github.com/128-bit-net/pak256/issues/445)）。道と屋根の両方に当たらなければ描くときに止まる。
-  - 踏切の遮断機の側: AMI は左側通行の位置に描くので、右側通行の側へ左右を入れ替える（`ami_way_hooks.right_hand`）。
+  - 踏切の遮断機の側: AMI は左側通行の位置に 2 基を描くので、左右を入れ替えた右側通行の位置の 2 基を足し、線路の両側とも道の左右から腕を出す（`ami_way_hooks.both_sides`。#1555。どちらの通行でも入口の車線の前に腕がある）。停止線は道の幅いっぱいに引き、コンクリートの道（白線の無い路面）には引かない。制御の箱は 1 つだけ。開いた絵の柱（と制御の箱）は、道の手前の 2 基（南北の道路は東、東西の道路は南）を手前の絵にする（通る車との前後。`ami_way_hooks.open_front`）。閉じた絵は線路で分ける。開いた後に長い列車の最後尾が升に残る間は、列車と柱の前後が逆になる。南北の道路の北東の柱は、架線の柱に触れないように道路の側へ画面で 1px 寄せる（`POST_NUDGE_M`）。
   - トンネルの口の穴の中の明るさ: 口 x（`w`）は、躯体の内側の壁と穴の幅の床の材質を暗くする（道路は床の板が無いので壁だけで、半幅は `TUNNEL_EXPWY_BORE`）（光の倍率 `TUNNEL_INSIDE_LIGHT`。壁は画面の明るさで口の面の約 0.6 倍、床は同じ倍率で面の約 0.9 倍。道の絵は変えない。`ami_way_blender.tunnel_inside`。[#465](https://github.com/128-bit-net/pak256/issues/465)、[記録](records/2026-12-10_tunnel-mouth-grass.md)）。壁 × 夏・雪と、道路以外は床 × 夏・雪に当たらなければ描くときに止まる。
   - トンネルの口の穴の中の暗い壁: 手前を向く口（n・w）の奥の絵を描くとき、AMI の暗い壁（`dark`）をカメラに写さない（影は残る。`ami_way_blender.tunnel_mouth_walls`。[#457](https://github.com/128-bit-net/pak256/issues/457)、[記録](records/2026-12-10_tunnel-mouth-walls.md)）。写すと、壁の下の端の暗い画素が 1 画素おきの点の線になる。2 つの向き × 夏・雪に当たらなければ描くときに止まる。
   - 踏切の標識・灯・遮断機の箱の大きさ、柱・かんの太さ、標識の厚さと傾き: 規格の m の値に差し替える（`ami_way_blender.SIGN_M`・`SIGN_BOX_M`・`SIGN_ANGLE_DEG`。太さと灯は #955 で画面に 2〜3px で見える値にした）。灯の背板・遮断かんの縞・制御の箱は `ami_way_crossing` が持つ。高さ・箱の位置・かんの長さ・停止線の位置は `infra/crossing/dims.json` の `crossing.*` で固定する。踏板はレールの基準面を下げて手前へずれる分も合わせて道路の舗装の端で切り（手前の端は、道路の絵が地面より下に描かれる AMI の `ROAD_CY`−`GROUND_CY` の分だけ伸ばし、縁石・外側線がレールを横切らないようにする。[#467](https://github.com/128-bit-net/pak256/issues/467)）、上の面だけを描く（AMI の踏板は下の端が固定の値で、レールを下げる pak256 では側面が路面の上に出る。[#447](https://github.com/128-bit-net/pak256/issues/447)）（`ami_way_blender.crossing`・`trim_deck`。当たらなければ描くときに止まる）。
@@ -466,8 +478,9 @@ python -X utf8 tools/build.py
   - モノレールの橋の柱と橋台（`monorail_bridge`。[#1222](https://github.com/128-bit-net/pak256/issues/1222)）: `render_cell` を包み、柱のセルは場面を橋脚の 1 段だけにする。床のセルには橋台（地面から立つ台と基礎）を足す（`ami_way_blender` と `ami_way_mono_bridge.Bridge`）。柱の形ごとに当たらなければ描くときに止まる。描いた後に、地上の側が手前を向く端（`backramp`・`backramp2`・`backstart`・`backstart2` の `[w]`・`[n]`）の境に、地上の軌道の直線の絵を写す（`extend_bridge_ends`。画素の選び方は `ami_way_hooks.bridge_seam`）。本体が境で道を切り抜くときに抜ける画素に、縮小・拡大の表示で地面が点で透けるのを減らす。隣が曲がりや分岐でも等倍の見た目を変えないため、坑口の帯（`extend_mouths`）より狭く、桁の幅の中の、隣がどの形でも桁がある画素だけにしてある（縮小の点は、足元の台と桁の奥の縁に残る。幅を足元の台まで広げると、曲がりの隣と、軌道を後から撤去した端で、等倍でも草の上に線が出る。今の形でも撤去した端には 8 画素が出る）（[#1253](https://github.com/128-bit-net/pak256/issues/1253)）。地上の軌道を描き直したら橋も描き直す。
   - モノレールの桁と門（`monorail`・`monorail_elevated`・`monorail_bridge`・`monorail_tunnel`。[#942](https://github.com/128-bit-net/pak256/issues/942)）: 桁の幅・高さ・位置と門の位置は AMI のまま、形と材質を `ami_way_mono.Mono` に替える（`ami_way_blender.monorail_parts`）。部品は桁・走行の帯・電車線と支え・升の辺で桁の口をふさぐ板で、高架は側面のくぼみ・継ぎ目の鋼の板・桁受け・基礎、地上は受け台を足す。升の外まで延ばした影だけの桁（`mono_shadow`）は、隣の桁の影が辺のそばの部品に落ちるようにするため。描いた後、灰色の赤と青を緑の段にそろえ、濃淡の境に散る 1 段だけの 1 画素の点は周りの段にそろえる（緑も変わる。`ami_way.level_sheet`・`greys.level_steps`。掛ける kind は `ami_way_hooks.LEVEL_KINDS`）。本体が 8 段きざみに落とすときに色が割れて、まだらになるのを防ぐ。`tools/test_monorail_art.py` が検査する。
   - 砂利の線路の部品（`track`・`elevated`・`bridge`・`tunnel`。[#954](https://github.com/128-bit-net/pak256/issues/954)）: 道床の幅・まくらぎの間隔と長さ・軌間・レールの頭の高さは `dims` のまま、道床・まくらぎ・レールを `ami_way_rail.Track` の部品に替える（`ami_way_blender.track_profile`。`rail_only` はレールだけ）。道床の高さは AMI の `BALLAST_H` を読まず `ami_way_rail` で決める（肩はまくらぎの上面より 0.034 単位下でほぼ同じ高さ、まくらぎの間は `LOOKS` の `crib` で低い。`dims` の `rail.ballast_h` は効かない）。砕石は画面で 2〜3px の石を 1 個ずつ立体で並べ、並びは升の 1 辺を周期にして、隣の升や分岐で同じ石が同じ所に出る。砕石の見た目は `look`（省ける。`standard` か、狭軌の `rural`）、まくらぎの作りは `SLEEPERS`（木とコンクリート。コンクリートは今は使っていない）。雪の絵は石を雪で覆い、まくらぎの上面とレールを残す。レールだけを自分で描く踏切・跳ね橋は、交わる線路の `look` の色を `ami_way_rail.rail_colors` で受け取る。描いた後、灰色を `ami_way_hooks.level_track`（`greys.level_steps` の後に残る赤紫も消す）でそろえる。高架・橋・坑口は、地上の線路の絵の画素のうち部品のマスク（下の #953）の外を範囲にして、線路の所だけにかける（`level_track_in`）。`tools/test_rail_art.py` が検査する。
+    - `look: slab`（高速の線路。[#1522](https://github.com/128-bit-net/pak256/issues/1522)）は砕石とまくらぎの代わりにコンクリートの床を描く（`ami_way_rail` の `LOOKS["slab"]`。高架・橋・トンネルも同じ値）。レールの頭は床より明るくする（`SLAB_HEAD`。暗いと等倍で線に読めない）。
   - 踏切と架線の部品（`crossing`・`canal_crossing`・`catenary`・`tram_catenary`。[#955](https://github.com/128-bit-net/pak256/issues/955)）: `look` を書いた物だけ、位置・高さ・竿の長さは `dims` と AMI の値のまま、部品と材質を `ami_way_crossing` の物に替える（踏切は `CROSSINGS` の `concrete`、跳ね橋は `DRAWBRIDGES` の `concrete`、架線の柱は `MASTS` の `tube`）。`look` を省くと元の描き方のまま。柱・遮断かん・灯・溝・架線の柱の太さは `SIGN_M` と `dims`（`crossing.flange_w`・`catenary.pole_w`・`catenary.beam_t`）から読み、画面で 2〜3px に見える値にする。踏板の明るさは、本体の 8 段きざみの段の真ん中に来る値にする（段の境だと板の中にむらが出る）。軌間どうしの交差（`rail_crossing`）はレールだけなので `look` は無い。検査は `tools/test_crossing_art.py`。踏切の閉じた絵の警報灯は、特殊色 `FF211D` で昼も夜も同じ赤にする。
-  - 道路・軌道・運河の質感（`road`・`road_elevated`・`road_bridge`・`road_tunnel`・`tram`・`canal`。[#988](https://github.com/128-bit-net/pak256/issues/988)、[記録](records/2026-12-23_road-canal-redraw.md)）: `look` を書いた物だけ、形（舗装の幅・縁石・白線・レール・水面・笠石・岸）は AMI の部品のまま、材質を `ami_way_surface` の物に替える（道路は `ROADS` の `patched`（街の道路）・`smooth`（街どうしの道路と、橋・高架・坑口の床）と、石畳の `SETTS` の `setts`（舗装の代わりに、道に直角の列の角石を描く。色は `pave` でなく `ami_way_hooks.level_setts` でそろえる。[#1408](https://github.com/128-bit-net/pak256/issues/1408)）、土の道の `DIRTS` の `dirt`（路面の床だけを残し、歩道・縁石・線は外す。縁は不ぞろいに抜いて地面を見せる。灰色はそろえない）、軌道は `TRAMS` の `setts`（レールの外が敷石）と `cobble`（レールの間も石畳の道と同じ石。#1464）、運河は `CANALS` の `stone`）。`look` を省くと AMI の材質のまま。舗装の地（`asphalt`）は土の道を除くどの道も同じ物を使うので、境で色が変わらない。模様は升を真上から見た平面の絵で、升の 1 辺を周期にするので、隣の升と切れない。道路と軌道は、描いた後に `ami_way_hooks.level_pavement` で灰色をそろえる（土の道を除く。床は、部品のマスクの外の、舗装の明るさの画素だけ）。検査は `tools/test_way_surface.py`。踏切は道の絵を写すので、道を描き直したら踏切も描き直す。
+  - 道路・軌道・運河の質感（`road`・`road_elevated`・`road_bridge`・`road_tunnel`・`tram`・`canal`。[#988](https://github.com/128-bit-net/pak256/issues/988)、[記録](records/2026-12-23_road-canal-redraw.md)）: `look` を書いた物だけ、形（舗装の幅・縁石・白線・レール・水面・笠石・岸）は AMI の部品のまま、材質を `ami_way_surface` の物に替える（道路は `ROADS` の `patched`（街の道路）・`smooth`（街どうしの道路と、橋・高架・坑口の床）と、石畳の `SETTS` の `setts`（舗装の代わりに、道に直角の列の角石を描く。色は `pave` でなく `ami_way_hooks.level_setts` でそろえる。[#1408](https://github.com/128-bit-net/pak256/issues/1408)）、コンクリートの道の `MIDS` の `concrete`（版と目地を平面の絵で描く。縁石と白線は無い。描いた後の `ami_way_hooks.level_concrete` が、石畳と同じ色ぞろえの後に骨材の粒・細いひび・目地の縁の欠け・小さな穴を足す。[#1530](https://github.com/128-bit-net/pak256/issues/1530)・[#1616](https://github.com/128-bit-net/pak256/issues/1616)）、土の道の `DIRTS` の `dirt`（路面の床だけを残し、歩道・縁石・線は外す。縁は不ぞろいに抜いて地面を見せる。灰色はそろえず、描いた後の `ami_way_hooks.level_dirt` が土の粒と小石を足す。路面の絵の明るい小石は、升ごとに並ぶ筋にならないよう薄くする。[#1616](https://github.com/128-bit-net/pak256/issues/1616)）、軌道は `TRAMS` の `setts`（レールの外が敷石）と `cobble`（レールの間も石畳の道と同じ石。#1464）、運河は `CANALS` の `stone`）。`look` を省くと AMI の材質のまま。舗装の地（`asphalt`）は土の道を除くどの道も同じ物を使うので、境で色が変わらない。模様は升を真上から見た平面の絵で、升の 1 辺を周期にするので、隣の升と切れない。道路と軌道は、描いた後に `ami_way_hooks.level_pavement` で灰色をそろえる（土の道・石畳の道と軌道・コンクリートの道を除く。床は、部品のマスクの外の、舗装の明るさの画素だけ）。検査は `tools/test_way_surface.py`。踏切は道の絵を写すので、道を描き直したら踏切も描き直す。
   - モノレールのトンネルの坑口の部品（#942）: AMI の躯体に笠石・口の縁・水抜きの穴を足し、材質を替える（`ami_way_portal.monorail`。部品は `dress`。呼ぶのは `ami_way_blender.tunnel_portal`）。穴の半幅と高さ・躯体の大きさ・色を引数で受け取り、線路や道路の坑口でも使える。穴の大きさと車両の通る空間は変えない。4 つの向き × 夏・雪に当たらなければ描くときに止まる。
   - 坑口の見た目（次の項目で塗り替える前の箱。[#1027](https://github.com/128-bit-net/pak256/issues/1027)）: 上の面に土の板をかぶせて小石と枯れ草を置き、縁の笠石は見せる。線路（標準軌・狭軌・広軌）は両端の壁と側面が切石積みで、口の上の梁・口の縁・笠石はコンクリート。道路とモノレールは全部コンクリートで、側面に水の跡（`ami_way_portal_look.blend`）。雪の絵は、土の代わりに雪の地面と同じ色の雪の板。雪の絵の笠石の内側の面は、日陰だと割れ目のような暗い線に見えるので、光の当たり方で変わらない雪の影の色で塗る（`SNOW_SIDE`・`snow_side`）。面の色を変えるだけでは笠石の影が 1 画素の線で残るので、きわの雪も笠石の高さ近くまで寄せる（`earth` の `drift`）。模様は升の座標で置き、隣の升の続きも場面に置くので、並んだ坑口の境で切れない。並べると同じ絵がくり返すので、目立つ大きさのむら・草の群れ・石は置かない。この段では絵の輪郭は変えない（足す物の高さを `_room` で抑える）。
   - 坑口の上は坂に沿う土（`way.json` の `"mound": true`。6 つのトンネル全部。[#1353](https://github.com/128-bit-net/pak256/issues/1353)）: 上の「坑口の見た目」で描いた箱の、上の面・側面・壁の上の端を、真ん中が 2 段で両端が下がる低い壁と、坂へ続く土（雪の行は雪）に塗り替える（`ami_way_mound.py`。素材の壁の色と座標は `ami_way_mound_parts.py` が Blender で描く）。裾は不ぞろいに抜いて、本体が描く坂の地面を見せる。新しく塗るのは今の外形の内側だけで、口の中・道・壁の下の方は描いた画素のまま、本体が車両を隠すのに要る画素は必ず塗る。
@@ -477,7 +490,8 @@ python -X utf8 tools/build.py
     - 車両がまるごと山の上に描かれるのは、本体の簡易描画（早送り中・FPS が落ちたとき）が口の升の車両を切り取らないため。pak の絵のせいではなく、本体も対応は要らない（[128na/simutrans#47](https://github.com/128na/simutrans/issues/47)）。見た目の確かめの撮り方は [game-check.md](game-check.md) の「簡易描画」。
     - はみ出しは出てくるときに出る。止めた画面を 1 枚撮るだけで確かめると見逃す（一時停止した直後には出ず、画面を遠くへ動かして戻すと出る起動がある）。走らせたままのコマ送りと、止めて画面を動かして戻す撮り方の両方で、何回も確かめる。
     - 版や pak の比べは、起動を 1 回ずつにして決めない（同じ pak でも起動で出たり出なかったりする）。版ごとに何回か起動し直して数える。
-  - 線路・道路の高架・橋・坑口の部品（`elevated`・`bridge`・`tunnel`・`road_elevated`・`road_bridge`・`road_tunnel`。[#953](https://github.com/128-bit-net/pak256/issues/953)）: 壁・床・柱・坑口の寸法と位置は AMI のまま、形と材質を `ami_way_deck` に替える（呼ぶのは `ami_way_blender.deck_target`）。線路の高架は柱型のある壁と床の下の持ち送り、道路の高架は平らな壁、橋は鋼の主桁に見せる壁と床の縁（色は `STEEL`。線路は青、道路は灰緑）で、橋の端の升の陸の側にはコンクリートの親柱を立てる。平地から上がる坂（`backramp`・`backramp2`）は下が地面まで全部躯体なので、鋼の桁を付けず、床の縁と足元もコンクリートにする（桁を出すと、躯体の上に鋼の色の帯がにじみ、道路の橋は下の端で地面より下へはみ出して縁が折れる。道路の橋は桁を外すと高い側の端の列が 1 画素透けるので、躯体の上の面を少し上げる。`test_deck_art.py` の `BridgeRampEdgeTest` が下の縁のまっすぐさと、下の端の鋼の色の画素を見る。[#1416](https://github.com/128-bit-net/pak256/issues/1416)）。高架の橋脚は頭・縦の溝・基礎を足す（橋の柱は、本体がどの段にも同じ 1 枚を積むので、頭と基礎を描かず、溝と打ち継ぎだけ。AMI の [way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の「橋脚の段数」）。坑口は `ami_way_portal.dress` に隅の柱型・影の線・裾を足す。壁などに当たらなければ描くときに止まる。灰色の段は、同じ手順で描いた部品のマスク（`<名前>_deck.png`）の中だけをそろえ、床の線路・路面の色は変えない（橋脚の絵は重ねる前に全部そろえる。掛ける kind は `ami_way_hooks.DECK_KINDS`）。`tools/test_deck_art.py` が検査する。
+  - 橋の端の手前の壁（`bridge`・`road_bridge`。石のアーチの橋と鉄橋の組むスクリプトも同じ。[#1556](https://github.com/128-bit-net/pak256/issues/1556)、[記録](records/2026-12-30_bridge-end-wall.md)）: 車より手前に描くのは手前の絵だけなので、端の升の手前の絵（`frontstart`・`frontramp`）に、欄干の下の壁の画素を奥の絵から写す（`ami_way_hooks.bridge_wall_front`）。車がいなければ絵は変わらない。隣の升の桁・橋脚・奥の欄干・道の角と重なる画素は写さない。`ami_way.py` で組む橋と石のアーチ・鉄橋の組むスクリプトには自動で掛かる。別のスクリプトで組む橋は自分で呼ぶ（`infra/*/*bridge*` の掛け忘れは `test_bridge_wall.py` で落ちる）。
+  - 線路・道路の高架・橋・坑口の部品（`elevated`・`bridge`・`tunnel`・`road_elevated`・`road_bridge`・`road_tunnel`。[#953](https://github.com/128-bit-net/pak256/issues/953)）: 壁・床・柱・坑口の寸法と位置は AMI のまま、形と材質を `ami_way_deck` に替える（呼ぶのは `ami_way_blender.deck_target`）。線路の高架は柱型のある壁と床の下の持ち送り、道路の高架は平らな壁、橋は鋼の主桁に見せる壁と床の縁（色は `STEEL`。線路は青、道路は灰緑）で、橋の端の升の陸の側にはコンクリートの親柱を立てる。高速の線路（`look` が `slab`。[#1522](https://github.com/128-bit-net/pak256/issues/1522)）は別の形で、高架は白い腰壁に青緑の防音板、橋は白い主桁の下に青緑の帯（色は `WHITE`・`TEAL`）、坑口は石積みでない打ち放しの壁にし、高架・橋の路盤は床と同じ高さにして床とひと続きに見せる。平地から上がる坂（`backramp`・`backramp2`）は下が地面まで全部躯体なので、鋼の桁を付けず、床の縁と足元もコンクリートにする（桁を出すと、躯体の上に鋼の色の帯がにじみ、道路の橋は下の端で地面より下へはみ出して縁が折れる。道路の橋は桁を外すと高い側の端の列が 1 画素透けるので、躯体の上の面を少し上げる。`test_deck_art.py` の `BridgeRampEdgeTest` が下の縁のまっすぐさと、下の端の鋼の色の画素を見る。[#1416](https://github.com/128-bit-net/pak256/issues/1416)）。高架の橋脚は頭・縦の溝・基礎を足す（橋の柱は、本体がどの段にも同じ 1 枚を積むので、頭と基礎を描かず、溝と打ち継ぎだけ。AMI の [way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の「橋脚の段数」）。坑口は `ami_way_portal.dress` に隅の柱型・影の線・裾を足す。壁などに当たらなければ描くときに止まる。灰色の段は、同じ手順で描いた部品のマスク（`<名前>_deck.png`）の中だけをそろえ、床の線路・路面の色は変えない（橋脚の絵は重ねる前に全部そろえる。掛ける kind は `ami_way_hooks.DECK_KINDS`）。`tools/test_deck_art.py` が検査する。
   - 道路の高架・橋を 2 本並べると、雪で奥の側の床の手前の縁が 1 列おきの点線になることがある。AMI（pak128）は、並べても隠れない画素だけを真上の雪の色で塗って消した（[way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の 2 章「並べた床の縁が雪で点線になる」）。pak256 では確かめていない（線路などの高架・橋は AMI も直していない）。
   - コンクリートの材質（`ami_way_concrete.concrete(name, rgb, …)`）: `rgb` は元の色（線形。赤と緑をそろえる）で、ほかの引数は色に掛ける明るさを決める。長さは描く単位（1 = 2.64m、タイルの 1 辺 = 10）。`snowed` は、その材質の上向きの面だけを雪にする（`glow` は雪の面に足す明るさ。桁の影の中の小さな面が灰色になるのを防ぐ）。
 
@@ -548,7 +562,7 @@ pak256/CREDITS.md
 CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.github/workflows/docs-lint.yml`（全部の PR と main への push。版は `ci.env`）。
 
 - PR と main への push では、`changes` のジョブの後に、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
-  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」） → `tools/source_zip.py`（下の「makeobj だけで組む zip」）。配布の zip は artifact `pak256-zip`、makeobj だけで組む zip は `pak256-source-zip` に置く。
+  - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」） → `tools/source_zip.py`（下の「makeobj だけで組む zip」） → `tools/left_traffic.py`（下の「左側通行の差し替え pak」）。配布の zip は artifact `pak256-zip`、makeobj だけで組む zip は `pak256-source-zip`、左側通行の差し替え pak の zip は `pak256-left-traffic-zip` に置く。最後に、組んだ pak を画面なしの本体に読ませる（下の「本体に読ませる確かめ」）。
   - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 2 組に分けて 2 本のジョブ（`test (1)`・`test (2)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。`--shard` の分母はジョブの数（`strategy.job-total`）で、組を増やすときは `ci.yml` の matrix に番号を足す。#746）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。描き直しが `.md` を開いたら失敗にする。
 - **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
@@ -558,8 +572,8 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - makeobj は警告（`Warning`）でも終了コード 0 なので、`build.py` がログの `Warning`・`ERROR` の行で失敗にする。CI も同じ。
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
-- 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 4 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
-- `v*` のタグを打つと、同じ zip と、下の「makeobj だけで組む zip」を添えた Release を **下書き** で作る。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+- 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`・`OTRP_TAG`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 5 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
+- `v*` のタグを打つと、同じ zip と、下の「makeobj だけで組む zip」「左側通行の差し替え pak」の zip を添えた Release を **下書き** で作る（添付は 3 つ）。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
 
 ### makeobj だけで組む zip
 
@@ -577,6 +591,35 @@ python -X utf8 tools/source_zip.py <版の名前> --check
 - `--check` は zip を空のフォルダに広げて組み、`build/pak/` とバイトまで比べる。CI ではタグのときだけ付ける。PR では `test_source_zip.py` が小さい物で同じことを見る。
 - CI の artifact は `pak256-source-zip`。大きさは約 160MB（2026-12-29。ほとんどが描いたシートの PNG）。
 
+### 左側通行の差し替え pak
+
+腕木式の信号の絵は右側通行に合わせてあり、信号を左に立てる地図では腕が線路の側へ出る（本体は `offset_left` で絵をずらすだけで、左用の絵は makeobj が状態を持つ信号に書かない）。腕を反対へ出した絵を、今の信号と同じ名前の pak にして、左側通行で遊ぶ人だけが `addons/pak256/` に足す（[#1553](https://github.com/128-bit-net/pak256/issues/1553)）。
+
+```
+python -X utf8 tools/left_traffic.py <版の名前>
+```
+
+- 左用の絵は `left_traffic/rail_semaphore/` の PNG だけ。`objects/signal/blender/render_signals.py` が、今の絵と一緒に描く（腕の向きだけが違う）。`objects/` に置かないのは、`build.py` が拾って同じ名前の物が 2 つになるため。
+- 表は持たない。今の信号の表を作る `draw_signal.table` から組むときに作り、違うのはカーソルの高さだけ。
+- `dist/left_traffic/pak256-<版の名前>-left-traffic.zip` を作る。中は `addons/pak256/`（pak と、`pak256_left_traffic/` の説明・許諾の文）。配布の zip と makeobj だけで組む zip には入らない。
+- CI は `build` のジョブで組み、artifact `pak256-left-traffic-zip` に置く。タグのときは Release の下書きに `pak256-<版>-left-traffic.zip` として添付する（v0.25.0 から）。
+
+### 本体に読ませる確かめ
+
+`tools/load_check.py`（[#1537](https://github.com/128-bit-net/pak256/issues/1537)）。CI の `build` ジョブが zip を置いた後に流す。手元（Windows）では `python -X utf8 tools/build.py` の後に `python -X utf8 tools/load_check.py` で、pak を直に読む方だけを流せる。
+
+- **直に読む**: 途中で切れた pak、参照先の無い参照、種類と名前の同じ物。
+- **本体に読ませる**（`--sim`・`--data`。Linux だけ）: `demo.sve` を読み込むシナリオを流し、終わりの行まで進むこと、誤りの行（`ERROR`・`FATAL ERROR`・スクリプトの誤り・`is overlaid` など）、pak から数えた名前が本体で全部引けることを見る。名前を引けない種類（街の車・歩行者・地面の物・踏切・煙・地面や道具の絵）は、直に読む方と誤りの行だけで見る。
+- 本体は `ci.env` の `OTRP_TAG` の公開版の Linux 版（zip を SHA-256 で確かめる。`tools/ci/setup_otrp.sh`）と、そのコミット（`OTRP_COMMIT`）の `simutrans/` のフォルダ。画面と音は SDL の `dummy` にする。実行に要る `libsdl2-2.0-0`・`libminiupnpc17` は、runner の ubuntu-24.04 の apt から入れる（版は固定しない）。ソースからは組まない。版を上げるときは 3 つを一緒に変える（`tools/game.py` の `EXE` とそろえる）。`ubuntu-24.04` で組まれた物なので、`build` ジョブの runner もこの版に固定する。
+- 本体の動き（OTRP v64_3、2026-12-29 に壊した pak で確かめた。[記録](records/2026-12-29_load-check.md)）:
+  - **必須でない参照の切れは、何も出ない**（連結の相手などが黙って空になる）。直に読む方だけが見つける。
+  - 必須の参照の切れは `FATAL ERROR` を出して、終わらずに残る。道具はこの行を見たら止める。
+  - 途中で切れた pak は `ERROR` を出して、その pak の物を飛ばして読み進める。
+  - 同じ名前の物は `Warning: object … is overlaid!` を出して、後の物を使う。
+  - 名前の一覧と本体の数は、同じ pak のフォルダから数えるので、pak ごと消えた物は分からない（それは `check_names.py` と `check_demo.py`）。
+- 本体の誤りの行のうち、pak の誤りでない物は `load_check.py` の `ALLOWED_ERRORS` に理由と一緒に書く（今は大きいロゴの pak が無い行だけ）。
+- 保存データの踏切の行（[game-check.md](game-check.md) の「踏切のログ」）は、地図の地面の踏切の升と座標が合い、升ごとに 1 回までなら通す。地図の向きを回して保存し直すと、本体の行の座標は回した後の値になり、合わずに落ちる（コードの読み）。
+
 ### 手元で流すテスト
 
 PR の前に手元で流すのは、触った物のテストだけ。全部は PR の CI に任せる（2026-12-27、ユーザー「ローカルでのテストは触ったところのみにして全体テストはCI任せにするとよいかな」）。
@@ -591,6 +634,8 @@ python -X utf8 tools/pick_tests.py
 - 表は、テストが実際に開いたファイルの記録。テストを足した・読むファイルを広げたときは、`python -X utf8 tools/pick_tests.py --record` で作り直してコミットする（全部のテストを流すので数分かかる）。作り直す前でも、表に無いテストは中身の文字列で選ぶ。
 - 絵・表・描くスクリプトを変えると、広く読むテスト（`test_redraw_select.py`・`test_stations.py` など）も選ばれて、数分かかる。
 - 1 つだけ流すときは `python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"`。
+- 同じ作業ツリーで pak を組む処理（`build.py` を流す道具）どうしは待つ。`build.py` が `build/build.lock` に OS のファイルの鍵をかけ、待つときは組んでいるプロセスの PID と始めた時刻を 1 行出す。15 分たっても取れなければ失敗にする。別の作業ツリーは待たない（[#1619](https://github.com/128-bit-net/pak256/issues/1619)）。
+- 鍵で防ぐのは組む処理どうしだけ。撮影や検査が `build/pak` を読んでいる間（撮影を任せている間も）は、同じ作業ツリーで組み直さない。
 
 CI は Linux で Blender を持たないので、次は飛ぶ。これに関わる物を触ったときは、手元で流す。
 
@@ -684,6 +729,19 @@ python -X utf8 tools/cost_sim.py --check   # 合っているかだけを見る
 
 頁の計算は `calc.mjs` に書き直してある。**`lstar.py` の式か丸め方を変えたら、`calc.mjs` も同じに直す。** 照らし合わせは Node で流す（CI は `ubuntu-latest` に入っている Node。手元に Node が無ければ飛ばす）。
 
+### 値の早見表の頁
+
+アドオンの作者向けの [車両](../site/spec/values.md)・[道と線路](../site/spec/values-ways.md)・[駅・車庫・信号](../site/spec/values-buildings.md) の表は、`tools/value_list.py` が `objects/`・`infra/` の表と `config/simuconf.tab` から書く（[#1559](https://github.com/128-bit-net/pak256/issues/1559)）。**車両・道・建物・信号の値、`text/ja.tab` の名前、`config/speedbonus.tab`、貨物の表、`lstar.py`、`simuconf.tab` の `cost_multiply_*`・`cost_depot_*`・`maintenance_building` を変えるときは、次を流して一緒にコミットする。** 忘れると CI の `test`（`tools/test_value_list.py`）が落ちる。
+
+```
+python -X utf8 tools/value_list.py           # 頁の表を書き直す
+python -X utf8 tools/value_list.py --check   # 合っているかだけを見る
+```
+
+- 載せないのは、踏切（費用が無い）、川（プレーヤーは敷けない）、会社の本社、街の建物・産業・貨物（それぞれの頁がある）。
+- dat に書いていない値には `†` を付ける。駅などの式は本体の `descriptor/building_desc.cc` と `descriptor/writer/building_writer.cc`。平らな岸の港（`type: dock`）は、本体が `level` から 1 を引く。
+- 画面の金額との関係（`values.md` の表）は、OTRP v64_3 で 331 個の物の値をスクリプトで読み、道・停留所・標識・線路・駅・駅舎・車庫・バスを建てて所持金と維持費の増え方を見て確かめた（2026-12-30。#1559）。維持費の「50 で割る」は `bits_per_month = 19` のときの値で、変えると `test_value_list.py` が落ちる。
+
 ### 乗り物の一覧の頁
 
 遊ぶ人向けの [乗り物の一覧](../site/vehicles.md) の表は、`tools/vehicle_list.py` が `objects/` の車両の表と `text/ja.tab` から書く（[#1366](https://github.com/128-bit-net/pak256/issues/1366)）。**車両を足す・消す・値や連結を変える・車両や車庫の名前を変えるときは、次を流し、頁の変化を見てから一緒にコミットする。** 忘れると CI の `test`（`tools/test_vehicle_list.py`）が落ちる。
@@ -736,7 +794,8 @@ OTRP の fork の `simmain.cc` を読み、v64 で起動して確かめた（202
 1. OTRP v64_3 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
 2. 後で消すつもりの物（仮の停留所・駅・見本の物）を置かない。pak から消すと、地図のその物が欠ける。
 3. 建てた直後の建物は、ゲームを進めて建設中の絵が終わってから保存する。
-4. 映したい場所に画面を合わせて保存し、`demo/demo.sve` に置き換える。圧縮は gzip・bzip2・無圧縮のどれか（`tools/check_demo.py` が読める形）。
+4. 映したい場所に画面を合わせ、保存の前に `debug.set_game_speed(1)` で等速に戻して、画面の右下が `T=1.00` であることを確かめる（`set_game_speed(0)` は止まらずに 1/16 になり、速さは保存データに入る。#1581）。
+   保存して、`demo/demo.sve` に置き換える。圧縮は gzip・bzip2・無圧縮のどれか（`tools/check_demo.py` が読める形）。
    - スクリプトの `world.save_game("<名前>")` でも保存できる（戻りは成功が `null`。2026-12-12、#505、OTRP v64、`tools/game.py` で開いたゲーム）。作業フォルダの `save/<名前>.sve` にできる。`game.py` は閉じると作業フォルダを消すので、閉じる前に写すか、`--keep` を付ける（残しても、同じポートで次に起動すると作り直して消えるので、その前に写す）。
      - 形式は bzip2 になる（本体の `config/simuconf.tab` の `saveformat`。検証環境の指定もコードの既定も bzip2）。`check_demo.py` と `demo_citycar.py` の読み方で読めた。
      - 1 行目の pak の名前は、本体の `-objects` に渡した作業フォルダの pak のフォルダの名前になる。`game.py` では `--pak` を付けても常に `Simutrans 0.122.0.64-pak`（`demo.sve` は `-pak256` に書き直して置く）。`-pak` の物を `demo.sve` に置いても、起動の画面に映った。

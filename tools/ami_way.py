@@ -546,6 +546,17 @@ def dat_cell(dat, key):
     return int(m[1]), int(m[2])
 
 
+def compose_bridge_walls(sheet, dat):
+    """橋のシートの端の手前の絵に、欄干の下の壁を写す（ami_way_hooks.bridge_wall_front。#1556）。"""
+    import numpy as np
+    from PIL import Image
+    with Image.open(sheet) as im:
+        rgb = np.array(im.convert("RGB"))
+    with open(dat, encoding="utf-8") as f:
+        text = f.read()
+    Image.fromarray(ami_way_hooks.bridge_wall_front(rgb, text)).save(sheet, optimize=True)
+
+
 def compose_close_diagonals(sheet, dat):
     """架線のシートに、近い斜めのコマ（ami_way_hooks.close_diagonal_sheet）を足す（#1417）。元の斜めのコマは dat の指定から読む。"""
     import numpy as np
@@ -786,7 +797,7 @@ def render(ami, env, blender, name, found):
         if level:  # 路面と敷石の灰色（#988）
             level_sheet(stage, level=level)
         if spec.get("trim_ends"):
-            ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")))
+            ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")), ami_way_trim.has_apron(spec))
         if spec.get("kind") == "monorail_elevated":
             paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
         if spec["kind"] in ami_way_hooks.LEVEL_KINDS:
@@ -796,6 +807,8 @@ def render(ami, env, blender, name, found):
             extend_mouths(stage, name, found)
         if spec["kind"] == "monorail_bridge":
             extend_bridge_ends(stage, name, found)
+        if spec["kind"] in ami_way_hooks.BRIDGE_WALL_KINDS:  # 橋の端の欄干の下の壁を手前の絵にも写す（#1556）
+            compose_bridge_walls(stage, os.path.join(os.path.dirname(path), name + ".dat"))
         # AMI のアイコンの後に重ねる（カーソルは道の絵だけで作る。pak256 の 48px のアイコンは下で脚ごと描く）
         if "pier" in spec:
             compose_piers(stage, name, spec, found, os.path.join(out, "src256"),
