@@ -142,6 +142,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `pak_meta.py` | pak の節を直に読み、物の名前と、大きさ・向き・道の種類などの値を出す（`check_names.py` が使う） |
 | `released_objects.py`・`released_objects.json` | 公開した版の物の表と、版を出した後に表へ足す道具（下の「物を消す・名前を変えるとき」） |
 | `removed_names.txt` | `check_names.py` が通す、消してよい物の一覧（理由つき） |
+| `test_compat.py` | `compat.tab`（消した物の読み替え）の読み替え先が pak にあることの検査（下の「物を消す・名前を変えるとき」） |
 | `test_check_names.py` | `check_names.py`・`pak_meta.py`・`released_objects.py` の検査（合成した pak で、名前が消える・大きさ・道の種類・向きの変化・最後の 1 つで落ちること） |
 | `check_gauge_names.py`・`test_check_gauge_names.py` | 本体の訳の名前のうち「リニア」「マグレブ」「ナロー」を含む物を、`text/ja.tab`・`en.tab` が上書きしているかの検査（#367。本体の `ja.tab` を読む。使い方はファイルの先頭）と、その検査 |
 | `track_roles.py` | 軌道の種類ごとの役割の値の案（`PROPOSAL`）と、案を入れる前の値と案の収支の見積もり（案は入った後なので、`--set proposal` は二重に掛かる）（[balance.md](balance.md) の 6 章。#811）。`lstar.py` の式を使う |
@@ -821,6 +822,8 @@ python -X utf8 tools/demo_citycar.py --write   # demo.sve の 2 つの値だけ�
 ### 物を消す・名前を変えるとき
 
 CI が `tools/check_demo.py` を流し、`demo.sve` が使う `pak256_`・`ami_` の名前が組んだ pak に無ければ失敗する。失敗したら、`demo.sve` を作り直す。名前を変えない中身の変更（大きさ・way の種類など）と、`pak256_`・`ami_` で始まらない名前（貨物・地面など）は、この検査で分からない。
+
+消した物を別の物に読み替えるときは、リポジトリの直下の `compat.tab`（古い名前の行、新しい名前の行で 1 組）に足す。配布の zip の `pak256/compat.tab` に入り、本体は pak のフォルダのこのファイルを読む（`tools/test_compat.py` が、読み替え先が pak にあることを確かめる）。読み替えは、道は同じ waytype に、建物は向きの番号をそのまま使う。**滑走路・誘導路の読み替えが効くのは OTRP v64_3_1 以降**（teamhimeh/simutrans#883。2026-12-31 に v64_3 で効かないことを確かめた）。
 
 遊ぶ人の保存データのために、CI の `build` ジョブは `tools/check_names.py` も流す（[#313](https://github.com/128-bit-net/pak256/issues/313)・[#1538](https://github.com/128-bit-net/pak256/issues/1538)）。公開した全部の版（プレリリースも）の物と `build/pak/` を比べる。保存データは物を名前で引き、名前が同じでも中身の形が変わると、置いてある物が壊れるため。
 
