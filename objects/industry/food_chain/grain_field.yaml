@@ -1,4 +1,4 @@
-# 農地（穀物の農場の畑。仮の絵）。この表と PNG は draw_food_chain.py が書き出す。直すときはスクリプトを直して流し直す。
+# 農地（穀物の農場の畑）。この表と PNG は draw_food_chain.py が書き出す。直すときはスクリプトを直して流し直す。
 obj: field
 name: pak256_grain_field
 copyright: pak256.LongScale チーム

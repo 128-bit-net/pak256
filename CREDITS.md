@@ -27,7 +27,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/industry/wood_chain`（植林地・製材所・家具工場・家具店。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_wood_chain.py` は MIT） |
 | `objects/industry/oil_chain`（油田・製油所・給油所 2 つ。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_oil_chain.py` は MIT） |
 | `objects/industry/steel_chain`（鉄鉱山・製鉄所・建材店 2 つ。絵は Blender で描いた物で、`blender/` は MIT。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_steel_chain.py` は MIT） |
-| `objects/industry/food_chain`（穀物の農場と畑・食品工場・食料品店 2 つ。食品工場の絵は Blender（`blender/`）、ほかはスクリプトで描いた仮の色の面。値は pak128 を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_food_chain.py` と `blender/` のスクリプトは MIT） |
+| `objects/industry/food_chain`（穀物の農場と畑・食品工場・食料品店 2 つ。農場と食品工場の絵は Blender（`blender/`）、畑はスクリプトで描いた絵、食料品店はスクリプトで描いた仮の色の面。値は pak128 を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_food_chain.py`・`grain_field_art.py`・`blender/` の `.py` は MIT） |
 | `objects/industry/industry_art.py`（産業の表を書く部品） | pak256.LongScale チーム | | | MIT |
 | `objects/pedestrian/walkers`（歩行者 3 種。絵は 1 画素ずつ描いた点の絵） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_pedestrians.py` は MIT） |
 | `objects/power`（送電線・橋・トンネル・地下の線・変電所。絵は Blender で描いた物に、電線をスクリプトで引いた。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_power.py`・`power_layout.py`・`blender/` の `.py` は MIT） |
