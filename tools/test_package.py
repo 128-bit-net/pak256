@@ -161,6 +161,22 @@ class ParallelTest(unittest.TestCase):
             self.assertIs(cm.exception, error)
             self.assertLess(len(ran), 200)
 
+    def test_failure_waits_for_running_ones(self):
+        """流している makeobj が書き終わる前に戻ると、鍵が先に外れる（#1619）。"""
+        started, finished = threading.Event(), threading.Event()
+
+        def func(n):
+            if n == 0:
+                started.wait(30)
+                raise SystemExit("警告")
+            started.set()
+            time.sleep(0.3)
+            finished.set()
+
+        with self.assertRaises(SystemExit):
+            build.run_all(func, [(0,), (1,)], 2)
+        self.assertTrue(finished.is_set())
+
     def build_all(self, run, jobs, rels=("a", "b", "c")):
         """rels の物だけを、makeobj の代わりに run で組む。表示を返す。"""
         shown = io.StringIO()
@@ -181,16 +197,25 @@ class ParallelTest(unittest.TestCase):
                 self.build_all(run, jobs)
             self.assertIn("警告か誤りを出した: b", cm.exception.code)
 
-    def test_log_of_each_object_stays_together(self):
-        def run(args, **_):
-            name = os.path.basename(args[2])
-            return subprocess.CompletedProcess(args, 0, f"   packing 1 {name}\n   packing 2 {name}\n", "")
+    def test_log_of_each_object_is_written_at_once(self):
+        """物ごとのログを 1 回で書く（行ごとに書くと、並べたときにほかの物の行が挟まる）。"""
+        done = subprocess.CompletedProcess([], 0, "   packing 1\n   packing 2\n", "")
+        shown = mock.Mock()
+        with mock.patch.object(build.subprocess, "run", return_value=done), \
+                mock.patch.object(build, "dat_files", return_value=["a.dat"]), contextlib.redirect_stdout(shown):
+            build.makeobj("a", os.path.join(build.DAT_OUT, "a"))
+        texts = [call.args[0] for call in shown.write.call_args_list if call.args[0]]
+        self.assertEqual(len(texts), 1)
+        self.assertEqual(texts[0].count("\n"), 3)
 
-        lines = self.build_all(run, 3).splitlines()
-        self.assertEqual(len(lines), 3 * 3 + 1)
-        for i in range(0, 9, 3):
-            name = lines[i].rsplit(os.sep, 1)[1]
-            self.assertEqual([ln.strip() for ln in lines[i + 1:i + 3]], [f"packing 1 {name}", f"packing 2 {name}"])
+    def test_objects_are_built_side_by_side(self):
+        both = threading.Barrier(2)  # makeobj が 2 つ同時に流れていなければ、時間切れで失敗する
+
+        def run(args, **_):
+            both.wait(timeout=30)
+            return subprocess.CompletedProcess(args, 0, "", "")
+
+        self.build_all(run, 2, rels=("a", "b"))
 
     def test_same_pak_name_stops(self):
         with self.assertRaises(SystemExit) as cm:
