@@ -100,7 +100,7 @@ INTENTIONAL = [
     ("pak256_furniture_store_1900", "frontimage", 8, _FRONT),
     ("pak256_furniture_store", "frontimage", 4, _FRONT),
     ("pak256_food_store", "frontimage", 6, _FRONT),        # 4 向きの分（#1606）
-    ("pak256_food_store_1900", "frontimage", 4, _FRONT),   # 4 向きの分（#1606）
+    ("pak256_food_store_1900", "frontimage", 2, _FRONT),   # 4 向きの分（#1606）
     ("pak256_sawmill", "frontimage", 8, _FRONT),     # 4 向きの分（#1418）
     ("pak256_iron_mine", "frontimage", 32, _FRONT),
     ("pak256_steel_mill", "frontimage", 36, _FRONT),
