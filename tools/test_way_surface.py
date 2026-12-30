@@ -366,7 +366,6 @@ class RoadGrainTest(unittest.TestCase):
         sheet = np.full((2 * CELL, 3 * CELL, 3), CLEAR, np.uint8)
         sheet[:CELL] = (96, 80, 56)  # 土の色
         sheet[CELL:] = (136, 136, 128)  # コンクリートの版の色
-        sheet[:CELL, 2 * CELL:, :] = sheet[0, 0]
         sheet[CELL:CELL + 100] = CLEAR
         for level, row in ((ami_way_hooks.level_dirt, 0), (ami_way_hooks.level_concrete, CELL)):
             with self.subTest(level.__name__):
@@ -379,6 +378,48 @@ class RoadGrainTest(unittest.TestCase):
                 self.assertTrue((diff == diff[..., :1]).all())
                 self.assertEqual(int((diff[:CELL, :2 * CELL] != 0).sum()), 0)
                 self.assertEqual(int((diff[CELL:CELL + 100] != 0).sum()), 0)
+
+    def test_tables_join_across_tiles(self):
+        """粒の表は隣の升のずれ（縦 64・横 128）で一致し、升の境で模様が切れない"""
+        for look, pick in ami_way_hooks.ROAD_GRAIN.items():
+            for aspect, strength in pick.items():
+                with self.subTest(look=look, aspect=aspect):
+                    table = ami_way_hooks.road_grain_table(look, aspect, strength)
+                    self.assertTrue(table.any())
+                    self.assertTrue((np.roll(table, ami_way_hooks.ROAD_GRAIN_TILE, (0, 1)) == table).all())
+
+    def test_stones_on_dark_slope_cell(self):
+        """わだちはセルの地の明るさから見分けるので、影になる坂の暗いセルにも小石と強い粒が付く"""
+        sheet = np.full((CELL, 4 * CELL, 3), (88, 72, 48), np.uint8)
+        sheet[:, 3 * CELL:] = (80, 64, 40)  # 暗い坂のセル
+        sheet[200:240, 3 * CELL:] = (64, 48, 32)  # その中のわだち
+        diff = ami_way_hooks.level_dirt(sheet).astype(int) - sheet
+        self.assertGreater((np.abs(diff[:, 3 * CELL:, 0]) >= 16).mean(), 0.05)
+        self.assertLessEqual(int(np.abs(diff[210:230, 3 * CELL:]).max()), 8)
+
+    def test_snow_keeps_white_and_one_step(self):
+        """雪の行は、土の道の白い雪を変えず、コンクリートの版の版の差を 1 段までにする（ひびを描くと升ごとの黒い筋になる）"""
+        sheet = np.full((8 * CELL, 3 * CELL, 3), CLEAR, np.uint8)
+        sheet[4 * CELL:] = (224, 232, 240)
+        self.assertTrue((ami_way_hooks.level_dirt(sheet) == sheet).all())
+        sheet[4 * CELL:] = (112, 112, 112)
+        diff = ami_way_hooks.level_concrete(sheet).astype(int) - ami_way_hooks.level_setts(sheet)
+        self.assertTrue(diff.any())
+        self.assertLessEqual(int(np.abs(diff).max()), 8)
+        grain = ami_way_hooks._grain_steps(sheet, "concrete")["grain"]
+        inside = (slice(4 * CELL, None), slice(None))
+        self.assertTrue((diff[inside][..., 0] == 8 * np.clip(grain[inside], -1, 1)).mean() > 0.95)
+
+    def test_chips_on_joint_edges(self):
+        """目地の線の縁には欠けが出る"""
+        sheet = np.full((CELL, 3 * CELL, 3), (136, 136, 128), np.uint8)
+        joint = sheet.copy()
+        joint[100::128] = (88, 88, 80)
+        with mock.patch.dict(ami_way_hooks.ROAD_GRAIN, {"concrete": dict(chip=2)}):
+            plain = ami_way_hooks.level_concrete(sheet).astype(int) - ami_way_hooks.level_setts(sheet)
+            cut = ami_way_hooks.level_concrete(joint).astype(int) - ami_way_hooks.level_setts(joint)
+        self.assertFalse(plain.any())
+        self.assertTrue(cut[99::128].any() or cut[101::128].any())
 
 
 class ConcreteRoadTest(unittest.TestCase):
