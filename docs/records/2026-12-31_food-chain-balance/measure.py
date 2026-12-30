@@ -47,6 +47,8 @@ RAIL = {
 }
 # 運河（--mode canal）は、ばら積みの 2 本（穀物と石炭）だけを貨物船 1 隻ずつで走らせる
 CANAL = {1900: {"way": "pak256_canal", "stop": "pak256_canal_wharf", "depot": "pak256_canal_depot", "bulk": ["pak256_cargo_ship"]}}
+# 農地の加算の平均（始めの 8〜11 枚の平均 9.75 枚 × 5）
+FIELD_PRODUCTION = {"food_chain/grain_farm": 49}
 WAGONS, TRUCKS = 2, 2  # 鉄道は機関車 + 貨車 2 両の 1 編成、道路は 1 台の車 2 台
 
 
@@ -55,11 +57,15 @@ def at(x, y):
 
 
 def factory_table(key):
-    """表（.yaml）の名前と、生産量 + 幅の半分。"""
+    """表（.yaml）の名前と、道具に渡す月の生産量。
+
+    地図が自分で建てる産業の月の生産量は、(生産量 + 幅の半分 + 農地の分) の 2 倍（bits_per_month 19 は 1 か月の長さが 2 倍）。
+    道具に渡した数はそのまま月の生産量になり、農地の加算も乗らないので、ここで 2 倍にして農地の分を足す。
+    """
     with open(os.path.join(ROOT, "objects", "industry", key + ".yaml"), encoding="utf-8") as f:
         text = f.read()
     value = lambda k: re.search(rf"(?m)^{k}:\s*(\S+)", text).group(1)
-    return value("name"), int(value("productivity")) + int(value("range")) // 2
+    return value("name"), 2 * (int(value("productivity")) + int(value("range")) // 2 + FIELD_PRODUCTION.get(key, 0))
 
 
 def place_factories(g, legs):
@@ -155,9 +161,9 @@ def main():
         ends = {leg: place_line(g, args.mode, kit, leg, dx, y) for leg, dx, y, *_ in lines}
         placed = place_factories(g, lines)
         if args.mode == "canal":  # 加工食品の受け手が無いと工場が穀物を求めないので、工場の停留所の南に店を置く
-            (fx, fy), name = placed["food_chain/food_factory"], factory_table("food_chain/food_store")[0]
+            (fx, fy), (name, prod) = placed["food_chain/food_factory"], factory_table("food_chain/food_store")
             sy = LEGS[0][2] + 1
-            print("store", g.sq(f'local pl = player_x(0); return command_x(tool_build_factory).work(pl, {at(fx, sy)}, "00450,{name}") + " " + '
+            print("store", g.sq(f'local pl = player_x(0); return command_x(tool_build_factory).work(pl, {at(fx, sy)}, "00{prod},{name}") + " " + '
                                 f'command_x(tool_link_factory).work(pl, {at(fx, fy)}, {at(fx, sy)}, "")'), flush=True)
         g.settle(40)
         for leg, dx, y, _, _, cargo in lines:

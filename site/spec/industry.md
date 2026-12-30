@@ -214,7 +214,7 @@ backimage[0][0][0][0][0]=station.0.0
 
 - 本家の Simutrans。
 - 上の dat の例をゲームで動かすこと。
-- `location` が `water`・`shore`・`river`・`forest` の産業、畑（`fields`）。
+- `location` が `water`・`shore`・`river`・`forest` の産業。
 - 地図を作るときの自動の配置（`city` の産業が街の中に建つことを含みます）と、供給する産業の数。
 - 512 のセルの産業を置いた画面。
 - 雪線より上の産業の雪の絵。
