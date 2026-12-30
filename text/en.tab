@@ -385,6 +385,8 @@ pak256_crossing_wide_canal
 Bridge (Wide Gauge, Canal)
 pak256_crossing_wide_rail
 Crossing (Standard Gauge, Wide Gauge)
+pak256_crossing_narrow_wide
+Crossing (Narrow Gauge, Wide Gauge)
 pak256_narrow_rail
 Narrow Gauge Track
 pak256_wide_rail

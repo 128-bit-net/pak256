@@ -1033,8 +1033,8 @@ def crossing(name):
 
 
 def rail_crossing(name):
-    """狭軌 × 標準軌の直角の交差。絵は、上に描かれる狭軌の道床に隠れる下の標準軌（ways[0]）のレールだけ（AMI の rail_crossing_sheet）。
-    レールの寸法と下げ幅は標準軌の way と同じ。描き直す長さは、狭軌の道床の裾の半幅（rail.ballast_bottom_half。pak256 は標準軌と同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。"""
+    """線路どうしの直角の交差。絵は、上に描かれる道の道床に隠れる下の道（ways[0]。waytype の番号の小さい方）のレールだけ（AMI の rail_crossing_sheet）。
+    レールの寸法と下げ幅は下の道の way と同じ。描き直す長さは、上の道の道床の裾の半幅（rail.ballast_bottom_half。pak256 はどの軌間も同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。"""
     (_, rail), _ = way_specs()
     datum = R.Datum(rail["drop"], 0)
     head, side_rgb = ami_way_rail.rail_colors(rail)

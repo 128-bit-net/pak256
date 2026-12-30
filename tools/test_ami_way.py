@@ -1777,6 +1777,9 @@ class HooksTest(unittest.TestCase):
         self.assertIn("waytype[1]=maglev_track", lines("pak256_crossing_wide_canal"))
         for name in ("pak256_crossing_wide_road_city", "pak256_crossing_wide_road_inter", "pak256_crossing_wide_road_concrete", "pak256_crossing_wide_rail"):
             self.assertIn("waytype[1]=maglev_track", lines(name))
+        # 狭軌 × 広軌は、番号の小さい広軌が下（waytype[0]）（#1639）
+        self.assertIn("waytype[0]=maglev_track", lines("pak256_crossing_narrow_wide"))
+        self.assertIn("waytype[1]=narrowgauge_track", lines("pak256_crossing_narrow_wide"))
 
     def test_rail_crossing_takes_the_under_rail_dims(self):
         """狭軌 × 標準軌の交差は、下の標準軌（ways[0]）のレールの寸法で描く。寸法は後の道が勝つので、順を逆にして重ねる。"""
