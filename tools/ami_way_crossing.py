@@ -28,6 +28,7 @@ UP = Vector((0, 0, 1))
 # AMI に無い部品の大きさ（m）
 DISC_D, DISC_T, LAMP_T = 0.84, 0.18, 0.12  # 灯の後ろの丸い板の直径と厚さ、板の面から灯の面まで
 CABINET, CABINET_OFF = (1.05, 0.65, 1.66), 2.4  # 制御の箱（幅・奥行き・屋根の上端）と、警報機の柱から道路と反対の側への距離
+NEAR_EXT = 0.8  # 踏板の手前の縁を広げる量（m。#1638）
 PIVOT_DROP = 0.13  # 遮断かんの軸の、箱の上端からの下がり
 MAST_ARM_H = 0.21  # 架線の腕の高さ（縦の太さ。横は dims の catenary.beam_t）
 
@@ -106,7 +107,9 @@ class Crossing:
         if snow:
             base = snowy(base, 0.15)
         panel = self.paint("gap_snow" if snow else "gap", base, 0.9)
-        obs = [s["_strip"](track_path, -half, half, top, top + 0.3, panel, "crossing_panel")]
+        near = 1 if n.x - n.y > 0 else -1  # n の向きが画面の手前の側か
+        ext = {near: half + NEAR_EXT * M, -near: half}  # 手前の側だけ広げる（道床の手前の斜面が、踏板の下に細い帯で残る。#1638）
+        obs = [s["_strip"](track_path, -ext[-1], ext[1], top, top + 0.3, panel, "crossing_panel")]
         faces = {}  # 材質 → [(s0, s1, u0, u1, 高さの段)]
 
         def put(rgb, s0, s1, u0, u1, level=1):
@@ -117,7 +120,7 @@ class Crossing:
 
         a, b, w = rail[0] / M, rail[1] / M, half / M
         groove = s["FLANGE_W"] / M
-        self.deck_concrete(put, a - groove, b, w)
+        self.deck_concrete(put, a - groove, b, {k: v / M for k, v in ext.items()})
         for side in (-1, 1):
             put(grey(0.010), -20, 20, *sorted((side * (a - groove), side * a)), 4)
         for (rgb, level), quads in faces.items():
@@ -146,14 +149,14 @@ class Crossing:
     def deck_concrete(self, put, a, b, w):
         """明るいコンクリートの板。外の縁にさびた鋼のアングル。車輪の通る所は少しだけ暗い"""
         rnd, size = random.Random(9552), 2.2
-        for u0, u1 in ((-w + 0.22, -b), (-a, a), (b, w - 0.22)):
+        for u0, u1 in ((-w[-1] + 0.22, -b), (-a, a), (b, w[1] - 0.22)):
             for i in range(-6, 6):
                 x = i * size
                 # 描いた明るさが、本体の 8 段きざみの段の真ん中に来る値（段の境だと、1 枚の板の中にむらが出る）
                 v = rnd.choice((0.232, 0.232, 0.271) if self.worn(x + size / 2) else (0.271, 0.314, 0.360))
                 put(grey(v), x + 0.12, x + size - 0.12, u0, u1)
         for side in (-1, 1):
-            put((0.095, 0.060, 0.042), -20, 20, *sorted((side * (w - 0.22), side * w)), 2)
+            put((0.095, 0.060, 0.042), -20, 20, *sorted((side * (w[side] - 0.22), side * w[side])), 2)
 
     def stop_lines(self, assemblies):
         """停止線。線路の両側に、道の幅いっぱい（両方の路側線まで）に引く（#1555）。位置・太さ・白は AMI と同じ（分け方は ami_way_hooks.stop_line_boxes）"""
