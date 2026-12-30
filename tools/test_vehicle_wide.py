@@ -10,6 +10,7 @@ import yaml
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import test_vehicle_rail  # noqa: E402
 from test_vehicle_rail import CELL, RailChecks  # noqa: E402
 from vehicle_testlib import (  # noqa: E402
     V, VEHICLE_DIR, assert_docs_values, assert_night_lights, assert_translated, docs_names, doc_of, load_module,
@@ -22,6 +23,9 @@ class TestWideVehicles(RailChecks):
     """広軌の車両（ディーゼル機関車・気動車・混載貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
 
     waytype = "maglev_track"
+
+    # 混載貨車の荷の行は、空と荷ごとの絵が違う（#1607）
+    test_loaded_rows_differ_from_empty_and_from_each_other = test_vehicle_rail.TestRailVehicles.test_loaded_rows_differ_from_empty_and_from_each_other
 
     @classmethod
     def setUpClass(cls):

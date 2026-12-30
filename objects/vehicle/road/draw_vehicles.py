@@ -101,7 +101,7 @@ MIX_LOAD = (
     (_MB - 3.7, _MB - 7.0, MIX_DRAW_WIDTH_M - 0.5, 1.0, 2.0, (96, 132, 100), "load"),
     (_MB - 7.2, -_L + 0.15, MIX_DRAW_WIDTH_M - 0.3, 1.0, 2.6, (178, 100, 84), "load"),
 )
-# 加工食品の箱（tools/blender/food_boxes.py）は、家具と同じ前後・幅の 1 つの塊で、家具より低い（#1607）
+# 加工食品の箱（tools/blender/food_boxes.py）の行の外接。前後と幅は家具と同じ 1 つの塊で、上端は後ろの低い列の高さ（#1607）
 _MIX_FOOD = (MIX_LOAD[0][0], MIX_LOAD[2][1], MIX_LOAD[2][2], 1.0, 2.2, (226, 196, 142), "load")
 MIX_ROWS = (
     (MIX_CHASSIS, MIX_CAB, MIX_DECK),

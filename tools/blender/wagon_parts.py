@@ -307,7 +307,7 @@ def running_gear(P, m, L, floor, gear):
 
 
 def build_mixed(variant, name, real_length_m, width_m, floor_m, top_m, gear, loads):
-    """混載用の貨車 1 両（行 empty・Moebel）。loads は家具の (前の割合, 後の割合, 半幅の割合, 床の上の高さ m) の 3 つ
+    """混載用の貨車 1 両（行 empty・Moebel・canned_food）。loads は家具の (前の割合, 後の割合, 半幅の割合, 床の上の高さ m) の 3 つ
     （今の絵の MIX_ROWS の箱と同じ。半幅の割合は車体の幅に掛ける）"""
     row, d = parse(variant)
     P = place(name, d)

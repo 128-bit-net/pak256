@@ -1,7 +1,7 @@
 """Blender で描くばら積みはしけ（pak256_barge_bulk）の絵を書き出す（docs/blender-art.md・#1277）。MIT License。
 
 このフォルダの barge_bulk.py（Blender の中で動くモデル）を 4 行（空・石炭・鉄鉱石・穀物）× 8 方向描かせ、物のフォルダの barge_bulk.png
-（512 のセル。4096x1536 の RGBA。0 行 = 空、1 行から = 積んだ絵（freightimage））に書く。
+（512 のセル。4096x2048 の RGBA。0 行 = 空、1 行から = 積んだ絵（freightimage））に書く。
 表（.yaml）は ../../draw_ships.py が書く。引数と書き方は tools/blender/render.py の vehicle()（cell・rows を渡す）。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH。書き出した PNG は git に入れる）:

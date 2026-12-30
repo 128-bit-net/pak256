@@ -1,7 +1,7 @@
 """Blender で描く石炭のトラック（pak256_coal_truck）の絵を書き出す（docs/blender-art.md・docs/vehicles.md。#763）。MIT License。
 
 同じフォルダの coal_truck.py（Blender の中で動くモデル）を 4 行（空・石炭・鉄鉱石・穀物）× 8 方向描かせ、`--out`（既定は
-objects/vehicle/road/coal_truck/）の coal_truck.png（2048x768 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。
+objects/vehicle/road/coal_truck/）の coal_truck.png（2048x1024 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。
 表（coal_truck.yaml）は objects/vehicle/road/draw_vehicles.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
