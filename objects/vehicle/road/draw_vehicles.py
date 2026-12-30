@@ -53,9 +53,11 @@ BED = (-CAB_M, -_L, COAL_DRAW_WIDTH_M, 0.6, 2.2, (118, 124, 132), "bed")  # 荷�
 # 積んだ石炭の山（荷台の内側）。荷台の壁より少し高い
 COAL = (-CAB_M - 0.25, -_L + 0.2, COAL_DRAW_WIDTH_M - 0.4, 2.2, 2.55, (30, 30, 34), "coal")
 ORE = COAL[:5] + ((120, 53, 39), "coal")   # 鉄鉱石の山（同じ箱。#1185）
+GRAIN = COAL[:5] + ((208, 162, 78), "coal")   # 穀物の山（同じ箱。#1607）
 PARTS_EMPTY = (CHASSIS, CAB, BED)
 PARTS_LOADED = (CHASSIS, CAB, BED, COAL)
 PARTS_ORE = (CHASSIS, CAB, BED, ORE)
+PARTS_GRAIN = (CHASSIS, CAB, BED, GRAIN)
 
 # --- 長物用のトラックと混載用のトラック（#249）の箱 ---
 # 平らな荷台（kind "deck"）に、積み荷の箱（kind "load"）を載せる。端と高さの意味は石炭のトラックと同じ。
@@ -99,9 +101,12 @@ MIX_LOAD = (
     (_MB - 3.7, _MB - 7.0, MIX_DRAW_WIDTH_M - 0.5, 1.0, 2.0, (96, 132, 100), "load"),
     (_MB - 7.2, -_L + 0.15, MIX_DRAW_WIDTH_M - 0.3, 1.0, 2.6, (178, 100, 84), "load"),
 )
+# 加工食品の箱（tools/blender/food_boxes.py）の行の外接。前後と幅は家具と同じ 1 つの塊で、上端は後ろの低い列の高さ（#1607）
+_MIX_FOOD = (MIX_LOAD[0][0], MIX_LOAD[2][1], MIX_LOAD[2][2], 1.0, 2.2, (226, 196, 142), "load")
 MIX_ROWS = (
     (MIX_CHASSIS, MIX_CAB, MIX_DECK),
     (MIX_CHASSIS, MIX_CAB, MIX_DECK) + MIX_LOAD,
+    (MIX_CHASSIS, MIX_CAB, MIX_DECK, _MIX_FOOD),  # 加工食品の箱
 )
 # --- ボンネット型の貨物のトラック（#1290。1920 年から。#1446。形は tools/blender/bonnet_parts.py）の箱。長さ・倍率は、同じ荷の今のトラックと同じ ---
 # 低い鼻（"cab"。前の端から運転台の後ろまで）・運転台の屋根（"roof"）・荷台
@@ -120,7 +125,7 @@ def nose_frame(width, bed_kind, bed_top, bed_color):
 
 NOSE_COAL = nose_frame(COAL_DRAW_WIDTH_M, "bed", 2.1, BED[5])
 NOSE_HEAP = (-NOSE_CAB_M - 0.25, -_L + 0.2, COAL_DRAW_WIDTH_M - 0.4, 2.1, 2.5)
-NOSE_COAL_ROWS = (NOSE_COAL, NOSE_COAL + (NOSE_HEAP + (COAL[5], "coal"),), NOSE_COAL + (NOSE_HEAP + (ORE[5], "coal"),))  # 空・石炭・鉄鉱石
+NOSE_COAL_ROWS = (NOSE_COAL, NOSE_COAL + (NOSE_HEAP + (COAL[5], "coal"),), NOSE_COAL + (NOSE_HEAP + (ORE[5], "coal"),), NOSE_COAL + (NOSE_HEAP + (GRAIN[5], "coal"),))  # 空・石炭・鉄鉱石・穀物
 NOSE_LOG = nose_frame(LOG_DRAW_WIDTH_M, "deck", 1.05, LOG_DECK[5])
 NOSE_LOG_ROWS = (
     NOSE_LOG + ((-NOSE_CAB_M - 0.6, -_L + 0.9, LOG_DRAW_WIDTH_M - 0.05, 1.05, 1.95, (155, 160, 165), "load"),),  # 空（両側の支柱）
@@ -130,11 +135,13 @@ NOSE_LOG_ROWS = (
 NOSE_STEEL = nose_frame(LOG_DRAW_WIDTH_M, "deck", 1.05, (108, 106, 102))
 NOSE_STEEL_ROWS = (NOSE_STEEL + ((-NOSE_CAB_M - 0.3, -_L + 0.2, 2.5, 1.05, 1.31, (92, 72, 50), "load"),), NOSE_STEEL + ((-NOSE_CAB_M - 1.5, -_L + 1.4, 2.4, 1.05, 2.3, (150, 154, 160), "load"),))  # 空（床の木のくさび）・コイルの列の、前後の中心の間・頂まで
 NOSE_MIX = nose_frame(MIX_DRAW_WIDTH_M, "deck", 1.05, MIX_DECK[5])
-NOSE_MIX_ROWS = (NOSE_MIX, NOSE_MIX + (  # 衣装だんす・長椅子・木箱（furniture_truck_1930.py の LOADS と同じ割合）
+_NOSE_MIX_LOADED = NOSE_MIX + (  # 衣装だんす・長椅子・木箱（furniture_truck_1930.py の LOADS と同じ割合）
     (-0.393 * _L, -0.565 * _L, 3.19, 1.05, 2.25, (176, 130, 80), "load"),
     (-0.585 * _L, -0.775 * _L, 3.0, 1.05, 1.95, (96, 132, 100), "load"),
     (-0.795 * _L, -0.985 * _L, 3.19, 1.05, 2.25, (178, 100, 84), "load"),
-))
+)
+_NOSE_MIX_FOOD = NOSE_MIX + ((-0.393 * _L, -0.985 * _L, 3.19, 1.05, 1.85, (226, 196, 142), "load"),)
+NOSE_MIX_ROWS = (NOSE_MIX, _NOSE_MIX_LOADED, _NOSE_MIX_FOOD)  # 空・家具・加工食品の箱（#1607）
 
 # --- 2 代目の 3 台（#1088。1960 年。絵は Blender。運転台は 3 台で共通の tools/blender/truck_1960_parts.py） ---
 # 運転台は前の端から 1.62m（描く長さ 3.06m）。箱の高さは模型の値（高さの倍率 1.87 の前）
@@ -170,7 +177,7 @@ def horse_boxes(length, neck_bottom, leg_top, hw, body_front, body_width, body_b
 OMNIBUS_PARTS = (horse_boxes(_HO, 1.2, 2.0, 1.85, -3.8, 2.5, 0.3, 2.55, 0.1, -1.4),)
 WAGON_EMPTY = horse_boxes(_HW, 1.2, 2.35, 2.1, -3.5, 2.6, 0.4, 1.6, 0.0, -1.5)
 _HEAP = (-4.5, -_HW + 0.2, 1.9, 1.6, 2.05)
-WAGON_ROWS = (WAGON_EMPTY, WAGON_EMPTY + (_HEAP + ((30, 30, 34), "coal"),), WAGON_EMPTY + (_HEAP + ((120, 53, 39), "coal"),))
+WAGON_ROWS = (WAGON_EMPTY, WAGON_EMPTY + (_HEAP + ((30, 30, 34), "coal"),), WAGON_EMPTY + (_HEAP + ((120, 53, 39), "coal"),), WAGON_EMPTY + (_HEAP + (GRAIN[5], "coal"),))
 
 # 長物・雑貨・鋼材の荷馬車と郵便馬車（#1456）。荷台は tools/blender/flat_wagon_parts.py
 def _horse_row(*args):
@@ -182,7 +189,9 @@ HORSE_LOG_ROWS = (
     _horse_row(0.45, 2.4, 2.4, -3.2, 1.95, 0.375, 2.45, -0.05, -3.1),   # Holz
     _horse_row(0.45, 2.4, 2.4, -3.9, 2.05, 0.375, 2.4, -0.025, -3.1),   # Bretter
 )
-HORSE_GOODS_ROWS = (_horse_row(0.425, 2.35, 2.275, -3.5, 2.575, 0.4, 1.925, 0.0, -3.1), _horse_row(0.45, 2.4, 2.4, -3.9, 2.325, 0.4, 2.225, -0.075, -3.1))
+_GOODS_LOADED = _horse_row(0.45, 2.4, 2.4, -3.9, 2.325, 0.4, 2.225, -0.075, -3.1)
+_GOODS_FOOD = _horse_row(0.45, 2.4, 2.4, -3.9, 2.325, 0.4, 2.1, -0.075, -3.1)
+HORSE_GOODS_ROWS = (_horse_row(0.425, 2.35, 2.275, -3.5, 2.575, 0.4, 1.925, 0.0, -3.1), _GOODS_LOADED, _GOODS_FOOD)  # 空・雑貨・加工食品の箱（#1607）
 HORSE_STEEL_ROWS = (_horse_row(0.45, 2.4, 2.4, -4.4, 2.05, 0.375, 1.0, -0.025, -3.1), _horse_row(0.45, 2.4, 2.4, -3.9, 2.1, 0.35, 1.575, 0.0, -3.1))
 HORSE_MAIL_ROWS = (_horse_row(1.2, 1.95, 2.05, -3.1, 2.675, 0.45, 2.65, -0.1, -1.45),)
 
@@ -302,7 +311,7 @@ VEHICLES = [
         "engine_type": "diesel", "freight": "Kohle", "payload": 6, "power": 30, "speed": 42, "gear": 80,
         "weight": 2, "sound": "pak256_truck.wav", "cost": 157000, "runningcost": 12, "intro_year": 1947, "retire_year": 1968,
         "note": "値は pak128 の Praga_N_bulk に合わせた（docs/vehicles.md の表）。",
-        "boxes_rows": (PARTS_EMPTY, PARTS_LOADED, PARTS_ORE),  # 0 行 = 空、続いて積んだ（freight_types の順）
+        "boxes_rows": (PARTS_EMPTY, PARTS_LOADED, PARTS_ORE, PARTS_GRAIN),  # 0 行 = 空、続いて積んだ（freight_types の順）
         "freight_types": vehicle_art.BULK_TYPES,
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（coal_truck/blender/render_coal_truck.py。#763）
@@ -397,6 +406,7 @@ VEHICLES = [
         "weight": 3, "sound": "pak256_truck.wav", "cost": 415000, "runningcost": 30, "intro_year": 1947, "retire_year": 1968,
         "note": "値は pak128 の Goods_Truck_5 に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": MIX_ROWS,
+        "freight_types": vehicle_art.PIECE_TYPES,
         "player_body": True,  # 運転台を会社の色1 にする（#821。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（furniture_truck/blender/render_furniture_truck.py。#763）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
@@ -410,6 +420,7 @@ VEHICLES = [
         "weight": 4, "sound": "pak256_truck.wav", "cost": 133000, "runningcost": 13, "intro_year": 1920, "retire_year": 1955,
         "note": "値は pak128 の RVg-LK_Goods_Truck に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": NOSE_MIX_ROWS,
+        "freight_types": vehicle_art.PIECE_TYPES,
         "player_body": True,  # 運転台と鼻を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
         "blender": True,  # 絵は Blender で描く（furniture_truck_1930/blender/render_furniture_truck_1930.py。#1290）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
@@ -457,6 +468,7 @@ VEHICLES = [
         "engine_type": "bio", "freight": "Moebel", "payload": 2, "power": 6, "speed": 10, "gear": 100,
         "weight": 1, "cost": 16000, "runningcost": 7, "intro_year": 1900, "retire_year": 1920,
         "boxes_rows": HORSE_GOODS_ROWS,
+        "freight_types": vehicle_art.PIECE_TYPES,
         "player_body": True,
         "blender": True,  # 絵は Blender で描く（render_horse_goods_wagon.py）
         "night_lights": True,
@@ -503,7 +515,7 @@ VEHICLES = [
         "engine_type": "diesel", "freight": "Kohle", "payload": 15, "power": 132, "speed": 65, "gear": 60,
         "weight": 11, "sound": "pak256_truck.wav", "cost": 547000, "runningcost": 29, "intro_year": 1960,
         "note": "値は pak128 の VSYS_Tatra_138 に合わせた（docs/vehicles.md の表）。",
-        "boxes_rows": rows2("bed", 1.92, (2.38, COAL[5], "coal"), (2.38, ORE[5], "coal")),
+        "boxes_rows": rows2("bed", 1.92, (2.38, COAL[5], "coal"), (2.38, ORE[5], "coal"), (2.38, GRAIN[5], "coal")),
         "freight_types": vehicle_art.BULK_TYPES,
         "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（coal_truck_2/blender/render_coal_truck_2.py）。ここでは表だけ書く
@@ -529,7 +541,8 @@ VEHICLES = [
         "engine_type": "diesel", "freight": "Moebel", "payload": 13, "power": 138, "speed": 62, "gear": 60,
         "weight": 7, "sound": "pak256_truck.wav", "cost": 891000, "runningcost": 46, "intro_year": 1960,
         "note": "値は pak128 の RVg_1064_White_Goods に合わせた（docs/vehicles.md の表）。",
-        "boxes_rows": rows2("deck", 1.56, (2.28, (176, 130, 80), "load")),
+        "boxes_rows": rows2("deck", 1.56, (2.28, (176, 130, 80), "load"), (1.93, (226, 196, 142), "load")),
+        "freight_types": vehicle_art.PIECE_TYPES,
         "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（furniture_truck_2/blender/render_furniture_truck_2.py）。ここでは表だけ書く
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）

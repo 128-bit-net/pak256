@@ -393,10 +393,6 @@ LIT_MIN = {
 }
 
 
-# 積み荷の絵（ばら積みの車両の freightimage）をこれから足す貨物。足したら外す（穀物は #1607。それまでは 0 番の絵が出る）
-GOODS_WITHOUT_BULK_ART = {"grain"}
-
-
 def field_group_problems(factory, fields):
     """農地を持つ産業の表の崩れ。fields は名前 → obj: field の表。"""
     name = factory.get("fields")
@@ -450,7 +446,7 @@ class ChainTest(unittest.TestCase):
                 good = d.get("freight")
                 if d.get("obj") != "vehicle" or catg.get(good) != 2 or "freightimage" not in d:
                     continue   # タンク車（分類 4）は中身が見えないので見ない
-                same = {g for g, c in catg.items() if c == 2} - GOODS_WITHOUT_BULK_ART
+                same = {g for g, c in catg.items() if c == 2}
                 self.assertLessEqual(same, set(d.get("freightimagetype", {}).values()), p)
 
 

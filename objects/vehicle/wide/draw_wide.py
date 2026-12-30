@@ -49,6 +49,7 @@ MIX_ROWS = (
                  (0.37, 0.64, 0.17, 0.83, _MZ, _MZ + 0.85, dt.dv.MIX_LOAD[1][5], "load"),
                  (0.67, 0.94, 0.14, 0.86, _MZ, _MZ + 1.35, dt.dv.MIX_LOAD[2][5], "load")),
 )
+MIX_ROWS = (*MIX_ROWS, MIX_ROWS[1])  # 空・家具・加工食品の箱（#1607）
 
 # 車両の表。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を長さ比（1.25）で拡大した。
 # 速さは標準軌と同じ（広軌の道の上限は 160km/h で、車両はそれより遅い）。
@@ -84,7 +85,7 @@ VEHICLES = [
     {
         "name": "pak256_wide_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "広軌の混載貨車", "style": "wagon",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 2.3,
-        "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
+        "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS, "freight_types": vehicle_art.PIECE_TYPES,
         "payload": 30, "power": 0, "speed": 90, "gear": 100, "weight": 20,
         "cost": 1798560, "runningcost": 19, "intro_year": 1930,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ

@@ -2,9 +2,10 @@
 
 緑がかった灰の低いあおり戸を立てた木の床。積んだ絵は、衣装だんす・白い冷蔵庫・長椅子・巻いた敷物・紙の箱。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel、向きは V.DIRECTIONS）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel・canned_food、向きは V.DIRECTIONS）。
 運転台と車台は tools/blender/truck_1960_parts.py（3 台で共通）で、このファイルは荷台と積み荷だけ。
 """
+import food_boxes
 import vehicles as V
 from common import box, cyl, mat
 from road_vehicle_parts import lin, place, split_variant
@@ -13,7 +14,7 @@ from body_parts import side_box
 
 CELL = 256
 ORIGIN_Y = 192
-ROWS = ("empty", "Moebel")
+ROWS = ("empty", "Moebel", "canned_food")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 
@@ -31,7 +32,7 @@ def bed_materials(m):
     m["rug"] = mat("tr60_rug", lin((160, 56, 52), 1.1), rough=0.95, noise=(12.0, 0.1))
 
 
-def bed_furniture(P, m, x0, full):
+def bed_furniture(P, m, x0, row):
     """混載用: 低いあおり戸（緑がかった灰の板）を立てた木の床。前に高い鳥居の枠"""
     x0 -= 0.1
     z0, z1 = FLOOR + 0.12, FLOOR + 0.58
@@ -52,8 +53,10 @@ def bed_furniture(P, m, x0, full):
     for y in (-HW + 0.12, 0.0, HW - 0.12):
         box(f"dfp{y:.1f}", x0 - 0.03, x0 + 0.05, y - 0.08, y + 0.08, FLOOR, 2.2, m["rail"], parent=P)
     box("dft", x0 - 0.042, x0 + 0.062, -HW + 0.06, HW - 0.06, 2.12, 2.24, m["rail"], parent=P)
-    if full:
+    if row == "Moebel":
         furniture(P, m, x0 - 0.14, z0)
+    elif row == "canned_food":   # 家具の範囲と、一番高い紙の箱の高さ
+        food_boxes.stack(P, "tr60", x0 - 0.14, -L + 0.16, 1.0, z0, 2.36, SCALE)
 
 
 def furniture(P, m, x0, z0):
@@ -97,5 +100,5 @@ def build(variant):
     m = materials(bed_materials)
     x0 = cab(P, m)
     chassis(P, m, x0)
-    bed_furniture(P, m, x0, row == "Moebel")
+    bed_furniture(P, m, x0, row)
     return P

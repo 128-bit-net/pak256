@@ -1,9 +1,9 @@
 """ボンネット型の石炭のトラック（pak256_coal_truck_1930）の Blender モデル（#1290）。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz、向きは V.DIRECTIONS）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz・grain、向きは V.DIRECTIONS）。
 - 1930 年に買える戦前の形: 鼻のある運転台（tools/blender/bonnet_parts.py の bonnet_cab。タンクローリーと同じ系統）と、上の開いた鉄の荷台（灰）。
   この車の見分け: 明るい枠の縦長の放熱器・踏み板まで流れる黒い泥よけ・補強の並ぶ鉄の荷台。
-  積んだ絵は荷台に石炭か鉄鉱石の山（材質は tools/blender/bulk_loads.py）。
+  積んだ絵は荷台に石炭か鉄鉱石か穀物の山（材質は tools/blender/bulk_loads.py）。
 - 大きさ: 実物 7m × 2.5m を、親の拡大 (13.2 / 7, 1.22, 1.87) で描く（length 8。描く長さと幅は pak256_coal_truck と同じ）。
   運転台は鼻の先から 4.93m（描く長さ）、荷台はその後ろ全部。高さは運転台 2.55m・荷台 2.1m・石炭の頂 2.5m。
 - 運転台と鼻は会社の色1（#821。戸は 2 段下。泥よけ・荷台・積み荷は元の色）。
@@ -17,7 +17,7 @@ from road_vehicle_parts import lin, mound, open_bed, place, split_variant
 
 CELL = 256
 ORIGIN_Y = 192
-ROWS = ("empty", "Kohle", "Eisenerz")
+ROWS = ("empty", "Kohle", "Eisenerz", "grain")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 L = 7.0                              # 実物の長さ（m）
