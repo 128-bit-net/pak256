@@ -3,7 +3,7 @@
 blender/ の 4 つのモデルを描かせ、このフォルダに masts.png・portals.png・conduits.png・substations.png・icon.png を書く（RGBA。並びは各モデルの VARIANTS の順で、横 8 列）。
 ゲームに入れるシートと表は、この部品に電線を足して ../draw_power.py が書く。手順:
     python -X utf8 objects/power/blender/render_power.py            # 1. 部品（Blender が要る。--blender か環境変数 SHEET_BLENDER か PATH）
-    python -X utf8 objects/power/draw_power.py                      # 2. シートと表（Pillow だけ）
+    python -X utf8 objects/power/draw_power.py                      # 2. シートと表（Pillow と numpy）
 モデルの名前を並べると、その部品だけを描く（`render_power.py masts portals`）。
 電線の高さ・位置・寸法は ../power_layout.py。CI では流さない。描き直して差が無いかは `tools/redraw_check.py --blender power`。
 """

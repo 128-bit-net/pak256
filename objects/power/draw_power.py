@@ -3,7 +3,7 @@
 鉄塔・小屋・溝・変電所の絵は Blender で描いた部品（blender/*.png）を読み、電線はこのスクリプトが画素で引く。
 隣の升と 1px もずれないように、升の辺での位置と高さを power_layout.py の値で決め打ちする。他の pak の絵は使わない。
 
-使い方（Pillow が要る。書き出した PNG・表・dat は git に入れる）:
+使い方（Pillow と numpy が要る。書き出した PNG・表・dat は git に入れる）:
     python -X utf8 objects/power/draw_power.py
 部品から描き直すときは、先に blender/render_power.py を流す。モデル・寸法（power_layout.py）を直したら両方、電線の色・たるみ・表だけなら、こちらだけ。
 

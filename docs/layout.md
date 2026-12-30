@@ -260,7 +260,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_goods.py` | 本体が必ず求める貨物が表にあることの検査（[goods.md](goods.md)） |
 | `test_text.py` | `text/` の訳の表と街の名前の検査（下の「物の名前の訳と街の名前」） |
 | `test_gui.py` | GUI の絵の検査: 本体が求める物と、`menuconf.tab` が使う番号（[gui.md](gui.md)） |
-| `test_power.py` | 送電線の表・絵の検査（電線が升の辺でつながるか・架線と高架との高さ・斜面の鉄塔の土台が坂の面に届くか・変電所の止まっている絵と動いている絵。Pillow・PyYAML が要る） |
+| `test_power.py` | 送電線の表・絵の検査（電線が升の辺でつながるか・架線と高架との高さ・斜面の鉄塔の土台が坂の面に届くか・変電所の止まっている絵と動いている絵。Pillow・PyYAML・numpy が要る） |
 | `test_river.py` | 川の表・絵（描いた物と同じか・辺で川の端がそろうか）・`simuconf.tab` の検査（numpy・Pillow が要る。[config.md](config.md) の「川」） |
 | `test_package.py` | `package.py` と、`build.py` の Warning の検出と、makeobj に渡す `.dat` の並び（名前順）の検査 |
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |
