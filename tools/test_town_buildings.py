@@ -340,6 +340,11 @@ ERAS = {
 
 
 class TownBuildingEraTest(unittest.TestCase):
+    def test_townhall_stages(self):
+        """役場の段（#1652）: 建て替える区切り build_time と passengers。同じ passengers の段へは本体が建て替えない。"""
+        halls = {d["name"]: (d.get("build_time", 0), d["passengers"]) for _, d in buildings() if d["type"] == "tow"}
+        self.assertEqual(halls, {"pak256_townhall": (0, 12), "pak256_townhall_2": (1000, 24), "pak256_townhall_3": (4000, 48)})
+
     def test_types_levels_and_years(self):
         self.assertEqual({d["name"]: (d["type"], d["level"], d["chance"], d["intro_year"], d.get("retire_year"))
                           for _, d in buildings() if d["type"] in ("res", "com", "ind")}, ERAS)

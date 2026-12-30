@@ -114,7 +114,7 @@ BUILDINGS = {
         cell=512,
         lit=True,
         dat={"type": "tow", "build_time": 1000, "passengers": 24, "chance": 100},
-        note="役場の段 2。街の内部の値が 1000（表示の人口 約 2,000）で建て替わる。5 階建て、中央の時計塔まで約 33m",
+        note="役場の段 2。街の内部の値が 1000（表示の人口 約 2,000）で建て替わる。5 階建て、中央の時計塔まで約 34m",
     ),
     "townhall_3": dict(
         name="pak256_townhall_3",

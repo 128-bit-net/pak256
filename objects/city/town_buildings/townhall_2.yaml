@@ -4,7 +4,7 @@
 obj: building
 name: pak256_townhall_2
 copyright: pak256.LongScale チーム
-# 役場の段 2。街の内部の値が 1000（表示の人口 約 2,000）で建て替わる。5 階建て、中央の時計塔まで約 33m
+# 役場の段 2。街の内部の値が 1000（表示の人口 約 2,000）で建て替わる。5 階建て、中央の時計塔まで約 34m
 type: tow
 build_time: 1000
 passengers: 24
