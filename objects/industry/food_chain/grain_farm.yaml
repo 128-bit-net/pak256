@@ -1,0 +1,31 @@
+# 産業。この表は draw_food_chain.py が書き出す（絵は 仮の色の面）。直すときはスクリプトを直して流し直す。
+# 1 タイル = 26.4m の縮尺（docs/industry.md）。
+obj: factory
+name: pak256_grain_farm
+copyright: pak256.LongScale チーム
+# 穀物の農場（仮の絵）。2x2 タイル。農地を持つ。値は pak128 の grain_farm_w_fields が目安
+location: Land
+mapcolor: 31
+distributionweight: 1
+outputgood: [grain]
+outputcapacity: [800]
+productivity: 200
+range: 80
+electricity_amount: 0
+electricity_boost: 0
+mail_demand: 0
+mail_boost: 0
+passenger_demand: 8
+passenger_boost: 500
+fields: pak256_grain_field
+production_per_field: 5
+min_fields: 10
+start_fields: 20
+max_fields: 40
+needs_ground: 1
+intro_year: 1870
+dims: 2,2
+backimage:        # backimage[配置][y][x][高さ][コマ]。表は draw_food_chain.py が書く
+  0:
+    0: {0: {0: {0: grain_farm.0.0}}, 1: {0: {0: grain_farm.0.1}}}
+    1: {0: {0: {0: grain_farm.1.0}}, 1: {0: {0: grain_farm.1.1}}}

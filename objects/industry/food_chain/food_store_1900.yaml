@@ -1,0 +1,29 @@
+# 産業。この表は draw_food_chain.py が書き出す（絵は 仮の色の面）。直すときはスクリプトを直して流し直す。
+# 1 タイル = 26.4m の縮尺（docs/industry.md）。
+obj: factory
+name: pak256_food_store_1900
+copyright: pak256.LongScale チーム
+# 食料品店（1959 年までの形。仮の絵）。2x2 タイル。値は pak128 の supermarket が目安
+location: City
+mapcolor: 143
+distributionweight: 1
+inputgood: [canned_food]
+inputcapacity: [6000]
+inputsupplier: [0]
+inputfactor: [100]
+productivity: 350
+range: 200
+electricity_amount: 0
+electricity_boost: 0
+mail_demand: 50
+mail_boost: 500
+passenger_demand: 200
+passenger_boost: 1500
+needs_ground: 1
+intro_year: 1870
+retire_year: 1960
+dims: 2,2
+backimage:        # backimage[配置][y][x][高さ][コマ]。表は draw_food_chain.py が書く
+  0:
+    0: {0: {0: {0: food_store_1900.0.0}}, 1: {0: {0: food_store_1900.0.1}}}
+    1: {0: {0: {0: food_store_1900.1.0}}, 1: {0: {0: food_store_1900.1.1}}}

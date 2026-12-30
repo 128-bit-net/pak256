@@ -1,6 +1,6 @@
 # 産業
 
-産業の dat と絵の決め事。連鎖は 4 つ（[goods.md](goods.md) の「産業の連鎖」）。絵は Blender の写実的な絵（[blender-art.md](blender-art.md)。#831・#832・#866・#883・#887。`draw_industry.py`・`draw_wood_chain.py`・`draw_oil_chain.py`・`draw_steel_chain.py` は表だけを書く）。pak128 の絵は使っていない。
+産業の dat と絵の決め事。連鎖は 5 つ（[goods.md](goods.md) の「産業の連鎖」）。食品の連鎖の絵は、まだ色の面だけの仮の物（[#1604](https://github.com/128-bit-net/pak256/issues/1604)〜[#1606](https://github.com/128-bit-net/pak256/issues/1606) で描く）。絵は Blender の写実的な絵（[blender-art.md](blender-art.md)。#831・#832・#866・#883・#887。`draw_industry.py`・`draw_wood_chain.py`・`draw_oil_chain.py`・`draw_steel_chain.py` は表だけを書く）。pak128 の絵は使っていない。
 
 | 連鎖 | 置き場 | 足した issue | ゲームでの確かめ |
 |---|---|---|---|
@@ -8,6 +8,7 @@
 | 植林地 → 製材所 → 家具工場 → 家具店 | `objects/industry/wood_chain/` | [#248](https://github.com/128-bit-net/pak256/issues/248) | [記録](records/2026-12-02_wood-chain.md) |
 | 油田 → 製油所 → 給油所 | `objects/industry/oil_chain/` | [#1087](https://github.com/128-bit-net/pak256/issues/1087) | [記録](records/2026-12-24_oil-chain.md) |
 | 鉄鉱山・炭鉱 → 製鉄所 → 建材店 | `objects/industry/steel_chain/` | [#1185](https://github.com/128-bit-net/pak256/issues/1185) | [記録](records/2026-12-25_steel-chain.md) |
+| 穀物の農場 → 食品工場 → 食料品店 | `objects/industry/food_chain/` | [#1603](https://github.com/128-bit-net/pak256/issues/1603) | [記録](records/2026-12-30_food-chain-check.md) |
 
 各連鎖の `draw_*.py`（MIT）が表（`.yaml`）を書き出し、絵（PNG）は各連鎖の `blender/` で描く。表と煙の位置を出す共通の部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`・`objects/industry/oil_chain/draw_oil_chain.py`・`objects/industry/steel_chain/draw_steel_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表がスクリプトの出す物と同じことと、シートの大きさを見る（絵の中身は `redraw_check.py --blender` が見る）。
 
@@ -167,6 +168,28 @@ pak128 の `Erzbergwerk`・`steel_mill`・`MaterialsWholesales` の dat の値�
   - 建材店は 2×2（pak128 は 3×2）で、`Concrete` を受けない（pak256 に無い）。1856 年の形と 1960 年の形を入れ替える（pak128 は 1950 年から。1856 年は製鉄所の登場年で、鋼材の行き先の無い年を作らないため）。
 - 鉄鉱山は地面より下を描く。モデルが場面の値 `tile_ground_z` を置くと、タイル番号の絵は、それより 0.5m より深い面を、視線が地面と交わる点で決める（`tools/blender/common.py` の `render_tile_ids`）。
 - 煙は製鉄所の平炉の真ん中の煙突 1 本から出す（`smoketile[0]=0,2`）。
+
+### 食品の連鎖
+
+pak128 の `grain_farm_w_fields`・`cannery`・`food_processing_plant`・`supermarket` の dat の値（機能上の数値）を目安にした。dat の文・コメント・絵は写していない。値の選び方は[設計の記録](records/2026-12-30_food-chain-design.md)。
+
+| キー | 穀物の農場 | 食品工場 | 食料品店（2 形） |
+|---|---|---|---|
+| 大きさ・`location` | 2x2・`Land` | 3x3・`Land` | 2x2・`City` |
+| `distributionweight` | 1 | 1 | 1 |
+| `productivity` / `range` | 200 / 80 | 400 / 100 | 350 / 200 |
+| `inputgood` | | `grain` | `canned_food` |
+| `inputcapacity` / `inputfactor` | | 5000 / 125 | 6000 / 100 |
+| `outputgood` / `outputcapacity` | `grain` / 800 | `canned_food` / 800 | |
+| `electricity_amount` / `electricity_boost` | 0 / 0 | 50 / 1000 | 0 / 0 |
+| `passenger_demand` / `passenger_boost` | 8 / 500 | 20 / 500 | 200 / 1500 |
+| `mail_demand` / `mail_boost` | 0 / 0 | 5 / 200 | 50 / 500 |
+| `intro_year`（`retire_year`） | 1870 | 1870 | 1870（1960）・1960 |
+
+- 倉庫・電気・旅客・郵便の値の出どころ: 農場は `grain_farm_w_fields`、食品工場は `cannery`（`inputcapacity` だけ `food_processing_plant` の `flour` の 5000）、食料品店は `supermarket`。
+- 農場は**農地**（`obj=field`、`pak256_grain_field`）を持つ。`production_per_field` 5、`min_fields` 10・`start_fields` 20・`max_fields` 40、`probability_to_spawn` は既定の 10（生産 256 回ごとに 0.1%）。農地の絵は 1〜3 月・4〜6 月・7〜9 月・10〜12 月・雪の 5 枚で、向きは無い。
+- `start_fields` は `min_fields` 以上で書く（`tools/test_industry.py` が検査する）。始めの枚数は、`min_fields` から `start_fields` − 1 の間の乱数（`simfab.cc`）。
+- 農地の動き（ゲームで確かめた。[記録](records/2026-12-30_food-chain-check.md)）: 農場の近くの平らな空き地に置かれ、**木と地面の飾り（景観の畑・茂み・岩）は消える**。道・線路・建物・目印（自社・公共）の升には置かない。`min_fields` より多い畑は撤去でき、農場を撤去すると全部消える。
 
 ## 発電所の名前の約束
 
