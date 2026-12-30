@@ -376,43 +376,25 @@ def road_profile(name, **extra):
     return profile
 
 
-CURB_FLAT_H = 0.004  # 下げた帯の高さ（約 1cm。下の板とぴったり同じ面にはしない）。この高さの帯は、画面では路面の板に隠れて縁石の色が出ない
-CURB_CUT = 0.04  # 分岐の角を切る位置（ns の帯の面からの距離。約 0.1m、画面で 2px 以下）
-
-
 def flatten_curb_sides(ob):
     """縁石のメッシュの、道に沿う向きが x の帯（dat の ew の向きの道）の高さをほぼ 0 にする（pak256 #1589）。0.15m の縦の面は画面で
     1px に満たず、ew の手前の縁石で点の列になる。ns の向きの帯は線に見えるので残す。分岐の角は 2 つの帯が頂点を共有するので、
-    角の近くで切ってから下げる（角の頂点は ns の帯に残す）。下げた長い面の数を返す。"""
+    角の近くで切ってから下げる。どこを切ってどの頂点を下げるかは ami_way_hooks.curb_cuts・curb_lowered。下げた長い面の数を返す。"""
     import bmesh
-    me = ob.data
 
-    def long_faces(bm, axis):
-        """法線が axis でない側を向き（±45 度の道の面は除く）、もう片方の向きに長い縦の面"""
-        bm.normal_update()
-        return [f for f in bm.faces if abs(f.normal[axis]) > 0.9
-                and max(v.co[1 - axis] for v in f.verts) - min(v.co[1 - axis] for v in f.verts) > 1.0]
+    def mesh(bm):
+        bm.verts.index_update()
+        return [tuple(v.co) for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces]
 
     bm = bmesh.new()
-    bm.from_mesh(me)
-    if long_faces(bm, 1):
-        # ns の帯の外側だけで切る（帯の中で切ると、まっすぐ通る ew の帯にその頂点が高いまま残り、点になる）
-        xs = [f.verts[0].co.x for f in long_faces(bm, 0)]
-        for band in ([x for x in xs if x > 0], [x for x in xs if x < 0]):
-            for x in (min(band) - CURB_CUT, max(band) + CURB_CUT) if band else ():
-                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x, 0, 0), plane_no=(1, 0, 0))
-    at = lambda v: (round(v.co.x, 3), round(v.co.y, 3))
-    faces = long_faces(bm, 1)
-    kept = {at(v) for f in long_faces(bm, 0) for v in f.verts}
-    flat = {at(v) for f in faces for v in f.verts} - kept
-    low = {}
-    for v in bm.verts:
-        low[at(v)] = min(v.co.z, low.get(at(v), v.co.z))
-    for v in bm.verts:
-        if at(v) in flat and v.co.z > low[at(v)] + CURB_FLAT_H:
-            v.co.z = low[at(v)] + CURB_FLAT_H
-    count = len(faces)
-    bm.to_mesh(me)
+    bm.from_mesh(ob.data)
+    for x in ami_way_hooks.curb_cuts(*mesh(bm)):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x, 0, 0), plane_no=(1, 0, 0))
+    new, count = ami_way_hooks.curb_lowered(*mesh(bm))
+    bm.verts.ensure_lookup_table()
+    for i, z in new.items():
+        bm.verts[i].co.z = z
+    bm.to_mesh(ob.data)
     bm.free()
     return count
 
