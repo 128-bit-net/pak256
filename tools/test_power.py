@@ -122,6 +122,28 @@ class PowerTest(unittest.TestCase):
             for low in "nesw":
                 self.joined(cell(t["frontimage"][L.OPPOSITE[low]][season]), low, season, 0, "口")
 
+    def test_footing_reaches_the_slope(self):
+        """斜面の鉄塔の土台が、カメラの側（南と東）の下の端で坂の面に届き、面より下に出ない（#1622）。"""
+        art = dp.parts()["masts"]
+        for kind, level, drop in (("p1", 1, 0.0), ("p2", 2, 0.0), ("q2", 2, L.start_drop(2))):
+            for high in "nesw":
+                for season in L.SEASONS:
+                    name = f"{kind}{high}_{'x' if high in 'ns' else 'y'}_{season}"
+                    alpha = art[name].getchannel("A")
+                    h = L.PLINTH["half"]
+                    along = [h * (i / 4 - 1) for i in range(1, 8)]
+                    for x, y in [(v, h) for v in along] + [(h, v) for v in along]:      # カメラの側の 2 面（南と東）の下の端
+                        sx, sy = (round(v) for v in L.project(x, y, L.ground_z(high, level, x, y, drop)))
+                        self.assertTrue(any(alpha.getpixel((sx, q)) == 255 for q in (sy - 2, sy - 1)), f"{name} ({x:.2f}, {y:.2f}): 土台が坂の面に届かない")
+                        self.assertEqual(alpha.getpixel((sx, sy + 3)), 0, f"{name} ({x:.2f}, {y:.2f}): 土台が坂の面より下に出た")
+
+    def test_two_step_ends_differ(self):
+        """2 段の坂の端は、土台が深いので 1 段と別の絵（#1622）。"""
+        t = table("power_bridge")
+        for season in (0, 1):
+            for d in "nsew":
+                self.assertNotEqual(cell(t["frontstart"][d][season]).tobytes(), cell(t["frontstart2"][d][season]).tobytes(), d)
+
     def test_heights(self):
         """辺の電線が線路の架線の上端（7.1m）より高く、鉄塔の頂部が 2 段の高架の床（10.78m）より低い。"""
         self.assertGreater(L.EDGE / L.HZ, 7.1)

@@ -8,8 +8,8 @@
 部品から描き直すときは、先に blender/render_power.py を流す。モデル・寸法（power_layout.py）を直したら両方、電線の色・たるみ・表だけなら、こちらだけ。
 
 シートの並び（横 8 列。雪は夏と同じ並びをその下に続ける）:
-- powerline: 0〜1 行 = つながる向き 16 通り（ribi の番号順）、2 行 = 坂 1 段・2 段（番号 3・6・9・12）、3 行 = 道や線路をまたぐ所と、柱の無い直線（ne・se・nw・sw）と、道具の絵・カーソル
-- power_bridge: 0 行 = 中ほど（ns・ew）と、道具の絵・カーソル・見えない印・空、1 行 = 斜面から出る所（1 段と 2 段で同じ絵）、2 行 = 平地からの上り口（1 段・2 段）
+- powerline: 0〜1 行 = つながる向き 16 通り（ribi の番号順）、2 行 = 坂 1 段・2 段（番号 3・6・9・12。鉄塔はコンクリートの土台に立ち、影を落とす）、3 行 = 道や線路をまたぐ所と、柱の無い直線（ne・se・nw・sw）と、道具の絵・カーソル
+- power_bridge: 0 行 = 中ほど（ns・ew）と、道具の絵・カーソル・見えない印・空、1 行 = 斜面から出る所（1 段は列 0〜3、2 段は列 4〜7。土台の深さが違う）、2 行 = 平地からの上り口（1 段・2 段）
 - power_tunnel: 0 行 = 口（n・e・s・w）と、道具の絵・カーソル
 - power_conduits: 部品の絵のまま（季節は無い）
 - power_source・power_dest: 0 止まっている・1 動いている・2 雪で止まっている・3 雪で動いている
@@ -17,18 +17,21 @@
 import os
 import sys
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, HERE)
 import power_layout as L  # noqa: E402
 import tool_art  # noqa: E402
 import way_icons  # noqa: E402  道のアイコンの隅の印（稲妻・橋・トンネル）
+import shadow  # noqa: E402
 
 CELL = L.CELL
 COPYRIGHT = "pak256.LongScale チーム"
+SHADE = shadow.alpha(0.22).item()      # 土台の影の濃さ（tools/blender/shadow.py）
 ICON_BG = (92, 150, 80)     # 道具の絵の地: 草の色（空港の道と同じ）
 # 電線の色（夏, 雪）。暗い灰は黒い舗装の上で消え、明るい灰は雪の上で消えるので、季節で替える
 WIRE = ((172, 176, 176, 255), (100, 104, 108, 255))
@@ -135,13 +138,69 @@ def flat(art, sides, season, mast=True):
     return img
 
 
-def uneven(tower, high, at, foot, z_of, season):
+def shadow_of(high, level, drop=0.0):
+    """坂の鉄塔の土台が地面に落とす影（鉄塔の位置が升の中心のセル）。"""
+    sun = L.SUN
+    hx, hy = L.STEP[high]
+    off = (L.MAST_AT - 0.5) * L.TILE      # 升の中心から鉄塔まで
+    bounds = [(nx, ny, L.HALF - off * (nx * hx + ny * hy)) for nx, ny in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+
+    def cast(x, y, z):
+        t = 0.0
+        for _ in range(20):      # 地面は折れ線なので、当たる所を詰める
+            t = (z - L.ground_z(high, level, x + sun[0] * t, y + sun[1] * t, drop)) / -sun[2]
+        t *= L.SHADOW_REACH
+        return x + sun[0] * t, y + sun[1] * t
+
+    h = L.PLINTH["half"]
+    pts = []
+    for x, y in ((-h, -h), (h, -h), (h, h), (-h, h)):
+        pts += [(x, y), cast(x, y, L.plinth_top(level, drop))]
+    pts = hull(pts)
+    for nx, ny, limit in bounds:      # 隣の升には落とさない
+        clipped = []
+        for i, p in enumerate(pts):
+            q = pts[(i + 1) % len(pts)]
+            a, b = p[0] * nx + p[1] * ny - limit, q[0] * nx + q[1] * ny - limit
+            if a <= 0:
+                clipped.append(p)
+            if a * b < 0:
+                t = a / (a - b)
+                clipped.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+        pts = clipped
+    mask = Image.new("L", (CELL * 4, CELL * 4), 0)
+    ImageDraw.Draw(mask).polygon([tuple(4 * v for v in L.project(x, y, L.ground_z(high, level, x, y, drop))) for x, y in pts], fill=255)
+    mask = mask.resize((CELL, CELL), Image.BOX).point(lambda v: SHADE if v >= 128 else 0)
+    out = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+    out.putalpha(mask)
+    return out
+
+
+def hull(pts):
+    pts = sorted(set(pts))
+
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) > 1 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+
+    return half(pts) + half(pts[::-1])
+
+
+def uneven(tower, high, at, foot, z_of, season, shade=None):
     """高さの変わる升。high は上がった側の辺、at は鉄塔の位置（低い辺からの割合）、foot は鉄塔の足元の高さ（px）、z_of(辺の高さ, がいしの高さ)(v) は電線の高さ。"""
     img, ns = blank(), ns_line(high)
     low = L.OPPOSITE[high]
     tm = along(low, at)
     back, front = ((tm, 1.0), (0.0, tm)) if ns else ((0.0, tm), (tm, 1.0))      # 鉄塔より奥・手前
     dx, dy = round((tm - 0.5) * CELL / 2), round((tm - 0.5) * (-CELL / 4 if ns else CELL / 4) - foot)
+    if shade:
+        moved = blank()
+        moved.paste(shade, (dx, dy))
+        img.alpha_composite(moved)
     for span in (back, front):
         if span is front:
             moved = blank()
@@ -167,16 +226,17 @@ def tower(art, high, season, kind="m"):
 
 
 def slope(art, high, level, season):
-    """坂: 鉄塔は上の辺の近くに 1 本。"""
-    h, at = L.LEVEL * level, L.mast_at(level)
-    return uneven(tower(art, high, season), high, at, at * h, climb(h, at, at * h), season)
+    """坂: 鉄塔は上の辺の近くに 1 本（位置は 1 段と 2 段で同じ）。"""
+    h, at = L.LEVEL * level, L.MAST_AT
+    return uneven(tower(art, high, season, f"p{level}{high}"), high, at, at * h, climb(h, at, at * h), season, shadow_of(high, level))
 
 
-def bridge_start(art, bridge, season):
+def bridge_start(art, bridge, level, season):
     """斜面から橋へ水平に出る所。鉄塔は坂の升と同じく上の辺の近くで、電線は水平。
-    本体はこの絵を、斜面の低い地面でなく橋の床の高さに描くので、上の辺の高さを 0 とする（1 段と 2 段は同じ絵になる）。"""
+    本体はこの絵を、斜面の低い地面でなく橋の床の高さに描くので、上の辺の高さを 0 とする。鉄塔の位置は 1 段と 2 段で同じで、2 段は地面が急で低いので土台が深い。"""
     high = L.OPPOSITE[bridge]
-    return uneven(tower(art, high, season), high, L.mast_at(1), L.EDGE - L.HOLD, lambda edge, hold: lambda v: edge, season)
+    kind, drop = ("p1", 0.0) if level == 1 else ("q2", L.start_drop(level))
+    return uneven(tower(art, high, season, kind + high), high, L.MAST_AT, L.EDGE - L.HOLD, lambda edge, hold: lambda v: edge, season, shadow_of(high, level, drop))
 
 
 def bridge_ramp(art, bridge, level, season):
@@ -226,6 +286,12 @@ def solid(img):
     """RGBA のセルを、透明の色で塗った RGB にする。"""
     out = Image.new("RGB", img.size, tool_art.CLEAR)
     out.paste(img.convert("RGB"), mask=img.getchannel("A").point(lambda a: 255 if a >= 128 else 0))
+    shade = img.getchannel("A").point(lambda a: a if a == SHADE else 0)
+    if not shade.getbbox():
+        return out
+    out = out.convert("RGBA")          # 影（半透明の黒）のある絵だけ RGBA にする
+    out.paste((0, 0, 0, 255), mask=shade.point(lambda a: 255 if a else 0))
+    out.putalpha(shade.point(lambda a: a or 255))
     return out
 
 
@@ -237,8 +303,11 @@ class Sheet:
         self.im = Image.new("RGB", (CELL * cols, CELL * rows), tool_art.CLEAR)
 
     def put(self, row, col, img):
-        assert self.im.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)).getcolors() == [(CELL * CELL, tool_art.CLEAR)]
-        self.im.paste(solid(img) if img.mode == "RGBA" else img, (col * CELL, row * CELL))
+        assert self.im.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)).convert("RGB").getcolors() == [(CELL * CELL, tool_art.CLEAR)]
+        cell = solid(img) if img.mode == "RGBA" else img
+        if cell.mode == "RGBA" and self.im.mode != "RGBA":
+            self.im = self.im.convert("RGBA")
+        self.im.paste(cell, (col * CELL, row * CELL))
         return f"{self.name}.{row}.{col}"
 
     def save(self):
@@ -319,10 +388,7 @@ def bridge(art):
         for level, tail in ((1, ""), (2, "2")):
             for i, d in enumerate(faces):
                 col = i + 4 * (level - 1)
-                if level == 1:
-                    ref = s.put(r0 + 1, col, bridge_start(art, d, season))
-                    front["start"].setdefault(d, []).append(ref)
-                    front["start2"].setdefault(d, []).append(ref)
+                front["start" + tail].setdefault(d, []).append(s.put(r0 + 1, col, bridge_start(art, d, level, season)))
                 front["ramp" + tail].setdefault(d, []).append(s.put(r0 + 2, col, bridge_ramp(art, d, level, season)))
     s.save()
     body = []
