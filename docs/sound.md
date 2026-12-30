@@ -35,6 +35,8 @@
 | `pak256_gas_station.wav` | `pak256_gas_station_1930`・`pak256_gas_station` | 呼び鈴と給油ポンプ |
 | `pak256_steel_mill.wav` | `pak256_steel_mill` | 鍛造の槌と炉の唸り |
 
+産業は全部、`sound` と `sound_interval` を持つ（`tools/test_sounds.py` が確かめる）。
+
 音を付けない車両は、動力の無い物（表の `power: 0`。先頭にならない付随車・郵便車・貨車）で、停留所から発車しないため。
 
 ## 音を直す・足す
@@ -46,7 +48,7 @@
 
 ## 耳で確かめる
 
-運び方と産業ごとの場面を 1 つ作って、閉じるまで待つ道具がある。pak を組んだ後（`python -X utf8 tools/build.py`）に流す。
+運び方と一部の産業（炭鉱・発電所）の場面を 1 つ作って、閉じるまで待つ道具がある。馬車とほかの産業の場面は無い。pak を組んだ後（`python -X utf8 tools/build.py`）に流す。
 
 ```
 python -X utf8 tools/vehicle_check/sound_run.py --env <検証環境> --port 47920 --scene bus
