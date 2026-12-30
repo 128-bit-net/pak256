@@ -8,7 +8,7 @@
 | 植林地 → 製材所 → 家具工場 → 家具店 | `objects/industry/wood_chain/` | [#248](https://github.com/128-bit-net/pak256/issues/248) | [記録](records/2026-12-02_wood-chain.md) |
 | 油田 → 製油所 → 給油所 | `objects/industry/oil_chain/` | [#1087](https://github.com/128-bit-net/pak256/issues/1087) | [記録](records/2026-12-24_oil-chain.md) |
 | 鉄鉱山・炭鉱 → 製鉄所 → 建材店 | `objects/industry/steel_chain/` | [#1185](https://github.com/128-bit-net/pak256/issues/1185) | [記録](records/2026-12-25_steel-chain.md) |
-| 穀物の農場 → 食品工場 → 食料品店 | `objects/industry/food_chain/` | [#1603](https://github.com/128-bit-net/pak256/issues/1603) | [記録](records/2026-12-30_food-chain-check.md) |
+| 穀物の農場 → 食品工場 → 食料品店 | `objects/industry/food_chain/` | [#1603](https://github.com/128-bit-net/pak256/issues/1603) | [記録](records/2026-12-30_food-chain-check.md)・[収支](records/2026-12-31_food-chain-balance.md) |
 
 各連鎖の `draw_*.py`（MIT）が表（`.yaml`）を書き出し、絵（PNG）は各連鎖の `blender/` で描く。表と煙の位置を出す共通の部品は `objects/industry/industry_art.py`。直すときはスクリプトを直して流し直す（`python -X utf8 objects/industry/coal_chain/draw_industry.py`・`objects/industry/wood_chain/draw_wood_chain.py`・`objects/industry/oil_chain/draw_oil_chain.py`・`objects/industry/steel_chain/draw_steel_chain.py`・`objects/industry/food_chain/draw_food_chain.py`。Pillow が要る）。`tools/test_industry.py` が、コミットした表がスクリプトの出す物と同じことと、シートの大きさを見る（絵の中身は `redraw_check.py --blender` が見る）。
 
@@ -181,7 +181,7 @@ pak128 の `Erzbergwerk`・`steel_mill`・`MaterialsWholesales` の dat の値�
 
 ### 食品の連鎖
 
-pak128 の `grain_farm_w_fields`・`cannery`・`food_processing_plant`・`supermarket` の dat の値（機能上の数値）を目安にした。dat の文・コメント・絵は写していない。値の選び方は[設計の記録](records/2026-12-30_food-chain-design.md)。
+pak128 の `grain_farm_w_fields`・`cannery`・`food_processing_plant`・`supermarket` の dat の値（機能上の数値）を目安にした。dat の文・コメント・絵は写していない。値の選び方は[設計の記録](records/2026-12-30_food-chain-design.md)。収支を今ある連鎖と比べた結果は[記録](records/2026-12-31_food-chain-balance.md)（値は変えていない）。
 
 | キー | 穀物の農場 | 食品工場 | 食料品店（2 形） |
 |---|---|---|---|

@@ -43,7 +43,7 @@ pak128 向けの穀物の車両は `freight=grain` と名前で貨物を引く�
 
 **油田 → 製油所 → 給油所**。油田が `Oel` を出し、製油所が `Gasoline` にして、給油所が受ける。どちらの貨物も分類 3 なので、タンクローリー（`pak256_oil_truck`）とタンク車（`pak256_oil_wagon`）が両方を運ぶ（[vehicles.md](vehicles.md)）。産業の dat は `objects/industry/oil_chain/` にある（[#1087](https://github.com/128-bit-net/pak256/issues/1087)）。
 
-**穀物の農場 → 食品工場 → 食料品店**。農場が `grain` を出し、食品工場が `canned_food` にして、食料品店が受ける（[#1602](https://github.com/128-bit-net/pak256/issues/1602)）。穀物はばら積みの車両（分類 2）、加工食品は混載の車両（分類 1）が運ぶ。産業の dat は `objects/industry/food_chain/` にある（[industry.md](industry.md)）。
+**穀物の農場 → 食品工場 → 食料品店**。農場が `grain` を出し、食品工場が `canned_food` にして、食料品店が受ける（[#1602](https://github.com/128-bit-net/pak256/issues/1602)）。穀物はばら積みの車両（分類 2）、加工食品は混載の車両（分類 1）が運ぶ。産業の dat は `objects/industry/food_chain/` にある（[industry.md](industry.md)）。収支と船の積み方は[記録](records/2026-12-31_food-chain-balance.md)。
 
 **鉄鉱山・炭鉱 → 製鉄所 → 建材店**。鉄鉱山が `Eisenerz`、炭鉱が `Kohle` を出し、製鉄所が `Stahl` にして、建材店が受ける。建材店は製材所の `Bretter` も受ける。`Eisenerz` は石炭と同じ分類 2 なので、石炭の車両（標準軌と狭軌の貨車、モノレールのホッパー車、トラック 2 形、貨物船）がそのまま運び、積むと赤茶の鉱石の山の絵になる。`Stahl` は分類 0（専用）なので、鋼材の貨車（`pak256_steel_wagon`）と鋼材のトラック（`pak256_steel_truck_1930`・`pak256_steel_truck`）だけが運べる（狭軌と船には無い。[vehicles.md](vehicles.md)）。産業の dat は `objects/industry/steel_chain/` にある（[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。
 
