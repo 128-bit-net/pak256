@@ -422,6 +422,12 @@ BUILDINGS = {
              "height_clearance: 1  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）"],
         note="ヘリポートの通り抜けの乗り場（#1168）。まっすぐな誘導路の途中に置く。向き 2 通り（南北・東西）",
     ),
+    "heliport_single": dict(
+        name="pak256_heliport_single", front=False, lit=True, layouts=2,
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "enables_ware: 1", "level: 2", "intro_year: 1968", "noinfo: 1",
+             "height_clearance: 1  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）"],
+        note="ヘリポートの 1 タイルの乗り場（#1197。滑走路なしで離着陸する機体用。OTRP v65 から）。つながりの無い誘導路 1 タイルに置く。向き 2 通り（南北・東西）",
+    ),
     "air_floodlight": dict(
         name="pak256_airport_floodlight", front=False, lit=True,
         dat=["type: extension", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 1", "intro_year: 1950", "noinfo: 1", "needs_ground: 1",

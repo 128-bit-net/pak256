@@ -174,7 +174,7 @@ class AirportTest(unittest.TestCase):
 
     def test_heavy_drone_freight_has_a_stop(self):
         """大型の貨物ドローンが積めるよう、ヘリポートの乗り場は貨物を受ける（#1169）。"""
-        for name in ("heliport_stop", "heliport_through"):
+        for name in ("heliport_stop", "heliport_through", "heliport_single"):
             with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
                 self.assertRegex(f.read(), r"(?m)^enables_ware: 1$", name)
         for name in ("air_stop", "air_stop_large", "air_stop_large_busy"):   # 空港の停留所は貨物を受けない
@@ -339,7 +339,7 @@ class AirportTest(unittest.TestCase):
 
     def test_buildings(self):
         for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("heliport_stop", "stop", 5, 4),
-                                         ("heliport_through", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
+                                         ("heliport_through", "stop", 5, 2), ("heliport_single", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", f"1,1,{layouts}"))
             self.assertEqual(list(t["backimage"]), list(range(layouts)))
@@ -545,7 +545,7 @@ class AirportTest(unittest.TestCase):
             self.assertIn(o["name"], rows)
 
 
-LAYERED = ("air_floodlight", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_stop", "heliport_through", "air_paving", "air_tower")
+LAYERED = ("air_floodlight", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_stop", "heliport_through", "heliport_single", "air_paving", "air_tower")
 
 
 def pink_pixels(sheet, layered):

@@ -12,7 +12,7 @@
   夜の灯りのある物（LIT）は、行 3 = 灯り（夏。後ろの絵のすぐ上に重ねる）、4 = 灯り（雪）が足り、シートは RGBA（#964）。駐機場と照明塔の床の淡い光も同じ行（#1449）。管制塔の床の光は入口の前だけ（#1451）。
   air_paving は灯りが無いので、行 3・4 は空（表は指さない）。
   前の絵のある物（格納庫）の灯りは、窓の画素の置き換えなので、行は増えない。
-- heliport_through: 列は向き 0・1（0 = 南北、1 = 東西）の 2 つ。行は heliport_stop と同じ並び。
+- heliport_through・heliport_single: 列は向き 0・1（0 = 南北、1 = 東西）の 2 つ。行は heliport_stop と同じ並び。
 - air_depot・hangar_3x3_bay: 行 0 = 後ろの絵（夏と雪で共通）、1 = 前の絵（夏）、2 = 道具の絵（0 列）、3 = 前の絵（雪）。
 - hangar_3x3: 向きごとに 3 列。行 0〜2 = 後ろの絵、3〜5 = 前の絵（夏）、6 = 道具の絵（0 列）、7〜9 = 前の絵（雪）。口の升は空（車庫の物が持つ）。
 3×3 の格納庫は全体を 1 枚で描き、升ごとのセルに切る。戻した絵が元と画素まで同じことを、描くたびに確かめる。
@@ -61,12 +61,14 @@ THINGS = {
     "air_paving": (STOP, CELL),
     "air_tower": (STOP, CELL),
     "heliport_through": (THROUGH, CELL),
+    "heliport_single": (THROUGH, CELL),
     "hangar_3x3": (DEPOT + ("icon_dark",), CELL * 3),
 }
 
 # 半透明の灯りを重ねる物（tools/lights.py）→ 細い灯り（inner の thin）。表の側は draw_airport.py の BUILDINGS・draw_airport_large.py の STOPS の lit
 LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "air_stop_large_busy": ("warm_dim", "lamp"), "heliport_stop": ("warm", "lamp", "tail"),
        "heliport_through": ("warm", "lamp", "tail"),
+       "heliport_single": ("warm", "lamp", "tail", "worklamp"),
        "air_floodlight": ("lamp",), "air_paving": (), "air_tower": ("tail",)}
 UNLIT = ("air_paving",)   # 灯りが無く、灯りのマスク（<変種>_light.png）を書かない物
 GLOW = ("air_stop", "air_stop_large", "air_stop_large_busy", "air_floodlight", "air_tower")   # 床の淡い光のマスク（<変種>_glow.png）を書く物
@@ -208,7 +210,7 @@ def assemble(key, work):
     if key in LIT:
         out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
         for r, w in ((0, ""), (1, "w")):
-            pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained, floor=key in GLOW, unlit=key in UNLIT) for i in range(2 if key == "heliport_through" else 4)]
+            pairs = [lit(work, f"a{i}{w}", thin=LIT[key], source=grained, floor=key in GLOW, unlit=key in UNLIT) for i in range(2 if key in ("heliport_through", "heliport_single") else 4)]
             paste_row(out, r, [filled(back) for back, _ in pairs])
             paste_row(out, r + 3, [light for _, light in pairs])
         out.paste(level_greys(icon(work, "icon", key.startswith("air_stop_large"), key)), (0, CELL * 2))

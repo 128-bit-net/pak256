@@ -9,6 +9,8 @@ pak256_hangar
 Hangar
 pak256_heliport
 Heliport Pad
+pak256_heliport_single
+Heliport Stop (Single Tile)
 pak256_heliport_stop
 Heliport Stop (Terminal)
 pak256_heliport_through

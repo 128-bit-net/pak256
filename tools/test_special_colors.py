@@ -116,6 +116,7 @@ ALLOWED = {
     "objects/airport/heliport/heliport.png": (0xFFFF53,),  # 縁の低い灯（#1081）
     "objects/airport/heliport_stop/heliport_stop.png": (0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 屋根の縁の会社の色1 とひさしの色2、窓と灯具の夜の灯り、吹き流しの柱の赤い灯（#1081）
     "objects/airport/heliport_through/heliport_through.png": (0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 行き止まりの乗り場と同じ（#1168）
+    "objects/airport/heliport_single/heliport_single.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # ほかの乗り場と同じ。縁の低い灯は窓と同じ色（#1197）
     "objects/airport/air_depot/air_depot.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 扉・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
     "objects/airport/air_tower/air_tower.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0xFF211D),  # 軸の上の帯の会社の色1、夜の窓と入口の淡い光 4D4D4D・57656F、屋根の赤い障害灯（#1451）
     "objects/airport/air_tower/air_tower_cursor.png": (0x7497BD, 0x88ABD3, 0xFF211D),  # 同上（道具の絵）
