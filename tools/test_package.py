@@ -134,54 +134,79 @@ class DatOrderTest(unittest.TestCase):
 
 # 鍵を持ったまま眠る別のプロセス。引数は tools のフォルダと鍵のパス
 HOLD = """
-import sys, time
+import os, sys, time
 sys.path.insert(0, sys.argv[1])
 import build
 with build.build_lock(sys.argv[2], 10):
-    print("locked", flush=True)
+    print(os.getpid(), flush=True)
     time.sleep(60)
 """
 
 
 class BuildLockTest(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.lock = os.path.join(self.tmp.name, "build.lock")
-        here = os.path.dirname(os.path.abspath(__file__))
-        self.holder = subprocess.Popen([sys.executable, "-X", "utf8", "-c", HOLD, here, self.lock], stdout=subprocess.PIPE)
-        self.assertEqual(self.holder.stdout.readline().strip(), b"locked")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.lock = os.path.join(self.tmp, "build.lock")
 
-    def tearDown(self):
-        self.holder.kill()
-        self.holder.wait()
-        self.holder.stdout.close()
-        self.tmp.cleanup()
+    def hold(self):
+        """別のプロセスに鍵を持たせ、(Popen, その PID) を返す。"""
+        here = os.path.dirname(os.path.abspath(__file__))
+        holder = subprocess.Popen([sys.executable, "-X", "utf8", "-c", HOLD, here, self.lock], stdout=subprocess.PIPE)
+        self.addCleanup(holder.stdout.close)
+        self.addCleanup(holder.wait)
+        self.addCleanup(holder.kill)  # cleanup は後に足した物から流れる
+        return holder, int(holder.stdout.readline())
+
+    def patched_main(self, makeobj, timeout):
+        """出力先を一時フォルダにした build.main()。本物の build/ と makeobj には触れない。"""
+        out = {name: os.path.join(self.tmp, name) for name in ("DAT_OUT", "PAK_OUT", "INFRA_DAT_OUT")}
+        with mock.patch.multiple(build, LOCK_TIMEOUT=timeout, makeobj=makeobj,
+                                 stage=mock.Mock(return_value=("r", "d")), **out), \
+                mock.patch.object(sys, "argv", ["build.py"]):
+            build.main()
 
     def test_waits_and_gets_lock_after_holder_is_killed(self):
+        holder, pid = self.hold()
+        killed = threading.Event()
+
+        def kill():
+            killed.set()
+            holder.kill()
+
         err = io.StringIO()
-        timer = threading.Timer(0.5, self.holder.kill)
+        timer = threading.Timer(0.5, kill)
         timer.start()
         with contextlib.redirect_stderr(err), build.build_lock(self.lock, 30, poll=0.05):
-            self.assertIsNotNone(self.holder.wait(10))  # 持ち主が切れるまでは入れない
+            self.assertTrue(killed.is_set())  # 持ち主が切れるまでは入れない
         timer.join()
         self.assertEqual(err.getvalue().count("\n"), 1)
-        self.assertIn(f"PID {self.holder.pid}、", err.getvalue())
+        self.assertIn(f"PID {pid}、", err.getvalue())
 
     def test_main_stops_at_timeout_without_touching_output(self):
-        pak = os.path.join(self.tmp.name, "pak")
-        put(os.path.join(pak, "keep.pak"))
-        with mock.patch.object(build, "PAK_OUT", pak), mock.patch.object(build, "LOCK_TIMEOUT", 0), \
-                mock.patch.object(sys, "argv", ["build.py"]), self.assertRaises(SystemExit) as cm:
-            build.main()
+        self.hold()
+        keep = os.path.join(self.tmp, "PAK_OUT", "keep.pak")
+        put(keep)
+        makeobj = mock.Mock()
+        with self.assertRaises(SystemExit) as cm:
+            self.patched_main(makeobj, 0)
         self.assertIn("0 秒たっても終わらない", cm.exception.code)
-        self.assertTrue(os.path.exists(os.path.join(pak, "keep.pak")))
+        self.assertTrue(os.path.exists(keep))
+        makeobj.assert_not_called()
 
-    def test_same_process_can_lock_again(self):
-        self.holder.kill()
-        self.holder.wait()
-        for _ in range(2):
-            with build.build_lock(self.lock, 5, poll=0.05):
+    def test_main_holds_lock_while_building_and_can_run_again(self):
+        def makeobj(*args):
+            with self.assertRaises(SystemExit), build.build_lock(self.lock, 0):
                 pass
+
+        makeobj = mock.Mock(side_effect=makeobj)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.patched_main(makeobj, 5)
+            first = makeobj.call_count
+            self.patched_main(makeobj, 5)
+        self.assertGreater(first, 0)
+        self.assertEqual(makeobj.call_count, first * 2)
 
 
 if __name__ == "__main__":
