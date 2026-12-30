@@ -187,8 +187,8 @@ def default_client():
 # --- 作業フォルダの用意（ゲームを使わない。検査できる） ---
 
 def _is_runtime(rel):
-    """配布の zip の pak256/ の中の相対パスのうち、ゲームが読む物（最上段の *.pak・demo.sve・config/・text/・sound/）か。"""
-    return (rel.endswith(".pak") and "/" not in rel) or rel == package.DEMO or rel.split("/", 1)[0] in package.SETTING_DIRS
+    """配布の zip の pak256/ の中の相対パスのうち、ゲームが読む物（最上段の *.pak・compat.tab・demo.sve・config/・text/・sound/）か。"""
+    return (rel.endswith(".pak") and "/" not in rel) or rel in (package.DEMO, package.COMPAT) or rel.split("/", 1)[0] in package.SETTING_DIRS
 
 
 VERSION_FILE = "VERSION"  # install_local.py が書く版の名前のファイル（入れ替えのとき一緒に消す）
@@ -203,7 +203,7 @@ def _is_license(rel):
 
 
 def clean_pak(dest, license=False):
-    """dest の中の、入れる種類の物（最上段の *.pak・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
+    """dest の中の、入れる種類の物（最上段の *.pak・compat.tab・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
 
     license があれば、許諾の文（LICENSE.md・CREDITS.md・LICENSES/。前の版の ami_license.txt も）も消す。
     """
@@ -211,7 +211,7 @@ def clean_pak(dest, license=False):
         return
     for name in os.listdir(dest):
         path = os.path.join(dest, name)
-        if os.path.isfile(path) and (name.endswith(".pak") or name in (VERSION_FILE, package.DEMO)
+        if os.path.isfile(path) and (name.endswith(".pak") or name in (VERSION_FILE, package.DEMO, package.COMPAT)
                                      or (license and (name in package.LICENSE_FILES or name == OLD_LICENSE))):
             os.remove(path)
         elif os.path.isdir(path) and (name in package.SETTING_DIRS or (license and name == package.LICENSE_DIR)):
@@ -259,6 +259,9 @@ def pak_dir_sources(pak_dir, root=ROOT):
     else:
         base, demo = root, os.path.join(root, "demo", package.DEMO)
     sources += [(arc.split("/", 1)[1], src) for arc, src in package.collect_settings(base)]
+    compat = os.path.join(base, package.COMPAT)
+    if os.path.isfile(compat):
+        sources.append((package.COMPAT, compat))
     if os.path.isfile(demo):
         sources.append((package.DEMO, demo))
     return sources
@@ -285,14 +288,14 @@ def game_options(args):
 
 
 def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=False, pak_dir=None, license=False):
-    """pak と config/・text/・demo.sve を dest（本体の pak のフォルダ）に入れる。
+    """pak と config/・text/・compat.tab・demo.sve を dest（本体の pak のフォルダ）に入れる。
 
     dest の中身は配布の zip の pak256/ と同じ形（*.pak・config・text・demo.sve。license があれば許諾の文も。無ければ入れない）。
     license は、許諾の文（LICENSE.md・CREDITS.md・LICENSES/）も入れる（clean のときは古い物も消す）。
     zip のときは zip にある物だけ、build/pak/ のときは root と build にある物だけ（検査はしない）。pak_dir のときは入れない。
     zip_path があれば（root・build は使わない）、その zip（Release の物を含む配布の zip）から取る。無ければ手元で組んだ build/pak/ と config/・text/ から取る
     （配布用の許諾の検査は通さない。package.collect_runtime）。
-    clean は、入れる前に dest の古い *.pak・demo.sve・config/・text/ を消す（テストプレイのフォルダの入れ替え。ほかの物は残す）。
+    clean は、入れる前に dest の古い *.pak・compat.tab・demo.sve・config/・text/ を消す（テストプレイのフォルダの入れ替え。ほかの物は残す）。
     extra は、足りない物を別の pak から借りるときのファイル（試験のときだけ。コミットしない）。
     pak_dir があれば、build/pak/ の代わりにそのフォルダから取る（pak_dir_sources。zip_path とは一緒に渡せない）。
     ゲームの作業フォルダ（Game）も、テストプレイのフォルダに入れる道具（tools/install_local.py。#38）も、これで入れる。
@@ -1006,6 +1009,24 @@ class JobObject:
 
 # --- ゲームの起動と操作 ---
 
+WINDOWS = os.name == "nt"
+
+
+def host_path(path, windows=None):
+    """Git Bash の形のパス（/c/…）を、Windows では C:/… に直す（#1626）。
+
+    Git Bash は、文の中のパス（--send "@capture /c/…"）を直さずに渡す。そのまま abspath にかけると、今いるドライブの
+    E:\\c\\… になる。ドライブの決まらないほかの / 始まり（/tmp/… など）は ValueError。//サーバー/… と Windows の外は
+    そのまま返す。
+    """
+    if not (WINDOWS if windows is None else windows) or not path.startswith("/") or path.startswith("//"):
+        return path
+    m = re.match(r"/([A-Za-z])(?:/|$)", path)
+    if not m:
+        raise ValueError(f"このパスは使えない: {path}（C:/… の形で渡す）")
+    return f"{m.group(1).upper()}:/{path[m.end():]}"
+
+
 class Game:
     """作業フォルダを用意して本体を起動し、MCP で操作し、with を抜けるときに PID で閉じて作業フォルダを消す。"""
 
@@ -1014,6 +1035,8 @@ class Game:
                  rewrite_roads=True, pak_dir=None, sound=None, extra_args=(), drive=None, lang=DEFAULT_LANG, front=None, step_year=False,
                  start_year=None):
         check_port(port, port_range)
+        env, work = host_path(env), work and host_path(work)
+        pak_dir = pak_dir and host_path(pak_dir)
         self.front = resolve_front(front)  # False なら最小化して非アクティブで起動する（#522）
         self.drive, self.lang = check_drive(drive), check_lang(lang)  # drive は起動の後に設定の窓で切り替える（set_drive）
         self.sound, self.extra_args = sound, extra_args
@@ -1293,6 +1316,7 @@ class Game:
         """
         if tries < 1 and not keep_mark:
             raise ValueError(f"tries は 1 以上: {tries!r}")
+        path = host_path(path)
         # 一時の名前に撮り、確かめ終えてから置き換える（途中で止まっても path に欠けた画像が残らない。#398）
         part = path + ".part.png"
         if os.path.isfile(path):
@@ -1368,6 +1392,7 @@ class Game:
 
     def capture_at(self, path, x, y, zoom=3):
         """窓を閉じ、拡大率 zoom で (x, y) へ飛んで path に撮る。戻りは (x, y) の升の中心が来る画面の座標（jump と同じ）。"""
+        path = host_path(path)
         if os.path.isfile(path):
             os.remove(path)  # 飛べなかったときに、古い画像で成功と見誤らない
         center = self.jump(x, y, zoom)
@@ -1710,6 +1735,14 @@ def main():
     ap.add_argument("--send-file", help="--send の代わりに、Squirrel のファイルを流す")
     ap.add_argument("--timeout", type=int, default=120, help="--send の答えを待つ秒")
     args = ap.parse_args()
+    try:  # 起動・送信・フォルダ作りより前に直す（#1626）
+        for name in ("env", "work", "capture", "send_file", "pak", "mcp_client"):
+            if getattr(args, name):
+                setattr(args, name, host_path(getattr(args, name)))
+        args.script = [host_path(p) for p in args.script]
+        args.extra_pak = [host_path(p) for p in args.extra_pak]
+    except ValueError as e:
+        sys.exit(f"[game] {e}")
     if (args.send is not None or args.send_file) and args.interactive:
         sys.exit("--interactive（起動）と --send（流す）は別の呼び出しで使う")
     if args.player_nr is not None:
@@ -1750,12 +1783,15 @@ def main():
         if args.send_file:
             with open(args.send_file, encoding="utf-8") as f:
                 text = f.read()
-        if text.lstrip().startswith("@capture "):  # 見張る側の作業フォルダでなく、ここからの相対で読む
-            text = "@capture " + os.path.abspath(text.lstrip()[len("@capture "):].strip())
-        elif text.lstrip().startswith("@capture_at "):
-            view_text, _, path = text.lstrip()[len("@capture_at "):].strip().partition(" ")
-            if path.strip():  # 足りない指定はそのまま送り、見張る側が断る
-                text = f"@capture_at {view_text} {os.path.abspath(path.strip())}"
+        try:
+            if text.lstrip().startswith("@capture "):  # 見張る側の作業フォルダでなく、ここからの相対で読む
+                text = "@capture " + os.path.abspath(host_path(text.lstrip()[len("@capture "):].strip()))
+            elif text.lstrip().startswith("@capture_at "):
+                view_text, _, path = text.lstrip()[len("@capture_at "):].strip().partition(" ")
+                if path.strip():  # 足りない指定はそのまま送り、見張る側が断る
+                    text = f"@capture_at {view_text} {os.path.abspath(host_path(path.strip()))}"
+        except ValueError as e:
+            sys.exit(f"[game] {e}")
         if args.player_nr is not None:
             if text.lstrip().startswith("@"):
                 sys.exit("--player-nr は Squirrel を流すときだけ（@capture などの指示には付けない）")

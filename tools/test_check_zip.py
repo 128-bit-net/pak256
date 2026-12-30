@@ -41,6 +41,7 @@ class CheckZipTest(unittest.TestCase):
         self.put("config/.gitkeep", b"")
         self.put("text/ja.tab", b"ja")
         self.put("sound/a.wav", b"wav")
+        self.put("compat.tab", b"old\nnew\n")
         self.put("demo/demo.sve", b"sve")
         self.put("LICENSE.md", b"CC BY 4.0")
         self.put("CREDITS.md", b"credits")

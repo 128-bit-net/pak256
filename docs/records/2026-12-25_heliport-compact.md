@@ -2,7 +2,7 @@
 
 [#1168](https://github.com/128-bit-net/pak256/issues/1168)。OTRP の検証用の実行ファイルで、`flat_1024_left_3` の写しに作って見た。本家 125.0.1 は起動していない（コードの読みだけ）。組み方と物の値は [airport.md](../airport.md) の「小さい空港（ヘリポート）」。
 
-![格納庫なしの形・格納庫つきの形・今の 3 升の形](../../site/public/spec/air-heliport.png)
+![格納庫なしの形・格納庫つきの形・今の 3 升の形](https://github.com/128-bit-net/pak256/blob/be03f89b584726c40f653bbf44c38a98388e8e1e/site/public/spec/air-heliport.png?raw=true)
 
 ## 確かめたこと
 
