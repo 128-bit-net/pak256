@@ -1,8 +1,8 @@
-"""食品の産業（穀物の農場 → 食品工場 → 食料品店）の表と、まだ本番の絵の無い物の仮の絵を書き出す（docs/industry.md）。MIT License。
+"""食品の産業（穀物の農場 → 食品工場 → 食料品店）の表と、農地の畑の絵を書き出す（docs/industry.md）。MIT License。
 
-仮の絵は色の違う面だけの物で、建物の本番の絵は Blender で描く（#1604〜#1606。農場と食品工場は blender/ で描いた）。
-農地の畑の絵は grain_field_art.py。置き換えたら tools/test_industry.py の
-PLACEHOLDER_ART から外す。座標とシートの並び、表を書く部品は ../industry_art.py。
+建物の絵は Blender で描く（blender/。#1604〜#1606）。農地の畑の絵は grain_field_art.py。
+仮の色の面の絵で物を足すときは、tools/test_industry.py の PLACEHOLDER_ART に足し、本番の絵にしたら外す。
+座標とシートの並び、表を書く部品は ../industry_art.py。
 
 使い方（Pillow が要る。書き出した表と PNG は git に入れる）:
     python -X utf8 objects/industry/food_chain/draw_food_chain.py
@@ -90,6 +90,12 @@ OBJECTS = [GRAIN_FARM, FOOD_FACTORY, STORE_OLD, STORE_NEW]
 for _o in OBJECTS:
     if "png_by" not in _o:
         _o["art"] = "仮の色の面"
+
+# 食料品店の 2 形は本番の絵（#1606）。PNG は blender/ が描き、ここは表だけを書く
+for _o in (STORE_OLD, STORE_NEW):
+    _o.update(art="Blender", seasons=2, layouts=4, lit=True, png_by=f"blender/render_{_o['key']}.py")
+    _o["note"] = _o["note"].replace("。仮の絵）", "）")
+    _o["height_clearance"] = 1   # 配置 0 の段数。市場の館は回すと屋根が高く写り、2 段になる
 
 
 def quad(d, x0, y0, x1, y1, z, color):

@@ -38,7 +38,8 @@ ART = (
 LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant",
                 "industry/oil_chain/oil_field", "industry/oil_chain/refinery", "industry/oil_chain/gas_station_a", "industry/oil_chain/gas_station_b",
                 "industry/steel_chain/iron_mine", "industry/steel_chain/steel_mill", "industry/steel_chain/builders_yard", "industry/steel_chain/builders_yard_b",
-                "industry/wood_chain/furniture_store_b", "industry/food_chain/food_factory", "industry/food_chain/grain_farm")
+                "industry/wood_chain/furniture_store_b", "industry/food_chain/food_factory", "industry/food_chain/grain_farm",
+                "industry/food_chain/food_store", "industry/food_chain/food_store_1900")
 LIT_ART = ("station/ports/quay_busy",   # 床の光（#1288）の昼の打ち消しで下の色が変わる
            "station/station_houses/station_shelter",
            "city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
@@ -129,6 +130,7 @@ def levelled_names():
         names.update(f"city/{folder}/{b['key']}" for b in _load(f"city/{folder}/draw_{folder}.py").BUILDINGS)
     names.update(f"power/blender/{k}" for k in _load("power/power_layout.py").PARTS)
     names.update(f"industry/steel_chain/{k}" for k in _load("industry/steel_chain/blender/sheet.py").ORIGINS)
+    names.update(_load("industry/food_chain/blender/render_food_store.py").LEVEL_NAMES.values())
     return names
 
 
@@ -149,6 +151,7 @@ class GreyArtTest(unittest.TestCase):
                     "city/town_blocks/blender/render_town_blocks.py",
                     "city/town_towers/blender/render_town_towers.py",
                     "industry/steel_chain/blender/sheet.py",
+                    "industry/food_chain/blender/render_food_store.py",
                     "power/blender/render_power.py"}
         for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
             rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")

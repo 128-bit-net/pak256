@@ -27,8 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 名前で決める発電所を足すときは、ここにも足す。
 POWER_PLANTS_BY_NAME = {"pak256_coal_kraftwerk"}
 
-# 本番の絵（Blender の絵と夜の灯り）がまだの産業。表の名前（<名前>.yaml）。描いた issue で外す（#1604〜#1606）
-PLACEHOLDER_ART = {"food_store_1900", "food_store"}
+# 本番の絵（Blender の絵と夜の灯り）がまだの産業。表の名前（<名前>.yaml）。描いた issue で外す
+PLACEHOLDER_ART = set()
 
 CELL_SIZES = (256, 512)
 CLEAR = (0xE7, 0xFF, 0xFF)  # 透明色
@@ -360,7 +360,7 @@ class IndustryTest(unittest.TestCase):
             with self.subTest(name=os.path.basename(p)):
                 self.assertEqual(season_problems(d), [])
                 seen += any(isinstance(leaf, dict) for _ in [0] for leaf in _leaves(d))
-        self.assertEqual(seen, 16, "季節の絵を持つ産業は 16 のはず")
+        self.assertEqual(seen, 19, "季節の絵を持つ産業は 19 のはず")
 
 
 # 夜の灯り（#975）。名前: (front の画素の下限, back の作業灯 4D4D4D の下限（#1004）, back の赤い灯 FF211D の下限)。季節ごと
@@ -369,7 +369,7 @@ LIT_MAX = {"coal_mine": (32, 0), "coal_power_plant": (40, 17), "forest_plantatio
            "furniture_factory": (10, 0), "furniture_store": (0, 0), "furniture_store_b": (20, 0), "sawmill": (8, 0),
            "gas_station_a": (0, 0), "gas_station_b": (30, 0), "refinery": (130, 15), "oil_field": (30, 0),
            "iron_mine": (60, 0), "steel_mill": (130, 1400), "builders_yard": (60, 0), "builders_yard_b": (40, 0),
-           "food_factory": (90, 6), "grain_farm": (20, 0)}
+           "food_factory": (90, 6), "grain_farm": (20, 0), "food_store": (0, 0), "food_store_1900": (0, 0)}
 LIT_MIN = {
     "coal_mine": (300, 20, 0),
     "coal_power_plant": (3000, 28, 10),
@@ -388,6 +388,8 @@ LIT_MIN = {
     "builders_yard_b": (500, 20, 0),
     "food_factory": (1200, 50, 2),
     "grain_farm": (100, 6, 0),
+    "food_store": (1500, 0, 0),
+    "food_store_1900": (2200, 0, 0),
 }
 
 
