@@ -16,8 +16,8 @@ import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-for _p in ("decor", "fields"):
-    sys.path.insert(0, os.path.join(HERE, "..", "..", "scenery", _p))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "scenery", "decor"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "scenery", "fields"))
 import field_art as A  # noqa: E402
 import ground_decor as D  # noqa: E402
 import palette as P  # noqa: E402

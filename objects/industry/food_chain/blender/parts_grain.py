@@ -8,8 +8,10 @@ import random
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
-for q in ("objects/scenery/decor", "objects/industry/wood_chain/blender", "objects/city/town_buildings/blender", "objects/industry/blender"):
-    sys.path.insert(0, os.path.join(ROOT, *q.split("/")))
+sys.path.insert(0, os.path.join(ROOT, "objects", "scenery", "decor"))
+sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "wood_chain", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "objects", "city", "town_buildings", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "objects", "industry", "blender"))
 from mathutils import Vector, noise  # noqa: E402
 import parts_old as O  # noqa: E402
 from common import G, box  # noqa: E402

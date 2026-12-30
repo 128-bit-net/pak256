@@ -24,7 +24,7 @@
 | `pak256_furniture_store_1900` | 家具店 / Furniture Store（1836〜1940 年） | 2x2 タイル | れんがの 2 階建ての通りの店・奥の瓦屋根の倉・荷さばき場と箱馬車・大きな椅子の看板・敷石の歩道（Blender の絵。夏と雪） | 煙突の上まで約 17m |
 | `pak256_furniture_store` | 家具店 / Furniture Store（1940 年〜） | 2x2 タイル | 2 階建ての陳列窓の店・奥の倉庫・荷さばき場・大きな椅子の飾り・駐車場（Blender の絵。夏と雪） | 屋上の設備まで 10.4m |
 | `pak256_oil_field` | 油田 / Oil Field | 2x2 タイル | 首を振るポンプ 3 基・分離器・原油のタンク 3 基・詰所・積み込み場（Blender の絵。夏と雪。ポンプは 8 コマ） | 高さ 10.4m |
-| `pak256_grain_farm` | 穀物の農場 / Grain Farm | 2x2 タイル | 石の丸い倉 2 本と 2 棟で脱穀場を囲む中庭・俵の小屋・袋と木箱（Blender の絵。夏と雪）。農地の畑は 5 枚の絵（芽・緑・実り・刈り跡・雪。`grain_field_art.py`） | 倉の先まで約 16m |
+| `pak256_grain_farm` | 穀物の農場 / Grain Farm | 2x2 タイル | 石の丸い倉 2 本と 2 棟で脱穀場を囲む中庭・俵の小屋・袋と木箱（Blender の絵。夏と雪）。農地の畑は 5 枚の絵（芽・緑・実り・刈り跡・雪。`grain_field_art.py`。[絵の記録](records/2026-12-30_grain-farm-art.md)） | 倉の先まで約 16m |
 | `pak256_refinery` | 製油所 / Refinery | 3x3 タイル | 蒸留塔・加熱炉・丸いタンク・球形のタンク・配管・煙突（Blender の絵。夏と雪） | 煙突 29m |
 | `pak256_gas_station_1930` | 給油所 / Filling Station（1921〜1970 年） | 1x1 タイル | 小さな事務所・手回しの給油機・ひさし（Blender の絵。夏と雪） | 約 4m |
 | `pak256_gas_station` | 給油所 / Gas Station（1970 年〜） | 1x1 タイル | 平らな大屋根・給油の島・売店（Blender の絵。夏と雪） | 約 5m |

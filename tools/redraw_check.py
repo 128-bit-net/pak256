@@ -174,6 +174,7 @@ LIBRARIES = (
     "objects/gui/logo.py",
     "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）（draw_gui.py・blender/render_construction.py が読む）
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
+    "objects/industry/food_chain/grain_field_art.py",  # 穀物の農場の畑の絵（draw_food_chain.py が読む）
     "objects/industry/industry_art.py",
     "objects/power/power_layout.py",  # 送電線の寸法・電線の高さ（draw_power.py・blender/ のモデルが読む）
     "objects/scenery/decor/ground_decor.py",  # 地面の飾りの坂への投影（fields/ の draw_fields.py が読む）

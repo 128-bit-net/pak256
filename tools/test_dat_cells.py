@@ -68,6 +68,7 @@ INTENTIONAL = [
       for key, n in (("frontimage", 4), ("frontdiagonal", 6))),
     ("pak256_refinery", "frontimage", 48, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空（4 向きの 12 ずつ。#1430）"),
     ("pak256_oil_field", "frontimage", 48, "夜の灯りの無いタイル（配置 2 が 2 つ、配置 3 が 1 つ）は手前の絵が空（16 ずつ。#1430）"),
+    ("pak256_grain_farm", "frontimage", 20, "夜の灯りの無いタイルは手前の絵が空（4 向きの夏と雪で 20。#1604）"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),
     *((f"pak256_{n}_catenary", "backimage", 9, _CATENARY) for n in ("narrow", "wide")),  # 絵は標準軌の架線と同じ（#1546）
     ("pak256_tram_catenary", "backimage", 11, _CATENARY),
