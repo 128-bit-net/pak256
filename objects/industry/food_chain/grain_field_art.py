@@ -40,7 +40,7 @@ SEASONS = (
     dict(key="snow", tall=0.24, leaf=0.0, ear=0.0, row=0.70, keep=0.30, shade=0.05,
          base=(150, 142, 130), stem=(158, 142, 112), blade=(158, 142, 112), tip=(158, 142, 112)),
 )
-SNOW = np.array((192, 202, 217.0))
+SNOW = (np.array(P.SNOW_LIGHT, float) + P.SNOW_HOLLOW) / 2   # 景観の雪の明るい所と窪みの間
 
 
 def smooth(a, b, x):

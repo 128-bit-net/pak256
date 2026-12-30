@@ -1,6 +1,7 @@
-"""食品の産業（穀物の農場 → 食品工場 → 食料品店）の表と仮の絵を書き出す（docs/industry.md）。MIT License。
+"""食品の産業（穀物の農場 → 食品工場 → 食料品店）の表と、まだ本番の絵の無い物の仮の絵を書き出す（docs/industry.md）。MIT License。
 
-絵は色の違う面だけの仮の物で、本番の絵は Blender で描く（#1604〜#1606）。置き換えたら tools/test_industry.py の
+仮の絵は色の違う面だけの物で、建物の本番の絵は Blender で描く（#1604〜#1606）。農地の畑の絵は grain_field_art.py。
+置き換えたら tools/test_industry.py の
 PLACEHOLDER_ART から外す。座標とシートの並び、表を書く部品は ../industry_art.py。
 
 使い方（Pillow が要る。書き出した表と PNG は git に入れる）:
@@ -21,7 +22,7 @@ CELL = 256
 FIELD_NAME = "pak256_grain_field"
 
 # 農地の絵（grain_field_art.py）: 1〜3 月・4〜6 月・7〜9 月・10〜12 月・雪（本体は最後の 1 枚を雪に使う。obj/field.cc）
-FIELD_IMAGES = 5
+FIELD_IMAGES = len(grain_field_art.SEASONS)
 
 GRAIN_FARM = dict(
     key="grain_farm", name="pak256_grain_farm", w=2, h=2,
