@@ -29,11 +29,11 @@ GRAIN_FARM = dict(
     dat={
         "location": "Land", "mapcolor": 31, "distributionweight": 1,
         "outputgood": ["grain"], "outputcapacity": [800],
-        "productivity": 200, "range": 80,
+        "productivity": 225, "range": 80,
         "electricity_amount": 0, "electricity_boost": 0,
         "mail_demand": 0, "mail_boost": 0, "passenger_demand": 8, "passenger_boost": 500,
         "fields": FIELD_NAME, "production_per_field": 5,
-        "min_fields": 10, "start_fields": 20, "max_fields": 40,
+        "min_fields": 8, "start_fields": 12, "max_fields": 12, "probability_to_spawn": 0,
         "needs_ground": 1, "intro_year": 1870,
     },
     note="穀物の農場（仮の絵）。2x2 タイル。農地を持つ。値は pak128 の grain_farm_w_fields が目安",

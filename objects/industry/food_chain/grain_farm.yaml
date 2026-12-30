@@ -9,7 +9,7 @@ mapcolor: 31
 distributionweight: 1
 outputgood: [grain]
 outputcapacity: [800]
-productivity: 200
+productivity: 225
 range: 80
 electricity_amount: 0
 electricity_boost: 0
@@ -19,9 +19,10 @@ passenger_demand: 8
 passenger_boost: 500
 fields: pak256_grain_field
 production_per_field: 5
-min_fields: 10
-start_fields: 20
-max_fields: 40
+min_fields: 8
+start_fields: 12
+max_fields: 12
+probability_to_spawn: 0
 needs_ground: 1
 intro_year: 1870
 dims: 2,2

@@ -411,6 +411,8 @@ def field_group_problems(factory, fields):
     elif not low <= start <= high:
         problems.append(f"min_fields {low} <= start_fields {start} <= max_fields {high} でない"
                         "（start が min 未満だと、最大まで置き続ける。simfab.cc）")
+    if factory.get("probability_to_spawn") != 0:
+        problems.append("probability_to_spawn は 0 と書く（省くと本体の既定 10 になり、建てた後も畑が増える）")
     return problems
 
 
@@ -457,9 +459,9 @@ class ChainTest(unittest.TestCase):
 
     def test_field_group_checker(self):
         fields = {"f": {"image": {0: "a", 1: "b"}}}
-        ok = {"fields": "f", "min_fields": 10, "start_fields": 20, "max_fields": 40}
+        ok = {"fields": "f", "min_fields": 8, "start_fields": 12, "max_fields": 12, "probability_to_spawn": 0}
         self.assertEqual(field_group_problems(ok, fields), [])
-        for broken in ({"start_fields": 5}, {"start_fields": 50}, {"fields": "g"}, {"min_fields": None}, {"has_snow": 2}):
+        for broken in ({"start_fields": 5}, {"start_fields": 50}, {"fields": "g"}, {"min_fields": None}, {"has_snow": 2}, {"probability_to_spawn": None}, {"probability_to_spawn": 10}):
             self.assertNotEqual(field_group_problems({**ok, **broken}, fields), [], broken)
 
     def test_goods_have_vehicles(self):

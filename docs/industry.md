@@ -177,7 +177,7 @@ pak128 の `grain_farm_w_fields`・`cannery`・`food_processing_plant`・`superm
 |---|---|---|---|
 | 大きさ・`location` | 2x2・`Land` | 3x3・`Land` | 2x2・`City` |
 | `distributionweight` | 1 | 1 | 1 |
-| `productivity` / `range` | 200 / 80 | 400 / 100 | 350 / 200 |
+| `productivity` / `range` | 225 / 80 | 400 / 100 | 350 / 200 |
 | `inputgood` | | `grain` | `canned_food` |
 | `inputcapacity` / `inputfactor` | | 5000 / 125 | 6000 / 100 |
 | `outputgood` / `outputcapacity` | `grain` / 800 | `canned_food` / 800 | |
@@ -187,8 +187,8 @@ pak128 の `grain_farm_w_fields`・`cannery`・`food_processing_plant`・`superm
 | `intro_year`（`retire_year`） | 1870 | 1870 | 1870（1960）・1960 |
 
 - 倉庫・電気・旅客・郵便の値の出どころ: 農場は `grain_farm_w_fields`、食品工場は `cannery`（`inputcapacity` だけ `food_processing_plant` の `flour` の 5000）、食料品店は `supermarket`。
-- 農場は**農地**（`obj=field`、`pak256_grain_field`）を持つ。`production_per_field` 5、`min_fields` 10・`start_fields` 20・`max_fields` 40、`probability_to_spawn` は既定の 10（生産 256 回ごとに 0.1%）。農地の絵は 1〜3 月・4〜6 月・7〜9 月・10〜12 月・雪の 5 枚で、向きは無い。
-- `start_fields` は `min_fields` 以上で書く（`tools/test_industry.py` が検査する）。始めの枚数は、`min_fields` から `start_fields` − 1 の間の乱数（`simfab.cc`）。
+- 農場は**農地**（`obj=field`、`pak256_grain_field`）を持つ。`production_per_field` 5、`min_fields` 8・`start_fields` 12・`max_fields` 12、`probability_to_spawn` は 0（建てた後は増えない）。始めは 8〜11 枚で、2x2 の農場を囲む輪（12 升）に収まる。`min_fields` が 8 なので、何枚かは撤去できる。畑を小さくした分は `productivity` を足して 225 にした（始めの 8〜11 枚の平均で、農場の出力は約 314、食品工場が使う穀物は約 560。店 1・工場 1・農場 2 前後。[#1603](https://github.com/128-bit-net/pak256/issues/1603)）。農地の絵は 1〜3 月・4〜6 月・7〜9 月・10〜12 月・雪の 5 枚で、向きは無い。
+- `start_fields` は `min_fields` 以上、`probability_to_spawn` は 0 で書く（省くと既定の 10 になる。`tools/test_industry.py` が検査する）。始めの枚数は、`min_fields` から `start_fields` − 1 の間の乱数（`simfab.cc`）。
 - 農地の動き（ゲームで確かめた。[記録](records/2026-12-30_food-chain-check.md)）: 農場の近くの平らな空き地に置かれ、**木と地面の飾り（景観の畑・茂み・岩）は消える**。道・線路・建物・目印（自社・公共）の升には置かない。`min_fields` より多い畑は撤去でき、農場を撤去すると全部消える。
 
 ## 発電所の名前の約束
