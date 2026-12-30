@@ -185,7 +185,7 @@ def pass_dims(spec, spec_path, out, env):
     dims = {}
     ways = spec.get("ways", ())
     if spec.get("kind") == "rail_crossing":
-        ways = ways[::-1]  # 描くのは下の標準軌（ways[0]）のレールだけ。同じキーは標準軌の値が勝つよう、狭軌を先に重ねる
+        ways = ways[::-1]  # 描くのは下の道（ways[0]）のレールだけ。同じキーは下の道の値が勝つよう、上の道を先に重ねる
     for rel in ways:  # 踏切は、交わる 2 つの道の寸法に自分の dims を重ねる
         way_path = os.path.join(os.path.dirname(spec_path), rel, "way.json")
         with open(way_path, encoding="utf-8") as f:
