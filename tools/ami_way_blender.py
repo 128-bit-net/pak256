@@ -376,7 +376,7 @@ def road_profile(name, **extra):
     return profile
 
 
-CURB_FLAT_H = 0.004  # 下げた帯の高さ（約 1cm）。0 にすると路面の板と同じ面になり、どちらの色が出るか決まらない
+CURB_FLAT_H = 0.004  # 下げた帯の高さ（約 1cm。下の板とぴったり同じ面にはしない）。この高さの帯は、画面では路面の板に隠れて縁石の色が出ない
 CURB_CUT = 0.04  # 分岐の角を切る位置（ns の帯の面からの距離。約 0.1m、画面で 2px 以下）
 
 
@@ -396,9 +396,11 @@ def flatten_curb_sides(ob):
     bm = bmesh.new()
     bm.from_mesh(me)
     if long_faces(bm, 1):
-        for x in sorted({round(f.verts[0].co.x, 3) for f in long_faces(bm, 0)}):
-            for side in (-CURB_CUT, CURB_CUT):
-                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x + side, 0, 0), plane_no=(1, 0, 0))
+        # ns の帯の外側だけで切る（帯の中で切ると、まっすぐ通る ew の帯にその頂点が高いまま残り、点になる）
+        xs = [f.verts[0].co.x for f in long_faces(bm, 0)]
+        for band in ([x for x in xs if x > 0], [x for x in xs if x < 0]):
+            for x in (min(band) - CURB_CUT, max(band) + CURB_CUT) if band else ():
+                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x, 0, 0), plane_no=(1, 0, 0))
     at = lambda v: (round(v.co.x, 3), round(v.co.y, 3))
     faces = long_faces(bm, 1)
     kept = {at(v) for f in long_faces(bm, 0) for v in f.verts}
