@@ -166,6 +166,7 @@
 
 | 物 | 入れた所 | 路線に入れたとき |
 |---|---|---|
+| 目印の看板（`Marked`。`objects/gui/gui_symbols.py` の `marked_sign`。[#1623](https://github.com/128-bit-net/pak256/issues/1623)） | 板の面を色1（左上が段 4、右下が段 3。上の端は段 6、下の端は段 2）。白と濃い縁・柱・影は決まった色。持ち主は置いた会社（AI の会社が場所を決める間の仮の印も同じ絵で、その会社の色になる）。`draw_gui.safe` の `keep` に色1 を渡して、特別な色をずらさずに書き出す | — |
 | バス（`pak256_bus`・`pak256_city_bus`） | 窓の下（`pak256_bus` は帯を窓の枠の下端まで広げた 0.62〜1.44m。`pak256_city_bus` は下の赤の面と窓の下の帯）を色1（前 = 段 5・側面 = 段 4・後ろ = 段 3）。窓から上の車体は淡い灰で、屋根・窓・台車は決まった色。Blender の絵（`common.player_mat`・`common.player_paint`。[#821](https://github.com/128-bit-net/pak256/issues/821)。[blender-art.md](blender-art.md)） | 路線の色になる見込み（電車 4 形と同じ仕組み） |
 | ボンネットバス（`pak256_bus_1930`。[#1290](https://github.com/128-bit-net/pak256/issues/1290)） | 鼻と、客室の窓の下の面の全部を色1（前と鼻の上の面 = 段 5・側面 = 段 4・後ろ = 段 3。戸の下の板は 1 段下）。窓から上の車体は淡い灰、泥よけは黒 | 路線の色になる見込み |
 | ボンネット型の貨物のトラック 4 形（`pak256_coal_truck_1930`・`pak256_log_truck_1930`・`pak256_furniture_truck_1930`・`pak256_steel_truck_1930`。[#1290](https://github.com/128-bit-net/pak256/issues/1290)） | 運転台と鼻を色1（前 5・側 4・後ろ 3・上 6。戸は 2 段下）。泥よけは黒、荷台と積み荷は決まった色 | 路線の色になる見込み |

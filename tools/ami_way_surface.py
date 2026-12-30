@@ -8,6 +8,7 @@
 - 縁の物（側溝・笠石の目地）は、縁からの距離と縁に沿う距離で決める。升の辺は、いつも石 1 つの真ん中に来る。
 - 舗装の地（asphalt）は、街の道路・街どうしの道路・橋などの床・軌道の間で同じ物を使う。境で色が変わらない。
 - 舗装の色は、描いた後に level_pavement でも整え（夜に赤く浮く明るさの段を使わない）、grain_pavement が 1 画素の粒を入れる（#1193）。
+- 土の道とコンクリートの道は、描いた後の level_dirt・level_concrete が専用の粒とざらつきを入れる（#1616）。
 - マンホールは丁字・十字だけに置く（直線は同じ絵が並ぶので、置くと列に見える）。
 
 見た目は way.json の look（道路は ROADS・石畳の SETTS・土の道の DIRTS・コンクリートの道の MIDS、軌道は TRAMS、運河は CANALS の名前）。省くと、この部品は使わず AMI の材質のまま。
@@ -54,7 +55,8 @@ SETT_SEED = 1329
 # 土の道（#1408）。ragged は縁の出入りの幅、cut は路面の端からこれより内側だけを塗る幅（どちらも 1 = 2.64m）、rut はわだちの暗さ、rut_wide は
 # わだちの半分の幅。only は残す部品（歩道・縁石・線は持たない）
 DIRTS = {
-    "dirt": dict(ragged=0.50, cut=0.40, rut=0.26, rut_wide=0.42, curb=None, crosswalk=False, only=("asphalt",)),
+    # pebble は路面の絵に描く明るい小石の濃さ。濃いと、かたまりが升ごとに並ぶ明るい筋に見える（小石は描いた後の level_dirt が散らす。#1616）
+    "dirt": dict(ragged=0.50, cut=0.40, rut=0.26, rut_wide=0.42, curb=None, crosswalk=False, only=("asphalt",), pebble=0.25),
 }
 # 中速の道路（#1530）。縁石・側溝・横断歩道は無い。色はどれも、描いた後の値（0〜255。8 段きざみの段の真ん中に置く）。only は残す部品、
 # level は路面の板の切り口も平らと同じ光にする（縁が点線に見える）
@@ -648,7 +650,7 @@ def dirt_road_image(look, paths, corners, half, wear, lane, snow):
     rgb = blend(rgb, DRY * tone[..., None], ramp(ragged, 1.15, 0.45))
     rgb = rgb * (1 - look["rut"] * rut)[..., None]
     pebble = ramp(noise(60, 84), 0.74, 0.84) * (1 - rut)  # 小石
-    rgb = blend(rgb, np.asarray((0.26, 0.22, 0.17)), 0.7 * pebble)
+    rgb = blend(rgb, np.asarray((0.26, 0.22, 0.17)), look["pebble"] * pebble)
     if snow:  # 縁ほど多く残る雪
         w = into + 0.20 * (noise(7, 61) - 0.5) + 0.12 * (noise(19, 62) - 0.5)
         cover = (0.45 * ramp(w, 1.5, 1.1) + 0.3 * ramp(w, 0.95, 0.7) + 0.15) * (1 - 0.55 * rut)
