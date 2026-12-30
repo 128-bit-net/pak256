@@ -10,8 +10,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IND = os.path.abspath(os.path.join(HERE, "..", ".."))
-for d in ("wood_chain", "steel_chain", "oil_chain"):
-    sys.path.insert(0, os.path.join(IND, d, "blender"))
+sys.path.insert(0, os.path.join(IND, "wood_chain", "blender"))
+sys.path.insert(0, os.path.join(IND, "steel_chain", "blender"))
+sys.path.insert(0, os.path.join(IND, "oil_chain", "blender"))
 sys.path.insert(0, os.path.join(IND, "blender"))
 import parts_old_store as B  # noqa: E402
 import parts_steel as T  # noqa: E402
@@ -34,6 +35,8 @@ def food_mats(P, lanes=()):
     add("grain", (0.690, 0.430, 0.105), rough=0.95, spec=0.08, noise=(1.6, 0.10), bump=(16, 0.7))
     add("sack", (0.560, 0.450, 0.280), rough=0.95, spec=0.08, noise=(2.0, 0.10))
     add("sack_hi", (0.660, 0.550, 0.365), rough=0.95, spec=0.08, noise=(2.0, 0.08))
+    for key in ("sack", "sack_hi"):
+        m[key + "_dry"] = m[key].copy()
     add("tin", (0.560, 0.580, 0.590), rough=0.35, metal=0.3, spec=0.5)
     add("tin_hi", (0.700, 0.715, 0.720), rough=0.35, metal=0.2, spec=0.5)
     add("label", (0.500, 0.075, 0.045), rough=0.55, spec=0.3)
@@ -41,6 +44,7 @@ def food_mats(P, lanes=()):
     T.worn_brick(m["silo"], P, 0.06)
     m["yard"] = F.ground("fo_yard", (0.345, 0.318, 0.272), P, panel=(2.2, 2.2), var=0.05, joint=0.82, dirt=(0.17, 0.145, 0.115), noise_=(2.2, 0.06))
     T.worn_paving(m["yard"], P, (2.2, 2.2), var=0.07, crack=0.0, oil=0.22, oil_color=(0.12, 0.10, 0.08), dust=0.25, dust_color=(0.43, 0.36, 0.24), lines=lanes)
+    m["dock"] = m["coping"].copy()                                     # 荷台の上面（ひさしの下は冬も雪が無いので、名前を分ける）
     return m
 
 
@@ -65,8 +69,8 @@ def bow(a, z, r, rise, n=10):
     return [(a + r * math.cos(math.pi * i / n), z + rise * math.sin(math.pi * i / n)) for i in range(n + 1)]
 
 
-def arch(k, side, p, a, z, w, h, nx=2, ny=3, rise=None, frame="sash_w"):
-    """上が弧の窓（z から弧の始まりまで h）。弧の上は明るい煉瓦の迫り石"""
+def arch(k, side, p, a, z, w, h, nx=2, ny=3, rise=None, frame="sash_w", light=None):
+    """上が弧の窓（z から弧の始まりまで h）。弧の上は明るい煉瓦の迫り石。light は夜の灯りの名前（tools/lights.py）"""
     rise = w * 0.22 if rise is None else rise
     t = z + h
     k.prism("brick_hi", side, p, bow(a, t, w / 2 + 0.36, rise + 0.36), -0.05, 0.075)
@@ -78,14 +82,18 @@ def arch(k, side, p, a, z, w, h, nx=2, ny=3, rise=None, frame="sash_w"):
             c = a - w / 2 + w * i / nx
             top = t + rise * math.sqrt(max(0, 1 - ((c - a) / (w / 2)) ** 2)) - 0.05
             k.wall(frame, side, p, c - 0.06, c + 0.06, 0, 0.14, t, top)
+    if light:
+        F.light_window(k, side, p, a, z, w, h, ny, light, frame, nx=nx)
+        k.wall(F.lit(k, "glass_hi", light), side, p, a - w / 2 + 0.18, a + w / 2 - 0.18, 0.0, 0.014, t - 0.2, t)      # 弧との間（空けると黒い点が並ぶ）
+        k.prism(F.lit(k, "glass_hi", light), side, p, bow(a, t, w / 2 - 0.2, rise - 0.1), -0.05, 0.135)
 
 
-def rows(k, side, p, a0, a1, n, zs, w, h, skip=(), pier=True, top=None, nx=2, ny=3):
-    """窓の列。zs は階ごとの窓の下端。skip は (階, 番号)"""
+def rows(k, side, p, a0, a1, n, zs, w, h, skip=(), pier=True, top=None, nx=2, ny=3, light=None):
+    """窓の列。zs は階ごとの窓の下端。skip は (階, 番号)。light は {(階, 番号): 夜の灯りの名前}"""
     for j, z in enumerate(zs):
         for i in range(n):
             if (j, i) not in skip:
-                arch(k, side, p, a0 + (a1 - a0) * (i + 0.5) / n, Z0 + z, w, h, nx, ny)
+                arch(k, side, p, a0 + (a1 - a0) * (i + 0.5) / n, Z0 + z, w, h, nx, ny, light=(light or {}).get((j, i)))
     if pier:
         piers(k, side, p, a0, a1, n, Z0 + 0.8, top)
 
@@ -121,6 +129,8 @@ def canopy(k, x0, x1, y0, y1, z, posts=5, drop=0.6, mt="slate_dk"):
     k.convex("copper" if mt == "copper" else mt, [(x, y, zz) for x in (x0, x1) for y, zz in ((y0, z), (y1, z - drop), (y1, z - drop + 0.22), (y0, z + 0.22))], F.QUADS)
     k.box("frame", x0 - 0.05, x1 + 0.05, y1 + 0.005, y1 + 0.18, z - drop - 0.22, z - drop + 0.34)
     k.box("frame", x1 + 0.005, x1 + 0.16, y0, y1, z - drop - 0.1, z - drop + 0.16)
+    if "snow" in k.m:
+        k.convex("snow", [(x, y, zz) for x in (x0 + 0.03, x1 - 0.03) for y, zz in ((y0, z + 0.18), (y1 + 0.12, z - drop + 0.17), (y1 + 0.04, z - drop + 0.42), (y0, z + 0.42))], F.QUADS)
     n = round((x1 - x0) / 2.6)
     for i in range(1, n):
         x = x0 + (x1 - x0) * i / n
@@ -132,7 +142,7 @@ def canopy(k, x0, x1, y0, y1, z, posts=5, drop=0.6, mt="slate_dk"):
 
 def dock(k, x0, x1, y0, y1, h=1.1):
     k.box("concrete", x0, x1, y0, y1, Z0, Z0 + h - 0.16)
-    k.box("coping", x0 - 0.1, x1 + 0.1, y0, y1 + 0.12, Z0 + h - 0.16, Z0 + h)
+    k.box("dock", x0 - 0.1, x1 + 0.1, y0, y1 + 0.12, Z0 + h - 0.16, Z0 + h)
     return Z0 + h
 
 
@@ -172,14 +182,16 @@ def big_can(k, x, y, z, r, h):
             k.box("steel", x + sx * r * 0.6 - 0.2, x + sx * r * 0.6 + 0.2, y + sy * r * 0.6 - 0.2, y + sy * r * 0.6 + 0.2, z - 1.2, z)
     k.lathe("tin", (x, y, 0), ((0, z), (r + 0.16, z), (r + 0.16, z + 0.35), (r, z + 0.45), (r, z + h - 0.45), (r + 0.16, z + h - 0.35), (r + 0.16, z + h)), n=44)
     k.lathe("tin_hi", (x, y, 0), ((r + 0.16, z + h), (r - 0.2, z + h), (r - 0.2, z + h - 0.18), (r * 0.62, z + h - 0.18), (r * 0.6, z + h - 0.05), (0, z + h - 0.05)), n=44)
+    k.disc(x, y, z + h - 0.02, r + 0.05, 0.14)
     k.lathe("label", (x, y, 0), ((r, z + h * 0.2), (r + 0.06, z + h * 0.2), (r + 0.06, z + h * 0.8), (r, z + h * 0.8)), n=44)
     for q in (0.24, 0.70):
         k.lathe("cream", (x, y, 0), ((r + 0.06, z + h * q), (r + 0.1, z + h * q), (r + 0.1, z + h * (q + 0.06)), (r + 0.06, z + h * (q + 0.06))), n=44)
 
 
 # ---------- 荷 ----------
-def sacks(k, x, y, nx, ny, tiers, z=Z0, seed=1):
-    """穀物の袋の山（1 袋 1.3 × 0.85 × 0.5m）。上の段ほど少し引く"""
+def sacks(k, x, y, nx, ny, tiers, z=Z0, seed=1, dry=False):
+    """穀物の袋の山（1 袋 1.3 × 0.85 × 0.5m）。上の段ほど少し引く。dry: 屋根の下（冬も雪が載らない）"""
+    tail = "_dry" if dry else ""
     r = random.Random(seed)
     for t in range(tiers):
         for i in range(nx - (t > 1)):
@@ -187,11 +199,13 @@ def sacks(k, x, y, nx, ny, tiers, z=Z0, seed=1):
                 a = x + (i + 0.5 * (t > 1)) * 1.36 + r.uniform(-0.06, 0.06)
                 b = y + (j + 0.5 * (t > 2)) * 0.92 + r.uniform(-0.05, 0.05)
                 h = z + 0.5 * t
-                mt = "sack_hi" if r.random() < 0.5 else "sack"
+                mt = ("sack_hi" if r.random() < 0.5 else "sack") + tail
                 q = (a + 0.03, a + 1.27, b + 0.03, b + 0.85)
                 s = (a + 0.16, a + 1.14, b + 0.17, b + 0.71)
                 k.frustum(mt, s, h, q, h + 0.2)
                 k.frustum(mt, q, h + 0.2, s, h + 0.52)
+                if t == tiers - 1 and not dry:
+                    k.cap(*s, h + 0.5, 0.12, -0.05)
 
 
 def cans(k, x, y, nx, ny, z=Z0, h=1.0, r=0.36):
@@ -273,11 +287,16 @@ def fence(k, axis, a0, a1, p, h=1.45):
         k.box(mt, *((u0, u1, p - d, p + d) if axis == "x" else (p - d, p + d, u0, u1)), z0, z1)
     b("brick", a0, a1, 0.2, Z0, Z0 + h)
     b("stone", a0, a1, 0.3, Z0 + h, Z0 + h + 0.2)
+
+    def snow(u0, u1, d, z):
+        k.cap(*((u0, u1, p - d, p + d) if axis == "x" else (p - d, p + d, u0, u1)), z)
+    snow(a0, a1, 0.3, Z0 + h + 0.2)
     n = max(1, round((a1 - a0) / 6.6))
     for i in range(n + 1):
         c = a0 + 0.35 + (a1 - a0 - 0.7) * i / n
         b("brick", c - 0.34, c + 0.34, 0.34, Z0, Z0 + h + 0.35)
         b("stone", c - 0.44, c + 0.44, 0.44, Z0 + h + 0.35, Z0 + h + 0.58)
+        snow(c - 0.44, c + 0.44, 0.44, Z0 + h + 0.58)
 
 
 def gate(k, axis, a, p):

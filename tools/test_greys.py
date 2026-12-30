@@ -38,7 +38,7 @@ ART = (
 LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant",
                 "industry/oil_chain/oil_field", "industry/oil_chain/refinery", "industry/oil_chain/gas_station_a", "industry/oil_chain/gas_station_b",
                 "industry/steel_chain/iron_mine", "industry/steel_chain/steel_mill", "industry/steel_chain/builders_yard", "industry/steel_chain/builders_yard_b",
-                "industry/wood_chain/furniture_store_b")
+                "industry/wood_chain/furniture_store_b", "industry/food_chain/food_factory")
 LIT_ART = ("station/ports/quay_busy",   # 床の光（#1288）の昼の打ち消しで下の色が変わる
            "station/station_houses/station_shelter",
            "city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
@@ -70,6 +70,7 @@ ALLOW = {
     "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
     "city/town_buildings/house_porch": 1.5,  # こげ茶の屋根の軒先・煙突と白い縁の混色（約 1.1%。#1475）
     "city/large_buildings/office_tower_twin": 2.0,   # 赤い石の壁に接する淡い石の帯・窓枠・雪の縁の混色（#1052）
+    "industry/food_chain/food_factory": 2.0,   # れんがの壁に接する窓の縁・石の帯の混色と、れんがの照り返しを受けた敷石の日陰（約 1.3%。#1605）
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
     "city/attraction/stadium": 2.0,          # 赤い走路に、薄い雪と白い線が混ざった淡い桃色（赤紫の約 8 割は走路の中。走路の外は 0.6% 未満）
     "city/town_buildings/office_campanile": 3.0,   # 冬の寄棟屋根の、瓦の段の赤茶と白い雪の混色（約 2.7%。夏は段が赤茶のまま。#1052）
