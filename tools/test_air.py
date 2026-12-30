@@ -173,6 +173,12 @@ class AirportTest(unittest.TestCase):
                 self.assertGreaterEqual(hits["white"], 28, (i, row, hits))   # 手前の小屋に少し隠れる
                 self.assertGreaterEqual(hits["yellow"], 30, (i, row, hits))
                 self.assertGreater(min(at(i, row, 0.5, 0.5)), 150, (i, row, "H の横棒"))
+                # 手前の隣の升（南と東）へは何も出ない
+                for y in range(192, 256):
+                    for x in range(256):
+                        u, v = ((y - 128) / 64 + (x - 128) / 128) / 2, ((y - 128) / 64 - (x - 128) / 128) / 2
+                        if u > 1.03 or v > 1.03:
+                            self.assertEqual(sheet.getpixel((i * 256 + x, row * 256 + y))[3], 0, (i, row, x, y))
 
     def test_rotorcraft_stop_offsets(self):
         """回転翼機は、東向き・南向きの絵を後ろへ描いて停まる丸に合わせる（#1168。仮の対応）。飛行機の絵はずらさない。"""

@@ -203,7 +203,7 @@ def _is_license(rel):
 
 
 def clean_pak(dest, license=False):
-    """dest の中の、入れる種類の物（最上段の *.pak・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
+    """dest の中の、入れる種類の物（最上段の *.pak・compat.tab・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
 
     license があれば、許諾の文（LICENSE.md・CREDITS.md・LICENSES/。前の版の ami_license.txt も）も消す。
     """
@@ -288,14 +288,14 @@ def game_options(args):
 
 
 def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=False, pak_dir=None, license=False):
-    """pak と config/・text/・demo.sve を dest（本体の pak のフォルダ）に入れる。
+    """pak と config/・text/・compat.tab・demo.sve を dest（本体の pak のフォルダ）に入れる。
 
     dest の中身は配布の zip の pak256/ と同じ形（*.pak・config・text・demo.sve。license があれば許諾の文も。無ければ入れない）。
     license は、許諾の文（LICENSE.md・CREDITS.md・LICENSES/）も入れる（clean のときは古い物も消す）。
     zip のときは zip にある物だけ、build/pak/ のときは root と build にある物だけ（検査はしない）。pak_dir のときは入れない。
     zip_path があれば（root・build は使わない）、その zip（Release の物を含む配布の zip）から取る。無ければ手元で組んだ build/pak/ と config/・text/ から取る
     （配布用の許諾の検査は通さない。package.collect_runtime）。
-    clean は、入れる前に dest の古い *.pak・demo.sve・config/・text/ を消す（テストプレイのフォルダの入れ替え。ほかの物は残す）。
+    clean は、入れる前に dest の古い *.pak・compat.tab・demo.sve・config/・text/ を消す（テストプレイのフォルダの入れ替え。ほかの物は残す）。
     extra は、足りない物を別の pak から借りるときのファイル（試験のときだけ。コミットしない）。
     pak_dir があれば、build/pak/ の代わりにそのフォルダから取る（pak_dir_sources。zip_path とは一緒に渡せない）。
     ゲームの作業フォルダ（Game）も、テストプレイのフォルダに入れる道具（tools/install_local.py。#38）も、これで入れる。

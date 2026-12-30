@@ -5,9 +5,18 @@
 import glob
 import os
 import re
+import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import game  # noqa: E402
+
+# 公開した版の保存データのための読み替え。組は消さない（消すと、その版の地図が黙って別の物になる）
+EXPECTED = {("pak256_heliport", "pak256_runway"), ("pak256_heliport_stop", "pak256_heliport_single"),
+            ("pak256_heliport_through", "pak256_heliport_single")}
 
 
 def pairs():
@@ -30,6 +39,16 @@ class Compat(unittest.TestCase):
         lines, found = pairs()
         self.assertEqual(len(lines) % 2, 0, "古い名前と新しい名前の 2 行で 1 組")
         self.assertEqual(len({old for old, _ in found}), len(found), "同じ古い名前は 1 回（後の行が勝つ）")
+
+    def test_released_pairs_are_kept(self):
+        self.assertLessEqual(EXPECTED, set(pairs()[1]))
+
+    def test_game_tools_copy_it_into_the_pak(self):
+        """手元の組み立てと install_local.py が入れる物にも compat.tab がある。"""
+        self.assertTrue(game._is_runtime("compat.tab"))
+        with tempfile.TemporaryDirectory() as pak_dir:
+            open(os.path.join(pak_dir, "x.pak"), "wb").close()
+            self.assertIn("compat.tab", [name for name, _ in game.pak_dir_sources(pak_dir, ROOT)])
 
     def test_targets_exist_and_old_names_are_gone(self):
         names = object_names()
