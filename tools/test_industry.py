@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 名前で決める発電所を足すときは、ここにも足す。
 POWER_PLANTS_BY_NAME = {"pak256_coal_kraftwerk"}
 
-# 本番の絵（Blender の絵と夜の灯り）がまだの産業。表の名前（<名前>.yaml）。描いた issue で外す（#1604〜#1606）
+# 本番の絵（Blender の絵と夜の灯り）がまだの産業。表の名前（<名前>.yaml）。描いた issue で外す（#1604・#1605）
 PLACEHOLDER_ART = {"grain_farm", "food_factory"}
 
 CELL_SIZES = (256, 512)

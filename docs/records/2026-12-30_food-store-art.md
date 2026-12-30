@@ -17,7 +17,7 @@
 
 ![1960 年からの形の 3 案](2026-12-30_food-store-art/shapes-1960.jpg)
 
-使わなかった 4 案の台本は [drafts](2026-12-30_food-store-art/drafts/) に残した（`draft_store1900_a.py`・`draft_store1900_c.py`・`draft_store_b.py`・`draft_store_c.py` と、当時の部品の `parts_food_store.py`。`objects/industry/food_chain/blender/` に置くと動く形）。
+使わなかった 4 案の台本は [drafts](2026-12-30_food-store-art/drafts/) に残した（`draft_store1900_a.py`・`draft_store1900_c.py`・`draft_store_b.py`・`draft_store_c.py` と、当時の部品の `parts_food_store.py`。動かすときは `objects/industry/food_chain/blender/` の写しに置く。そのまま置くと本番の `parts_food_store.py` を上書きする）。
 
 ## 意味の木
 
@@ -61,7 +61,7 @@
 
 ## 本番の絵
 
-- 夏・雪・夜の灯り・4 向き（`render_food_store_1900.py`・`render_food_store.py`）。夜は、大窓と入口・アーチの中・半月のガラス・荷受けの棟の窓と、街灯とその足元が光る。
+- 夏・雪・夜の灯り・4 向き（`render_food_store_1900.py`・`render_food_store.py`）。夜は、市場の館は正面と裏の大窓・入口・アーチの中・高窓の一部・裏の窓、弓なりの店は半月のガラス・入口・陳列窓・左右の壁の窓・裏の窓と、2 形とも街灯とその足元が光る。
 - 敷地の手前の 2 辺の空く画素は塗った（歩道との間に芝が点線で見えないように）。
 - 上に空ける段数（`height_clearance`）は 1。市場の館は回すと 2 段になる向きがあるので、配置 0 の値を書いた。
 
