@@ -541,7 +541,8 @@ def ground_stamp(name, found):
         return None
     from PIL import Image
 
-    with Image.open(os.path.join(os.path.dirname(found[way]), way + ".png")) as img:
+    folder = os.path.dirname(found[way])
+    with Image.open(os.path.join(folder, way + ".png")) as img:
         rgb = img.convert("RGB")
     return f"{way} {hashlib.sha256(repr(rgb.size).encode() + rgb.tobytes()).hexdigest()}\n"
 
