@@ -82,8 +82,8 @@ def lattice(o, winter, extra=0.0, base=None):
         beam((sx * b0, sy * b0, 0), (sx * b1, sy * b1, top), 0.27 if near else 0.2, st if near else dk)
         if base is None:
             box("foot", sx * b0 - 0.28, sx * b0 + 0.28, sy * b0 - 0.28, sy * b0 + 0.28, 0, 0.35, con)
-            if winter:
-                heap(sx * b0, sy * b0, 0.6, 0.5)
+            if winter:      # 基礎の上の薄い雪の蓋。丸い雪の山は基礎より大きく、白い玉に見えた（#1631）
+                box("foot_snow", sx * b0 - 0.28, sx * b0 + 0.28, sy * b0 - 0.28, sy * b0 + 0.28, 0.35, 0.45, snow(), bevel=0.04)
         beam((sx * b1, sy * b1, top), (0, 0, top + 0.75), 0.2, st)
     zs = [0.35, 2.7, 4.8, 6.6, 8.1]
     if extra:
