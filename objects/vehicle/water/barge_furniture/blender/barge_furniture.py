@@ -1,6 +1,6 @@
 """家具はしけ（pak256_barge_furniture。屋根つき・動力なし。#1277）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel・canned_food、向きは V.DIRECTIONS）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel、向きは V.DIRECTIONS）。
 倉の上に、丸い屋根（帆布を張った覆い）を 6 枚かける。シートは 0 行 = 空（前の 3 枚の覆いを後ろの 3 枚の外へ滑らせて重ね、板張りの倉が見える）、
 1 行 = 積んだ絵（覆いを全部閉めて荷を濡らさない）。
 船体と端の甲板は、はしけで共有の objects/vehicle/water/blender/parts_barge.py（積んだ絵は船体が沈む）。灯り・煙は無い。
