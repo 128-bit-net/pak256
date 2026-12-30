@@ -99,7 +99,7 @@ def gabled(k, axis, a0, a1, b0, b1, h, rise, bands=(), roof="slate"):
     B.gable_roof(k, axis, a0, a1, b0, b1, Z0 + h + 0.05, Z0 + h + rise, roof, over=0.7, end=0.5)
 
 
-def pyramid(k, x0, x1, y0, y1, z, rise, mt="copper", o=0.5):
+def pyramid(k, x0, x1, y0, y1, z, rise, mt="copper", o=0.5, tip=1.3):
     """四角すいの屋根（縦の押さえと、上の飾り）"""
     xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
     q = (x0 - o, x1 + o, y0 - o, y1 + o)
@@ -108,7 +108,7 @@ def pyramid(k, x0, x1, y0, y1, z, rise, mt="copper", o=0.5):
     for x in q[:2]:
         for y in q[2:]:
             k.bar("tile_ridge", (x, y, z + 0.36), (xm, ym, z + rise), 0.24, 0.2)
-    k.rod("tile_ridge", xm, ym, z + rise - 0.2, z + rise + 1.3, 0.16, 0.08, 8)
+    k.rod("tile_ridge", xm, ym, z + rise - 0.2, z + rise + tip, 0.16, 0.08, 8)
 
 
 def vents(k, P, m, pts, r=0.62, h=1.5):
