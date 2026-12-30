@@ -7,14 +7,8 @@ pak256_airport
 Airport
 pak256_hangar
 Hangar
-pak256_heliport
-Heliport Pad
 pak256_heliport_single
-Heliport Stop (Single Tile)
-pak256_heliport_stop
-Heliport Stop (Terminal)
-pak256_heliport_through
-Heliport Stop (Through)
+Heliport Stop
 pak256_runway_large
 Large Runway
 pak256_runway_shoulder_ew_n
