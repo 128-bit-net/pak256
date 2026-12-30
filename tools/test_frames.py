@@ -165,6 +165,7 @@ class CursorFrameTest(unittest.TestCase):
         self.assertEqual(img.getpixel((128, 180))[3], 255, "升の中心の上に柱が無い")
         board = img.crop((97, 132, 160, 162))
         self.assertGreater(sum(n for n, c in board.getcolors() if c == (248, 248, 248, 255)), 200, "板の白い縁が無い")
+        self.assertGreater(sum(n for n, c in board.getcolors() if c == (48, 56, 72, 255)), 250, "板の濃い外の縁が無い（夜の雪で形が溶ける）")
 
     def test_builder(self):
         """Builder は細い枠（2 行）と、4 隅の太いかぎ（14 行まで。橙に、明るい段と暗い段。#943）。橙の外の端は地面の縁のままで、濃い縁取りだけが外へ少し出る（#552）。"""
