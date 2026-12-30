@@ -1,4 +1,4 @@
-"""package.py と build.py の Warning 検出の検査。python -X utf8 -m unittest discover -s tools -p "test_*.py" """
+"""package.py と、build.py の Warning 検出・組み立ての鍵の検査。python -X utf8 -m unittest discover -s tools -p "test_*.py" """
 import contextlib
 import io
 import os
@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -129,6 +130,58 @@ class DatOrderTest(unittest.TestCase):
         args = run.call_args[0][0]
         self.assertEqual([os.path.basename(a) for a in args[3:]], ["a.dat", "b.DAT", "c.dat"])
         self.assertFalse(any(a.endswith("/") for a in args[3:]))  # フォルダでなくファイルを渡す
+
+
+# 鍵を持ったまま眠る別のプロセス。引数は tools のフォルダと鍵のパス
+HOLD = """
+import sys, time
+sys.path.insert(0, sys.argv[1])
+import build
+with build.build_lock(sys.argv[2], 10):
+    print("locked", flush=True)
+    time.sleep(60)
+"""
+
+
+class BuildLockTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.lock = os.path.join(self.tmp.name, "build.lock")
+        here = os.path.dirname(os.path.abspath(__file__))
+        self.holder = subprocess.Popen([sys.executable, "-X", "utf8", "-c", HOLD, here, self.lock], stdout=subprocess.PIPE)
+        self.assertEqual(self.holder.stdout.readline().strip(), b"locked")
+
+    def tearDown(self):
+        self.holder.kill()
+        self.holder.wait()
+        self.holder.stdout.close()
+        self.tmp.cleanup()
+
+    def test_waits_and_gets_lock_after_holder_is_killed(self):
+        err = io.StringIO()
+        timer = threading.Timer(0.5, self.holder.kill)
+        timer.start()
+        with contextlib.redirect_stderr(err), build.build_lock(self.lock, 30, poll=0.05):
+            self.assertIsNotNone(self.holder.wait(10))  # 持ち主が切れるまでは入れない
+        timer.join()
+        self.assertEqual(err.getvalue().count("\n"), 1)
+        self.assertIn(f"PID {self.holder.pid}、", err.getvalue())
+
+    def test_main_stops_at_timeout_without_touching_output(self):
+        pak = os.path.join(self.tmp.name, "pak")
+        put(os.path.join(pak, "keep.pak"))
+        with mock.patch.object(build, "PAK_OUT", pak), mock.patch.object(build, "LOCK_TIMEOUT", 0), \
+                mock.patch.object(sys, "argv", ["build.py"]), self.assertRaises(SystemExit) as cm:
+            build.main()
+        self.assertIn("0 秒たっても終わらない", cm.exception.code)
+        self.assertTrue(os.path.exists(os.path.join(pak, "keep.pak")))
+
+    def test_same_process_can_lock_again(self):
+        self.holder.kill()
+        self.holder.wait()
+        for _ in range(2):
+            with build.build_lock(self.lock, 5, poll=0.05):
+                pass
 
 
 if __name__ == "__main__":
