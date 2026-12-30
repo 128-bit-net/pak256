@@ -254,7 +254,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 
 ## 路面電車
 
-[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は `infra/tram/` の `pak256_tram_track`・`pak256_tram_depot`（`waytype=tram_track`）。レールの間も石の `pak256_tram_track_cobble`（値は同じ。#1464）もある。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は Blender で描いた（[blender-art.md](blender-art.md)・[art-style.md](art-style.md) の 8 章。[#764](https://github.com/128-bit-net/pak256/issues/764)）。pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、表は `objects/vehicle/tram/draw_tram.py`（MIT）が書く。値を直すときは `SPEC1900`（初期の路面電車）・`SPEC`（路面電車）・`SPEC2`（市電）を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。絵は各物の `blender/render_*.py` が書く。検査は `tools/test_vehicle_tram.py` の `TestTram`。
+[#153](https://github.com/128-bit-net/pak256/issues/153)。軌道と車庫は `infra/tram/` の `pak256_tram_track`・`pak256_tram_depot`（`waytype=tram_track`）。レールの間も石の `pak256_tram_track_cobble`（#1464。建設費は同じ、速さは 60km/h、維持費は 6。#1636）もある。軌道は道路の上にも土の上にも敷ける。停留所は pak256 の `pak256_tram_stop`（[stations.md](stations.md)）。絵は Blender で描いた（[blender-art.md](blender-art.md)・[art-style.md](art-style.md) の 8 章。[#764](https://github.com/128-bit-net/pak256/issues/764)）。pak128 の絵は使っていない。置き場は `objects/vehicle/tram/`、表は `objects/vehicle/tram/draw_tram.py`（MIT）が書く。値を直すときは `SPEC1900`（初期の路面電車）・`SPEC`（路面電車）・`SPEC2`（市電）を直して流し直す（`python -X utf8 objects/vehicle/tram/draw_tram.py`）。絵は各物の `blender/render_*.py` が書く。検査は `tools/test_vehicle_tram.py` の `TestTram`。
 
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
