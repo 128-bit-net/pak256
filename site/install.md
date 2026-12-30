@@ -2,9 +2,9 @@
 
 ## 要る本体
 
-要る本体は **OTRP v64_3 の Windows 版**です。この pak の版は v64_3 で確かめました。v64_3_1 では、前の版の保存データの読み込みと起動だけを 1 回確かめました。ほかの版の OTRP、本家の Simutrans、Windows 以外の環境では確かめていません。
+要る本体は **OTRP の最新版の Windows 版**です。最新版は、配布元の Releases の一覧の一番上の版（プレリリースを含む）を指します。この pak の版は v64_3 で確かめました。v64_3_1 では、前の版の保存データの読み込みと起動だけを確かめました。本家の Simutrans と、Windows 以外の環境では確かめていません。
 
-OTRP は [配布元の Releases](https://github.com/teamhimeh/simutrans/releases) から v64_3 を入手します。「Latest」の印は v64_3 とは別の版に付いていることがあるので、版の番号で選んでください。本体の入れ方は [OTRP の wiki](https://github.com/teamhimeh/simutrans/wiki/OTRP-Home) など、配布元の案内を見てください。
+OTRP は [配布元の Releases](https://github.com/teamhimeh/simutrans/releases) の一覧の一番上の版を入手します。「Latest」の印が付いた版が、一番上より古いことがあります。本体の入れ方は [OTRP の wiki](https://github.com/teamhimeh/simutrans/wiki/OTRP-Home) など、配布元の案内を見てください。
 
 ## pak を置く
 
