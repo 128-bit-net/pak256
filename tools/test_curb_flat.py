@@ -92,6 +92,9 @@ class CurbFlatTest(unittest.TestCase):
         arm_end = [p for p in verts if abs(p[0]) == END and p[2] > hooks.CURB_FLAT_H]
         self.assertEqual(arm_end, [], "東西の腕の先は下げる")
 
+    def test_flat_height_is_far_below_the_curb(self):
+        self.assertLess(hooks.CURB_FLAT_H, 0.01, "下げた帯を高くすると、縦の面が点の列になる")
+
     def test_straight_curbs(self):
         verts, count = lowered([THROUGH])
         self.assertEqual({p[2] for p in verts}, {0.0, hooks.CURB_FLAT_H})
