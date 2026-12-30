@@ -1,4 +1,4 @@
-"""package.py と build.py の Warning 検出の検査。python -X utf8 -m unittest discover -s tools -p "test_*.py" """
+"""package.py と、build.py の Warning 検出・組み立ての鍵の検査。python -X utf8 -m unittest discover -s tools -p "test_*.py" """
 import contextlib
 import io
 import os
@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -129,6 +130,84 @@ class DatOrderTest(unittest.TestCase):
         args = run.call_args[0][0]
         self.assertEqual([os.path.basename(a) for a in args[3:]], ["a.dat", "b.DAT", "c.dat"])
         self.assertFalse(any(a.endswith("/") for a in args[3:]))  # フォルダでなくファイルを渡す
+
+
+# 鍵を持ったまま眠る別のプロセス。引数は tools のフォルダと鍵のパス
+HOLD = """
+import os, sys, time
+sys.path.insert(0, sys.argv[1])
+import build
+with build.build_lock(sys.argv[2], 10):
+    print(os.getpid(), flush=True)
+    time.sleep(60)
+"""
+
+
+class BuildLockTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.lock = os.path.join(self.tmp, "build.lock")
+
+    def hold(self):
+        """別のプロセスに鍵を持たせ、(Popen, その PID) を返す。"""
+        here = os.path.dirname(os.path.abspath(__file__))
+        holder = subprocess.Popen([sys.executable, "-X", "utf8", "-c", HOLD, here, self.lock], stdout=subprocess.PIPE)
+        self.addCleanup(holder.stdout.close)
+        self.addCleanup(holder.wait)
+        self.addCleanup(holder.kill)  # cleanup は後に足した物から流れる
+        return holder, int(holder.stdout.readline())
+
+    def patched_main(self, makeobj, timeout):
+        """出力先を一時フォルダにした build.main()。本物の build/ と makeobj には触れない。"""
+        out = {name: os.path.join(self.tmp, name) for name in ("DAT_OUT", "PAK_OUT", "INFRA_DAT_OUT")}
+        with mock.patch.multiple(build, LOCK_TIMEOUT=timeout, makeobj=makeobj,
+                                 object_dirs=mock.Mock(return_value=["d"]),
+                                 stage=mock.Mock(return_value=("r", "d")), **out), \
+                mock.patch.object(sys, "argv", ["build.py"]):
+            build.main()
+
+    def test_waits_and_gets_lock_after_holder_is_killed(self):
+        holder, pid = self.hold()
+        killed = threading.Event()
+
+        def kill():
+            killed.set()
+            holder.kill()
+
+        err = io.StringIO()
+        timer = threading.Timer(0.5, kill)
+        timer.start()
+        with contextlib.redirect_stderr(err), build.build_lock(self.lock, 30, poll=0.05):
+            self.assertTrue(killed.is_set())  # 持ち主が切れるまでは入れない
+        timer.join()
+        self.assertEqual(err.getvalue().count("\n"), 1)
+        self.assertIn(f"PID {pid}、", err.getvalue())
+
+    def test_main_stops_at_timeout_without_touching_output(self):
+        self.hold()
+        keep = os.path.join(self.tmp, "PAK_OUT", "keep.pak")
+        put(keep)
+        makeobj = mock.Mock()
+        with self.assertRaises(SystemExit) as cm:
+            self.patched_main(makeobj, 0)
+        self.assertIn("0 秒たっても終わらない", cm.exception.code)
+        self.assertTrue(os.path.exists(keep))
+        makeobj.assert_not_called()
+
+    def test_main_holds_lock_while_building_and_can_run_again(self):
+        def makeobj(*args):
+            with self.assertRaises(SystemExit), build.build_lock(self.lock, 0):
+                pass
+
+        makeobj = mock.Mock(side_effect=makeobj)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.patched_main(makeobj, 5)
+            first = makeobj.call_count
+            self.patched_main(makeobj, 5)
+        self.assertGreater(first, 0)
+        self.assertEqual(makeobj.call_count, first * 2)
 
 
 if __name__ == "__main__":
