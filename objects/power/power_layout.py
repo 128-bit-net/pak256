@@ -23,9 +23,36 @@ STEP = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}              # 辺
 OPPOSITE = {"n": "s", "s": "n", "e": "w", "w": "e"}
 
 
-def mast_at(level):
-    """坂の升で鉄塔の立つ位置（低い辺からの割合）。地面と電線の高さが、上の辺の電線の高さに合う所。"""
-    return 1 - (HOLD - EDGE) / (LEVEL * level)
+# 坂の升で鉄塔の立つ位置（低い辺からの割合）。1 段では地面と電線の高さが上の辺の電線の高さに合う所で、2 段もそろえる（#1622）。
+# 2 段は、がいしが上の辺の電線より 4px 低くなる
+MAST_AT = 1 - (HOLD - EDGE) / LEVEL
+
+
+# 坂の鉄塔の土台（#1622）。上は水平なコンクリート、下は斜面に沿う。鉄塔の足元（z = 0）は、鉄塔の真下の地面の高さ
+PLINTH = dict(half=1.55, rise=0.15)                 # 半分の幅、上の面が山の側の地面より高い分（m）
+SHADOW_REACH = 0.6                                   # 影の長さ（日の向きどおりの長さに対する割合。台より目立たないように短くする）
+SUN = (0.542, -0.542, -0.643)                        # 日の光の進む向き（東, 南, 上）。tools/blender/common.py の sun
+
+
+def grade(level):
+    """坂の地面の傾き（高さ m / 水平 m）。"""
+    return LEVEL * level / HZ / TILE
+
+
+def start_drop(level):
+    """橋の端の鉄塔の足元から地面までの高さ（m）。足元は橋の床から EDGE - HOLD の高さで、2 段の坂では地面がその下にある。"""
+    return (LEVEL * level * (1 - MAST_AT) - (HOLD - EDGE)) / HZ
+
+
+def plinth_top(level, drop=0.0):
+    """土台の上の面の高さ（m）。鉄塔の足元（0）より下げない。"""
+    return max(grade(level) * PLINTH["half"] - drop, 0.0) + PLINTH["rise"]
+
+
+def ground_z(high, level, x, y, drop=0.0):
+    """鉄塔の位置（足元が z = 0）から (x, y) m の地面の高さ。high の側に上る坂で、上の辺（台地の高さ）より先は平ら。drop は足元より下がる分。"""
+    sx, sy = STEP[high]
+    return grade(level) * min(x * sx + y * sy, (1 - MAST_AT) * TILE) - drop
 
 
 # 橋の上り口の背の高い鉄塔: 低い辺からの割合
@@ -68,7 +95,7 @@ COLS = 8
 SEASONS = ("summer", "winter")
 ARMS = ("x", "y", "d1", "d2", "c")      # 鉄塔の腕の向き（blender/mast.py）
 PARTS = {
-    "masts": ("mast", (*(f"m_{o}_{s}" for o in ARMS for s in SEASONS), *(f"r{n}_{o}_{s}" for n in (1, 2) for o in "xy" for s in SEASONS))),
+    "masts": ("mast", (*(f"m_{o}_{s}" for o in ARMS for s in SEASONS), *(f"r{n}_{o}_{s}" for n in (1, 2) for o in "xy" for s in SEASONS), *(f"{n}{d}_{'x' if d in 'ns' else 'y'}_{s}" for n in ("p1", "p2", "q2") for d in "nesw" for s in SEASONS))),
     "icon": ("mast", ("icon",)),
     "portals": ("portal", tuple(f"{d}_{s}" for d in "nesw" for s in SEASONS)),
     "conduits": ("conduits", (*(f"t_{'none' if r == '-' else r}" for r in RIBI), "p_ns", "p_ew", *(f"u{n}_{d}" for n in (1, 2) for d in HIGH.values()))),

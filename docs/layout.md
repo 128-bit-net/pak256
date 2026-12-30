@@ -260,7 +260,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `test_goods.py` | 本体が必ず求める貨物が表にあることの検査（[goods.md](goods.md)） |
 | `test_text.py` | `text/` の訳の表と街の名前の検査（下の「物の名前の訳と街の名前」） |
 | `test_gui.py` | GUI の絵の検査: 本体が求める物と、`menuconf.tab` が使う番号（[gui.md](gui.md)） |
-| `test_power.py` | 送電線の表・絵の検査（電線が升の辺でつながるか・架線と高架との高さ・変電所の止まっている絵と動いている絵。Pillow・PyYAML が要る） |
+| `test_power.py` | 送電線の表・絵の検査（電線が升の辺でつながるか・架線と高架との高さ・斜面の鉄塔の土台が坂の面に届くか・変電所の止まっている絵と動いている絵。Pillow・PyYAML・numpy が要る） |
 | `test_river.py` | 川の表・絵（描いた物と同じか・辺で川の端がそろうか）・`simuconf.tab` の検査（numpy・Pillow が要る。[config.md](config.md) の「川」） |
 | `test_package.py` | `package.py` と、`build.py` の Warning の検出と、makeobj に渡す `.dat` の並び（名前順）の検査 |
 | `test_install_local.py`・`test_run_pak.py` | `install_local.py` と、`--pak`・`vehicle_check/` の道具の引数の検査（ゲームは起動しない） |
@@ -634,7 +634,8 @@ python -X utf8 tools/pick_tests.py
 - 表は、テストが実際に開いたファイルの記録。テストを足した・読むファイルを広げたときは、`python -X utf8 tools/pick_tests.py --record` で作り直してコミットする（全部のテストを流すので数分かかる）。作り直す前でも、表に無いテストは中身の文字列で選ぶ。
 - 絵・表・描くスクリプトを変えると、広く読むテスト（`test_redraw_select.py`・`test_stations.py` など）も選ばれて、数分かかる。
 - 1 つだけ流すときは `python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"`。
-- 同じ作業ツリーで pak を組む処理（`build.py`、組むテスト）を 2 つ同時に流さない（`check_names.py` が `FileExistsError` で落ちる。[#1604](https://github.com/128-bit-net/pak256/issues/1604) で 2 回）。
+- 同じ作業ツリーで pak を組む処理（`build.py` を流す道具）どうしは待つ。`build.py` が `build/build.lock` に OS のファイルの鍵をかけ、待つときは組んでいるプロセスの PID と始めた時刻を 1 行出す。15 分たっても取れなければ失敗にする。別の作業ツリーは待たない（[#1619](https://github.com/128-bit-net/pak256/issues/1619)）。
+- 鍵で防ぐのは組む処理どうしだけ。撮影や検査が `build/pak` を読んでいる間（撮影を任せている間も）は、同じ作業ツリーで組み直さない。
 
 CI は Linux で Blender を持たないので、次は飛ぶ。これに関わる物を触ったときは、手元で流す。
 
