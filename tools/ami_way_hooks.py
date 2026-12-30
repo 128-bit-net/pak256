@@ -439,7 +439,7 @@ ROAD_GRAIN_STEPS = {
     "dirt": dict(grain=(((0.17, 0.15), (0.0, 0.0)), ((0.27, 0.23), (0.07, 0.05))),
                  stone=((130, 1), (170, 2)),
                  mottle=(((0.16, 0.14), (0.0, 0.0)), ((0.28, 0.26), (0.0, 0.0)))),
-    "concrete": dict(grain=(((0.13, 0.09), (0.0, 0.0)), ((0.21, 0.16), (0.035, 0.012))),
+    "concrete": dict(grain=(((0.13, 0.09), (0.0, 0.0)), ((0.21, 0.16), (0.035, 0.0))),
                      crack=((6, 1), (10, 2)),
                      chip=((130, 1), (260, 2)),
                      pit=((45, 2), (90, 3))),
@@ -618,13 +618,16 @@ def level_concrete(rgb, clear=(231, 255, 255), pick=None):
     chip = steps.pop("chip", None)
     total = np.zeros(solid.shape, np.int32)
     for name, step in steps.items():
-        if name == "grain":  # 濡れた版は暗く、同じ差でも粗く見えるので 1 段まで
-            total = np.where(snow, np.clip(step, -1, 1), step)
+        if name == "grain":
+            total = step.copy()
         else:
+            if name == "crack":  # 濡れた版は暗く、ひびの線が升ごとに同じ位置の黒い筋に見える（夜はとくに）
+                step = np.where(snow, 0, step)
             total = np.where(step != 0, np.minimum(total, step), total)
     if chip is not None:  # 目地は、版より暗く、道の縁（汚れの帯）から離れた画素
         joint = solid & ~slab & ~_spread(~solid, 4) & (g < 112)
         total = np.where(_spread(joint, 1), np.minimum(total, chip), total)
+    total = np.where(snow, np.clip(total, -1, 1), total)  # 濡れた版は同じ差でも粗く見えるので 1 段まで
     return _add_steps(out, total, slab)
 
 
