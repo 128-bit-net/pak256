@@ -1,7 +1,7 @@
 """食品の産業（穀物の農場 → 食品工場 → 食料品店）の表と仮の絵を書き出す（docs/industry.md）。MIT License。
 
 絵は色の違う面だけの仮の物で、本番の絵は Blender で描く（#1604〜#1606）。置き換えたら tools/test_industry.py の
-PLACEHOLDER_ART から外す。座標とシートの並び、表を書く部品は ../industry_art.py。
+PLACEHOLDER_ART から外す（食品工場は blender/ で描いた。#1605）。座標とシートの並び、表を書く部品は ../industry_art.py。
 
 使い方（Pillow が要る。書き出した表と PNG は git に入れる）:
     python -X utf8 objects/industry/food_chain/draw_food_chain.py

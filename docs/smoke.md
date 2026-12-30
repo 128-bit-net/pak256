@@ -21,7 +21,7 @@
 
 | 名前 | 使う物 | 灰色 | コマ | 粒の半径（最初 → 最後） | いちばん濃い所の不透明度（最初 → 最後） | 粒の中心（セル） |
 |---|---|---|---|---|---|---|
-| `pak256_smoke_chimney` | 石炭火力の発電所・製材所 | 160 | 10 | 13 → 37px | 0.96 → 0.42 | (128, 128) |
+| `pak256_smoke_chimney` | 石炭火力の発電所・製材所・食品工場 | 160 | 10 | 13 → 37px | 0.96 → 0.42 | (128, 128) |
 | `pak256_smoke_diesel` | 気動車（`pak256_railcar`・`pak256_railcar_2`）・ディーゼル機関車（`pak256_diesel_loco`・`pak256_diesel_loco_2`）と、狭軌（`pak256_narrow_railcar`・`pak256_narrow_diesel_loco`）・広軌（`pak256_wide_railcar`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_diesel_loco_2`）の同じ物。動力車だけ | 64 | 8 | 8 → 22px | 0.90 → 0.22 | (128, 192) |
 | `pak256_smoke_steam` | 蒸気機関車（`pak256_steam_loco`・`pak256_steam_loco_1900`）。走っている間いつも出る（`engine_type: steam`） | 160 | 8 | 9 → 29px | 0.96 → 0.48 | (128, 176) |
 | `pak256_smoke_ship` | 旅客船・貨物船・大型フェリー・大型客船・押し船・油槽船・雑貨船・郵便船 | 64 | 8 | 10 → 28px | 0.92 → 0.26 | (128, 180) |
@@ -40,7 +40,7 @@
 
 煙突を持つ産業は、描くスクリプトの物の辞書（`OBJECTS` の項目）に `chimney=`（煙突の寸法）を持たせる。`tools/test_smoke.py` が、`objects/industry/*/draw_*.py` の物を全部回し、表の `smoketile`・`smokeoffset` がその寸法から出した値と同じかを見る（`chimney` の無い物に `smoketile` があれば落ちる）。
 
-発電所と製材所の dat のキー（[industry.md](industry.md)）は `smoke`・`smoketile[0]`・`smokeoffset[0]`・`smokeuplift`・`smokelifetime`。位置は、煙突の口の画面の座標から `objects/industry/industry_art.py` の `smoke_place()` が出す（煙の粒の中心 (128, 128) を、口の 10px 上に合わせる）。煙突を動かしたら流し直す。炭鉱には煙突が無いので付けていない。街の建物には煙のキーが無いので、街の工場 `pak256_factory` の煙突からは出せない。
+発電所・製材所・食品工場の dat のキー（[industry.md](industry.md)）は `smoke`・`smoketile[0]`・`smokeoffset[0]`・`smokeuplift`・`smokelifetime`。位置は、煙突の口の画面の座標から `objects/industry/industry_art.py` の `smoke_place()` が出す（煙の粒の中心 (128, 128) を、口の 10px 上に合わせる）。煙突を動かしたら流し直す。炭鉱には煙突が無いので付けていない。街の建物には煙のキーが無いので、街の工場 `pak256_factory` の煙突からは出せない。
 
 発電所は置いただけでは煙が出ない。ゲームで煙を見るときは、炭鉱と発電所を置いて `tool_link_factory` でつなぎ、貨物列車で石炭を運ばせる（`tools/release_check.py` の `freight` の場面の置き方。#881）。
 
