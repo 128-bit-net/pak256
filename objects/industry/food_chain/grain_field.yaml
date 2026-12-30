@@ -1,0 +1,10 @@
+# 農地（穀物の農場の畑。仮の絵）。この表と PNG は draw_food_chain.py が書き出す。直すときはスクリプトを直して流し直す。
+obj: field
+name: pak256_grain_field
+copyright: pak256.LongScale チーム
+image:   # 0〜3 は 1〜12 月を 4 つに分けた姿、4 は雪
+  0: grain_field.0.0
+  1: grain_field.0.1
+  2: grain_field.0.2
+  3: grain_field.0.3
+  4: grain_field.0.4
