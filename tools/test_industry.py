@@ -450,6 +450,8 @@ class ChainTest(unittest.TestCase):
     def test_field_groups(self):
         fields = field_tables()
         self.assertTrue(fields)
+        self.assertEqual({d.get("name"): d["fields"] for _, d in factories() if d.get("fields")},
+                         {"pak256_grain_farm": "pak256_grain_field"})
         for p, d in factories():
             self.assertEqual(field_group_problems(d, fields), [], p)
 
