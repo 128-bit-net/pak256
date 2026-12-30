@@ -1342,6 +1342,43 @@ class InboxTest(unittest.TestCase):
                 game.main()
             self.assertIn("C:/", str(cm.exception.code), extra)
 
+    def test_capture_writes_git_bash_path_to_the_drive(self):
+        # 撮る所は偽物にして、実際のドライブには何も作らない
+        taken, moved = [], []
+        g = object.__new__(game.Game)
+        g._capture_once = lambda path, timeout=30: taken.append(path)
+        with mock.patch.object(game, "WINDOWS", True), mock.patch.object(os, "replace", lambda a, b: moved.append(b)), \
+                mock.patch.object(os.path, "isfile", lambda p: False):
+            g.capture("/c/tmp/a.png", keep_mark=True)
+        self.assertEqual((taken, moved), (["C:/tmp/a.png.part.png"], ["C:/tmp/a.png"]))
+
+    def test_main_passes_converted_capture_and_work(self):
+        got = []
+
+        class FakeGame:
+            left_over = False
+
+            def __init__(self, *args, **kwargs):
+                got.append(kwargs["work"])
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def capture(self, path):
+                got.append(path)
+
+            def check_fatal(self):
+                pass
+
+        argv = ["game.py", "--port", "47880", "--env", "e", "--save", "s", "--work", "/c/tmp/w", "--capture", "/c/tmp/a.png"]
+        with mock.patch.object(game, "WINDOWS", True), mock.patch.object(game, "Game", FakeGame), \
+                mock.patch.object(sys, "argv", argv):
+            game.main()
+        self.assertEqual(got, ["C:/tmp/w", "C:/tmp/a.png"])
+
     def test_capture_rejects_unknown_slash_path_without_side_effects(self):
         # 見張る側（@capture・@capture_at）と、Game を直に使う道具の口。飛ぶ・フォルダを作るより前に止まる
         g = object.__new__(game.Game)
