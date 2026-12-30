@@ -1,6 +1,8 @@
 """谷を渡る鉄橋（pak256_*_rail_bridge_trestle。#1445）の確かめ。MIT License。
 
-シートは今の橋のシートに部材を重ねた物（objects/bridge/trestle/blender/render_trestle.py）。床・レール・枕木の画素と dat の値が今の橋と同じで（標準軌だけは速さと値段が低速の橋の値。#1645）、
+シートは今の橋のシートに部材を重ねた物（objects/bridge/trestle/blender/render_trestle.py）。標準軌だけは、低速の線路の見た目で描いた仮の橋を
+元にする（#1645。仮の橋のシートはコミットしない）ので、床の画素の比べは狭軌だけで、標準軌は低速の線路の絵とつながることを見る。
+床・レール・枕木の画素と dat の値が今の橋と同じで（標準軌だけは速さと値段が低速の橋の値。#1645）、
 今の橋の青い鋼が残らないことを見る。雪の脚だけは新しいセル（行 10）に持つ。
 """
 import os
@@ -61,6 +63,7 @@ class TrestleTest(unittest.TestCase):
             self.assertEqual(dat_lines(group, new), want, new)
 
     def test_deck_pixels_unchanged_and_no_blue(self):
+        """青い鋼は両方の軌間で見る。床・レールの画素が今の橋と同じかは狭軌だけ。"""
         for group, name in PAIRS:
             new = name + "_trestle"
             with Image.open(path(group, name, "png")) as a, Image.open(path(group, new, "png")) as b:
@@ -77,13 +80,29 @@ class TrestleTest(unittest.TestCase):
                         # 端の手前の絵の壁（#1556）は、足した桁の下になる画素を消してある（塗り替えで奥と同じ色になる欄干の画素も数 px）
                         wall = q == CLEAR and y // CELL in (5, 7, 13, 15) and (steel(p) or p == old[x, y - 4 * CELL])
                         cleared += wall and p != CLEAR
-                        if p != CLEAR and not wall and (q == CLEAR or (not steel(p) and p != q)):
+                        if group != "rail" and p != CLEAR and not wall and (q == CLEAR or (not steel(p) and p != q)):
                             changed.append((x, y))
                         if (p != CLEAR or y // CELL != 8) and q != CLEAR and blue(q):  # 雪の桁（行 8）の足した雪の影は青みがあってよい
                             left.append((x, y))
             self.assertEqual((len(changed), changed[:5]), (0, []), f"{new}: 今の橋の床・レールの画素が変わった")
             self.assertEqual((len(left), left[:5]), (0, []), f"{new}: 青い鋼が残る")
             self.assertLess(cleared, 200, f"{new}: 端の手前の壁が消えすぎ")  # 消えるのは桁の端の下の数 px ずつ
+
+    def test_rail_deck_joins_the_light_rail(self):
+        """標準軌の平らな床の線路（道床・まくらぎ・レール）は、低速の線路の地面の絵と同じ画素が多い。今の線路の絵とは違う。"""
+        def cell(name, col):
+            with Image.open(path("rail", name, "png")) as img:
+                return list(img.convert("RGB").crop((col * CELL, 0, (col + 1) * CELL, CELL)).get_flattened_data())
+
+        def same(deck, way):
+            pairs = [(p, q) for p, q in zip(deck, way) if q != CLEAR]
+            return sum(max(abs(a - b) for a, b in zip(p, q)) <= 8 for p, q in pairs) / len(pairs)
+
+        for col in (2, 3):  # 直線の南北・東西（橋の backimage と線路の image は同じ列）
+            deck = cell("pak256_rail_bridge_trestle", col)
+            light = same(deck, cell("pak256_rail_light", col))
+            self.assertGreater(light, 0.55, f"列 {col}: 低速の線路の絵と合わない（{light:.2f}）")
+            self.assertLess(same(deck, cell("pak256_rail", col)), 0.4, f"列 {col}: 今の線路の絵のままに見える")
 
     def test_truss_and_tower_are_drawn(self):
         for group, name in PAIRS:

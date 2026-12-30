@@ -2,6 +2,8 @@
 
 元の橋のシートに、床の下のトラス桁と鉄の塔の脚（形は trestle_parts.py）を足し、床の縁と欄干の青い鋼を桁と同じ灰緑に塗り替える。
 シートの大きさと並びは元の橋と同じ。線路・道床・コンクリート・雪の画素は元のまま。
+標準軌だけは低速の線路用（#1645）なので、元の橋を低速の線路（LIGHT）の見た目にした仮の橋を tools/ami_way.py で描いてから使う。仮の橋は描くときだけ
+infra/ に置いて消し、シートは途中の絵の置き場に残す（配る物もコミットするシートも増やさない）。
 dat は元の橋の dat の名前と絵の指定を替え（標準軌だけは VALUES の速さと値段も替える。#1645）、アイコン（セル 0.0）は新しい絵から tools/way_icons.py が描く。way.json は持たない。
 
     python -X utf8 objects/bridge/trestle/blender/render_trestle.py                 # 標準軌と狭軌（部材は同じ）
@@ -13,8 +15,11 @@ dat は元の橋の dat の名前と絵の指定を替え（標準軌だけは V
 CI では流さない（Blender が要る）。
 """
 import argparse
+import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 import numpy as np
@@ -37,6 +42,8 @@ THINGS = {
 }
 # 元の橋と違える dat の値（#1645）。標準軌は低速の線路用の橋（狭軌は元の橋と同じ）
 VALUES = {"rail": {"topspeed": 80, "cost": 50000, "maintenance": 1100}}
+# 元の橋の線路の見た目を替える物: 種類 → 線路の見た目を借りる線路（#1645）
+LIGHT = {"rail": "infra/rail/pak256_rail_light"}
 AXES = ("ns", "ew")
 RUST = "2"                       # 錆の強さ（trestle_parts.py の RUSTS）
 STREAK = {"0": 0.0, "1": 0.3, "2": 0.55, "3": 0.9}    # 錆の強さ → 欄干の錆の筋の濃さ
@@ -56,6 +63,39 @@ def draw(work, rust, blender=None):
     os.makedirs(work, exist_ok=True)
     cmd = render.command(render.find_blender(blender), os.path.join(HERE, "trestle_parts.py"), work, names(rust))
     render.run_blender(cmd, os.path.join(work, f"blender_{rust}.log"), choice=("cpu", "2 回流して同じ画素にするため"))
+
+
+def source_sheet(key, work):
+    """部材を重ねる元の橋のシート。LIGHT の物は、仮の橋を描いた途中の絵。"""
+    source = THINGS[key][0]
+    return os.path.join(work, os.path.basename(source) + "_light.png") if key in LIGHT else sheet_path(source)
+
+
+def draw_source(key, work, blender=None):
+    """元の橋の way.json の線路の見た目（look・dims・道床の足し物）を LIGHT の線路の物にした仮の橋を描き、シートを source_sheet に置く。"""
+    source, rail = THINGS[key][0], LIGHT[key]
+    name = os.path.basename(source) + "_lightsrc"
+    folder = os.path.join(ROOT, os.path.dirname(source), name)
+    with open(os.path.join(ROOT, source, "way.json"), encoding="utf-8") as f:
+        spec = json.load(f)
+    with open(os.path.join(ROOT, rail, "way.json"), encoding="utf-8") as f:
+        light = json.load(f)
+    spec["look"] = light["look"]
+    spec["dims"] = os.path.relpath(os.path.join(ROOT, rail, light["dims"]), folder).replace(os.sep, "/")
+    spec["profile"]["bed_fills"] = light["profile"]["bed_fills"]
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(folder)
+    try:
+        with open(os.path.join(folder, "way.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(spec, f, ensure_ascii=False, indent=2)
+        shutil.copyfile(sheet_path(source), os.path.join(folder, name + ".png"))  # アイコンを描く段が置き場のシートを先に開く
+        cmd = [sys.executable, "-X", "utf8", os.path.join(ROOT, "tools", "ami_way.py"), "render", name, "--force", "--jobs", "1"]
+        if blender:
+            cmd += ["--blender", blender]
+        subprocess.run(cmd, check=True, cwd=ROOT)
+        shutil.copyfile(os.path.join(folder, name + ".png"), source_sheet(key, work))
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def opaque(rgb):
@@ -155,9 +195,13 @@ def main(argv=None):
         draw(work, RUST, a.blender)
     for k in a.keys or THINGS:
         source, target = THINGS[k]
+        if k in LIGHT and not a.assemble:
+            draw_source(k, work, a.blender)
+        elif k in LIGHT and not os.path.isfile(source_sheet(k, work)):
+            raise SystemExit(f"仮の元の橋のシートが無い（--assemble を外して描く）: {source_sheet(k, work)}")
         path = sheet_path(target)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        sheet = assemble(np.array(Image.open(sheet_path(source)).convert("RGB")), work)
+        sheet = assemble(np.array(Image.open(source_sheet(k, work)).convert("RGB")), work)
         sheet = ami_way_hooks.bridge_wall_front(sheet, write_dat(source, target, VALUES.get(k)))  # 桁を足した後の隣に合わせる（#1556）
         Image.fromarray(sheet).save(path, optimize=True)
         name = os.path.basename(target)
