@@ -336,7 +336,7 @@ class SettRoadTest(unittest.TestCase):
         self.assertGreater(out[0, 0, 0], out[0, 0, 2])  # 上の半分は赤が青より上（灰色にならない）
 
     def test_level_per_object(self):
-        """石畳とコンクリートの道だけが level_setts。路面軌道の "setts" は pave のまま"""
+        """石畳の道と石の軌道だけが level_setts。土とコンクリートの道は粒を足す専用の関数（#1616）。路面軌道の "setts" は pave のまま"""
         chosen = {}
         for kind in ("road", "tram"):
             for name in os.listdir(os.path.join(ROOT, "infra", kind)):
@@ -347,14 +347,38 @@ class SettRoadTest(unittest.TestCase):
                     if "look" in spec:
                         chosen[name] = ami_way_hooks.road_level(spec["kind"], spec["look"])
         self.assertIn("pak256_tram_track", chosen)
-        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble", "pak256_road_concrete", "pak256_tram_track_cobble"})
-        self.assertEqual({n for n, f in chosen.items() if f is None}, {"pak256_road_dirt"})
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble", "pak256_tram_track_cobble"})
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_dirt}, {"pak256_road_dirt"})
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_concrete}, {"pak256_road_concrete"})
 
     def test_city_road_order(self):
         """年代設定を切った地図は一覧の最初を使うので、舗装が city_road[0]。年は 1920 で切れ目なくつながる"""
         with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
             rows = dict(line.strip().split(" = ", 1) for line in f if line.startswith("city_road["))
         self.assertEqual(rows, {"city_road[0]": "pak256_road_city,1920,2999", "city_road[1]": "pak256_road_cobble,0,1920"})
+
+
+class RoadGrainTest(unittest.TestCase):
+    """土の道とコンクリートの道の粒（#1616）"""
+
+    def test_steps_keep_hue_and_skip_clear_and_icons(self):
+        """3 色に同じ量（8 の倍数）だけ足し引きし、透明の色とアイコン・カーソルのセルは変えない"""
+        sheet = np.full((2 * CELL, 3 * CELL, 3), CLEAR, np.uint8)
+        sheet[:CELL] = (96, 80, 56)  # 土の色
+        sheet[CELL:] = (136, 136, 128)  # コンクリートの版の色
+        sheet[:CELL, 2 * CELL:, :] = sheet[0, 0]
+        sheet[CELL:CELL + 100] = CLEAR
+        for level, row in ((ami_way_hooks.level_dirt, 0), (ami_way_hooks.level_concrete, CELL)):
+            with self.subTest(level.__name__):
+                before = sheet.copy()
+                if level is ami_way_hooks.level_concrete:
+                    before = ami_way_hooks.level_setts(before)
+                diff = level(sheet).astype(int) - before
+                self.assertGreater((diff[row:row + CELL] != 0).any(axis=2).mean(), 0.1)
+                self.assertEqual(int((diff % 8 != 0).sum()), 0)
+                self.assertTrue((diff == diff[..., :1]).all())
+                self.assertEqual(int((diff[:CELL, :2 * CELL] != 0).sum()), 0)
+                self.assertEqual(int((diff[CELL:CELL + 100] != 0).sum()), 0)
 
 
 class ConcreteRoadTest(unittest.TestCase):
