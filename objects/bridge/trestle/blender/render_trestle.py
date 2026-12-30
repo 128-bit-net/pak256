@@ -74,7 +74,9 @@ def source_sheet(key, work):
 def draw_source(key, work, blender=None):
     """元の橋の way.json の線路の見た目（look・dims・道床の足し物）を LIGHT の線路の物にした仮の橋を描き、シートを source_sheet に置く。"""
     source, rail = THINGS[key][0], LIGHT[key]
-    name = os.path.basename(source) + "_lightsrc"
+    # 仮の橋の名前は「LIGHT の線路の名前 + _bridge」。ami_way.level_ground が末尾の _bridge を落として、床の灰色をそろえる
+    # 地上の線路（#954）を LIGHT の線路にする（ほかの名前だと仮の橋自身が手本になり、雪の床の灰色がそろわない）
+    name = os.path.basename(rail) + "_bridge"
     folder = os.path.join(ROOT, os.path.dirname(source), name)
     with open(os.path.join(ROOT, source, "way.json"), encoding="utf-8") as f:
         spec = json.load(f)
@@ -83,12 +85,17 @@ def draw_source(key, work, blender=None):
     spec["look"] = light["look"]
     spec["dims"] = os.path.relpath(os.path.join(ROOT, rail, light["dims"]), folder).replace(os.sep, "/")
     spec["profile"]["bed_fills"] = light["profile"]["bed_fills"]
+    mark = os.path.join(folder, "temporary")   # この道具が作った仮の置き場の印。無いフォルダは消さない
+    if os.path.isdir(folder) and not os.path.isfile(mark):
+        raise SystemExit(f"仮の橋の置き場と同じ名前のフォルダがある: {folder}")
     shutil.rmtree(folder, ignore_errors=True)
+    if os.path.isfile(source_sheet(key, work)):
+        os.remove(source_sheet(key, work))   # 描けなかったときに、前の途中の絵を --assemble が使わないようにする
     os.makedirs(folder)
     try:
+        open(mark, "w").close()
         with open(os.path.join(folder, "way.json"), "w", encoding="utf-8", newline="\n") as f:
             json.dump(spec, f, ensure_ascii=False, indent=2)
-        shutil.copyfile(sheet_path(source), os.path.join(folder, name + ".png"))  # アイコンを描く段が置き場のシートを先に開く
         cmd = [sys.executable, "-X", "utf8", os.path.join(ROOT, "tools", "ami_way.py"), "render", name, "--force", "--jobs", "1"]
         if blender:
             cmd += ["--blender", blender]

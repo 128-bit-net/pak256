@@ -12,10 +12,12 @@ import sys
 import tempfile
 import unittest
 
+import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import ami_way_hooks  # noqa: E402
 import way_icons  # noqa: E402
 
 CLEAR = (231, 255, 255)
@@ -103,6 +105,16 @@ class TrestleTest(unittest.TestCase):
             light = same(deck, cell("pak256_rail_light", col))
             self.assertGreater(light, 0.55, f"列 {col}: 低速の線路の絵と合わない（{light:.2f}）")
             self.assertLess(same(deck, cell("pak256_rail", col)), 0.4, f"列 {col}: 今の線路の絵のままに見える")
+
+    def test_rail_deck_greys_are_levelled(self):
+        """床の線路の灰色が、低速の線路の地面の絵にそろっている（#954。雪の行を含む）。そろえる関数を掛け直しても、ほとんど変わらない。"""
+        def sheet(name):
+            with Image.open(path("rail", name, "png")) as img:
+                return np.array(img.convert("RGB"))
+
+        deck = sheet("pak256_rail_bridge_trestle")
+        again = ami_way_hooks.level_track_in(deck.copy(), sheet("pak256_rail_light"), ami_way_hooks.BRIDGE_CELLS)
+        self.assertLess(int((again != deck).any(2).sum()), 5000)   # そろっていないシートは 65000 画素ほど変わる
 
     def test_truss_and_tower_are_drawn(self):
         for group, name in PAIRS:

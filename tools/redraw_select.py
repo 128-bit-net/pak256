@@ -173,7 +173,6 @@ KNOWN_CALLS = {
         'Image.open(path)',
     },
     "objects/bridge/trestle/blender/render_trestle.py": {   # 今の橋のシートと dat（INPUTS）
-        'Image.open(sheet_path(source))',
         'Image.open(source_sheet(k, work))',
         "open(os.path.join(ROOT, source, old + '.dat'), encoding='utf-8')",
         "open(os.path.join(ROOT, source, 'way.json'), encoding='utf-8')",   # 仮の元の橋の作り方を組むのに読む（INPUTS）
