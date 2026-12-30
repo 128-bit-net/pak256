@@ -81,6 +81,12 @@ OBJECTS = [GRAIN_FARM, FOOD_FACTORY, STORE_OLD, STORE_NEW]
 for _o in OBJECTS:
     _o["art"] = "仮の色の面"
 
+# 食料品店の 2 形は本番の絵（#1606）。PNG は blender/ が描き、ここは表だけを書く
+for _o in (STORE_OLD, STORE_NEW):
+    _o.update(art="Blender", seasons=2, layouts=4, lit=True, png_by=f"blender/render_{_o['key']}.py")
+    _o["note"] = _o["note"].replace("。仮の絵）", "）")
+    _o["height_clearance"] = 1   # 配置 0 の段数。市場の館は回すと屋根が高く写り、2 段になる
+
 
 def quad(d, x0, y0, x1, y1, z, color):
     d.polygon([art.db.P(x0, y0, z), art.db.P(x1, y0, z), art.db.P(x1, y1, z), art.db.P(x0, y1, z)], fill=color)
@@ -138,7 +144,8 @@ def field_table():
 def main():
     art.write(HERE, OBJECTS, "draw_food_chain.py")
     for o in OBJECTS:
-        sheet(o).save(os.path.join(HERE, o["key"] + ".png"))
+        if "png_by" not in o:
+            sheet(o).save(os.path.join(HERE, o["key"] + ".png"))
     field_sheet().save(os.path.join(HERE, "grain_field.png"))
     with open(os.path.join(HERE, "grain_field.yaml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(field_table())

@@ -1,38 +1,40 @@
 """食料品店（1960 年から。2x2 タイル。#1606）の Blender モデル「弓なりの大屋根」。MIT License。
 
-間口いっぱいの弓なりの屋根が前へ張り出し、正面は半月形のガラス。張り出しの下に野菜と果物の台。手前が駐車場、右に低い荷受けの棟、角に大きなりんごの柱。
+間口いっぱいの弓なりの屋根が前後 2 枚の段になり、前の 1 枚が張り出して、正面は半月形のガラス。張り出しの先に縞の日よけと、野菜と果物の台。
+手前が駐車場と、日傘の休み場。右に低い荷受けの棟、角に大きなりんごの柱。裏の半月の壁に食べ物の印 5 つ。
 看板は食べ物の形の印だけ（文字・会社の名前は入れない）。座標は敷地の北の角が原点（x = 画面の右下、y = 画面の左下、z = 上。m）。
 
-変種は夏（summer）と雪（winter）の 4 向き（_1〜_3）。精細化の案は、土台との差分を ASPECTS の観点ごとに持ち、
-"summer-n_roof1-n_back2_2" のような名前で組み合わせて描く（parts_food_store.py の Variants・split）。
+変種は夏（summer）と雪（winter）の 4 向き（_1〜_3）。描くのは render_food_store.py。
 """
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import parts_food_store as D  # noqa: E402
-from parts_food_store import B, F, N, Q, T, S, Z0  # noqa: E402,F401
+from parts_food_store import B, F, N, T, S, Z0  # noqa: E402
 
 CELL, ORIGIN_Y = 512, 288
-ASPECTS = ("n_roof", "n_sign", "n_stand", "n_lot", "n_back")
-VARIANTS = D.Variants(ASPECTS)
+VARIANTS = D.turned_variants(("summer", "winter"))   # 配置 1〜3 は末尾に _1〜_3
 TILES = (S / 2, S / 2, 2, 2)
-X0, X1, Y0, Y1, H, RISE, OUT = 3.4, 38.6, 5.0, 28.6, 4.4, 4.9, 4.4
+X0, X1, Y0, Y1, H, OUT = 3.4, 38.6, 5.0, 28.6, 4.4, 4.4
+RISE, RISE_F = 4.9, 3.3        # 弓の高さ: 奥の屋根・前の屋根
 XM, YF = (X0 + X1) / 2, Y1 + OUT              # YF = 張り出しの前の縁
 E0, E1, SEG = X0 - 1.2, X1 + 1.2, 26           # 屋根の左右の端と、弧の分け方
 BAY = 1.85                                    # 屋根の板の継ぎ目の間隔
 WALK = 35.0                                   # 店の前の歩道の手前の縁
 POLE = (43.0, 47.4)
+LANE = (36.4, 41.0)                           # 駐車場の車の通り道（y）。冬は除雪してある
+GATE = (45.2, S - D.KERB)                     # 手前の通りへの車の出入り口（x）
 
 
-def arc(x, lift=0.0, rise=RISE):
+def arc(x, lift, rise):
     """弓なりの屋根の下の面の高さ（軒の高さは rise によらず H）"""
     r = ((E1 - E0) ** 2 / 4 + rise ** 2) / (2 * rise)
     return H + rise - r + (r * r - (x - XM) ** 2) ** 0.5 + lift
 
 
 def build(variant):
-    season, layout, pick = D.split(variant)
+    season, layout = D.split_layout(variant)
     P = D.site("food_store", S / 2, S / 2)
     m = D.mats(P, "fn_", (0.36, 0.050, 0.032))
     D.modern(m, P)
@@ -41,28 +43,30 @@ def build(variant):
     for key, c in (("block", (0.500, 0.475, 0.410)), ("fascia", (0.640, 0.610, 0.530))):
         m[key] = D.bmat("fn_" + key, c, P, rough=0.75, spec=0.2, noise=(1.2, 0.04), noise2=(0.3, 0.05, 0.35, 0.65), streak=(1.0, 0.08, True))
     m["vault_rib"] = D.bmat("fn_rib", (0.270, 0.275, 0.265), P, rough=0.6, spec=0.3)
-    m["skylight"] = D.bmat("fn_skylight", (0.190, 0.262, 0.300), P, rough=0.35, spec=0.35, noise=(0.8, 0.06))
+    m["aw_mist"] = D.bmat("fn_mist", (0.345, 0.375, 0.250), P, rough=0.9, spec=0.08)      # 日よけの淡い方の縞（屋根の赤い縁と競わない、くすんだ緑）
+    m["lane"] = m["asphalt"]                                                   # 冬も雪の無い、除雪した車の通り道
     if season == "winter":
         D.seed_winter(P, m, ("asphalt", "paving"))
-        T.trodden_snow(m, "asphalt", P, (("x", 38.0, -2.0, 46.0), ("y", 46.6, 20.0, S + 2)))
+        T.trodden_snow(m, "asphalt", P, (("y", 43.2, 18.0, LANE[0] + 2), ("y", 48.4, 20.0, LANE[0] + 2)))
         T.trodden_snow(m, "paving", P, (("x", 34.2, -2.0, 42.0),))
         for key in ("block", "unit"):
             F.snowy(m[key], P, 0.9)
     k = D.Kit(P, m, "fn")
     k.box("asphalt", D.KERB_IN, S - D.KERB_IN, D.KERB_IN, S - D.KERB_IN, 0, Z0)
+    if season == "winter":
+        k.box("lane", 13.9, GATE[1], *LANE, 0.1, Z0 + 0.01)
+        k.box("lane", *GATE, LANE[1], S - 0.6, 0.1, Z0 + 0.01)
     k.box("paving", 0.6, 40.6, Y1 - 2, WALK, 0.1, Z0 + 0.12)
     k.box("coping", 0.6, 40.6, WALK, WALK + 0.25, 0.1, Z0 + 0.13)
     street_edge(k)
-    roof = pick.get("n_roof", 0)
-    rise = 3.3 if roof == 2 else RISE
-    shell(k, rise)
-    (roof_bands, roof_vent, roof_steps)[roof](k)
-    (sign_pole, sign_apple, sign_tower)[pick.get("n_sign", 0)](k, P, m, rise)
-    (stands_eaves, stands_awning, stands_islands)[pick.get("n_stand", 0)](k)
+    shell(k, RISE_F)
+    roof_steps(k)
+    sign_pole(k, P, m)
+    stands_awning(k)
     side_walls(k)
-    (rear_plain, rear_dock, rear_marks)[pick.get("n_back", 0)](k, P, m)
+    rear_marks(k, P, m)
     service(k, P, m)
-    (lot_row, lot_terrace, lot_islands)[pick.get("n_lot", 0)](k, P, m)
+    lot_terrace(k, P, m)
     k.flush()
     D.turn_site(P, layout)
     return P
@@ -81,14 +85,14 @@ def vault_mat(m, P):
 
 def street_edge(k):
     """手前の通りの歩道と縁石（街の建物の歩道とつなぐ）。車の出入り口だけ切る"""
-    x0, x1 = 45.2, S - D.KERB
+    x0, x1 = GATE
     k.box("paving", D.KERB_IN, x0, 50.2, S - 0.5, 0.1, Z0 + 0.06)
     D.kerb(k, (x0, x1))
-    k.box("asphalt", x0, x1, S - 0.6, S, 0.0, Z0 + 0.02)
+    k.box("lane", x0, x1, S - 0.6, S, 0.0, Z0 + 0.02)
 
 
 # ---------- 建物 ----------
-def rib(k, mt, y0, y1, lo, hi, rise=RISE, half=None):
+def rib(k, mt, y0, y1, lo, hi, rise, half=None):
     """弓なりに沿った帯。half があれば、真ん中から half m の内側だけ"""
     q = [E0 + (E1 - E0) * i / SEG for i in range(SEG + 1)]
     for a, b in zip(q, q[1:]):
@@ -96,7 +100,7 @@ def rib(k, mt, y0, y1, lo, hi, rise=RISE, half=None):
             k.convex(mt, [(x, y, arc(x, d, rise)) for y in (y0, y1) for x, d in ((a, lo), (b, lo), (b, hi), (a, hi))], F.QUADS)
 
 
-def roof(k, y0, y1, rise=RISE, back=False):
+def roof(k, y0, y1, rise, back=False):
     """屋根 1 枚: 板・継ぎ目・前と後ろの赤い縁。雪は継ぎ目の頭と縁と軒を残して積もる"""
     rib(k, "vault", y0, y1, 0.0, 0.30, rise)
     n = round((y1 - y0) / BAY)
@@ -141,46 +145,12 @@ def shell(k, rise):
     k.wall("joinery", "+y", p, X0, X1, -0.3, 0.14, H - 0.35, H + 0.05)
 
 
-# ---------- 観点 n_roof: 屋根の形 ----------
-def roof_bands(k):
-    """土台: 1 枚の弓なりの屋根。明かり取りの帯 3 本（夜は点けない）"""
-    roof(k, Y0 - 0.8, YF, back=True)
-    n = round((YF - Y0 + 0.8) / BAY)
-    w = (YF - Y0 + 0.8) / n
-    for i in (3, 7, 11):
-        y = Y0 - 0.8 + w * i
-        rib(k, "vault_rib", y + 0.12, y + w - 0.12, 0.28, 0.44, half=6.8)
-        rib(k, "skylight", y + 0.26, y + w - 0.26, 0.30, 0.49, half=6.8)
-
-
-def roof_vent(k):
-    """案 1: 明かり取りの帯の代わりに、頂に沿って前後へ続く換気の越屋根（よろい戸と、小さな弓なりの屋根）"""
-    roof(k, Y0 - 0.8, YF, back=True)
-    y0, y1, w, z0, z1 = 8.0, 28.4, 2.7, H + RISE - 0.3, H + RISE + 1.35
-    k.box("fascia", XM - w, XM + w, y0, y1, z0, z1)
-    n = 9
-    for i in range(n):
-        y = y0 + (y1 - y0) * (i + 0.5) / n
-        for sd, p in (("+x", XM + w), ("-x", XM - w)):
-            k.wall("unit_d", sd, p, y - 0.85, y + 0.85, 0, 0.04, z0 + 0.65, z1 - 0.18)
-            k.wall("unit", sd, p, y - 0.85, y + 0.85, 0, 0.09, z0 + 0.98, z0 + 1.10)
-    for sd, p in (("+y", y1), ("-y", y0)):
-        k.wall("glass_hi", sd, p, XM - w + 0.4, XM + w - 0.4, 0, 0.04, z0 + 0.65, z1 - 0.1)
-    e, m = w + 0.4, 10
-    q = [XM - e + 2 * e * i / m for i in range(m + 1)]
-    seams = [("vault_rib", y0 + (y1 - y0) * i / 11 - 0.07, y0 + (y1 - y0) * i / 11 + 0.07, 0.12, 0.24) for i in range(1, 11)]
-    top = [z1 + 0.75 * (1 - ((x - XM) / e) ** 2) for x in q]
-    for i in range(m):
-        for mt, a, b, lo, hi in (*seams, ("vault", y0 - 0.3, y1 + 0.3, -0.05, 0.14), ("joinery", y1 + 0.28, y1 + 0.5, -0.2, 0.22), ("joinery", y0 - 0.5, y0 - 0.28, -0.2, 0.22)) + (
-                (("snow", y0 - 0.2, y1 + 0.2, 0.12, 0.30),) if "snow" in k.m and 0 < i < m - 1 else ()):
-            k.convex(mt, [(x, y, z + d) for y in (a, b) for x, z, d in ((q[i], top[i], lo), (q[i + 1], top[i + 1], lo), (q[i + 1], top[i + 1], hi), (q[i], top[i], hi))], F.QUADS)
-        for sd, y in (("+y", y1 - 0.2), ("-y", y0)):
-            k.convex("fascia", [(x, yy, z) for yy in (y, y + 0.2) for x, z in ((q[i], z1 - 0.02), (q[i + 1], z1 - 0.02), (q[i + 1], top[i + 1]), (q[i], top[i]))], F.QUADS)
+# ---------- 屋根 ----------
 
 
 def roof_steps(k):
-    """案 2: 前後 2 枚の弓なりの屋根。奥が高く、段の間が三日月の高窓になる"""
-    parts = ((Y0 - 0.8, 17.4, RISE), (17.4, YF, 3.3))
+    """前後 2 枚の弓なりの屋根。奥が高く、段の間が三日月の高窓になる（夜は点けない）"""
+    parts = ((Y0 - 0.8, 17.4, RISE), (17.4, YF, RISE_F))
     for i, (y0, y1, rise) in enumerate(parts):
         roof(k, y0, y1, rise, back=i == 0)
     q = [E0 + (E1 - E0) * i / SEG for i in range(SEG + 1)]
@@ -194,91 +164,33 @@ def roof_steps(k):
             k.box("frame", x - 0.09, x + 0.09, y - 0.3, y, arc(x, 0.2, lo), arc(x, 0.0, hi))
 
 
-# ---------- 観点 n_sign: 印 ----------
-def big_roundel(k, rise):
-    r = 1.9 if rise > 4 else 1.45
-    D.roundel(k, "apple", "+y", YF - 0.6, XM, H + rise * 0.47, r, "joinery")
-
-
-def bed(k, P, m, r=1.9):
-    x, y = POLE
+# ---------- 印 ----------
+def sign_pole(k, P, m):
+    """ガラスの真ん中の丸い看板と、角の植え込みの柱の上の大きなりんご"""
+    D.roundel(k, "apple", "+y", YF - 0.6, XM, H + RISE_F * 0.47, 1.45, "joinery")
+    (x, y), r = POLE, 1.9
     k.rod("coping", x, y, 0.1, Z0 + 0.45, r, n=28)
     k.rod("soil", x, y, 0.1, Z0 + 0.5, r - 0.3, n=28)
     F.hedge(P, m, x - r + 0.6, x + r - 0.6, y - 0.5, y + 0.5, 0.7, 5)
 
-
-def sign_pole(k, P, m, rise):
-    """土台: ガラスの真ん中の丸い看板と、角の柱の上の大きなりんご"""
-    big_roundel(k, rise)
-    bed(k, P, m)
     k.rod("fascia", *POLE, Z0, 6.4, 0.24, n=16)
     D.big_apple(k, *POLE, 6.2, 2.7)
     k.disc(*POLE, 6.2 + 0.82 * 2.7, 0.75, 0.12)
 
 
-def sign_apple(k, P, m, rise):
-    """案 1: 屋根の前の縁の頂に立つ、大きな立体のりんご。角の柱は無くし、丸い植え込みの木にする"""
-    y, z = YF - 1.5, H + rise + 0.25
-    k.box("joinery", XM - 1.5, XM + 1.5, y - 1.0, y + 1.0, z - 0.2, z + 0.45)
-    k.box("fascia", XM - 1.65, XM + 1.65, y - 1.15, y + 1.15, z + 0.40, z + 0.58)
-    D.big_apple(k, XM, y, z + 0.5, 3.9)
-    k.disc(XM, y, z + 0.5 + 0.82 * 3.9, 1.1, 0.15)
-    bed(k, P, m)
-    F.tree(k, P, m, *POLE, 5.4, 1.7, 23)
-
-
-def sign_tower(k, P, m, rise):
-    """案 2: 角に、食べ物の印を縦に 3 つ並べた四角い塔。正面のガラスには横長の看板"""
-    D.board(k, "+y", YF - 0.6, XM - 5.2, XM + 5.2, H + 0.4, H + 3.2, ("carrot", "apple", "bread"), rim="joinery")
-    bed(k, P, m)
-    (x, y), w, h = POLE, 1.15, 8.6
-    k.box("joinery", x - w, x + w, y - w, y + w, Z0, h)
-    k.box("fascia", x - w - 0.12, x + w + 0.12, y - w - 0.12, y + w + 0.12, h, h + 0.25)
-    k.cap(x - w - 0.1, x + w + 0.1, y - w - 0.1, y + w + 0.1, h + 0.25, 0.16)
-    for sd, p, a in (("+y", y + w, x), ("-y", y - w, x), ("+x", x + w, y), ("-x", x - w, y)):
-        k.wall("frame", sd, p, a - w + 0.2, a + w - 0.2, 0, 0.06, 2.2, h - 0.25)
-        q = p + (0.06 if sd[0] == "+" else -0.06)
-        for i, (nm, s) in enumerate((("bread", 1.05), ("carrot", 1.5), ("apple", 1.55))):
-            D.mark(k, nm, sd, q, a, 2.55 + 1.98 * i, s, 0.06)
-
-
-# ---------- 観点 n_stand: 売り台 ----------
+# ---------- 売り台 ----------
 ROWS = ((X0 + 0.4, 9.4, D.FRUIT), (10.2, 16.6, D.VEG), (25.4, 31.8, D.MIX), (32.6, X1 - 0.4, D.FRUIT))
 
 
-def stands_eaves(k):
-    """土台: 張り出しの下、窓の前のひな壇の台 4 つ"""
-    for a, b, kd in ROWS:
-        D.stand(k, (a + b) / 2, Y1 + 0.5, b - a, 0, kd, 3)
-    D.trolleys(k, 26.4, 33.4, 5, 1)
-
-
 def stands_awning(k):
-    """案 1: 張り出しの前の縁に縞の低い日よけを足し、台を歩道の側へ出す"""
+    """張り出しの前の縁の、縞の低い日よけと、歩道の側へ出した台。奥の窓の前にも台"""
     for a, b in ((X0 + 0.6, 16.9), (25.1, X1 - 0.6)):
-        D.awning(k, "+y", YF - 0.25, a, b, 3.75, 2.0, 0.75, "aw_leaf")
+        D.awning(k, "+y", YF - 0.25, a, b, 3.75, 2.0, 0.75, "aw_leaf", "aw_mist", 1.3)
         k.wall("fascia", "+y", YF - 0.45, a, b, 0, 0.25, 3.62, 3.84)
     for a, b, kd in ROWS:
         D.stand(k, (a + b) / 2, YF - 0.35, b - a - 0.4, 0, kd, 3, deep=0.72)
         D.stand(k, (a + b) / 2, Y1 + 0.5, b - a, 0, kd, 2)
     D.trolleys(k, 18.8, 32.9, 4, 1)
-
-
-def stands_islands(k):
-    """案 2: 歩道を広げ、日傘の付いた島の台と、地面の大きな木箱を前に並べる"""
-    k.box("paving", 0.6, 40.6, WALK - 0.1, 36.9, 0.1, Z0 + 0.12)
-    k.box("coping", 0.6, 40.6, 36.9, 37.15, 0.1, Z0 + 0.13)
-    for a, b, kd in (ROWS[0], ROWS[3]):
-        D.stand(k, (a + b) / 2, Y1 + 0.5, b - a, 0, kd, 3)
-    for x, a, kd in ((5.8, "aw_leaf", D.FRUIT), (13.8, "aw_canvas", D.VEG), (28.2, "aw_leaf", D.MIX), (36.2, "aw_canvas", D.FRUIT)):
-        D.parasol(k, x, 34.9, 1.95, 2.35, 0.8, a, "aw_w" if a == "aw_leaf" else a)
-        if "snow" in k.m:
-            k.rod("snow", x, 34.9, Z0 + 2.75, Z0 + 3.28, 1.1, 0.05, 16)
-        D.stand(k, x, 34.9, 3.4, 0, kd, 2, deep=0.75)
-        D.stand(k, x, 34.9, 3.4, 2, kd[2:] + kd[:2], 2, deep=0.75)
-    D.low_bins(k, 9.8, 34.3, 2, ("cabbage", "orange"))
-    D.low_bins(k, 32.2, 34.3, 2, ("potato", "apple"))
-    D.trolleys(k, 18.6, 33.6, 4, 1)
 
 
 # ---------- 左右と裏の面 ----------
@@ -292,44 +204,8 @@ def side_walls(k):
     D.doors(k, "-x", X0, 6.8, 1.4, 2.6)
 
 
-def rear_plain(k, P, m):
-    """土台: 明るい半月の壁に丸い看板。窓 3 つと、荷の巻き上げ戸 2 つ"""
-    crescent(k, "-y", Y0, "fascia", RISE, False)
-    D.roundel(k, "apple", "-y", Y0 - 0.12, XM, 6.7, 1.7, "joinery")
-    for i, c in enumerate((8.6, 14.6, 20.6)):
-        B.back_window(k, "-y", Y0, c, 2.0, 4.0, 1.4, "warm_dim" if i == 1 else None, 4, 1)
-    for c in (27.0, 32.6):
-        F.shutter(k, "-y", Y0, c, Z0, 3.4, 3.0)
-    N.canopy(k, "-y", Y0, 24.6, 35.0, 1.6, 4.0, "joinery", "fascia")
-    D.crates(k, 21.0, 2.6, 1)
-    N.condenser(k, "-y", Y0, 5.4, Z0)
-    N.condenser(k, "-y", Y0, 11.6, Z0)
-
-
-def rear_dock(k, P, m):
-    """案 1: 右の半分を荷台にする。戸口 3 つ・長いひさし・横付けの配送車。半月の壁は横長の高窓"""
-    crescent(k, "-y", Y0, "fascia", RISE, False)
-    for c in (13.0, 21.0, 29.0):
-        F.window(k, "-y", Y0 - 0.02, c, 5.2, 6.0, 1.5, 5, 1, frame="frame", sill="frame")
-    z = 1.2
-    k.box("concrete", 17.6, 37.4, 3.0, Y0, 0.1, z - 0.13)
-    k.box("coping", 17.5, 37.5, 2.9, Y0, z - 0.13, z)
-    for i in range(7):
-        k.wall("dark", "-y", 3.0, 18.6 + 2.9 * i, 19.1 + 2.9 * i, 0, 0.16, 0.45, z - 0.2)
-    for c in (20.4, 27.4, 34.4):
-        F.shutter(k, "-y", Y0, c, z, 3.6, 2.55)
-    N.canopy(k, "-y", Y0, 17.8, 37.2, 2.3, 4.15, "joinery", "fascia")
-    for x, w, h in ((23.8, 1.5, 1.2), (30.8, 1.6, 1.35), (31.9, 1.0, 0.9)):
-        N.crate4(k, x, 4.0, w, 1.2, h, z, snow=False)
-    D.delivery(k, P, m, 27.6, 1.75, (-1, 0))
-    for c in (7.4, 13.0):
-        B.back_window(k, "-y", Y0, c, 2.0, 4.0, 1.4, "warm_dim" if c > 10 else None, 4, 1)
-    N.condenser(k, "-y", Y0, 10.2, Z0)
-    N.bin_(k, 15.6, 3.6)
-
-
 def rear_marks(k, P, m):
-    """案 2: 半月の壁いっぱいに、大きな食べ物の印を 5 つ並べる。左の壁ぎわに植え込み"""
+    """半月の壁いっぱいに、大きな食べ物の印を 5 つ並べる。左の壁ぎわに植え込み"""
     crescent(k, "-y", Y0, "fascia", RISE, False)
     k.wall("joinery", "-y", Y0, X0, X1, 0, 0.16, H - 0.1, H + 0.3)
     for nm, x, h in (("carrot", XM - 10.6, 1.45), ("fish", XM - 6.0, 2.5), ("apple", XM, 3.3), ("bread", XM + 6.0, 2.5), ("carrot", XM + 10.6, 1.45)):
@@ -345,7 +221,7 @@ def rear_marks(k, P, m):
 
 def service(k, P, m):
     """右の低い荷受けの棟と、配送の箱車"""
-    x0, x1, y0, y1, h = X1 + 0.9, 50.4, 5.0, 17.0, 4.9
+    x1, y0, y1, h = 50.4, 5.0, 17.0, 4.9
     k.box("block", X1, x1, y0, y1, Z0, h)
     k.box("brick", X1, x1 + 0.08, y0 - 0.08, y1 + 0.08, Z0, 1.05)
     for i in range(1, 4):                                                      # 壁の板の継ぎ目
@@ -366,7 +242,7 @@ def service(k, P, m):
     D.low_bins(k, 48.2, 23.6, 2, ("potato", "cabbage"), 1)
 
 
-# ---------- 観点 n_lot: 手前の駐車場 ----------
+# ---------- 手前の駐車場 ----------
 W, CY = 3.96, 44.3
 
 
@@ -376,22 +252,13 @@ def cars(k, P, m, x0, spots):
 
 
 def marks_road(k):
-    if "snow" in k.m:
-        return
+    """通り道の横断歩道と矢印（冬も除雪してあるので見える）"""
     N.zebra(k, 18.0, 24.0, 37.3, 40.6, 6)
     N.arrow(k, 31.0, 38.9, -1)
 
 
-def lot_row(k, P, m):
-    """土台: 1 列 9 台の駐車の枠と、手前の植え込み・木 3 本"""
-    N.stalls(k, 3.4, 9, W, 41.0, 47.4)
-    cars(k, P, m, 3.4, ((1, 2, 1), (2, 5, 1), (4, 1, -1), (7, 3, 1), (8, 0, -1)))
-    marks_road(k)
-    N.planter(k, P, m, 2.4, 40.2, 48.2, 50.0, 8, ((8.0, 49.1, 5.2, 1.6), (20.0, 49.1, 5.4, 1.6), (32.0, 49.1, 5.2, 1.6)))
-
-
 def lot_terrace(k, P, m):
-    """案 1: 左の 3 分の 1 を、日傘と食卓と木のある休み場にする。枠は 6 台"""
+    """左の 3 分の 1 が、日傘と食卓と木のある休み場。右に駐車の枠 6 台"""
     k.box("paving", 0.6, 13.6, WALK + 0.2, 50.2, 0.1, Z0 + 0.12)
     k.box("coping", 13.6, 13.85, WALK + 0.2, 50.2, 0.1, Z0 + 0.13)
     for x, y, a in ((4.4, 39.4, "aw_leaf"), (9.8, 41.6, "aw_canvas"), (4.6, 45.4, "aw_leaf")):
@@ -407,28 +274,5 @@ def lot_terrace(k, P, m):
     cars(k, P, m, 16.2, ((0, 2, 1), (1, 5, 1), (3, 1, -1), (5, 3, 1)))
     marks_road(k)
     N.planter(k, P, m, 15.6, 40.2, 48.2, 50.0, 8, ((20.0, 49.1, 5.2, 1.6), (32.0, 49.1, 5.4, 1.6)))
-
-
-def lot_islands(k, P, m):
-    """案 2: 3 台ずつの間に、木の植わった島。端に、買い物車の置き場（弓なりの小屋根）"""
-    for j, x0 in enumerate((11.4, 25.9)):
-        N.stalls(k, x0, 3, W, 41.0, 47.4)
-        cars(k, P, m, x0, (((0, 2, 1), (2, 5, 1)), ((0, 1, -1), (1, 3, 1)))[j])
-        x = x0 - 2.1
-        N.planter(k, P, m, x, x + 1.8, 41.0, 48.0, 14 + j, ((x + 0.9, 43.4, 5.3, 1.5),))
-    x0, x1, y0, y1 = 2.6, 8.2, 41.6, 46.8                                     # 買い物車の置き場
-    k.box("paving", x0 - 0.4, x1 + 0.4, 41.0, 47.6, 0.1, Z0 + 0.10)
-    for i in range(3):
-        D.trolleys(k, x0 + 1.0 + 1.8 * i, y0 + 1.2, 4, 0)
-    for x in (x0, x1):
-        for y in (y0 + 0.2, y1 - 0.2):
-            k.box("fascia", x - 0.11, x + 0.11, y - 0.11, y + 0.11, Z0, 2.7)
-    n = 10
-    q = [x0 - 0.4 + (x1 - x0 + 0.8) * i / n for i in range(n + 1)]
-    zz = [2.65 + 1.0 * (1 - ((x - (x0 + x1) / 2) / (0.4 + (x1 - x0) / 2)) ** 2) for x in q]
-    for i in range(n):
-        for mt, a, b, lo, hi in (("vault", y0, y1, 0.0, 0.14), ("joinery", y1 - 0.02, y1 + 0.18, -0.12, 0.2), ("joinery", y0 - 0.18, y0 + 0.02, -0.12, 0.2)) + (
-                (("snow", y0 + 0.1, y1 - 0.1, 0.12, 0.26),) if "snow" in k.m and 0 < i < n - 1 else ()):
-            k.convex(mt, [(x, y, z + d) for y in (a, b) for x, z, d in ((q[i], zz[i], lo), (q[i + 1], zz[i + 1], lo), (q[i + 1], zz[i + 1], hi), (q[i], zz[i], hi))], F.QUADS)
-    marks_road(k)
-    N.planter(k, P, m, 2.4, 40.2, 48.4, 50.0, 8)
+    for x, y in ((3.2, 49.4), (26.1, 48.9), (36.8, 48.9)):
+        D.lot_lamp(k, x, y, ("asphalt", "lane", "paving"))
