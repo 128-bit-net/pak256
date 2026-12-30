@@ -163,6 +163,7 @@ class BuildLockTest(unittest.TestCase):
         """出力先を一時フォルダにした build.main()。本物の build/ と makeobj には触れない。"""
         out = {name: os.path.join(self.tmp, name) for name in ("DAT_OUT", "PAK_OUT", "INFRA_DAT_OUT")}
         with mock.patch.multiple(build, LOCK_TIMEOUT=timeout, makeobj=makeobj,
+                                 object_dirs=mock.Mock(return_value=["d"]),
                                  stage=mock.Mock(return_value=("r", "d")), **out), \
                 mock.patch.object(sys, "argv", ["build.py"]):
             build.main()
