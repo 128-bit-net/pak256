@@ -132,6 +132,7 @@ ALLOWED = {
     "objects/airport/terminal/air_terminal_pier_cursor.png": (0x7497BD, 0x88ABD3),  # 同上（道具の絵）
     "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
     "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
+    "objects/gui/cursor_marked.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x9CBEE9),  # 目印の看板の板（持ち主の会社の色）
     "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
     "objects/power/power_source.png": (0x57656F, 0x4D4D4D, 0x01DD01),  # 動いている変電所の、夜の窓・作業灯・緑の表示灯（#1275）
     "objects/power/power_dest.png": (0x4D4D4D, 0x01DD01),  # 動いている変電所の、夜の作業灯・緑の表示灯（#1275）
