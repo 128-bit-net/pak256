@@ -1,6 +1,6 @@
 """谷を渡る鉄橋の部材（床の下のトラス桁・鉄の塔の脚 1 段ぶん）のモデル（#1445）。MIT License。
 
-tools/blender/run.py が読む。流すのは render_trestle.py。変種は `<部材>_<向き>_<錆の強さ>`（under・pier / ns・ew / 0〜3）。
+tools/blender/run.py が読む。流すのは render_trestle.py。変種は `<部材>_<向き>_<塗り>`（under・pier / ns・ew / 0〜3 は錆の強さ、p は会社の色の元、c は見分け用）。
 後ろに `_snow` を付けると雪の版。
 座標は (u = 線路を横切る, v = 線路に沿う, z)。m。u の + が画面の手前。桁は床の上の面が z = 0、脚は地面が z = 0。
 - 桁は 1 タイル（26.4m）に格間 4 つ。下の節点がタイルの真ん中（脚の上）とタイルの辺に来る。模様は 1 タイルで一周する。
@@ -15,7 +15,9 @@ from mathutils import Matrix, Vector
 import common as C
 
 CELL, ORIGIN_Y = 512, 256
-RUSTS = {"0": 0.0, "1": 0.4, "2": 0.65, "3": 0.95}     # 錆の強さ → 錆の色を混ぜる割合の上限
+RUSTS = {"0": 0.0, "1": 0.4, "2": 0.65, "3": 0.95, "p": None, "c": "class"}     # 錆の強さ → 錆の色を混ぜる割合の上限。p はむらも錆も無い塗り（会社の色の元）、c は見分け用の絵
+# 見分け用の絵の色: 奥の部材・手前の部材・手前の柱の角の縁・手前の下の弦（render_trestle.py の painted_art が段を決める）
+CLASSES = {"far": (1, 0, 0), "near": (0, 1, 0), "edge": (0, 0, 1), "chord": (1, 1, 1)}
 VARIANTS = tuple(f"{p}_{ax}_{r}{s}" for r in RUSTS for p in ("under", "pier") for ax in ("ns", "ew") for s in ("", "_snow"))
 
 STEP = 32 / (C.PXM * math.sqrt(3) / 2)      # 高さ 1 段 = 5.39m
@@ -49,10 +51,16 @@ class Kit:
     def __init__(self, ns, rust, snow=False):
         self.ns, self.rust, self.hidden = ns, rust, False
         self.snow, self.snow_top = snow, 100.0
+        self.cls = "near"
 
     def steel(self, name, k=1.0):
         """塗った鉄。ゆるい明暗のむらと、斑の錆。線路に沿う向きは 1 タイルで一周する（隣のタイルと模様がつながる）。"""
         def base(N, L, tc, sep):
+            if self.rust in (None, "class"):                    # むらが段の境で点になるので、面の向きの明るさだけを残す
+                flat = N.new("ShaderNodeRGB")
+                flat.outputs[0].default_value = (*(c * k for c in STEEL), 1)
+                paint = flat.outputs[0]
+                return self._dust(N, L, paint, sep.outputs["Z"]) if self.snow else paint
             v = math_node(N, L, "MULTIPLY", sep.outputs["Y" if self.ns else "X"], 2 * math.pi / C.TILE_M)
             radius = C.TILE_M / (2 * math.pi)
 
@@ -118,6 +126,8 @@ class Kit:
             bm.free()
             return
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        if self.rust == "class":
+            m = C.mat("class_" + self.cls, (0, 0, 0), rough=1.0, spec=0.0, emit=(CLASSES[self.cls], 1.0))
         o = C._add_mesh("part", bm, Matrix.Identity(4))
         o.data.materials.append(m)
         o.visible_camera = not self.hidden
@@ -149,11 +159,15 @@ def under(k):
     chord, diagonal, post = k.steel("chord", 1.3), k.steel("diagonal", 0.9), k.steel("post", 0.75)
     end = HALF + 1
     for u in (-TRUSS_U, TRUSS_U):
+        side = "near" if u > 0 else "far"
+        k.cls = side
         k.box(u - .26, u + .26, -end, end, TOP - .3, TOP + .3, chord)
+        k.cls = "chord" if u > 0 else "far"
         k.box(u - .24, u + .24, -end, end, BOTTOM - .2, BOTTOM + .2, chord)
         k.box(u - .46, u + .46, -end, end, BOTTOM + .2, BOTTOM + .34, flange)     # 下の弦のフランジ（上は明るい線になる）
         k.box(u - .44, u + .44, -end, end, BOTTOM - .34, BOTTOM - .2, chord)
         k.cap(u - .44, u + .44, -end, end, BOTTOM + .34)
+        k.cls = side
         for i in range(-3, 4):
             v = PANEL * i
             low = i % 2 == 0                                                      # 下の節点（タイルの真ん中と辺）
@@ -168,8 +182,10 @@ def under(k):
                 k.cap(u - .3, u + .3, v - .72, v + .72, b)
     for i in range(-3, 4):
         v = PANEL * i
+        k.cls = "far"                                                           # 下の横つなぎは桁の奥の材
         k.box(-TRUSS_U + .3, TRUSS_U - .3, v - .17, v + .17, BOTTOM - .15, BOTTOM + .12, dark)   # 下の横つなぎ
         k.cap(-TRUSS_U + .3, TRUSS_U - .3, v - .17, v + .17, BOTTOM + .12, .16)
+        k.cls = "near"
         k.bar((TRUSS_U + .2, v, TOP - 1.0), (DECK_U - .2, v, -.8), (0, 1, 0), .3, .32, s)        # 床の張り出しの腕
     k.hidden = True                  # 床は影だけ落とす（絵は元の橋の画素を使う）
     k.box(-DECK_U, DECK_U, -40, 40, -.65, -.05, C.mat("deck", (.3, .3, .3)), clip=False)
@@ -187,18 +203,26 @@ def pier(k):
         for u in (-U, U):
             for v in (-V, V):
                 near = u > 0 or v > 0
+                k.cls = "near" if near else "far"
                 k.box(u - c, u + c, v - c, v + c, z0 - .3, z1, s if near else far)
                 k.box(u - w, u + w, v - w, v + w, z0 - .42, z0 + .5, s if near else far)             # 柱の継ぎ目の板
                 k.cap(u - w, u + w, v - w, v + w, z0 + .5, .2)
+                if near and k.rust == "class":                                  # 手前の角の縁（見分け用の絵だけ）
+                    k.cls = "edge"
+                    k.box(u + c - .22, u + c + .02, v + c - .22, v + c + .02, z0 - .3, z1, s)
         for v in (-V, V):
+            k.cls = "near" if v > 0 else "far"
             k.box(-U, U, v - b, v + b, z0 - .04 - b, z0 + .04 + b, light if v > 0 else dark)          # 段の境の水平材
             k.cap(-U, U, v - b, v + b, z0 + .04 + b)
         for u in (-U, U):
+            k.cls = "near" if u > 0 else "far"
             k.box(u - b, u + b, -V, V, z0 - .02 - b, z0 + .02 + b, light if u > 0 else dark)
             k.cap(u - b, u + b, -V, V, z0 + .02 + b)
+        k.cls = "near"
         for a in (1, -1):                                                                             # 手前の 2 面の筋交い
             k.bar((-U * a, V + .06 * a, z0 + .2), (U * a, V + .06 * a, z1 - .1), (0, 1, 0), .10, .25, thin)
             k.bar((U + .06 * a, -V * a, z0 + .2), (U + .06 * a, V * a, z1 - .1), (1, 0, 0), .10, .25, thin)
+        k.cls = "far"
         k.bar((-U, -V, z0 + .2), (U, -V, z1 - .1), (0, 1, 0), .10, .20, dark)                         # 奥の 2 面は 1 本ずつ
         k.bar((-U, -V, z0 + .2), (-U, V, z1 - .1), (1, 0, 0), .10, .20, dark)
 

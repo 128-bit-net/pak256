@@ -3,7 +3,7 @@
 シートは今の橋のシートに部材を重ねた物（objects/bridge/trestle/blender/render_trestle.py）。標準軌だけは、低速の線路の見た目で描いた仮の橋を
 元にする（#1645。仮の橋のシートはコミットしない）ので、床の画素の比べは狭軌だけで、標準軌は低速の線路の絵とつながることを見る。
 床・レール・枕木の画素と dat の値が今の橋と同じで（標準軌だけは速さと値段が低速の橋の値。#1645）、
-今の橋の青い鋼が残らないことを見る。雪の脚だけは新しいセル（行 10）に持つ。
+今の橋の青い鋼が残らず、桁と脚が会社の色（色1。#1710）であることを見る。雪の脚だけは新しいセル（行 10）に持つ。
 """
 import json
 import os
@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "objects", "bridge", "trestle", "blender"))
 import ami_way_hooks  # noqa: E402
+import playercolor  # noqa: E402
 import render_trestle  # noqa: E402
 import way_icons  # noqa: E402
 
@@ -45,7 +46,8 @@ def steel(p):
 
 
 def blue(p):
-    return steel(p) and p[2] > p[1]
+    """塗り残した青い鋼。会社の色（色1）も青いので除く。"""
+    return steel(p) and p[2] > p[1] and p not in playercolor.PC1
 
 
 def bright(p):
@@ -159,6 +161,17 @@ class TrestleTest(unittest.TestCase):
                 else:
                     drawn = sum(q != CLEAR and p != q for p, q in pairs)
                 self.assertGreater(drawn, 1000, f"{new}: セル {row}.{col} に桁・塔が無い")
+
+    def test_steel_takes_the_company_color(self):
+        """桁・手すり・脚は色1（#1710）。持ち主の色に置き換わる画素が、夏と雪の桁と脚のセルにある。"""
+        for group, name in PAIRS:
+            new = name + "_trestle"
+            with Image.open(path(group, new, "png")) as b:
+                got = b.convert("RGB")
+            for row, col in DECKS + PILLARS:
+                box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+                painted = sum(p in playercolor.PC1 for p in got.crop(box).get_flattened_data())
+                self.assertGreater(painted, 500, f"{new}: セル {row}.{col} の鋼が会社の色でない")
 
     def test_snow_is_only_in_snow_cells(self):
         for group, name in PAIRS:
