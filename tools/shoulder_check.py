@@ -2,7 +2,7 @@
 
     python -X utf8 tools/shoulder_check.py --env <検証環境> --port 47800 straight-0 bend-0
 
-場面の名前は shoulder_scenes.all_scenes() と cut・obstacle・air・rotate（省くと全部。rotate は地図を回すので最後。air は 2 分ほど。ほかの場面と同じ地図の 200〜310,100 を使うので 1 つだけで流す）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
+場面の名前は shoulder_scenes.all_scenes() と cut・corner・obstacle・air・rotate（省くと全部。rotate は地図を回すので最後。air は 2 分ほど。ほかの場面と同じ地図の 200〜310,100 を使うので 1 つだけで流す）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
 shoulder_scenes の表と比べ、費用を読み、Ctrl で外して路肩が残らないこと、誘導路と滑走路のつながりが変わらないことを確かめる。
 --shot <フォルダ> を付けると、場面ごとに敷いた後の画面を撮る。
 """
@@ -171,6 +171,31 @@ def objects(g, cx, cy):
                 "s+=t.z+\"/\"+t.get_slope()+(t.find_object(mo_building)!=null?\"B\":\"\")+(r?\"R\"+r.get_dirs():\"\")+\" \" } return s", timeout=60)
 
 
+def check_corner(g, head, fails):
+    """十字の隅の隣に道路があるとき、隅を戻した後の敷き直しに費用がかからないこと（4 隅 × 隣 2 つ）。"""
+    road = g.sq("foreach (w in way_desc_x.get_available_ways(wt_road, st_flat)) return w.get_name()")
+    cash = "return player_x(0).get_construction()[0]"
+    for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        for along_x in (True, False):
+            ox, oy = find_origin(g)
+            cx, cy = ox + SPAN // 2, oy + SPAN // 2
+            lay(g, ox, oy, [("pak256_runway_large", 0, -4, 0, 4), ("pak256_runway_large", -4, 0, 4, 0)])
+            a = (2 * sx, sy) if along_x else (sx, 2 * sy)
+            b = (a[0], a[1] + 2 * sy) if along_x else (a[0] + 2 * sx, a[1])
+            r = g.sq(f"return command_x(tool_build_way).work(player_x(0), coord3d({cx + a[0]},{cy + a[1]},0), coord3d({cx + b[0]},{cy + b[1]},0), \"{road}\")")
+            if r != "None":
+                raise RuntimeError(f"道路を敷けない {a}: {r}")
+            run_tool(g, head, cx, cy, 0)
+            first, before = dump(g, ox, oy), g.sq(cash)
+            run_tool(g, head, cx, cy, 0)
+            cost = int(g.sq(cash)) - int(before)
+            if cost != 0 or dump(g, ox, oy) != first:
+                fails.append(f"corner {a}: 敷き直しで費用 {cost}")
+                print(f"  NG corner {a}: 敷き直しで費用 {cost}", flush=True)
+            else:
+                print(f"[corner] {a} 敷き直しの費用 0", flush=True)
+
+
 def check_obstacle(g, head, shot_dir, fails):
     ox, oy = find_origin(g)
     cx, cy = ox + SPAN // 2, oy + SPAN // 2
@@ -240,6 +265,11 @@ def check_obstacle(g, head, shot_dir, fails):
     # ほかの会社の誘導路をクリックしても、何もしない
     build(1, "pak256_taxiway_large", (-3, 5), (3, 5))
     now = dump(g, ox, oy)
+    # 敷けたことを確かめてから流す（道具の戻りが成功でも升に道が無いと、下の確かめが別の理由で落ちる）
+    theirs = g.sq(f"local w=square_x({cx},{cy + 5}).get_ground_tile().get_way(wt_air); "
+                  "return w==null ? \"none\" : w.get_desc().get_name()+\" \"+(w.get_owner().get_name()==player_x(1).get_name())")
+    if theirs != "pak256_taxiway_large true":
+        raise RuntimeError(f"ほかの会社の誘導路が敷けていない: {theirs} {sorted(k for k in now if k[1] >= 4)}")
     msg = run_tool(g, head, cx, cy + 5, 0)
     if "Not your taxiway" not in msg or dump(g, ox, oy) != now:
         bad(f"ほかの会社の誘導路を断らない: {msg!r}")
@@ -386,7 +416,7 @@ def main():
     ap.add_argument("scenes", nargs="*")
     args = ap.parse_args()
     head = open(TOOL, encoding="utf-8").read()
-    want = [s for s in ss.all_scenes() + [("cut", None, 0), ("obstacle", None, 0), ("air", None, 1), ("rotate", None, 2)] if not args.scenes or s[0] in args.scenes]
+    want = [s for s in ss.all_scenes() + [("cut", None, 0), ("corner", None, 0), ("obstacle", None, 0), ("air", None, 1), ("rotate", None, 2)] if not args.scenes or s[0] in args.scenes]
     shot = args.shot and game.host_path(args.shot)
     if shot:
         os.makedirs(shot, exist_ok=True)
@@ -397,6 +427,8 @@ def main():
                 check_rotate(g, head, shot, fails)
             elif name == "cut":
                 check_cut(g, head, fails)
+            elif name == "corner":
+                check_corner(g, head, fails)
             elif name == "air":
                 check_air(g, head, shot, fails)
             elif kind is None:

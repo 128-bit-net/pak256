@@ -278,6 +278,10 @@ function lay_crossings(pl, cores, on) {
   local n = 0;
   foreach (p in cores) {
     if (!is_crossing(p) || along_of(p) != 15 || cell(p).x == on) continue;
+    // 公共事業の会社は路肩を敷く升を選べるが、ほかの会社の滑走路は替えない
+    local theirs = false;
+    foreach (d in DS) if (!mine(pl, cell(p + DK[d]))) theirs = true;
+    if (theirs) continue;
     local ok = true;
     foreach (d in [1, 2]) {
       local tool = command_x(tool_build_way);
@@ -321,7 +325,14 @@ function work(pl, pos, keys) {
   // 隅の隣のどちらかが敷けないときは、隅の物にせず、滑走路の路肩のままにする（隅の絵は 2 向きでないと滑走路の反対側に寄る）
   foreach (q, v in out) {
     if (v.role != "cn") continue;
-    foreach (d in DS) if ((v.dirs & d) != 0 && blocked(pl, q + DK[d]) != null) v.role = v.side;
+    local shut = 0, open = null;
+    foreach (d in DS) {
+      if ((v.dirs & d) == 0) continue;
+      if (blocked(pl, q + DK[d]) != null) shut++;
+      else if ((q + DK[d]) in out) open = q + DK[d];
+    }
+    // 戻す物は、残った隣と同じ物（実際に敷かれる物と違うと、敷き直すたびに撤去して費用がかかる）
+    if (shut > 0) v.role = open != null ? out[open].role : v.side;
   }
   // 1. 形に合わない自分の路肩を外す
   local stale = [];
