@@ -18,7 +18,7 @@ export default defineConfig({
       { text: '乗り物の一覧', link: '/vehicles' },
       { text: 'アドオンを探す', link: 'https://simutrans-portal.128-bit.net/pak256-longscale' },
       { text: '作者向けの仕様', link: '/spec/' },
-      { text: 'ダウンロード', link: `${repo}/releases/latest` },
+      { text: 'ダウンロード', link: `${repo}/releases` },
     ],
     sidebar: [
       { text: 'pak256.LongScale とは', link: '/' },
