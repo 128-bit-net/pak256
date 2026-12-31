@@ -51,7 +51,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/bridge/stone_arch/blender/` | 石のアーチの道路橋（1900 年から）のモデルと、今の橋のシートの並びに組むスクリプト（表は無い。絵と dat の置き場は `infra/road/pak256_road_bridge_stone/`。下の「自前のインフラ」） | #1512 |
 | `objects/bridge/trestle/blender/` | 谷を渡る鉄橋の桁と塔のモデルと、今の橋のシートに重ねるスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_rail_bridge_trestle/`。下の「自前のインフラ」） | #1445 |
 | `objects/station/depots/blender/` | 車庫 8 種の絵のモデルと描くスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_depot/`。下の「自前のインフラ」） | #956 |
-| `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`。狭軌・広軌の腕木式は `narrow_semaphore/`・`wide_semaphore/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
+| `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車は閉塞信号、モノレール・狭軌・広軌は色灯式の 5 種と標識。狭軌は `narrow_signal/`、広軌は `wide_signal/`。狭軌・広軌の腕木式は `narrow_semaphore/`・`wide_semaphore/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
 | `objects/pedestrian/` | 歩行者（`walkers/`。男性・女性・子ども）。[pedestrians.md](pedestrians.md) | #172 |
 
 - 物のフォルダ 1 つが、[CREDITS.md](../CREDITS.md) の「物（フォルダ）」の 1 行に当たる。作者が違う物は、別のフォルダにする。

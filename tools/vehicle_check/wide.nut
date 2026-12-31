@@ -31,7 +31,9 @@ if (depot_desc == null) return s + "no wide depot";
 r("depot_way", command_x(tool_build_way).work(pl, coord3d(OX - 1, OY + 1, Z), coord3d(OX, OY + 1, Z), WAY));
 r("depot", command_x.build_depot(pl, coord3d(OX - 1, OY + 1, Z), depot_desc));
 local sig = null;
-foreach (d in sign_desc_x.get_available_signs(wt_maglev)) if (d.get_name() == SIG) sig = d;
+// 色灯式は 1950 年から。それより前の年の地図では腕木式を置く（#1674）
+foreach (name in ["pak256_wide_semaphore", SIG])
+  foreach (d in sign_desc_x.get_available_signs(wt_maglev)) if (d.get_name() == name) sig = d;
 if (sig == null) return s + "no signal";
 // 1 回目は両方向、2 回目は片方向（西か南）。上の辺は西向き、左の辺は南向きにそろえる（signal.nut と同じ）
 foreach (p in [[OX + 14, OY], [OX + 20, OY], [OX, OY + 3], [OX, OY + 6]]) {
