@@ -55,7 +55,7 @@ class CrossingArtTest(unittest.TestCase):
         self.assertIn("ami_way_crossing.py", ami_way.TOOL_FILES)  # 直したら描き直しの対象になる
         text = source("tools", "ami_way_crossing.py")
         found = sheets(*WAY_KINDS)
-        self.assertEqual(len(found), 18)
+        self.assertEqual(len(found), 30)
         for name, spec, _ in found:
             start = text.index(f"\n{WAY_KINDS[spec['kind']]} = {{")
             names = re.findall(r'"(\w+)": dict\(', text[start:text.index("\n\n\n", start)])
@@ -64,15 +64,15 @@ class CrossingArtTest(unittest.TestCase):
     def test_lamps_glow_only_in_closed_pictures(self):
         """閉じた絵（夏・雪 × 2 向き × 奥・手前）には警報灯の光る赤があり、開いた絵には無い"""
         found = sheets("crossing")
-        self.assertEqual(len(found), 9)
-        for name, _, png in found:
+        self.assertEqual(len(found), 21)
+        for name, spec, png in found:
             with self.subTest(name), Image.open(png) as image:
                 sheet = image.convert("RGB")
                 for row in range(4):
                     for col in range(4):
                         cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
                         count = sum(n for n, color in colors(cell) if color == LAMP)
-                        if col in CLOSED_COLUMNS:
+                        if col in CLOSED_COLUMNS and spec["look"] != "gate":  # 門の踏切に灯りは無い
                             self.assertGreater(count, 8, (row, col))
                         else:
                             self.assertEqual(count, 0, (row, col))
@@ -80,16 +80,19 @@ class CrossingArtTest(unittest.TestCase):
     def test_open_front_pictures_hold_only_the_near_posts(self):
         """開いた絵の手前の絵は、道の手前の 2 基だけ（南北の道路は画面の右半分、東西の道路は左半分。#1555）。線路で分けると左右の両方に出る"""
         found = sheets("crossing")
-        self.assertEqual(len(found), 9)
+        self.assertEqual(len(found), 21)
         half = CELL // 2
-        for name, _, png in found:
+        for name, spec, png in found:
             with self.subTest(name), Image.open(png) as image:
                 sheet = image.convert("RGB")
                 for row in (1, 3):
                     for col, empty in zip(OPEN_COLUMNS, (0, half)):
                         left, top = col * CELL, row * CELL
-                        self.assertEqual(colors(sheet.crop((left + empty, top, left + empty + half, top + CELL))),
-                                         [(half * CELL, CLEAR)], (name, row, col))
+                        seen = colors(sheet.crop((left + empty, top, left + empty + half, top + CELL)))
+                        if spec["look"] == "gate":  # 開いた門は道に沿って長いので、手前の扉の先が中央を少し越える（#1676）
+                            self.assertLess(sum(n for n, color in seen if color != CLEAR), 300, (name, row, col))
+                        else:
+                            self.assertEqual(seen, [(half * CELL, CLEAR)], (name, row, col))
 
     def test_grey_wires_and_masts_stay_grey(self):
         for name, _, png in sheets("catenary", "tram_catenary"):
@@ -120,7 +123,8 @@ class CrossingArtTest(unittest.TestCase):
         parts = source("tools", "ami_way_crossing.py")
         for line in ("NEAR_EXT = 0.8 ", "= half + NEAR_EXT * M", "PANEL_HALF=self.below_half"):  # 踏板を広げないと道床の裾が帯で残る
             self.assertIn(line, parts)
-        self.assertEqual([name for name, _, _ in found], [f"pak256_crossing_{g}_road_city" for g in ("narrow", "rail", "wide")])
+        self.assertEqual([name for name, _, _ in found], sorted([f"pak256_crossing_{g}_road_{r}" for g in ("narrow", "rail", "wide") for r in ("city", "dirt")]
+                                                        + [f"pak256_crossing_gate_{g}_road_city" for g in ("narrow", "rail", "wide")]))
         for name, spec, png in found:
             self.assertFalse(os.path.exists(os.path.splitext(png)[0] + ".road_cells.txt"), name)  # 写さないので控えは無い
             road = os.path.normpath(os.path.join(os.path.dirname(png), spec["ways"][0]))

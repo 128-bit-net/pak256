@@ -4,7 +4,7 @@
   "look": "concrete",
   "ways": ["../../road/pak256_road_inter", "../../rail/pak256_rail"],
   "dat": {
-    "intro_year": 1930
+    "intro_year": 1950
   },
   "dims": "../dims.json"
 }

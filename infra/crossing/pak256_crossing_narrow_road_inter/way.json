@@ -4,7 +4,7 @@
   "look": "concrete",
   "ways": ["../../road/pak256_road_inter", "../../narrow/pak256_narrow_rail"],
   "dat": {
-    "intro_year": 1930,
+    "intro_year": 1950,
     "waytype[1]": "narrowgauge_track"
   },
   "dims": "../dims.json"
