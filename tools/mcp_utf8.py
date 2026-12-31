@@ -27,6 +27,26 @@ def read_code_file(args):
         return [*args[:at], "--run-squirrel", f.read(), *args[at + 2:]]
 
 
+def call_tool(module, args):
+    """--call-tool <名前> <引数の JSON> を、module の関数で MCP の道具に送り、結果の文を出す（mcp_client.py は run_squirrel などしか呼ばない）。"""
+    at = args.index("--call-tool")
+    name, arguments = args[at + 1], json.loads(args[at + 2])
+    opts = dict(zip(args[:at:2], args[1:at:2]))  # --port・--timeout は組で前に並ぶ
+    timeout = float(opts.get("--timeout", 8))
+    sock = module.connect(["::1", "127.0.0.1"], int(opts["--port"]), timeout)
+    try:
+        for i, (method, params) in enumerate((("initialize", {"protocolVersion": "2024-11-05", "capabilities": {},
+                                                             "clientInfo": {"name": "pak256", "version": "1"}}),
+                                              ("tools/call", {"name": name, "arguments": arguments})), 1):
+            module.send(sock, {"jsonrpc": "2.0", "id": i, "method": method, "params": params})
+            response = module.read_responses(sock, {i}, timeout).get(i)
+            if response is None:
+                sys.exit(f"MCP の {name} が答えない")
+        print(module.content_text(response))
+    finally:
+        sock.close()
+
+
 def main(argv):
     client, args = argv[0], read_code_file(argv[1:])
     sys.dont_write_bytecode = True  # 本体のリポジトリに __pycache__ を作らない
@@ -36,6 +56,8 @@ def main(argv):
     if not callable(getattr(module, "send", None)) or not callable(getattr(module, "main", None)):
         sys.exit(f"MCP のクライアントに send・main が無い（形が変わった）: {client}")
     module.send = send
+    if "--call-tool" in args:
+        return call_tool(module, args)
     sys.argv = [client, *args]
     return module.main()
 

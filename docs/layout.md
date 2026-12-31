@@ -118,6 +118,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `requirements.txt` | 道具が使うライブラリの版（上の文）。`pip install -r tools/requirements.txt` |
 | `test_doc_code.py` | 文書とコードの名前・数の食い違いの検査（#797）: この表に `tools/` の全ファイルがあること（`vehicle_check/` の行と `tools/blender/` の段落は、その下のファイル）、[game-check.md](game-check.md) の `--drive` を受ける道具の並びが `test_run_pak.py` の表と同じこと、`docs/` の文書が指す `tools/`・`objects/` などのパスが実在すること、[smoke.md](smoke.md) の煙の表の「使う物」が表（.yaml）の `smoke:` と同じこと。道具を足したら、ここに行を足す。文の言い回しは見ない |
 | `test_crossing_table.py` | サイトの踏切の表（`site/spec/rail.md` の「踏切」）の名前・2 つの道の速さ・登場年が、`infra/crossing/` の dat と同じことの検査。表に無い踏切・dat に無い行も失敗にする（#870） |
+| `list_check.py`・`test_list_check.py` | ゲームの MCP の `list_addons` で、メニューに出るか・値・年ごとの買える物を dat と照らす道具（`release_check.py` の `list` の段。[game-check.md](game-check.md) の「ゲームの中の一覧を照らす」）と、比べ方と年ごとの空白の表の検査（ゲームは起動しない。#1706） |
 | `test_infra_years.py` | インフラの登場年の順の検査。架線が、同じ道の電気の動力車の最初の年より後でないこと（本体の AI は架線の登場年を見ない。#1646） |
 | `vehicle_list.py`・`test_vehicle_list.py` | サイトの「乗り物の一覧」（`site/vehicles.md`）の表を、車両の表と `text/ja.tab` から書き直す道具と、頁と元が同じことの検査（下の「乗り物の一覧の頁」。#1366） |
 | `cost_sim.py`・`cost_sim_run.mjs`・`test_cost_sim.py` | サイトの「収支を試す」（`site/spec/cost.md`）が読む値（`site/.vitepress/theme/cost-sim/data.json`）を書き出す道具と、頁の計算（同じフォルダの `calc.mjs`）が `lstar.py` と同じ結果になることの検査（下の「収支を試す頁」。#1563） |
