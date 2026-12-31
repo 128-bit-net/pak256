@@ -461,6 +461,11 @@ class Mast:
             raise SystemExit(f"[ami_way] 架線の look は {'・'.join(MASTS)}: {look}")
         self.s, self.name, self.look = scope, look, MASTS[look]
 
+    @staticmethod
+    def painted(look):
+        """会社の色を入れる部品（柱・腕）の材質の名前の頭。土台のコンクリートと、がいしと線には付けない（#1708）。"""
+        return (f"pak256_cat_{look}_pole", f"pak256_cat_{look}_arm")
+
     def pole(self, c, inward, u, d, k, merge):
         """c は柱の足元（高さ 0）、inward は線路の側への向き、u は柱から線路の中心まで、d は線路の向き"""
         z0, z1 = self.base, self.s["CAT_POLE_TOP"]

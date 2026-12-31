@@ -72,3 +72,33 @@ class Mask:
                     color = tuple(round(a * (1 - c) + b * c) for a, b in zip(color, KEEP_COLOR))
                 px[x, y] = color + (255,) if img.mode == "RGBA" else color
         return img
+
+
+# 描いた後の灰色の部品を色1の段に置き換える（架線柱。#1708。高架・橋の色付けでも使える形）。面の向きで違う明るさを段で残し、同じ面の
+# 細かい濃淡（汚れの点と線）は 1 つの段にまとめる。街の中でも朱と黄がうるさくない暗めの段にする（docs/player-color.md の「部品への塗り方」）
+TINT_CUTS = (101, 126)    # 元の画素の明るさ（R・G・B の平均）の境。下から影の面・中ほど・日の当たる面
+TINT_STEPS = (1, 2, 3)    # 境で分けた 3 つの面の、色1の段
+
+
+def unshift(rgb, steps=TINT_STEPS):
+    """AMI の描き道具の後処理（sheetlib の finalize。特別な色を各色 1 だけ足してずらす）でずれた会社の色を、元の色1の段に戻す。"""
+    import numpy as np
+
+    out = rgb.copy()
+    for s in steps:
+        out[(rgb == np.array(PC1[s], rgb.dtype) + 1).all(axis=2)] = PC1[s]
+    return out
+
+
+def tint(rgb, mask, steps=TINT_STEPS, cuts=TINT_CUTS, clear=(231, 255, 255)):
+    """rgb（H×W×3 の配列）の、mask（True が会社の色にする所）の不透明な画素を、元の明るさに応じた色1の段にする。ほかの画素は変えない。
+    mask は rgb と同じ大きさ。"""
+    import numpy as np
+
+    own = mask.copy()
+    own &= (rgb != np.array(clear, rgb.dtype)).any(axis=2)
+    band = np.digitize(rgb.astype(float).mean(axis=2), cuts)
+    colors = np.array([PC1[s] for s in steps], rgb.dtype)
+    out = rgb.copy()
+    out[own] = colors[band[own]]
+    return out

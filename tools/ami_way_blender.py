@@ -1417,12 +1417,16 @@ def target(name):
         switch_bed_on_rails()
         surface = ami_way_surface.install_tram(R, SPEC["look"]) if "look" in SPEC else lambda: None  # 敷石と舗装の材質（#988）
         return lambda: (R.track_sheet(name), surface())
+    if kind in ("catenary", "tram_catenary") and "look" in SPEC:  # 会社の色を入れる柱と腕のマスク（#1708）
+        mask = ami_way_deck.own_mask(R, name, prefix=ami_way_crossing.Mast.painted(SPEC["look"]), suffix="_player")
+    else:
+        mask = lambda draw: draw()
     if kind == "tram_catenary":
         profile = wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")
         if "look" in SPEC:  # 柱・腕・がいしと線の色（#955）
             ami_way_crossing.Mast(R.TRAM_CAT_DROPPER.shape.__globals__, SPEC["look"]).install_tram(profile)
         check = shift_tram_poles()
-        return lambda: (R.track_sheet(name), check())
+        return lambda: (mask(lambda: R.track_sheet(name)), check())
     if kind == "catenary":
         # 壁の無い線路の架線: 片側の柱（AMI の描き分けのキー cat_mast）。線路と同じ下げ幅で描くので、dims の高さにはレールの頭の下げ幅を足した値を書く（docs/layout.md）
         base = R.TRACK_PROFILES[catalog.profile("ami_rail_ballast")]
@@ -1435,7 +1439,7 @@ def target(name):
             behind = far_masts_back(mast.NAMES)
         else:
             behind = far_masts_back()
-        return lambda: (R.track_sheet(name), check and check(), behind())
+        return lambda: (mask(lambda: R.track_sheet(name)), check and check(), behind())
     if kind == "monorail_tunnel":
         profile = copy_track_profile(name, SPEC["base"].removesuffix("_tunnel"))
         return tunnel(name, profile)
