@@ -19,6 +19,8 @@ passenger_demand: 2
 passenger_boost: 500
 needs_ground: 1
 intro_year: 1600
+sound: pak256_forest.wav
+sound_interval: 8000
 dims: 3,3,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_wood_chain.py が書く
   0:

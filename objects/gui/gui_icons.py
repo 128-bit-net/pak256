@@ -1005,6 +1005,22 @@ def g_rock_outcrop(c):
     c.line([(31, 27), (30, 36)], 1.4, _ROCK2)
 
 
+LARGE_SHOULDER_BG = ((96, 146, 84), (56, 98, 56))     # 草の地
+
+
+def g_large_shoulder(c):
+    """大型の路肩を敷く道具（#1632。スクリプトの道具）: 両脇に路肩の付いた誘導路と、足す印。"""
+    def band(a, b, col):
+        # 右上がりの帯（横 2 : 縦 1）。a・b は帯の上の辺と下の辺の、中心線からの縦の位置
+        c.poly([(-6, 39 + a), (54, 9 + a), (54, 9 + b), (-6, 39 + b)], col)
+
+    band(-15, -9, STN)
+    band(-9, 9, ip.ASP)
+    band(9, 15, STN)
+    band(-1.2, 1.2, YEL)
+    badge(c, "plus")
+
+
 ICONS = {
     # 一般の道具（本体の GENERAL_TOOL の番号）
     ("general", 0): ip.query,
@@ -1180,6 +1196,10 @@ BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は
     ("bar", 63): KIND_BG["simple"],
     **{("bar", n): ((92, 130, 112), (54, 86, 74)) for n in range(65, 83)},
 }
+
+
+def large_shoulder_icon():
+    return ip.shrink(ip.compose(g_large_shoulder, LARGE_SHOULDER_BG), ICON)
 
 
 def draw_icon(kind, n):

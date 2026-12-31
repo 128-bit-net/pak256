@@ -23,6 +23,8 @@ outputgood: [Moebel]
 outputcapacity: [200]
 needs_ground: 1
 intro_year: 1836
+sound: pak256_workshop.wav
+sound_interval: 8000
 dims: 2,2,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_wood_chain.py が書く
   0:

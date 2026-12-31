@@ -325,6 +325,8 @@ toolbar[10][3]=general_tool[17],53,,16
 toolbar[10][4]=buildings(33,16)
 toolbar[10][5]=buildings(34,16)
 toolbar[10][6]=buildings(35,16)
+# 大型の路肩をまとめて敷くスクリプトの道具（tool/large_shoulder の description.tab の menu=airport。#1632）
+toolbar[10][7]=scripts(airport)
 
 # ---- 特殊（プレイヤーの切り替え・木・目印・街の建物の購入・スクリプト・送電）----
 toolbar[11][0]=buildings(35,0)
