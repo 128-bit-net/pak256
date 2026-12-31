@@ -2231,6 +2231,14 @@ class ExeNameTest(unittest.TestCase):
                 game.exe_name(value)
         self.assertEqual(game.exe_name("sim-WinGDI64-OTRPv65.exe"), "sim-WinGDI64-OTRPv65.exe")
         self.assertEqual(game.exe_name(None), game.exe_name(""))
+        with self.assertRaisesRegex(SystemExit, "名前だけを渡す"):
+            game.exe_name("C:sim.exe")
+
+    def test_import_stops_before_running_anything(self):
+        done = subprocess.run([sys.executable, "-X", "utf8", "-c", "import game"], cwd=game.HERE, capture_output=True,
+                              encoding="utf-8", env=dict(os.environ, **{game.EXE_ENV: "env/sim.exe", "PYTHONUTF8": "1"}))
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("名前だけを渡す", done.stderr)
 
 
 if __name__ == "__main__":

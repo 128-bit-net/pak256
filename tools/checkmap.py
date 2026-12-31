@@ -1174,15 +1174,16 @@ def name_rows(rows, names):
 
 
 def name_shots(g, picked, shots):
-    """名前で選んだ物を 1 升ずつ撮る。name_<名前>[_<何升目>].png と、雪の側のある物は _snow。"""
+    """名前で選んだ物を 1 升ずつ撮る。name_<名前>[-<何升目>].png と、雪の側のある物は _snow。
+    升の番号を - で区切るのは、_2 で終わる別の物（townhall_2 など）の画像と重ねないため。"""
     for n, rows in picked.items():
         # 升が減ったときに、前の画像が今の画面に見えないように消す
-        old = re.compile(rf"name_{re.escape(n)}(_\d+)?(_snow)?\.png")
+        old = re.compile(rf"name_{re.escape(n)}(-\d+)?(_snow)?\.png")
         for f in os.listdir(shots):
             if old.fullmatch(f):
                 os.remove(os.path.join(shots, f))
         for k, r in enumerate(rows, 1):
-            stem = f"name_{n}" + (f"_{k}" if len(rows) > 1 else "")
+            stem = f"name_{n}" + (f"-{k}" if len(rows) > 1 else "")
             x, y, zoom = shot_view([r])
             for suffix, dx in zip(("", "_snow"), (dx for _, dx in sides(r))):
                 g.capture_at(os.path.join(shots, stem + suffix + ".png"), x + dx, y, zoom=zoom)
@@ -1549,7 +1550,7 @@ def main():
         ap.error("--env と --port か、--plan が要る")
     if not re.fullmatch(r"\w[\w.\-]*", a.version):
         ap.error("--version はフォルダの名前に使える字だけ（英数字・_・.・-）")
-    if a.night and (a.plan or a.zip or a.check_zip or not (a.shots or a.names)
+    if a.night and (a.plan or a.zip or a.check_zip or not (a.shots or a.names) or a.shots == []
                     or not all(re.fullmatch(r"c\d+", n) for n in a.shots or ())):
         ap.error("--night は撮るときの組み合わせの区画と名前で選んだ物だけ（--shots c1 c5 のように c の番号か、--names を渡す。--plan・--zip・--check-zip とは使わない）")
     if a.reuse is not None and (a.plan or a.zip or a.check_zip or a.shots is None and not a.names):

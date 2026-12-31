@@ -225,11 +225,42 @@ class PrevSavesTest(Base):
         put(os.path.join(self.given, "prev_land.sve"), "another")
         self.assertFalse(self.work.done("load-new-land"))
 
+    def test_load_step_puts_a_copy_of_the_given_save_into_the_env(self):
+        put(self.work.save("prev", "land"), "own land")
+        seen = {}
+
+        def launch(_work, _step, env, save, *_args, **_kwargs):
+            with open(os.path.join(env, "save", save + ".sve"), encoding="utf-8") as f:
+                seen["save"] = f.read()
+            raise RuntimeError("ここまで")
+
+        args = rc.parser().parse_args(["--env", os.path.dirname(self.exe), "--new", self.zips["new"],
+                                       "--prev", self.zips["prev"], "--port", "47800"])
+        with mock.patch.object(rc, "launch", launch), self.assertRaisesRegex(RuntimeError, "ここまで"):
+            rc.run_load(self.work, "load-new-land", args)
+        self.assertEqual(seen["save"], "given land")
+
+    def test_run_all_loads_without_the_placing_step_and_summary_names_the_save(self):
+        ran = []
+
+        def run(cmd, **_):
+            ran.append(cmd[cmd.index("--step") + 1])
+            return subprocess.CompletedProcess(cmd, 0)
+
+        args = rc.parser().parse_args(["--env", os.path.dirname(self.exe), "--new", self.zips["new"], "--prev", self.zips["prev"],
+                                       "--work", self.work.root, "--prev-saves", self.given])
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(rc.run_all(self.work, args, ["load-new-land"], run=run), [])
+        self.assertEqual(ran, ["load-new-land"])
+        self.assertIn("--prev-saves）: prev_land.sve SHA-256 " + rc.sha(self.work.load_save("land"))[:12],
+                      rc.summary_text(self.work)[0])
+
     def test_children_get_the_folder_and_bad_folders_stop(self):
         base = ["--env", os.path.dirname(self.exe), "--new", self.zips["new"], "--prev", self.zips["prev"],
                 "--work", self.work.root, "--port", "47800"]
         args = rc.parser().parse_args(base + ["--prev-saves", self.given])
-        self.assertIn("--prev-saves", rc.child_command(args, "load-new-land", 1))
+        command = rc.child_command(args, "load-new-land", 1)
+        self.assertEqual(command[command.index("--prev-saves") + 1], self.given)
         for rest, word in ((["--prev-saves", self.work.path("saves"), "--only", "load"], "書き換える"),
                            (["--prev-saves", self.given, "--only", "load-new-ship"], "prev_ship.sve")):
             with self.subTest(word=word), mock.patch.object(rc, "run_all", side_effect=AssertionError("流している")), \

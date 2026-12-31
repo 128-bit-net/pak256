@@ -614,12 +614,57 @@ class NameShotTest(unittest.TestCase):
                 shots.append((os.path.basename(path), x))
 
         with tempfile.TemporaryDirectory() as d:
-            for f in ("name_a_2.png", "name_a_b.png"):
+            for f in ("name_a-2.png", "name_a_b.png", "name_a_2.png"):
                 open(os.path.join(d, f), "w").close()
             checkmap.name_shots(Shooting(), checkmap.name_rows(self.rows(), ["a", "v"]), d)
-            self.assertEqual(os.listdir(d), ["name_a_b.png"])  # 名前が続く別の物の画像は残す
+            self.assertEqual(sorted(os.listdir(d)), ["name_a_2.png", "name_a_b.png"])  # 名前が続く別の物の画像は残す
         self.assertEqual([n for n, _ in shots], ["name_a.png", "name_a_snow.png", "name_v.png"])
         self.assertEqual(shots[1][1] - shots[0][1], checkmap.SNOW_DX)
+
+    def test_night_names_open_at_night_and_shoot(self):
+        opened, shot = [], []
+
+        class Shooting:
+            def __init__(self, *args, **kwargs):
+                opened.append(kwargs)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def sq(self, code, **kwargs):
+                return "false"
+
+            def pause_at_night(self):
+                shot.append("night")
+
+            def capture_at(self, path, x, y, zoom=3):
+                shot.append(os.path.relpath(path, out).replace(os.sep, "/"))
+
+        out = os.path.join(checkmap.ROOT, "work", "checkmap", "test_names")
+        os.makedirs(out, exist_ok=True)
+        self.addCleanup(shutil.rmtree, out, True)
+        open(os.path.join(out, "pak256_checkmap_test_names.sve"), "w").close()
+        argv = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", "test_names", "--reuse",
+                "--night", "--names", "pak256_canal_tunnel"]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(checkmap, "load_env", return_value="env_copy"), \
+                mock.patch.object(checkmap.game, "Game", Shooting), mock.patch.object(checkmap, "reuse_shoot") as sections:
+            self.assertEqual(checkmap.main(), 0)
+        sections.assert_not_called()
+        self.assertTrue(opened[0]["night"])
+        self.assertEqual(shot, ["night", "shots_night/name_pak256_canal_tunnel.png",
+                                "shots_night/name_pak256_canal_tunnel_snow.png"])
+
+    def test_night_with_all_sections_is_refused(self):
+        argv = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", "test_names", "--reuse",
+                "--night", "--shots", "--names", "pak256_canal_tunnel"]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(sys, "stderr", new_callable=io.StringIO) as err, \
+                mock.patch.object(checkmap.game, "Game", side_effect=AssertionError("起動している")):
+            with self.assertRaises(SystemExit):
+                checkmap.main()
+        self.assertIn("--night は", err.getvalue())
 
     def test_names_need_reuse(self):
         argv = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", "test_names",
