@@ -6,36 +6,36 @@
 
 | `name` | `obj` | 種類 | 画面の名前（ja / en） | `cost` | `maintenance` | `topspeed` | `max_weight` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|
-| `pak256_runway` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 滑走路 / Runway | 175000 | 3000 | 100 | 20 | 1900 |
-| `pak256_taxiway` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 誘導路 / Taxiway | 30000 | 500 | 30 | 20 | 1900 |
-| `pak256_airport` | `building` | `type: stop`・旅客と郵便・`level` 2 | 空港 / Airport | — | — | — | — | 1900 |
-| `pak256_hangar` | `building` | `type: depot` | 格納庫 / Hangar | — | — | — | — | 1900 |
+| `pak256_runway` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 滑走路 / Runway | 175000 | 3000 | 100 | 20 | 1930 |
+| `pak256_taxiway` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 誘導路 / Taxiway | 30000 | 500 | 30 | 20 | 1930 |
+| `pak256_airport` | `building` | `type: stop`・旅客と郵便・`level` 2 | 空港 / Airport | — | — | — | — | 1930 |
+| `pak256_hangar` | `building` | `type: depot` | 格納庫 / Hangar | — | — | — | — | 1930 |
 | `pak256_heliport_single` | `building` | `type: stop`・旅客と郵便と貨物・`level` 2 | ヘリポートの乗り場 / Heliport Stop | — | — | — | — | 1968 |
-| `pak256_runway_large` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 大型の滑走路 / Large Runway | 175000 | 3000 | 100 | 20 | 1900 |
-| `pak256_runway_shoulder_ew_n` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の北側） / Runway Shoulder (north side of E-W runway) | 20000 | 300 | 20 | 20 | 1900 |
-| `pak256_runway_shoulder_ew_s` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の南側） / Runway Shoulder (south side of E-W runway) | 20000 | 300 | 20 | 20 | 1900 |
-| `pak256_runway_shoulder_ns_w` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の西側） / Runway Shoulder (west side of N-S runway) | 20000 | 300 | 20 | 20 | 1900 |
-| `pak256_runway_shoulder_ns_e` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の東側） / Runway Shoulder (east side of N-S runway) | 20000 | 300 | 20 | 20 | 1900 |
-| `pak256_taxiway_large` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 大型の誘導路 / Large Taxiway | 30000 | 500 | 25 | 20 | 1900 |
-| `pak256_taxiway_shoulder_nw` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（北側・西側） / Taxiway Shoulder (north or west side) | 10000 | 150 | 10 | 20 | 1900 |
-| `pak256_taxiway_shoulder_se` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（南側・東側） / Taxiway Shoulder (south or east side) | 10000 | 150 | 10 | 20 | 1900 |
-| `pak256_taxiway_shoulder_outer_nw` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の曲がりの外側の路肩の端（北側・西側） / Taxiway Shoulder End at Bend, outside (north or west side) | 10000 | 150 | 9 | 20 | 1900 |
-| `pak256_taxiway_shoulder_outer_se` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の曲がりの外側の路肩の端（南側・東側） / Taxiway Shoulder End at Bend, outside (south or east side) | 10000 | 150 | 9 | 20 | 1900 |
-| `pak256_runway_overrun` | `building` | `type: extension`・3×4 升・`level` 1 | 滑走路の端の飾り（過走帯） / Runway End (overrun) | — | — | — | — | 1900 |
-| `pak256_approach_lights` | `building` | `type: extension`・1×4 升・`level` 1 | 進入灯 / Approach Lights | — | — | — | — | 1900 |
-| `pak256_apron` | `way` | `waytype: air`・`system_type: 0`（エプロン） | エプロン / Apron | 8000 | 100 | 15 | 20 | 1900 |
-| `pak256_apron_line` | `way` | `waytype: air`・`system_type: 0`（誘導線付きのエプロン） | 誘導線付きのエプロン / Apron with Guide Lines | 8000 | 100 | 17 | 20 | 1900 |
-| `pak256_airport_large` | `building` | `type: stop`・旅客と郵便・`level` 4 | 大型の駐機場 / Large Airport Stand | — | — | — | — | 1900 |
-| `pak256_airport_large_busy` | `building` | 同上（階段車とけん引車を足した絵） | 大型の駐機場（作業中） / Large Airport Stand (Servicing) | — | — | — | — | 1950 |
+| `pak256_runway_large` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 大型の滑走路 / Large Runway | 175000 | 3000 | 100 | 20 | 1930 |
+| `pak256_runway_shoulder_ew_n` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の北側） / Runway Shoulder (north side of E-W runway) | 20000 | 300 | 20 | 20 | 1930 |
+| `pak256_runway_shoulder_ew_s` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の南側） / Runway Shoulder (south side of E-W runway) | 20000 | 300 | 20 | 20 | 1930 |
+| `pak256_runway_shoulder_ns_w` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の西側） / Runway Shoulder (west side of N-S runway) | 20000 | 300 | 20 | 20 | 1930 |
+| `pak256_runway_shoulder_ns_e` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の東側） / Runway Shoulder (east side of N-S runway) | 20000 | 300 | 20 | 20 | 1930 |
+| `pak256_taxiway_large` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 大型の誘導路 / Large Taxiway | 30000 | 500 | 25 | 20 | 1930 |
+| `pak256_taxiway_shoulder_nw` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（北側・西側） / Taxiway Shoulder (north or west side) | 10000 | 150 | 10 | 20 | 1930 |
+| `pak256_taxiway_shoulder_se` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（南側・東側） / Taxiway Shoulder (south or east side) | 10000 | 150 | 10 | 20 | 1930 |
+| `pak256_taxiway_shoulder_outer_nw` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の曲がりの外側の路肩の端（北側・西側） / Taxiway Shoulder End at Bend, outside (north or west side) | 10000 | 150 | 9 | 20 | 1930 |
+| `pak256_taxiway_shoulder_outer_se` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の曲がりの外側の路肩の端（南側・東側） / Taxiway Shoulder End at Bend, outside (south or east side) | 10000 | 150 | 9 | 20 | 1930 |
+| `pak256_runway_overrun` | `building` | `type: extension`・3×4 升・`level` 1 | 滑走路の端の飾り（過走帯） / Runway End (overrun) | — | — | — | — | 1930 |
+| `pak256_approach_lights` | `building` | `type: extension`・1×4 升・`level` 1 | 進入灯 / Approach Lights | — | — | — | — | 1930 |
+| `pak256_apron` | `way` | `waytype: air`・`system_type: 0`（エプロン） | エプロン / Apron | 8000 | 100 | 15 | 20 | 1930 |
+| `pak256_apron_line` | `way` | `waytype: air`・`system_type: 0`（誘導線付きのエプロン） | 誘導線付きのエプロン / Apron with Guide Lines | 8000 | 100 | 17 | 20 | 1930 |
+| `pak256_airport_large` | `building` | `type: stop`・旅客と郵便・`level` 4 | 大型の駐機場 / Large Airport Stand | — | — | — | — | 1960 |
+| `pak256_airport_large_busy` | `building` | 同上（階段車とけん引車を足した絵） | 大型の駐機場（作業中） / Large Airport Stand (Servicing) | — | — | — | — | 1960 |
 | `pak256_airport_floodlight` | `building` | `type: extension`・`waytype: air`・旅客と郵便・`level` 1 | 駐機場の照明塔 / Apron Floodlight | — | — | — | — | 1950 |
 | `pak256_airport_paving` | `building` | 同上（舗装だけの升） | 空港の舗装 / Airport Paving | — | — | — | — | 1950 |
 | `pak256_airport_tower` | `building` | `type: extension`・`waytype: air`・旅客と郵便・`level` 2 | 管制塔 / Control Tower | — | — | — | — | 1950 |
-| `pak256_hangar_3x3` | `building` | `type: extension`・3×3 升（口の升は空き）・`level` 1 | 3×3 の格納庫（建物） / 3x3 Hangar (building) | — | — | — | — | 1900 |
-| `pak256_hangar_3x3_bay` | `building` | `type: depot` | 3×3 の格納庫（車庫） / 3x3 Hangar (depot) | — | — | — | — | 1900 |
+| `pak256_hangar_3x3` | `building` | `type: extension`・3×3 升（口の升は空き）・`level` 1 | 3×3 の格納庫（建物） / 3x3 Hangar (building) | — | — | — | — | 1930 |
+| `pak256_hangar_3x3_bay` | `building` | `type: depot` | 3×3 の格納庫（車庫） / 3x3 Hangar (depot) | — | — | — | — | 1930 |
 | `pak256_airport_terminal` | `building` | `type: extension`・2×1 升・`level` 4（下の「ターミナル」） | 空港のターミナル（本館） / Airport Terminal (Main Hall) | — | — | — | — | 1960 |
 | `pak256_airport_terminal_wing` | `building` | `type: extension`・1×1 升・`level` 4 | 空港のターミナル（ウイング） / Airport Terminal (Wing) | — | — | — | — | 1960 |
 | `pak256_airport_terminal_pier` | `building` | `type: extension`・1×1 升・`level` 4・向き 2 通り | 空港のターミナル（両側の搭乗棟） / Airport Terminal (Pier) | — | — | — | — | 1960 |
-| `pak256_taxiway_oneway` | `roadsign` | `waytype: air`・`single_way: 1`（路面の矢印） | 誘導路の一方通行の標識 / Taxiway One-way Marking | 500 | 500 | — | — | 1900 |
+| `pak256_taxiway_oneway` | `roadsign` | `waytype: air`・`single_way: 1`（路面の矢印） | 誘導路の一方通行の標識 / Taxiway One-way Marking | 500 | 500 | — | — | 1930 |
 
 - 単位は道の `cost`・`maintenance` が 1/100（標識は下）、`topspeed` は km/h、`max_weight` は t。駅と格納庫の建設費は `config/simuconf.tab` の `cost_multiply_airterminal`（× `level`）と `cost_depot_air`。付属の建物のターミナル（`type: extension`）は `cost_multiply_post` × `level`。
 - 滑走路と誘導路の値は、pak128 の初期の物（`old_runway`・`old_taxiway`）の機能上の数値を目安にした。pak128 にある引退年は書いていない。登場年は飛行機の登場と同じ 1930（大型の駐機場は 1960。#1646）。
