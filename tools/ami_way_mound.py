@@ -6,6 +6,7 @@
   コンクリート（中〜高規格）は平らな覆い板と笠石・換気口・まっすぐな擁壁（Slab・Concrete）
 - 手前を向く口（n・w）は、坂の下を通る車両（hidden）を隠すため、坂の上の端まで手前の絵に必ず入れる。坂の上の端の直線もこのため
 - 草地の色と雪の色は、画面の位置で決まる模様（雪は地面の絵、草と土は描いた坑口の上の面の明暗と温帯の草の模様）に、形の向きから出した明るさを掛ける
+- 草地の雪は、下の坂の雪の明るさを基準にした段（上の面・横の斜面）と、積もった端の影と明るい縁で描く。ぼかさない（#1723）
 - 両脇の裾は不ぞろいに抜いて、本体が描く坂の地面を見せる。ただし本体が地面を切り抜くことのある所（unground）は抜かない
 way.json の "mound"（"grass" か "concrete"）がある坑口だけに使う。素材（壁の色と座標）は ami_way_mound_parts.py が描く。
 長さは描く単位（1 = 2.64m、升の 1 辺 = 10）。s は口の面から奥へ（0〜10）、t は横（−5〜5）。坂の面は s = 0 で高さ 0、s = 10 で TOP。
@@ -274,7 +275,7 @@ class Paint:
         return self.tiles[kind][(ROW - 64).astype(int) % 256, (COL - 128).astype(int) % 256]
 
     def snow(self, shade):
-        """雪の地面に、本体と同じ計算（8 段きざみの色 × 光 ÷ 16 の切り捨て）で明るさを掛ける。裾が、本体の描く坂の雪とつながる"""
+        """雪の地面に、本体と同じ計算（8 段きざみの色 × 光 ÷ 16 の切り捨て）で明るさを掛ける。同じ明るさなら、本体の描く坂の雪と同じ色になる"""
         steps = self("arctic") // 8
         return np.clip(np.floor(steps * np.asarray(shade)[..., None] + 1e-6), 0, 31) * 8 + 4
 
@@ -349,9 +350,6 @@ class Mouth:
         self.rag = ragged(self.x, self.y)
         self._mound(hill)
         seen = face in SEEN
-        if seen:  # 雪の光の寄せを、隣との境では効かせない（境に明るい線が出る）
-            for u in opened:
-                self.blend = np.where(self.t * u > 2.5, self.thick, self.blend)
         # 手前を向く口は、やや広い範囲の傾きで光を決める（壁のすぐ後ろが、急な明暗の帯に見えないように）
         self.shade = relief(lambda a, b: shape.height(*along(face, a, b), a, b, opened), self.x, self.y, 0.35 if seen else 0.06)
         self.shade = calm(self.shade, self.earth if seen else hill | self.earth)
@@ -390,19 +388,49 @@ class Mouth:
             blades = blades | (sum(np.roll(blades, d, a).astype(int) for a in (0, 1) for d in (1, -1)) >= 3)
         self.grass = blades & self.outer & ~self.wall & ~grow(self.wall, 2) | self.earth
         self.thick = calm(ease(soft, 0.16, 1.5), hill | self.earth)
-        # 雪は、下の縁から 8 画素のうちも下の坂の光に寄せる（急な脇で、裾が線や櫛の歯に見えないように）
-        body, depth = self.earth | self.wall, np.zeros_like(COL)
-        for _ in range(8):
-            body = body & np.all([np.roll(body, (-1, i), (0, 1)) for i in (-1, 0, 1)], axis=0)
-            depth += body
-        self.blend = self.thick * ease(depth, 0, 8)
+
+    def _edge(self):
+        """雪の盛りの縁からの画素数（0〜12）。下向きの縁（地面に付く所）と、坂の上の端の先・隣の口との境には、縁を付けない（#1723）"""
+        inside = (self.earth | self.wall) | (self.s > 9.0)
+        for u in self.opened:
+            inside |= self.t * u > 4.6
+        dist = np.zeros_like(COL)
+        for _ in range(12):  # 下の画素は見ないで削る
+            inside = inside & np.roll(inside, 1, 0) & np.roll(inside, 1, 1) & np.roll(inside, -1, 1)
+            dist += inside
+        return dist
+
+    def _snow(self, paint):
+        """雪の盛り。本体が同じ明るさの面に使う雪の色の段で塗る（色味を坂とそろえる。#1723）:
+        上の面は坂より平らな雪に 2/16 寄せ、横の斜面は側ごとに坂の段の ±1/16。縁は、外に影、内に少し明るい帯（雪の積もった端）。
+        帯は坂の段の 1.2 倍で、平らな雪の明るさ程度（17/16）まで。明るい向きの坂では上の面より暗い（白い線に見えないように）"""
+        s, t = self.s, self.t
+        level = round(self.ground * 16)  # 下の坂の明るさ（2 段の坂は 12 か 20。平らは 16）
+        tone = lambda k: paint.snow(np.full_like(s, k / 16))
+        faces = np.full_like(s, level + 2 * np.sign(16 - level))
+        for u in (1, -1):
+            if u not in self.opened:
+                side = t * u > self.shape.wing - 0.5 + 0.05 * self.rag
+                part = side & self.earth
+                lit = part.any() and np.median(self.shade[part]) > self.ground + 0.05
+                faces = np.where(side, level + (1 if lit else -1), faces)
+        out = paint.snow(faces / 16)
+        dist = self._edge()
+        k = dist + field(self.x, self.y, 41, 111) * 3 - 1.5  # 縁の幅の揺れ
+        edge = self.earth & (s <= 9.0) & (dist < 12)
+        if self.face not in SEEN:  # 画面で北・西を向く口の地面に付く下の縁は、線なしで坂につなげる（下に外がある画素は縁にしない）
+            body = self.earth | self.wall
+            for i in range(1, 13):
+                edge &= np.roll(body, -i, 0)
+        out = np.where((edge & (k < 7.5))[..., None], tone(min(level * 1.2, 17.0)), out)
+        return np.where((edge & (k < 2.5))[..., None], tone(level * 0.76), out)
 
     def color(self, paint, snow, now):
         """(色, 元の画素のままにする所)。now は描いた奥の絵"""
         face, shape, opened, s, t, x, y = self.face, self.shape, self.opened, self.s, self.t, self.x, self.y
-        # 薄い裾の光は、下の坂の光に寄せる（雪は地面と同じ模様なので、裾の境が消える）
-        base = self.ground if snow else 0.5 * (self.ground + 1)
-        shade = base + (self.shade - base) * (self.blend if snow else 0.4 + 0.6 * self.thick)
+        # 草地の夏は、薄い裾の光を下の坂の光に寄せる
+        base = 0.5 * (self.ground + 1)
+        shade = base + (self.shade - base) * (0.4 + 0.6 * self.thick)
         # 壁の後ろのきわは、わずかに暗い
         shade = shade * (1 - 0.12 * (1 - ease(s, DEEP, 1.3)) * (self.z < shape.wall_top(t, opened) + 0.1))
         near = 1 - ease(s + 0.5 * self.rag, 0.5, 1.5)
@@ -411,7 +439,7 @@ class Mouth:
         fringe = np.maximum(fringe, 0.70 * ease(1 - shade, 0.10, 0.26))  # 日陰の面は草を多くして、土の暗い塊に見せない
         bare = np.maximum(0.5 * near, 0.8 * ease(field(x, y, 19, 94), 0.62, 0.8))
         if snow:
-            earth = paint.snow(shade)
+            earth = self._snow(paint)
         else:
             shade = 1 + np.where(shade < 1, 0.86, 0.8) * (shade - 1)
             shade = shade * (0.95 + 0.12 * field(x, y, 15, 93))
