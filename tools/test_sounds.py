@@ -16,6 +16,15 @@ ROOT = make_sounds.ROOT
 SOUND = make_sounds.SOUND_DIR
 
 
+def no_sound_factories():
+    """合う音がまだ無く、音を付けていない産業の名前。docs/sound.md の印の間の一覧から読む。"""
+    with open(os.path.join(ROOT, "docs", "sound.md"), encoding="utf-8") as f:
+        text = f.read()
+    m = re.search(r"<!-- no-sound-factories -->(.*?)<!-- /no-sound-factories -->", text, re.S)
+    assert m, "docs/sound.md に no-sound-factories の印が無い"
+    return set(re.findall(r"^- `(\S+?)`", m.group(1), re.M))
+
+
 def sound_doc_users(text):
     """docs/sound.md の「今の音」の表の、音のファイル → 使う物の名前。"""
     section = text.split("## 今の音", 1)[1].split("\n## ", 1)[0]
@@ -64,10 +73,11 @@ class WavTest(unittest.TestCase):
 class TableTest(unittest.TestCase):
     def test_vehicles_and_factories_have_existing_sounds(self):
         used = set()
+        silent = no_sound_factories()
         for path, obj in tables():
             kind, name = obj.get("obj"), obj.get("name")
             # 停留所から発車しない車両（動力が無い付随車・郵便車・貨車）には音を付けない。動力の欄が無い車両は音が要る
-            exempt = kind == "vehicle" and obj.get("power") == 0
+            exempt = (kind == "vehicle" and obj.get("power") == 0) or (kind == "factory" and name in silent)
             if kind in ("factory", "vehicle") and not exempt:
                 self.assertIn("sound", obj, f"{path}: {name}")
             if "sound" in obj:
@@ -76,6 +86,11 @@ class TableTest(unittest.TestCase):
                 if kind == "factory":  # 省くと間隔が効かない（docs/sound.md）
                     self.assertGreater(obj.get("sound_interval", 0), 0, f"{path}: {name}")
         self.assertEqual(used, set(make_sounds.SOUNDS))  # 使われない音を残さない
+
+    def test_silent_factories_match_docs(self):
+        # docs/sound.md の「音を付けていない産業」の一覧は、音の無い産業と同じ（音を足したら一覧から外す）
+        factories = {obj["name"]: obj for _, obj in tables() if obj.get("obj") == "factory"}
+        self.assertEqual({n for n, o in factories.items() if "sound" not in o}, no_sound_factories())
 
 
 class SoundDocTest(unittest.TestCase):

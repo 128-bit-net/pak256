@@ -93,7 +93,7 @@ def fmt(v):
 def table(o, script):
     """物 o の表（.yaml）の中身。script は表を書き出すスクリプトの名前。"""
     lines = [
-        f"# 産業。この表は {script} が書き出す（絵は Blender）。直すときはスクリプトを直して流し直す。",
+        f"# 産業。この表は {script} が書き出す（絵は {o.get('art', 'Blender')}）。直すときはスクリプトを直して流し直す。",
         "# 1 タイル = 26.4m の縮尺（docs/industry.md）。",
         "obj: factory",
         f"name: {o['name']}",

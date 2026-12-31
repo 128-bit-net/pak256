@@ -46,6 +46,7 @@ MIX_ROWS = (
                  (0.37, 0.64, 0.17, 0.83, _MZ, _MZ + 0.6, dt.dv.MIX_LOAD[1][5], "load"),
                  (0.67, 0.94, 0.14, 0.86, _MZ, _MZ + 1.0, dt.dv.MIX_LOAD[2][5], "load")),
 )
+MIX_ROWS = (*MIX_ROWS, MIX_ROWS[1])  # 空・家具・加工食品の箱（#1607）
 
 # 石炭の貨車（#826）: 上の開いた鋼の箱。床の下面は端ばりの下の端（車体の下端は 0.66m。Blender のモデルの BODY_Z）
 COAL_Z, COAL_TOP = 0.5, 1.8
@@ -54,7 +55,7 @@ COAL_EMPTY = (
     (0.0, 0.06, 0.0, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"), (0.94, 1.0, 0.0, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"),
     (0.06, 0.94, 0.0, 0.06, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"), (0.06, 0.94, 0.94, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"),
 )
-COAL_ROWS = (COAL_EMPTY, *(COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, COAL_Z + dt._SLAB, COAL_TOP + 0.15, color, "load"),) for color in (dt.dv.COAL[5], dt.dv.ORE[5])))
+COAL_ROWS = (COAL_EMPTY, *(COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, COAL_Z + dt._SLAB, COAL_TOP + 0.15, color, "load"),) for color in (dt.dv.COAL[5], dt.dv.ORE[5], dt.dv.GRAIN[5])))
 
 # 木材の貨車（#826）: 混載貨車と同じ枠（床の高さ・柱の高さも同じ）。丸太は 3・2・1 本の俵積み、板は束を高く積む
 LOG_FRAME = (dt._floor(MIX_Z, dt.LOG_DECK),) + dt._posts(_MZ, MIX_TOP, dt.LOG_DECK) + dt._sides(_MZ, dt.LOG_DECK)
@@ -100,7 +101,7 @@ VEHICLES = [
     {
         "name": "pak256_narrow_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "狭軌の混載貨車", "style": "wagon",
         "real_length_m": 6.6, "width_m": 1.8, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.2,
-        "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
+        "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS, "freight_types": vehicle_art.PIECE_TYPES,
         "payload": 10, "power": 0, "speed": 60, "gear": 100, "weight": 6,
         "cost": 400000, "runningcost": 8, "intro_year": 1930,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ

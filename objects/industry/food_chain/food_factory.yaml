@@ -1,0 +1,65 @@
+# 産業。この表は draw_food_chain.py が書き出す（絵は Blender）。直すときはスクリプトを直して流し直す。
+# 1 タイル = 26.4m の縮尺（docs/industry.md）。
+obj: factory
+name: pak256_food_factory
+copyright: pak256.LongScale チーム
+# 食品工場。煉瓦のサイロ 4 本と昇降機の塔・缶詰の棟と荷台・ボイラー室の煙突（28m）・穀物の荷受けの上屋・事務所。3x3 タイル。穀物を受けて加工食品を出す。値は pak128 の cannery・food_processing_plant が目安
+location: Land
+mapcolor: 220
+distributionweight: 1
+inputgood: [grain]
+inputcapacity: [5000]
+inputsupplier: [0]
+inputfactor: [125]
+outputgood: [canned_food]
+outputcapacity: [800]
+productivity: 400
+range: 100
+electricity_amount: 50
+electricity_boost: 1000
+mail_demand: 5
+mail_boost: 200
+passenger_demand: 20
+passenger_boost: 500
+needs_ground: 1
+intro_year: 1870
+smoke: pak256_smoke_chimney
+smoketile: {0: "0,1", 1: "1,0", 2: "2,1", 3: "1,2"}
+smokeoffset: {0: "3,-33", 1: "9,-27", 2: "-3,-23", 3: "-9,-30"}
+smokeuplift: 14
+smokelifetime: 6000
+dims: 3,3,4
+backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_food_chain.py が書く
+  0:
+    0: {0: {0: {0: {0: food_factory.0.0, 1: food_factory.3.0}}}, 1: {0: {0: {0: food_factory.0.1, 1: food_factory.3.1}}}, 2: {0: {0: {0: food_factory.0.2, 1: food_factory.3.2}}}}
+    1: {0: {0: {0: {0: food_factory.1.0, 1: food_factory.4.0}}}, 1: {0: {0: {0: food_factory.1.1, 1: food_factory.4.1}}}, 2: {0: {0: {0: food_factory.1.2, 1: food_factory.4.2}}}}
+    2: {0: {0: {0: {0: food_factory.2.0, 1: food_factory.5.0}}}, 1: {0: {0: {0: food_factory.2.1, 1: food_factory.5.1}}}, 2: {0: {0: {0: food_factory.2.2, 1: food_factory.5.2}}}}
+  1:
+    0: {0: {0: {0: {0: food_factory.12.0, 1: food_factory.15.0}}}, 1: {0: {0: {0: food_factory.12.1, 1: food_factory.15.1}}}, 2: {0: {0: {0: food_factory.12.2, 1: food_factory.15.2}}}}
+    1: {0: {0: {0: {0: food_factory.13.0, 1: food_factory.16.0}}}, 1: {0: {0: {0: food_factory.13.1, 1: food_factory.16.1}}}, 2: {0: {0: {0: food_factory.13.2, 1: food_factory.16.2}}}}
+    2: {0: {0: {0: {0: food_factory.14.0, 1: food_factory.17.0}}}, 1: {0: {0: {0: food_factory.14.1, 1: food_factory.17.1}}}, 2: {0: {0: {0: food_factory.14.2, 1: food_factory.17.2}}}}
+  2:
+    0: {0: {0: {0: {0: food_factory.24.0, 1: food_factory.27.0}}}, 1: {0: {0: {0: food_factory.24.1, 1: food_factory.27.1}}}, 2: {0: {0: {0: food_factory.24.2, 1: food_factory.27.2}}}}
+    1: {0: {0: {0: {0: food_factory.25.0, 1: food_factory.28.0}}}, 1: {0: {0: {0: food_factory.25.1, 1: food_factory.28.1}}}, 2: {0: {0: {0: food_factory.25.2, 1: food_factory.28.2}}}}
+    2: {0: {0: {0: {0: food_factory.26.0, 1: food_factory.29.0}}}, 1: {0: {0: {0: food_factory.26.1, 1: food_factory.29.1}}}, 2: {0: {0: {0: food_factory.26.2, 1: food_factory.29.2}}}}
+  3:
+    0: {0: {0: {0: {0: food_factory.36.0, 1: food_factory.39.0}}}, 1: {0: {0: {0: food_factory.36.1, 1: food_factory.39.1}}}, 2: {0: {0: {0: food_factory.36.2, 1: food_factory.39.2}}}}
+    1: {0: {0: {0: {0: food_factory.37.0, 1: food_factory.40.0}}}, 1: {0: {0: {0: food_factory.37.1, 1: food_factory.40.1}}}, 2: {0: {0: {0: food_factory.37.2, 1: food_factory.40.2}}}}
+    2: {0: {0: {0: {0: food_factory.38.0, 1: food_factory.41.0}}}, 1: {0: {0: {0: food_factory.38.1, 1: food_factory.41.1}}}, 2: {0: {0: {0: food_factory.38.2, 1: food_factory.41.2}}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
+  0:
+    0: {0: {0: {0: {0: food_factory.6.0, 1: food_factory.9.0}}}, 1: {0: {0: {0: food_factory.6.1, 1: food_factory.9.1}}}, 2: {0: {0: {0: food_factory.6.2, 1: food_factory.9.2}}}}
+    1: {0: {0: {0: {0: food_factory.7.0, 1: food_factory.10.0}}}, 1: {0: {0: {0: food_factory.7.1, 1: food_factory.10.1}}}, 2: {0: {0: {0: food_factory.7.2, 1: food_factory.10.2}}}}
+    2: {0: {0: {0: {0: food_factory.8.0, 1: food_factory.11.0}}}, 1: {0: {0: {0: food_factory.8.1, 1: food_factory.11.1}}}, 2: {0: {0: {0: food_factory.8.2, 1: food_factory.11.2}}}}
+  1:
+    0: {0: {0: {0: {0: food_factory.18.0, 1: food_factory.21.0}}}, 1: {0: {0: {0: food_factory.18.1, 1: food_factory.21.1}}}, 2: {0: {0: {0: food_factory.18.2, 1: food_factory.21.2}}}}
+    1: {0: {0: {0: {0: food_factory.19.0, 1: food_factory.22.0}}}, 1: {0: {0: {0: food_factory.19.1, 1: food_factory.22.1}}}, 2: {0: {0: {0: food_factory.19.2, 1: food_factory.22.2}}}}
+    2: {0: {0: {0: {0: food_factory.20.0, 1: food_factory.23.0}}}, 1: {0: {0: {0: food_factory.20.1, 1: food_factory.23.1}}}, 2: {0: {0: {0: food_factory.20.2, 1: food_factory.23.2}}}}
+  2:
+    0: {0: {0: {0: {0: food_factory.30.0, 1: food_factory.33.0}}}, 1: {0: {0: {0: food_factory.30.1, 1: food_factory.33.1}}}, 2: {0: {0: {0: food_factory.30.2, 1: food_factory.33.2}}}}
+    1: {0: {0: {0: {0: food_factory.31.0, 1: food_factory.34.0}}}, 1: {0: {0: {0: food_factory.31.1, 1: food_factory.34.1}}}, 2: {0: {0: {0: food_factory.31.2, 1: food_factory.34.2}}}}
+    2: {0: {0: {0: {0: food_factory.32.0, 1: food_factory.35.0}}}, 1: {0: {0: {0: food_factory.32.1, 1: food_factory.35.1}}}, 2: {0: {0: {0: food_factory.32.2, 1: food_factory.35.2}}}}
+  3:
+    0: {0: {0: {0: {0: food_factory.42.0, 1: food_factory.45.0}}}, 1: {0: {0: {0: food_factory.42.1, 1: food_factory.45.1}}}, 2: {0: {0: {0: food_factory.42.2, 1: food_factory.45.2}}}}
+    1: {0: {0: {0: {0: food_factory.43.0, 1: food_factory.46.0}}}, 1: {0: {0: {0: food_factory.43.1, 1: food_factory.46.1}}}, 2: {0: {0: {0: food_factory.43.2, 1: food_factory.46.2}}}}
+    2: {0: {0: {0: {0: food_factory.44.0, 1: food_factory.47.0}}}, 1: {0: {0: {0: food_factory.44.1, 1: food_factory.47.1}}}, 2: {0: {0: {0: food_factory.44.2, 1: food_factory.47.2}}}}
