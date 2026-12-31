@@ -673,6 +673,34 @@ class SeamTest(unittest.TestCase):
                 self.assertLessEqual(max(rgb) - min(rgb), limit, (name, xy, rgb))
 
 
+class CursorTest(unittest.TestCase):
+    def test_ground_cursor_looks_like_the_way(self):
+        """地上の道・線路のカーソルは、南北の直線と同じ路面で、速さの札は色が付いている（粒を後からかけるとカーソルだけ古い絵になり、
+        灰色そろえを後からかけると札が灰色になった。#1681）"""
+        import numpy as np
+
+        checked = []
+        for folder, _, files in os.walk(os.path.join(ami_way.ROOT, "infra")):
+            name = os.path.basename(folder)
+            if name + ".dat" not in files or any(w in name for w in ("bridge", "elev", "tunnel", "depot", "catenary")):
+                continue
+            dat = ami_way.way_icons.read_dat(os.path.join(folder, name + ".dat"))
+            if "cursor" not in dat or "image[ns][0]" not in dat:
+                continue
+            with Image.open(os.path.join(folder, name + ".png")) as im:
+                sheet = im.convert("RGB")
+            cursor, way = (sheet.crop((c * 512, r * 512, (c + 1) * 512, (r + 1) * 512))
+                           for r, c in (ami_way.way_icons.cell_of(dat[k]) for k in ("cursor", "image[ns][0]")))
+            a, b = np.asarray(cursor), np.asarray(way)
+            drawn = (b != (231, 255, 255)).any(axis=2)  # 直線の描かれている画素。カーソルに欠けても差に数える
+            self.assertEqual(int(((a != b).any(axis=2) & drawn).sum()), 0, name)
+            badge = a[(a != (231, 255, 255)).any(axis=2) & (b == (231, 255, 255)).all(axis=2)].astype(int)
+            self.assertGreater(float((badge.max(axis=1) - badge.min(axis=1) > 40).mean()), 0.2, name + " の札が灰色")
+            checked.append(name)
+        for name in ("pak256_road_dirt", "pak256_road_concrete", "pak256_road_cobble", "pak256_tram_track_cobble"):
+            self.assertIn(name, checked)
+
+
 class LevelSheetTest(unittest.TestCase):
     """灰色の段そろえ（greys.level_steps）が、道の描き方につながっていること（#953）。"""
 
@@ -3045,6 +3073,17 @@ class RenderTest(IconFixture):
             outside = next(c[3] for c in self.calls if c[0] == "level" and c[1])
             self.assertIs(outside.func, ami_way_hooks.pave, name)
             self.assertEqual(outside.keywords, {"only": True, "lift": lift}, name)
+
+    def test_road_surfaces_are_levelled_before_the_icons(self):
+        """土・コンクリート・石畳と石の路面軌道の色ぞろえは、カーソルを作る icons.py より前。舗装（pave）は後（#1681）"""
+        for name, kind, look, first in (("pak256_road_dirt_x", "road", "dirt", True), ("pak256_road_concrete_x", "road", "concrete", True),
+                                        ("pak256_road_setts_x", "road", "setts", True), ("pak256_tram_cobble_x", "tram", "cobble", True),
+                                        ("pak256_road_smooth_x", "road", "smooth", False)):
+            self.thing(name, {"kind": kind, "look": look})
+            self.calls.clear()
+            self.finishing(name)
+            order = ["blender", "level", "icons", "way_icons"] if first else ["blender", "icons", "level", "way_icons"]
+            self.assertEqual([c[0] for c in self.calls], order, name)
 
     def test_canal_deck_water_is_levelled(self):
         """運河のトンネルの口・高架の運河・運河の橋の水面は、地上の運河と同じ段そろえを掛ける（#1222・#1276）"""
