@@ -246,7 +246,7 @@ def make_icon(name, sheet, dat, found):
     px = out.load()
     for y in range(ICON):
         for x in range(ICON):
-            # 道と橋は、置き直した会社の色（色1）を持つ物だけ。色1 の無い絵は picture が置き直さないので、残らない
+            # 道と橋も、置き直した会社の色（色1）は残す。色1 の無い絵の混色がたまたま色の表に当たった画素も残るが、今の絵には無い
             company = dat.get("obj") in ("building", "way-object", "way", "bridge") and px[x, y] in playercolor.PALETTE and px[x, y] == pic.getpixel((x, y))[:3]
             if px[x, y] != CLEAR and not company:
                 px[x, y] = shape.rgba(*px[x, y])[:3]

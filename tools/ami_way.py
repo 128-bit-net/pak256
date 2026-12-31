@@ -120,6 +120,9 @@ def load_spec(path):
     if kind in RAIL_KINDS + ("crossing", "canal_crossing", "catenary", "tram_catenary", "road", "road_elevated", "road_bridge", "road_tunnel", "canal", "canal_tunnel", "tram"):
         # 道路・軌道・運河の質感（ami_way_surface.ROADS・SETTS・DIRTS・TRAMS・CANALS。省くと AMI の材質。#988）、砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
         optional.add("look")
+    if spec.get("kind") == "bridge":
+        # company_color: false = 桁の会社の色を付けない。ground = 床の灰色をそろえる地上の線路の名前（どちらも鉄橋の元の仮の橋が使う。#1709）
+        optional |= {"company_color", "ground"}
     if kind in TUNNEL_KINDS:
         optional.add("mound")  # 上の面を、草の盛りかコンクリートの覆いにする（ami_way_mound.py。#1353・#1615）
     missing, unknown = required - set(spec), set(spec) - required - optional
@@ -331,7 +334,7 @@ def level_ground(name, found):
     高架・橋の dat は地上の線路を指さず icon_deps に入らないので、描く順（render_order・waits_for）と描き直しの判定（done_state）で別に見る。"""
     if load_spec(found[name]).get("kind") not in set(RAIL_KINDS) & set(ami_way_hooks.DECK_KINDS):
         return None
-    way = re.sub(r"_(elev|bridge|tunnel)$", "", name)
+    way = load_spec(found[name]).get("ground") or re.sub(r"_(elev|bridge|tunnel)$", "", name)
     if way not in found:
         die(f"{name} の灰色をそろえる範囲を読む地上の線路が infra/ に無い: {way}")
     return way
@@ -518,11 +521,10 @@ def front_cells(dat):
 
 
 def tint_sheet(sheet, mask, lines=(), line_cut=None, **kw):
-    """lines は、壁の上の点線をつなぐ升 (行, 列) の集まり（playercolor.top_line。手前の絵の升）。
-    シートの、部品のマスク mask（ami_way_deck.own_mask の白）の画素を会社の色にする（playercolor.tint）。"""
+    """シートの、部品のマスク mask（ami_way_deck.own_mask の白）の画素を会社の色にする（playercolor.tint）。
+    lines は、壁の上の点線をつなぐ升 (行, 列) の集まり（playercolor.top_line。手前の絵の升）。"""
     import numpy as np
     from PIL import Image
-
 
     if not os.path.isfile(mask):
         die(f"会社の色のマスクが描かれていない: {mask}")
@@ -545,7 +547,6 @@ def finish_cursor(sheet, dat, steps=None, level=True):
     ほかの升はカーソルを描く前にそろえ終えているので、触らない。"""
     import numpy as np
     from PIL import Image
-
 
     row, col = way_icons.cell_of(way_icons.read_dat(dat)["cursor"])
     box = np.s_[row * CELL_SIZE:(row + 1) * CELL_SIZE, col * CELL_SIZE:(col + 1) * CELL_SIZE]
@@ -874,7 +875,7 @@ def render(ami, env, blender, name, found):
         if catenary:  # カーソルより前に会社の色にする（後だと、手前の腕は灰のまま、札の上に柱の色が塗られる。#1708）
             level_sheet(stage, level=ami_way_hooks.level_track)  # 塗る段は、色をそろえた後の明るさで決める
             tint_sheet(stage, os.path.join(out, "src256", name + "_player.png"))  # 柱と腕の会社の色
-        cuts = playercolor.deck_cuts(spec["kind"], spec.get("look"))  # 高架と橋の桁の側面の会社の色（#1709）
+        cuts = playercolor.deck_cuts(spec["kind"], spec.get("look")) if spec.get("company_color", True) else None  # 高架と橋の桁の側面の会社の色（#1709）
         if cuts:
             deck = functools.partial(tint_sheet, steps=playercolor.DECK_STEPS, cuts=cuts[0], line_cut=cuts[1])
             if spec["kind"].startswith("monorail"):  # 塗る段は、色をそろえた後の明るさで決める（斜めのコマの元も同じに塗る）

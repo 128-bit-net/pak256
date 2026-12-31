@@ -112,13 +112,16 @@ class PlayerColorTest(unittest.TestCase):
 
     def test_top_line_picks_the_bright_edge_pixels_over_painted_ones(self):
         """壁の上の 1 画素の線: 上が透明・下が塗る所の明るい画素は、マスクの内外を問わず拾う。暗い画素と面の中は拾わない（#1709）。"""
-        rgb = np.full((4, 4, 3), CLEAR, np.uint8)
+        rgb = np.full((4, 6, 3), CLEAR, np.uint8)
         rgb[1:, :] = (110, 110, 110)
         rgb[1, :3] = (190, 190, 190)
-        mask = np.zeros((4, 4), bool)
+        rgb[1, 3] = CLEAR                # 透明は、下が塗る所でも拾わない
+        rgb[1, 4] = (190, 190, 190)      # 下が塗らない所の明るい画素は拾わない
+        mask = np.zeros((4, 6), bool)
         mask[2:, :] = True
+        mask[2, 4] = False
         mask[1, 0] = True
-        found = playercolor.top_line(rgb, mask, 165, np.s_[0:4, 0:4])
+        found = playercolor.top_line(rgb, mask, 165, np.s_[0:4, 0:6])
         self.assertEqual(np.argwhere(found).tolist(), [[1, 0], [1, 1], [1, 2]])
 
     def test_deck_cuts_follow_kind_and_look(self):
