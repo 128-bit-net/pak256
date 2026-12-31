@@ -61,13 +61,18 @@ class RunTestsTest(unittest.TestCase):
         # 並べて流す別の検査が書きかけを読んで落ちる（#1672）。中身が同じままでも止める。ここでは中身を変えずに、同じ出来事だけを起こす
         head = "import os, sys, tempfile, unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n"
         path = os.path.join(run_tests.ROOT, "ci.env")
-        for call in (f"open({path!r}, 'r+b').close()", f"os.close(os.open({path!r}, os.O_WRONLY))",
-                     f"sys.audit('os.remove', {path!r}, -1)", f"sys.audit('os.rename', 'x', {path!r}, -1, -1)"):
+        calls = [f"open({path!r}, 'r+b').close()", f"os.close(os.open({path!r}, os.O_WRONLY))", f"sys.audit('os.truncate', {path!r}, 0)",
+                 f"sys.audit('os.remove', {path!r}, -1)", f"sys.audit('os.rename', 'x', {path!r}, -1, -1)",
+                 f"sys.audit('_winapi.CopyFile2', 'x', {path!r}, 0)"]
+        if os.path.isdir("/proc/self/fd"):   # Linux の shutil.rmtree の消し方（名前だけと、フォルダの fd）
+            calls.append(f"sys.audit('os.remove', 'ci.env', os.open({run_tests.ROOT!r}, os.O_RDONLY))")
+        for call in calls:
             with self.subTest(call):
                 code, out = self.run_on({"test_writes.py": f"{head}        {call}\n"})
                 self.assertEqual(code, 1, out)
                 self.assertIn(f"{run_tests.WROTE}（ci.env）", out)
-        for call in (f"open({path!r}, 'rb').close()", "tempfile.TemporaryFile().close()",
+        for call in (f"open({path!r}, 'rb').close()", "tempfile.TemporaryFile().close()", "sys.audit('os.remove', 'ci.env', 999)",
+                     "d = tempfile.TemporaryDirectory(); open(os.path.join(d.name, 'ci.env'), 'w').close(); d.cleanup()",   # 根のファイルと同じ名前
                      f"sys.audit('os.remove', {os.path.join(run_tests.ROOT, 'build', 'no_such_file')!r}, -1)"):   # 読むだけ・外・追跡していない物
             with self.subTest(call):
                 code, out = self.run_on({"test_reads.py": f"{head}        {call}\n"})

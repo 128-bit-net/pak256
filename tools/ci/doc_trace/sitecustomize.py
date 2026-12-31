@@ -16,10 +16,27 @@ WRITE = os.O_WRONLY | os.O_RDWR
 
 
 def _written(event, args):
-    """監査の出来事が書き換えるファイル。"""
+    """監査の出来事が書き換えるファイルと、その名前の基点のフォルダの fd（-1 は今のフォルダ）。"""
     if event == "open":
-        return args[:1] if isinstance(args[2], int) and args[2] & WRITE else ()
-    return args[:2] if event == "os.rename" else args[:1] if event in ("os.remove", "os.truncate") else ()
+        return [(args[0], -1)] if isinstance(args[2], int) and args[2] & WRITE else ()
+    if event == "os.rename":
+        return zip(args[:2], args[2:4])
+    if event == "_winapi.CopyFile2":   # Windows の shutil.copy2
+        return [(args[1], -1)]
+    return [(args[0], args[1])] if event == "os.remove" else [(args[0], -1)] if event == "os.truncate" else ()
+
+
+def _under(path, fd):
+    """fd のフォルダの下の path。Linux の shutil.rmtree は、名前だけと fd で消す（一時フォルダの ci.env を根の ci.env と取り違えない）。
+
+    fd の指す所が分からなければ None。
+    """
+    if fd == -1:
+        return path
+    try:
+        return os.path.join(os.readlink(f"/proc/self/fd/{fd}"), os.fsdecode(path))
+    except OSError:
+        return None
 
 
 def _install():
@@ -32,8 +49,9 @@ def _install():
         if docs and event == "open" and isinstance(args[0], (str, bytes, os.PathLike)) and os.fsdecode(args[0]).lower().endswith(".md"):
             docs(args[0])
         if writes:
-            for path in _written(event, args):
-                if isinstance(path, (str, bytes, os.PathLike)) and "__pycache__" not in os.fsdecode(path):
+            for path, fd in _written(event, args):
+                path = _under(path, fd) if isinstance(path, (str, bytes, os.PathLike)) else None
+                if path is not None and "__pycache__" not in os.fsdecode(path):
                     writes(path)
 
     sys.addaudithook(hook)

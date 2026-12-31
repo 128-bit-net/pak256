@@ -647,7 +647,7 @@ python -X utf8 tools/pick_tests.py
 - 表は、テストが実際に開いたファイルの記録。テストを足した・読むファイルを広げたときは、`python -X utf8 tools/pick_tests.py --record` で作り直してコミットする（全部のテストを流すので数分かかる）。作り直す前でも、表に無いテストは中身の文字列で選ぶ。
 - 絵・表・描くスクリプトを変えると、広く読むテスト（`test_redraw_select.py`・`test_stations.py` など）も選ばれて、数分かかる。
 - 1 つだけ流すときは `python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"`。
-- テストは、git が追跡しているファイルに書かない。書く先は一時フォルダにする（描くスクリプトは `--out`）。`Image.save` などは開いた時に中身を空にするので、並べて流す別のテストがその間に読むと `UnidentifiedImageError` などで落ちる。書き終わると中身が同じに戻り、git の差分には出ない（[#1672](https://github.com/128-bit-net/pak256/issues/1672)）。`run_tests.py` と `pick_tests.py` は、書いたテストを失敗にする（Python から書いた物だけ。`git`・`makeobj` などが書く物は見つけられない）。
+- テストは、git が追跡しているファイルに書かない。書く先は一時フォルダにする（描くスクリプトは `--out`）か、保存を偽物にする。`Image.save` などは開いた時に中身を空にするので、並べて流す別のテストがその間に読むと `UnidentifiedImageError` などで落ちる。書き終わると中身が同じに戻り、git の差分には出ない（[#1672](https://github.com/128-bit-net/pak256/issues/1672)）。`run_tests.py` と `pick_tests.py` は、書いたテストを失敗にする（`git`・`makeobj` など Python の外で書く物は見つけられない）。
 - 同じ作業ツリーで pak を組む処理（`build.py` を流す道具）どうしは待つ。`build.py` が `build/build.lock` に OS のファイルの鍵をかけ、待つときは組んでいるプロセスの PID と始めた時刻を 1 行出す。15 分たっても取れなければ失敗にする。別の作業ツリーは待たない（[#1619](https://github.com/128-bit-net/pak256/issues/1619)）。
 - 鍵で防ぐのは組む処理どうしだけ。撮影や検査が `build/pak` を読んでいる間（撮影を任せている間も）は、同じ作業ツリーで組み直さない。
 

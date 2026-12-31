@@ -807,13 +807,13 @@ class VehicleDrawTest(unittest.TestCase):
             loaded = importlib.util.spec_from_file_location(f"road_script_{i}", path)
             mod = importlib.util.module_from_spec(loaded)
             loaded.loader.exec_module(mod)
-            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(render, "road_vehicle") as road:
-                # 描いた後にシートを書き直す物がある（oil_truck）。リポジトリの絵に書くと、並べて流す別の検査が書きかけを読む（#1672）
-                shutil.copy(os.path.join(ROOT, "objects", "vehicle", "road", spec["dir"], f"{spec['stem']}.png"), tmp)
-                argv = ["--out", tmp]
-                mod.main(argv)
+            # 描いた後にシートを書き直す物がある（oil_truck）。リポジトリの絵に書くと、並べて流す別の検査が書きかけを読むので、保存は偽物にする（#1672）
+            with mock.patch.object(render, "road_vehicle") as road, mock.patch.object(Image.Image, "save") as save:
+                mod.main([])
+            for call in save.call_args_list:
+                self.assertEqual(os.path.realpath(call.args[0]), os.path.join(os.path.realpath(os.path.dirname(os.path.dirname(path))), f"{spec['stem']}.png"))
             (script, _, key, *rows), kwargs = road.call_args
-            self.assertEqual((script, key, kwargs), (path, spec["stem"], {"argv": argv}), path)
+            self.assertEqual((script, key, kwargs), (path, spec["stem"], {"argv": []}), path)
             names = rows[0] if rows and rows[0] else None
             want = None
             if draw_vehicles.sheet_rows(spec) > 1:  # 0 行 = 空、続いて積んだ絵（freightimagetype の順）
