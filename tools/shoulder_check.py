@@ -2,7 +2,7 @@
 
     python -X utf8 tools/shoulder_check.py --env <検証環境> --port 47800 straight-0 bend-0
 
-場面の名前は shoulder_scenes.all_scenes()（省くと全部）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
+場面の名前は shoulder_scenes.all_scenes() と obstacle・air（省くと全部。air は 2 分ほど。ほかの場面と同じ地図の 60〜170,100 を使うので 1 つだけで流す）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
 shoulder_scenes の表と比べ、費用を読み、Ctrl で外して路肩が残らないこと、誘導路と滑走路のつながりが変わらないことを確かめる。
 --shot <フォルダ> を付けると、場面ごとに敷いた後の画面を撮る。
 """
@@ -211,6 +211,57 @@ def check_obstacle(g, head, start, shot_dir, fails):
     return ox
 
 
+# 飛行機の走り。tools/vehicle_check/air.nut の空港 2 つを大型の誘導路・滑走路で建て、道具で路肩を敷いてから 1 機を往復させる
+AIR = os.path.join(ROOT, "tools", "vehicle_check", "air.nut")
+AX, AY, BX, BY, LEN = 60, 100, 150, 100, 18
+
+
+def check_air(g, head, shot_dir, fails):
+    def bad(msg):
+        fails.append(f"air: {msg}")
+        print(f"  NG {msg}", flush=True)
+
+    code = open(AIR, encoding="utf-8").read()
+    for name in ("pak256_runway", "pak256_taxiway"):
+        code = code.replace(f'"{name}"', f'"{name}_large"')
+    r = g.sq(f'AX <- {AX}; AY <- {AY}; BX <- {BX}; BY <- {BY}; LEN <- {LEN}; HOLD <- true;\n' + code, timeout=120)
+    if not r.endswith("ok"):
+        raise RuntimeError(f"空港を建てられない: {r}")
+    for x, y in ((AX, AY), (BX, BY)):
+        msg = run_tool(g, head, x, y, 0)
+        print(f"[air] 空港 {x},{y} の路肩: {msg!r}", flush=True)
+    n = int(g.sq("local n = 0; for(local x=50; x<190; x++) for(local y=90; y<120; y++) { local w=square_x(x,y).get_ground_tile().get_way(wt_air);"
+                 " if (w && w.get_desc().get_name().find(\"shoulder\") != null) n++; } return n", timeout=60))
+    if n < 2 * LEN * 2:
+        bad(f"路肩が少ない: {n} 升")
+    g.sq(f"depot_x({AX + 11}, {AY + 5}, 0).start_all_convoys(player_x(0)); debug.set_game_speed(8); return 1")
+    seen, on_shoulder, visits = 0, [], []
+    for i in range(180):
+        time.sleep(1)
+        row = g.sq("foreach (c in world.get_convoy_list()) { local p = c.get_pos(); local t = tile_x(p.x, p.y, p.z), w = t.get_way(wt_air);"
+                   " return p.x + \",\" + p.y + \",\" + p.z + \",\" + (w ? w.get_desc().get_name() : \"-\") } return \"\"")
+        if not row:
+            continue
+        x, y, z, way = row.split(",")
+        x, y = int(x), int(y)
+        seen += 1
+        if "shoulder" in way:
+            on_shoulder.append((x, y, way))
+        for label, hx, hy in (("B", BX + 6, BY + 5), ("A", AX + 6, AY + 5)):
+            # 停留所は 5〜7 の 3 升
+            if abs(x - hx) <= 1 and y == hy and (not visits or visits[-1] != label):
+                visits.append(label)
+        if shot_dir and i == 20:
+            g.capture_at(os.path.join(shot_dir, "air.png"), AX + 9, AY + 2)
+        if "B" in visits and visits[-1] == "A" and visits.index("B") < len(visits) - 1:
+            break
+    print(f"[air] 読んだ回数 {seen}、停留所に着いた順 {visits}、路肩の上 {len(on_shoulder)}", flush=True)
+    if on_shoulder:
+        bad(f"路肩を走った: {on_shoulder[:5]}")
+    if "B" not in visits or visits[-1] != "A":
+        bad(f"往復しない: {visits}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
@@ -221,14 +272,16 @@ def main():
     ap.add_argument("scenes", nargs="*")
     args = ap.parse_args()
     head = open(TOOL, encoding="utf-8").read()
-    want = [s for s in ss.all_scenes() + [("obstacle", None, 0)] if not args.scenes or s[0] in args.scenes]
+    want = [s for s in ss.all_scenes() + [("obstacle", None, 0), ("air", None, 1)] if not args.scenes or s[0] in args.scenes]
     shot = args.shot and game.host_path(args.shot)
     if shot:
         os.makedirs(shot, exist_ok=True)
     fails, start = [], 40
     with game.Game(args.env, args.save, args.port, drive=args.drive) as g:
         for name, kind, n in want:
-            if kind is None:
+            if name == "air":
+                check_air(g, head, shot, fails)
+            elif kind is None:
                 start = check_obstacle(g, head, start, shot, fails) + SPAN
             else:
                 start = check(g, head, name, kind, n, start, shot, fails) + SPAN
