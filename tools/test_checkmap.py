@@ -606,6 +606,18 @@ class NameShotTest(unittest.TestCase):
             with self.subTest(n=n), self.assertRaisesRegex(ValueError, n):
                 checkmap.name_rows(self.rows(), [n])
 
+    def test_every_cell_of_a_name_has_its_own_images(self):
+        shots = []
+
+        class Shooting:
+            def capture_at(self, path, x, y, zoom=3):
+                shots.append(os.path.basename(path))
+
+        rows = self.rows() + [dict(item=dict(name="a", obj="tunnel"), key="track:tunnel", call="c", x=50, y=30, w=4, h=4)]
+        with tempfile.TemporaryDirectory() as d:
+            checkmap.name_shots(Shooting(), checkmap.name_rows(rows, ["a"]), d)
+        self.assertEqual(shots, ["name_a-1.png", "name_a-1_snow.png", "name_a-2.png", "name_a-2_snow.png"])
+
     def test_snow_side_and_old_images(self):
         shots = []
 
