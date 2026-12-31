@@ -114,3 +114,18 @@ v0.25.0 のタグを打つ版を `5c447e05516f8fd1ce93ee36884f0a57d70a16ab` に�
 | 足した物の撤去（スクリプトで代えた） | 新しい 80 件のうち車両 8 件を除く 72 件が、撤去して消えた |
 | v0.24.0 との並び | 道・停留所・踏切・送電線・誘導路の場面を昼・夜・雪で撮って並べた。差は #1467・#1550・#1555 などの変えた物だけ |
 | サイトの画像 | `bridge-trestle.jpg`（低速の線路用のトレッスル橋）、`play-depot`・`play-stop`（石畳の道が 40km/h）、`gui-screen-toolbar`・`gui-infra-icons`（トレッスル橋のアイコンが 80）を撮り直した |
+
+## 添付の残りと誘導路の枝（2026-12-31）
+
+5c447e05 の `build/` から、添付の残り 3 つを作った。
+
+| 添付 | 確かめ | SHA-256 |
+|---|---|---|
+| `pak256-v0.25.0-source.zip` | `source_zip.py --check`。zip の build.bat で組んだ 230 個の pak が、配布の pak とバイトまで同じ | `7b688dc6f874ee15a1146576ee713489cec21e0e71c26e0901a1ba5dd8c04feb` |
+| `pak256-v0.25.0-left-traffic.zip` | 左側通行の地図（`drive_left`・`signals_on_left` が 1）で、pak を `addons/pak/` に置いて `-addons` で起動。腕木式の信号 5 種の腕が、差し替え前は線路の側、後は線路の外へ出る（OTRP v64_3） | `20977b872d4f743e486bd74da18f44f4e4347852311944e7b2bf20c830eb879c` |
+| `pak256-v0.25.0-checkmap.zip` | `checkmap.py --zip` で作れた | `a2fc8e29fa4a13dddd0c6562f86da368855fabcab1bbaccfcbff907cb3a78dd3` |
+
+添付の zip 4 つは、どれも中に zip が無い。
+
+大型の誘導路へふつうの誘導路の枝を敷くと、つなぎ目の升がふつうの誘導路に置き換わる（OTRP v64_3 で、大型の升から引いても、枝の先から引いても同じ）。ふつうの誘導路の `topspeed` が 30、大型が 25 で、本体は速い道を残すため。大型の誘導路をその升を含めて Ctrl を押して敷き直すと戻る。サイトの空港の全景（`air-full.png`）の途切れはこのため。
+引いた: docs/airport.md の `topspeed` の順の項、`objects/airport/draw_airport.py`・`draw_airport_large.py` の値、`simtool.cc` の `tool_build_way_t`
