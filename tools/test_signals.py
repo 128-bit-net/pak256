@@ -66,7 +66,7 @@ SPECS = {
     "pak256_rail_semaphore_longblocksignal": (RAIL, "long", "arm", 1900, 1960),
     "pak256_rail_semaphore_choosesignal": (RAIL, "choose", "arm", 1900, 1960),
     "pak256_tram_signal": (TRAM, "block", "light", 1900, None),
-    "pak256_monorail_signal": (MONORAIL, "block", "light", 1900, None),
+    "pak256_monorail_signal": (MONORAIL, "block", "light", 1930, None),
     "pak256_narrow_signal": (NARROW, "block", "light", 1900, None),
     "pak256_wide_signal": (WIDE, "block", "light", 1900, None),
 }
@@ -75,9 +75,9 @@ for _prefix, _line in (("monorail", MONORAIL), ("narrow", NARROW), ("wide", WIDE
     for _suffix, _kind, _shape in (("presignal", "pre", "light"), ("prioritysignal", "priority", "light"),
                                    ("longblocksignal", "long", "light"), ("choosesignal", "choose", "light"),
                                    ("end_of_choose", "end", "board")):
-        SPECS[f"pak256_{_prefix}_{_suffix}"] = (_line, _kind, _shape, 1900, None)
+        SPECS[f"pak256_{_prefix}_{_suffix}"] = (_line, _kind, _shape, 1930 if _prefix == "monorail" else 1900, None)
 for _prefix, _line in (("rail", RAIL), ("monorail", MONORAIL), ("narrow", NARROW), ("wide", WIDE)):
-    SPECS[f"pak256_{_prefix}_oneway"] = (_line, "oneway", "oneway", 1900, None)
+    SPECS[f"pak256_{_prefix}_oneway"] = (_line, "oneway", "oneway", 1930 if _prefix == "monorail" else 1900, None)
 
 
 def signals():

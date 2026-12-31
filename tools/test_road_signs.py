@@ -17,7 +17,7 @@ FOLDER = os.path.join(ROOT, "objects", "signal", "road_sign")
 CLEAR = (231, 255, 255)
 # 名前: (本体の働きのキー, 建設費と維持費, 登場年)
 SPECS = {
-    "pak256_road_traffic_light": ({}, 500, 1900),
+    "pak256_road_traffic_light": ({}, 500, 1920),
     "pak256_road_oneway": ({"single_way": 1}, 500, 1900),
     "pak256_road_choose": ({"free_route": 1}, 1500, 1900),
     "pak256_road_end_of_choose": ({"end_of_choose": 1}, 1500, 1900),

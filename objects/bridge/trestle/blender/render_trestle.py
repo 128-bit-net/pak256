@@ -40,8 +40,8 @@ THINGS = {
     "rail": ("infra/rail/pak256_rail_bridge", "infra/rail/pak256_rail_bridge_trestle"),
     "narrow": ("infra/narrow/pak256_narrow_rail_bridge", "infra/narrow/pak256_narrow_rail_bridge_trestle"),
 }
-# 元の橋と違える dat の値（#1645）。標準軌は低速の線路用の橋（狭軌は元の橋と同じ）
-VALUES = {"rail": {"topspeed": 80, "cost": 50000, "maintenance": 1100}}
+# 元の橋と違える dat の値（#1645）。標準軌は低速の線路用の橋。狭軌は登場年だけ違える（#1646）
+VALUES = {"rail": {"intro_year": 1900, "topspeed": 80, "cost": 50000, "maintenance": 1100}, "narrow": {"intro_year": 1900}}
 # 元の橋の線路の見た目を替える物: 種類 → 線路の見た目を借りる線路（#1645）
 LIGHT = {"rail": "infra/rail/pak256_rail_light"}
 AXES = ("ns", "ew")
