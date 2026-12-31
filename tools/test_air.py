@@ -1029,7 +1029,7 @@ class ToolbarTest(unittest.TestCase):
         self.assertTrue(m, "AIRTOOLS の入口が無い")
         lines = re.findall(r"(?m)^toolbar\[%s\]\[\d+\]=(\S+)" % m.group(1), menu)
         self.assertEqual(lines, ["ways(16,0)", "ways(16,1)", "signs(16)", "general_tool[17],53,,16", "buildings(33,16)",
-                                 "buildings(34,16)", "buildings(35,16)"])
+                                 "buildings(34,16)", "buildings(35,16)", "scripts(airport)"])
 
 
 if __name__ == "__main__":
