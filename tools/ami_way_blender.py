@@ -376,6 +376,29 @@ def road_profile(name, **extra):
     return profile
 
 
+def flatten_curb_sides(ob):
+    """縁石のメッシュの、道に沿う向きが x の帯（dat の ew の向きの道）の高さをほぼ 0 にする（pak256 #1589）。0.15m の縦の面は画面で
+    1px に満たず、ew の手前の縁石で点の列になる。ns の向きの帯は線に見えるので残す。分岐の角は 2 つの帯が頂点を共有するので、
+    角の近くで切ってから下げる。どこを切ってどの頂点を下げるかは ami_way_hooks.curb_cuts・curb_lowered。下げた長い面の数を返す。"""
+    import bmesh
+
+    def mesh(bm):
+        bm.verts.index_update()
+        return [tuple(v.co) for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces]
+
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for x in ami_way_hooks.curb_cuts(*mesh(bm)):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x, 0, 0), plane_no=(1, 0, 0))
+    new, count = ami_way_hooks.curb_lowered(*mesh(bm))
+    bm.verts.ensure_lookup_table()
+    for i, z in new.items():
+        bm.verts[i].co.z = z
+    bm.to_mesh(ob.data)
+    bm.free()
+    return count
+
+
 def deck_curb():
     """差し替え: 高架・橋の道路の床に、舗装の端の縁石と歩道を描く（pak256 #423。規格は site/spec/elevated.md の「断面」: 縁石 8.8〜9.0、
     縁石の外 9.0〜12.0 が歩道）。AMI の paved_edge・road_curb は壁の無い地上の道路だけで、壁のある描き分け（高架・橋）の
@@ -384,6 +407,7 @@ def deck_curb():
     scope = R.road_sheet.__globals__
     build = scope["build_road"]
     done = []
+    flattened = []
 
     state = {"snow": False}
 
@@ -394,7 +418,9 @@ def deck_curb():
         if prof is not None:
             kw["prof"] = dict(prof, paved_edge=True, road_curb=True, edge_line=False)
             done.append(1)
-        return build(*args, **kw)
+        obs = build(*args, **kw)
+        flattened.extend(flatten_curb_sides(ob) for ob in obs if ob.name.startswith("edge_curb"))
+        return obs
 
     scope["build_road"] = with_curb
     # AMI の assemble は舗装の端より外を、壁を含む全部の部品から削る。壁（欄干。床の端 12.0）は残し、舗装と縁石だけを削る
@@ -427,7 +453,7 @@ def deck_curb():
     scope["build_base"] = snow_base
 
     def check():
-        if not (done and trimmed and based):
+        if not (done and trimmed and based and sum(flattened)):
             raise SystemExit("[ami_way] 床の縁石の差し替えが当たらない（AMI の build_road・_trim_outside・build_base の呼び方が変わった）")
 
     return check
