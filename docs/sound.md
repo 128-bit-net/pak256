@@ -34,12 +34,12 @@
 | `pak256_refinery.wav` | `pak256_refinery` | 塔の炎と配管の蒸気 |
 | `pak256_gas_station.wav` | `pak256_gas_station_1930`・`pak256_gas_station` | 呼び鈴と給油ポンプ |
 | `pak256_steel_mill.wav` | `pak256_steel_mill` | 鍛造の槌と炉の唸り |
+| `pak256_threshing.wav` | `pak256_grain_farm` | 脱穀場で唐竿を打つ音 |
+| `pak256_cannery.wav` | `pak256_food_factory` | 缶詰の機械がふたを締め、缶が送られる音 |
 
-産業は、下の 2 つを除いて全部、`sound` と `sound_interval` を持つ。農場と食品工場は、合う音がまだ無いので付けていない（#1603）。音を合成して足すときは、この一覧から外す（`tools/test_sounds.py` は、産業のうち音の無い物がこの一覧と同じであることを確かめる）。
+産業は全部、`sound` と `sound_interval` を持つ。合う音がまだ無い産業を足すときは、下の印の間に `- \`名前\`` の行で書く（`tools/test_sounds.py` は、産業のうち音の無い物がこの一覧と同じであることを確かめる）。
 
 <!-- no-sound-factories -->
-- `pak256_grain_farm`（穀物の農場）
-- `pak256_food_factory`（食品工場）
 <!-- /no-sound-factories -->
 
 音を付けない車両は、動力の無い物（表の `power: 0`。先頭にならない付随車・郵便車・貨車）で、停留所から発車しないため。
