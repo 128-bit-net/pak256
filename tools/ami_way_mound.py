@@ -275,7 +275,7 @@ class Paint:
         return self.tiles[kind][(ROW - 64).astype(int) % 256, (COL - 128).astype(int) % 256]
 
     def snow(self, shade):
-        """雪の地面に、本体と同じ計算（8 段きざみの色 × 光 ÷ 16 の切り捨て）で明るさを掛ける。裾が、本体の描く坂の雪とつながる"""
+        """雪の地面に、本体と同じ計算（8 段きざみの色 × 光 ÷ 16 の切り捨て）で明るさを掛ける。同じ明るさなら、本体の描く坂の雪と同じ色になる"""
         steps = self("arctic") // 8
         return np.clip(np.floor(steps * np.asarray(shade)[..., None] + 1e-6), 0, 31) * 8 + 4
 
@@ -402,7 +402,8 @@ class Mouth:
 
     def _snow(self, paint):
         """雪の盛り。本体が同じ明るさの面に使う雪の色の段で塗る（色味を坂とそろえる。#1723）:
-        上の面は坂より平らな雪に 2/16 寄せ、横の斜面は側ごとに坂の段の ±1/16。縁は、外に影、内に明るい縁（雪の積もった端）"""
+        上の面は坂より平らな雪に 2/16 寄せ、横の斜面は側ごとに坂の段の ±1/16。縁は、外に影、内に少し明るい帯（雪の積もった端）。
+        帯は坂の段の 1.2 倍で、平らな雪の明るさ程度（17/16）まで。明るい向きの坂では上の面より暗い（白い線に見えないように）"""
         s, t = self.s, self.t
         level = round(self.ground * 16)  # 下の坂の明るさ（2 段の坂は 12 か 20。平らは 16）
         tone = lambda k: paint.snow(np.full_like(s, k / 16))
@@ -417,7 +418,7 @@ class Mouth:
         dist = self._edge()
         k = dist + field(self.x, self.y, 41, 111) * 3 - 1.5  # 縁の幅の揺れ
         edge = self.earth & (s <= 9.0) & (dist < 12)
-        if self.face not in SEEN:  # 地面に付く下の縁は、線なしで坂につなげる（下に外がある画素は縁にしない）
+        if self.face not in SEEN:  # 画面で北・西を向く口の地面に付く下の縁は、線なしで坂につなげる（下に外がある画素は縁にしない）
             body = self.earth | self.wall
             for i in range(1, 13):
                 edge &= np.roll(body, -i, 0)
