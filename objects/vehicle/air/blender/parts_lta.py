@@ -7,7 +7,6 @@
 """
 import math
 
-import bpy
 from mathutils import Vector
 
 import parts_air as A

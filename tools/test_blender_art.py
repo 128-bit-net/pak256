@@ -846,7 +846,7 @@ class VehicleDrawTest(unittest.TestCase):
 
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
-        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p and os.sep + "cargo_drone_heavy" + os.sep not in p and os.sep + "airship" + os.sep not in p and os.sep + "balloon" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）
+        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p and os.sep + "cargo_drone_heavy" + os.sep not in p and os.sep + "airship" + os.sep not in p and os.sep + "balloon" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）。飛行船と気球は lta_post.main
         self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL) + len(SHIPS))
         ships = {s["stem"]: s for s in ship_module().VEHICLES}
         for i, path in enumerate(scripts):
