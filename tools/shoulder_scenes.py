@@ -79,18 +79,21 @@ def rot_dirs(dirs, n):
     return sum(BITS[rot_side(c, n)] for c in dirs)
 
 
-def parse(entry, n):
-    """expect の 1 行を (x, y, 物の名前の組, 向き) にする。物の名前の組は、どれでも合格の名前。"""
+def parse(entry, n, view=0):
+    """expect の 1 行を (x, y, 物の名前の組, 向き) にする。物の名前の組は、どれでも合格の名前。view は地図を回した数。
+
+    地図を回しても升の座標と向きは台本の側では変わらず、道具が名前を選ぶ画面の側の辺だけが時計回りに回る。
+    """
     xy, kind, dirs = entry.split()
     x, y = map(int, xy.split(","))
-    side = rot_side(kind[1], n)
+    side = rot_side(kind[1], n + view)
     k = kind[0]
     names = ({SIDE_NAME[k]["S"], SIDE_NAME[k]["N"]} if side == "*" else {SIDE_NAME[k][side]})
     x, y = rot_xy(x, y, n)
     return x, y, {"pak256_" + v for v in names}, rot_dirs(dirs, n)
 
 
-def scene(name, n=0):
+def scene(name, n=0, view=0):
     """場面 name を n × 90 度（時計回り）回した {core: […], expect: {(x, y): (名前の組, 向き)}}。"""
     s = BASE.get(name) or {"diag": DIAG}[name]
     core = []
@@ -101,7 +104,7 @@ def scene(name, n=0):
     if s["expect"] is not None:
         expect = {}
         for e in s["expect"]:
-            x, y, names, dirs = parse(e, n)
+            x, y, names, dirs = parse(e, n, view)
             expect[(x, y)] = (names, dirs)
     return {"core": core, "expect": expect}
 

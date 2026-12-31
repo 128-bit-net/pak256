@@ -2,7 +2,7 @@
 
     python -X utf8 tools/shoulder_check.py --env <検証環境> --port 47800 straight-0 bend-0
 
-場面の名前は shoulder_scenes.all_scenes() と obstacle・air（省くと全部。air は 2 分ほど。ほかの場面と同じ地図の 60〜170,100 を使うので 1 つだけで流す）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
+場面の名前は shoulder_scenes.all_scenes() と obstacle・air・rotate（省くと全部。rotate は地図を回すので最後。air は 2 分ほど。ほかの場面と同じ地図の 60〜170,100 を使うので 1 つだけで流す）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
 shoulder_scenes の表と比べ、費用を読み、Ctrl で外して路肩が残らないこと、誘導路と滑走路のつながりが変わらないことを確かめる。
 --shot <フォルダ> を付けると、場面ごとに敷いた後の画面を撮る。
 """
@@ -262,6 +262,59 @@ def check_air(g, head, shot_dir, fails):
         bad(f"往復しない: {visits}")
 
 
+ROTATE_BUTTON = (1519, 23)  # 上の道具の帯の「地図を回す」（画面 1600x900）
+
+
+def rotation(g):
+    x, y = map(int, g.sq("return coord_to_string(coord(0,0))").split(","))
+    return (0 if y == 0 else 3) if x == 0 else (1 if y == 0 else 2)
+
+
+def check_rotate(g, head, start, shot_dir, fails):
+    """回転 0 で敷いた場面を、地図を 1 回ずつ回して敷き直し、名前と向きが画面の側の表と合うことを見る（#1493）。"""
+    scenes = []
+    for name, kind, n in ss.all_scenes():
+        if kind == "diag":
+            continue
+        ox, oy = find_origin(g, start)
+        start = ox + SPAN
+        sc = ss.scene(kind, n)
+        lay(g, ox, oy, sc["core"])
+        cx, cy = ox + SPAN // 2, oy + SPAN // 2
+        xs = [v for c in sc["core"] for v in (c[1], c[3])]
+        ys = [v for c in sc["core"] for v in (c[2], c[4])]
+        mid = (cx + (min(xs) + max(xs)) // 2, cy + (min(ys) + max(ys)) // 2)
+        scenes.append((name, kind, n, ox, oy, (cx + sc["core"][0][1], cy + sc["core"][0][2]), mid))
+        run_tool(g, head, *scenes[-1][5], 0)
+
+    def shot(name, mid):
+        if shot_dir:
+            g.settle(2)
+            g.capture_at(os.path.join(shot_dir, f"{name}.png"), *mid)
+
+    for view in range(4):
+        if view:
+            g.sq(f"gui.close_all_windows(); gui.click({ROTATE_BUTTON[0]}, {ROTATE_BUTTON[1]}); return 1")
+            time.sleep(2)
+        if rotation(g) != view:
+            raise RuntimeError(f"地図が回っていない: {rotation(g)} != {view}")
+        for name, kind, n, ox, oy, click, mid in scenes:
+            old = dump(g, ox, oy)
+            if view:
+                shot(f"rot{view}_{name}_keep", mid)
+                run_tool(g, head, *click, 0)
+            now = dump(g, ox, oy)
+            shot(f"rot{view}_{name}", mid)
+            expect = ss.scene(kind, n, view)["expect"]
+            wrong = [f"{k} {now.get(k, ('無し',))[:2]}（表は {sorted(names)} {dirs}）" for k, (names, dirs) in expect.items()
+                     if k not in now or now[k][0] not in names or now[k][1] != dirs or now[k][2]]
+            changed = sum(1 for k in set(old) | set(now) if old.get(k) != now.get(k))
+            print(f"[rotate] {view} {name}: 敷き直しで替わった升 {changed}、表と違う升 {len(wrong)}", flush=True)
+            if wrong:
+                fails.append(f"rot{view} {name}: {wrong[:4]}")
+                print(f"  NG {wrong[:4]}", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
@@ -272,14 +325,16 @@ def main():
     ap.add_argument("scenes", nargs="*")
     args = ap.parse_args()
     head = open(TOOL, encoding="utf-8").read()
-    want = [s for s in ss.all_scenes() + [("obstacle", None, 0), ("air", None, 1)] if not args.scenes or s[0] in args.scenes]
+    want = [s for s in ss.all_scenes() + [("obstacle", None, 0), ("air", None, 1), ("rotate", None, 2)] if not args.scenes or s[0] in args.scenes]
     shot = args.shot and game.host_path(args.shot)
     if shot:
         os.makedirs(shot, exist_ok=True)
     fails, start = [], 40
     with game.Game(args.env, args.save, args.port, drive=args.drive) as g:
         for name, kind, n in want:
-            if name == "air":
+            if name == "rotate":
+                check_rotate(g, head, start, shot, fails)
+            elif name == "air":
                 check_air(g, head, shot, fails)
             elif kind is None:
                 start = check_obstacle(g, head, start, shot, fails) + SPAN

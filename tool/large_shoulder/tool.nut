@@ -231,7 +231,7 @@ function work(pl, pos, keys) {
     if (!(q in out)) { stale.append(q); continue; }
     local v = out[q], want = NAMES[v.role];
     local straight = v.dirs != 0 && !is_bend(v.dirs) && (v.dirs & ~(5)) * (v.dirs & ~(10)) == 0;
-    if (c.t.has_two_ways() || (c.r & ~v.dirs) != 0 || PRI[c.n] > want.pri || (straight && c.n != want.n)) stale.append(q);
+    if (c.t.has_two_ways() || (c.r & ~v.dirs) != 0 || PRI[c.n] > want.pri || (c.n != want.n && (straight || want.pri == 3))) stale.append(q);
   }
   foreach (q in stale) remove_way(pl, cell(q));
   cells = {};
