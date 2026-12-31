@@ -389,10 +389,16 @@ class CommittedTest(unittest.TestCase):
             with Image.open(path) as im:
                 return list(im.convert("RGB").crop((col * size, row * size, (col + 1) * size, (row + 1) * size)).getdata())
 
+        checked = 0
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
             if spec.get("kind") != "rail_crossing":
                 continue
+            checked += 1
+            with open(os.path.join(os.path.dirname(path), name + ".dat"), encoding="utf-8") as f:
+                snow = [line for line in f.read().splitlines() if "][1]=" in line]
+            self.assertEqual(len(snow), 4, name)
+            self.assertTrue(all(f"={name}.1." in line for line in snow), (name, snow))  # 雪は 2 行目
             (way, folder, _), (upper, upper_folder, _) = ami_way.way_files(path, spec)
             sheet = os.path.join(os.path.dirname(path), name + ".png")
             for row in range(2):
@@ -400,8 +406,12 @@ class CommittedTest(unittest.TestCase):
                     pixels = list(zip(cell(sheet, row, col), cell(os.path.join(folder, way + ".png"), row * 4, way_col),
                                       cell(os.path.join(upper_folder, upper + ".png"), row * 4, upper_col)))
                     drawn = [(p, q, u) for p, q, u in pixels if p != clear]
-                    self.assertTrue([p for p, q, u in drawn if p == q and p != u], (name, row, col))  # 下の道のレール
+                    lower_only = sum(p == q and p != u for p, q, u in drawn)
+                    self.assertTrue(lower_only, (name, row, col))  # 下の道のレール
+                    self.assertLess(lower_only, len(drawn) / 2, (name, row, col))  # 型で抜く（下の道の道床で塗らない）
+                    self.assertTrue([p for p, q, u in drawn if p == u and p != q], (name, row, col))  # まわりの上の道
                     self.assertEqual([p for p, q, u in drawn if p not in (q, u)], [], (name, row, col))
+        self.assertEqual(checked, 3)
 
     def test_rail_crossing_snow_rows_point_at_the_second_row(self):
         text = "openimage[ns][0]=a.0.1,0,0\nopenimage[ns][1]=a.0.1,0,0\nclosedimage[ns][1]=a.0.1,0,0\n" \

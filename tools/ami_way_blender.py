@@ -1068,7 +1068,7 @@ def rail_crossing(name):
     レールは上の道の絵がある所だけに描き、そのまわり（4px の升目）には上の道の直線の画素を写す。下に見えている物と同じなので等倍は変わらず、
     本体が縮めるときにレールだけが残らず、まわりと混ざる（レールだけだと 1/2 で交差の中が明るく浮く）。
     型の長さは、上の道の道床の裾の半幅（rail.ballast_bottom_half。pak256 はどの軌間も同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。
-    写したセルは控え（.road_cells.txt）に書き、下の道を描き直して交差を描き忘れると test_ami_way.py が止める。"""
+    写したセルは控え（.road_cells.txt）に書き、どちらかの道を描き直して交差を描き忘れると test_ami_way.py が止める。"""
     (way, rail), (upper, _) = way_specs()
     datum = R.Datum(rail["drop"], 0)
     track = ami_way_rail.Track(R, render, rail.get("look", "standard"))
