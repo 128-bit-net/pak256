@@ -281,6 +281,7 @@ function work(pl, pos, keys) {
   local left = nskip + alone + info.lone;
   if (left > 0 || fail > 0) {
     msg += (msg == "" ? "" : "\n") + "路肩を敷けなかった升 " + left + " 個・失敗 " + fail + " 回 / Skipped " + left + ", failed " + fail + why;
+    if (alone + info.lone > 0) msg += "\n路肩を敷ける升が 1 升だけ離れて残る所 " + (alone + info.lone) + " 個 / Isolated single tiles: " + (alone + info.lone);
   }
   return msg == "" ? null : msg;
 }

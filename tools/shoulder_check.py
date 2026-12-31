@@ -213,6 +213,8 @@ def check_obstacle(g, head, start, shot_dir, fails):
     left = len(BLOCKED) + len(ALONE)
     if f"Skipped {left}, failed 0" not in msg:
         bad(f"知らせの数が違う（{left} 升のはず）: {msg!r}")
+    if f"Isolated single tiles: {len(ALONE)}" not in msg:
+        bad(f"1 升だけ残る所の知らせが無い: {msg!r}")
     run_tool(g, head, cx, cy, 2)
     if dump(g, ox, oy) != before:
         bad("Ctrl の後が敷く前と違う")
