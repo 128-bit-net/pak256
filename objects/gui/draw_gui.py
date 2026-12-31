@@ -224,6 +224,18 @@ def build_cursors(outdir, count):
         write_dat(outdir, fname + ".dat", "cursor", name, image_lines(s, {0: True}, False), TILE)
 
 
+def build_script_tool(outdir):
+    """スクリプトの道具のボタン（tool/large_shoulder/description.tab の icon）。0 番はカーソル、1 番はツールバーのアイコン。"""
+    # 128px のアイコンは 256px のセルの左上に置く（makeobj はセル内の位置を画像のずれに持つので、128px のセルと同じ所に出る）
+    s = Sheet("cursor_large_shoulder", 2, TILE)
+    s.put(0, builder_image())
+    s.put(1, safe(gui_icons.large_shoulder_icon()))
+    s.save(outdir)
+    write_dat(outdir, "cursor_large_shoulder.dat", "cursor", "pak256_large_shoulder_tool",
+              [f"Image[0]={s.ref(0)}", f"Image[1]=> {s.ref(1)}"], TILE,
+              "大型の路肩を敷く道具のカーソル（0）とアイコン（1）。スクリプトの道具は Name でこの絵を引く")
+
+
 CONSTRUCTION_SITE = os.path.join(HERE, "blender", "construction_site.png")     # 0 番。blender/render_construction.py が描く
 
 
@@ -405,6 +417,7 @@ def main():
     used = used_icons()
     build_menu(outdir, used)
     build_cursors(outdir, 16)
+    build_script_tool(outdir)
     build_construction(outdir)
     build_sidewalk(outdir)
     build_tunnel(outdir)

@@ -1029,7 +1029,16 @@ class ToolbarTest(unittest.TestCase):
         self.assertTrue(m, "AIRTOOLS の入口が無い")
         lines = re.findall(r"(?m)^toolbar\[%s\]\[\d+\]=(\S+)" % m.group(1), menu)
         self.assertEqual(lines, ["ways(16,0)", "ways(16,1)", "signs(16)", "general_tool[17],53,,16", "buildings(33,16)",
-                                 "buildings(34,16)", "buildings(35,16)"])
+                                 "buildings(34,16)", "buildings(35,16)", "scripts(airport)"])
+
+    def test_large_shoulder_button(self):
+        """路肩の道具のボタンは、description.tab の menu と icon が menuconf・絵の名前と合わないと、黙って消える。"""
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "tool", "large_shoulder", "description.tab"), encoding="utf-8") as f:
+            desc = dict(ln.strip().split("=", 1) for ln in f if "=" in ln and not ln.startswith("#"))
+        self.assertEqual(desc["menu"], "airport")
+        with open(os.path.join(root, "objects", "gui", "cursor_large_shoulder.dat"), encoding="utf-8") as f:
+            self.assertIn(f"Name={desc['icon']}\n", f.read())
 
 
 if __name__ == "__main__":

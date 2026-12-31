@@ -1,0 +1,11 @@
+{
+  "kind": "rail_crossing",
+  "base": "ami_crossing_narrow_ballast_rail_ballast",
+  "ways": ["../../wide/pak256_wide_rail", "../../narrow/pak256_narrow_rail"],
+  "dat": {
+    "intro_year": 1900,
+    "waytype[0]": "maglev_track",
+    "waytype[1]": "narrowgauge_track"
+  },
+  "dims": "../dims.json"
+}

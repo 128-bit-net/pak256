@@ -1,4 +1,5 @@
 """自前のインフラ（infra/）と tools/ami_way.py の検査。AMI・Blender は使わない。MIT License。"""
+import contextlib
 import dataclasses
 import inspect
 import io
@@ -366,7 +367,8 @@ class CommittedTest(unittest.TestCase):
 
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
-            if spec.get("kind") not in ami_way.CROSSING_KINDS or spec["kind"] == "rail_crossing":  # rail_crossing は道路の下地を写さない
+            # rail_crossing と road_below の踏切（#1638）は道路の下地を写さない
+            if spec.get("kind") not in ami_way.CROSSING_KINDS or spec["kind"] == "rail_crossing" or spec.get("road_below"):
                 continue
             folders = {n + ".png": d for n, d, _ in ami_way.way_files(path, spec)}
             with open(os.path.join(os.path.dirname(path), name + ".road_cells.txt"), encoding="utf-8") as f:
@@ -701,7 +703,9 @@ class TrimEndsTest(unittest.TestCase):
             with Image.open(stem + ".png") as im:
                 sheet = im.convert("RGB")
             again = sheet.copy()
-            ami_way_trim.trim(again, self.rail_only(name), ami_way_trim.has_apron(ami_way.load_spec(ami_way.specs()[name])))  # 切り替えの絵（10〜14 列）も含めて変わらない
+            spec = ami_way.load_spec(ami_way.specs()[name])
+            ami_way_trim.trim(again, self.rail_only(name), ami_way_trim.has_apron(spec),
+                              ami_way_trim.rail_offset(ami_way_hooks.dims_of(spec, ami_way.specs()[name])))  # 切り替えの絵（10〜14 列）も含めて変わらない
             self.assertEqual(again.tobytes(), sheet.tobytes(), name)
             if self.rail_only(name):
                 continue
@@ -744,6 +748,82 @@ class TrimEndsTest(unittest.TestCase):
                                 self.assertEqual(pixel(3 + season, col, x, y), want, (name, season, col, x, y))
 
     @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_stops_the_flat_branch_at_the_outer_rail(self):
+        """下側の横向きの枝の奥のレールは、本線の外側のレールより先が本線のコマの画素になる（#1585）。内側は残る。"""
+        size, rail_m = ami_way.CELL_SIZE, 0.75
+        sheet = Image.new("RGB", (15 * size, 8 * size), ami_way_trim.CLEAR)
+        line, branch = (90, 90, 90), (200, 200, 200)
+        row = 282  # 標準軌の奥のレールの行
+        for x, y, color in ((180, row, line), (200, row, line)):
+            sheet.putpixel((2 * size + x, y), color)  # 本線（ns）
+        for x in (180, 200):
+            sheet.putpixel((5 * size + x, 3 * size + row), branch)  # 分岐 nse
+        ami_way_trim._cut_stubs(sheet, 0, {"ns": sheet.crop((2 * size, 0, 3 * size, size)).load(),
+                                           "we": sheet.crop((3 * size, 0, 4 * size, size)).load()}, rail_m, ami_way_trim.BOTTOM_ROW)
+        self.assertEqual(sheet.getpixel((5 * size + 180, 3 * size + row)), line)
+        self.assertEqual(sheet.getpixel((5 * size + 200, 3 * size + row)), branch)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_removes_straight_end_tips(self):
+        """直線の端の角は、縦向きの曲がりの縁より外の、隣の直線が同じ所を描く画素だけが消える（#1585）。"""
+        size = ami_way.CELL_SIZE
+        sheet = Image.new("RGB", (15 * size, 4 * size), ami_way_trim.CLEAR)
+        gray = (90, 90, 90)
+        mx, my = ami_way_trim.MID["n"]
+        ox, oy = ami_way_trim.OFFSET["n"]
+        for x in (mx + 8, mx + 9, mx + 10):  # 直線 ns の端の角（(0,2)）
+            sheet.putpixel((2 * size + x, my - 5), gray)
+        curve = Image.new("RGB", (size, size), ami_way_trim.CLEAR)
+        curve.putpixel((mx + 8 - ox, my - 5 - oy), gray)  # 曲がりの縁は mx+8 まで
+        neighbor = Image.new("RGB", (size, size), ami_way_trim.CLEAR)
+        for x in (mx + 8, mx + 9):  # 隣の直線は mx+9 まで描く
+            neighbor.putpixel((x - ox, my - 5 - oy), gray)
+        empty = Image.new("RGB", (size, size), ami_way_trim.CLEAR)
+        lines = dict.fromkeys(ami_way_trim.LINE_CELL, empty.load())
+        lines[ami_way_trim.STRAIGHT["n"][1]] = neighbor.load()
+        ami_way_trim._trim_end_tips(sheet, 0, {"sw": curve.load(), "ne": empty.load()}, lines)
+        self.assertEqual([sheet.getpixel((2 * size + x, my - 5)) for x in (mx + 8, mx + 9, mx + 10)],
+                         [gray, ami_way_trim.CLEAR, gray])
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_trim_runs_the_tip_and_stub_passes(self):
+        """trim は直線の端の角と枝の奥のレールを、trim_elevated は枝の奥のレールを直し、レールの値はシートの両方の季節へ渡る（#1585）。"""
+        size = ami_way.CELL_SIZE
+        for function, rows, tips_calls in ((ami_way_trim.trim, 8, 2), (ami_way_trim.trim_elevated, 16, 0)):
+            sheet = Image.new("RGB", (15 * size, rows * size), ami_way_trim.CLEAR)
+            with mock.patch.object(ami_way_trim, "_trim_end_tips") as tips, mock.patch.object(ami_way_trim, "_cut_stubs") as stubs:
+                function(sheet, rail_m=0.75)
+            self.assertEqual((tips.call_count, stubs.call_count), (tips_calls, 2), function.__name__)
+            self.assertEqual({c.args[3] for c in stubs.call_args_list}, {0.75})
+        self.assertEqual({side for _, side, _ in ami_way_trim.STUBS}, {-1, 1})
+        self.assertEqual(ami_way_trim.rail_offset({"rail.in": 0.5, "rail.out": 1.0}), 0.75)
+        self.assertIsNone(ami_way_trim.rail_offset({}))
+
+    def test_flat_rail_head_is_wider(self):
+        """画面で横向きの経路のレールの頭だけ太い。スラブと、ほかの向きは変えない（#1585）。Blender の中の部品は偽物にする。"""
+        fakes = {name: mock.MagicMock() for name in ("bmesh", "bpy", "mathutils", "ami_way_concrete")}
+        with mock.patch.dict(sys.modules, fakes):
+            import ami_way_rail
+
+            class Point:
+                def __init__(self, x, y):
+                    self.x, self.y = x, y
+
+                def __sub__(self, other):
+                    return Point(self.x - other.x, self.y - other.y)
+
+            def width(dx, dy, look):
+                R = mock.MagicMock()
+                track = SimpleNamespace(R=R, rail=(0.7, 0.8), look=look, top=0.2)
+                ami_way_rail.Track.rail_head(track, [Point(0, 0), Point(dx, dy)], 1)
+                us = [u for u, _ in R.sweep.call_args_list[0].args[1]]
+                return max(us) - min(us)
+
+            self.assertAlmostEqual(width(5, 5, {}), width(5, 0, {}) * ami_way_rail.FLAT_HEAD_K)
+            self.assertAlmostEqual(width(5, -5, {}), width(5, 0, {}))
+            self.assertAlmostEqual(width(5, 5, {"slab": True}), width(5, 0, {}))
+
+    @unittest.skipUnless(Image, "Pillow が無い")
     def test_switched_cells_have_no_stray_pixels(self):
         """切り替わった絵（値 1・2）の画素は、直線か、そのセルに残る曲がりの絵にある画素だけ（消した向きの色が出っ張らない。#581）。"""
         size = ami_way.CELL_SIZE
@@ -770,8 +850,9 @@ class TrimEndsTest(unittest.TestCase):
                             for x, y in ends:
                                 self.assertTrue(any(m[x + a, y + b] != ami_way_trim.CLEAR for m in masks for a in (-1, 0, 1) for b in (-1, 0, 1)), (name, junction, x, y))
                             stray = [q for q in stray if q not in ends]
-                            self.assertEqual(len(stray), 20 if junction in ("new", "nsw", "nsew") and state == 2 else 0, (name, season, junction, state))
-                            self.assertTrue(all(222 <= y <= 223 for _, y in stray), (name, season, junction, state, stray))
+                            # 横向きのレールの頭を太くした（#1585）ので、新と十字は 1 画素長い
+                            self.assertEqual(len(stray), {"new": 21, "nsw": 20, "nsew": 21}.get(junction, 0) if state == 2 else 0, (name, season, junction, state))
+                            self.assertTrue(all(221 <= y <= 223 for _, y in stray), (name, season, junction, state, stray))
                             continue
                         self.assertEqual(stray, [], (name, season, junction, state))
 
@@ -1648,7 +1729,9 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         for line in ('"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)}', 'check = trim_deck(',
                      # 白線の無いコンクリートの道には停止線を引かない（#1555）
-                     'lined = ami_way_hooks.road_lined(way.get("look"))', 'SPEC["look"], lined).install()', '        check()\n',
+                     'lined = ami_way_hooks.road_lined(way.get("look"))', 'SPEC["look"], lined, below_half).install()', '        check()\n',
+                     # 下の道を見せる踏切は、道床の裾まで踏板を広げる（#1638）
+                     '["rail.ballast_bottom_half"] / UNIT_M',
                      'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)',
                      'v.co.z = max(v.co.z, top - PANEL_SKIN)', 'if len(flat) != len(done):', 'if 0.0 in shifted:', 'PANEL_SKIN = 0.0005 ',
                      'v.co[axis] = max(lo, min(hi, v.co[axis]))',
@@ -1695,16 +1778,19 @@ class HooksTest(unittest.TestCase):
         self.assertIn("waytype[1]=maglev_track", lines("pak256_crossing_wide_canal"))
         for name in ("pak256_crossing_wide_road_city", "pak256_crossing_wide_road_inter", "pak256_crossing_wide_road_concrete", "pak256_crossing_wide_rail"):
             self.assertIn("waytype[1]=maglev_track", lines(name))
+        # 狭軌 × 広軌は、番号の小さい広軌が下（waytype[0]）（#1639）
+        self.assertIn("waytype[0]=maglev_track", lines("pak256_crossing_narrow_wide"))
+        self.assertIn("waytype[1]=narrowgauge_track", lines("pak256_crossing_narrow_wide"))
 
     def test_rail_crossing_takes_the_under_rail_dims(self):
-        """狭軌 × 標準軌の交差は、下の標準軌（ways[0]）のレールの寸法で描く。寸法は後の道が勝つので、順を逆にして重ねる。"""
+        """線路どうしの交差は、下の道（ways[0]）のレールの寸法で描く。寸法は後の道が勝つので、順を逆にして重ねる。"""
         with tempfile.TemporaryDirectory() as tmp:
             for n, v in (("a", 0.7), ("b", 0.25)):
                 os.makedirs(os.path.join(tmp, "x", n))
                 with open(os.path.join(tmp, "x", n, "way.json"), "w", encoding="utf-8") as f:
                     json.dump({"dims": {"rail.in": v}}, f)
             ami_way.ami_way_hooks.pass_dims({"kind": "rail_crossing", "ways": ["a", "b"]}, os.path.join(tmp, "x", "way.json"), tmp, {})
-            # a が先（下の標準軌）。b を先に重ね、a が勝つ
+            # a が先（下の道）。b を先に重ね、a が勝つ
             with open(os.path.join(tmp, "dims.json"), encoding="utf-8") as f:
                 self.assertEqual(json.load(f), {"rail.in": 0.7})
 
@@ -1840,6 +1926,13 @@ class HooksTest(unittest.TestCase):
         # 差し替えの本体（当たっても透明にしなければ、描き直すまでシートの検査に出ない）
         for line in ("                pixels[..., 3] = 0\n", '    override(func, {"_road_cell": water_off})\n'):
             self.assertIn(line, text)
+
+    def test_drawbridge_deck_hook_is_wired(self):
+        """道路の跳ね橋で、床を専用の物に差し替えて、当たったことを確かめる（#1657。描き直すまでシートの検査には出ない）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            lines = [line.strip() for line in f.read().splitlines()]
+        self.assertEqual(sum(line.startswith("check_deck = ami_way_crossing.deck_cells(R.canal_crossing_sheet)") for line in lines), 1)
+        self.assertEqual(lines.count("check_deck()"), 1)
 
     def test_drawbridges_leave_the_water_to_the_way_below(self):
         """コミットした跳ね橋のシート: 踏切は水の way の種類だけで選ばれ川にも出るので、下地に水を持たない（#496）。"""
@@ -2800,7 +2893,7 @@ class RenderTest(IconFixture):
         def level(stage, mask=None, level=None, outside=None):
             self.calls.append(("level", mask and os.path.basename(mask), level, outside))
 
-        def trim(stage, kind, rail_only=False, apron=False):
+        def trim(stage, kind, rail_only=False, apron=False, rail_m=None):
             self.aprons.append(apron)
             self.calls.append(("trim", kind, rail_only))
 
@@ -3174,11 +3267,14 @@ class InfraBuildTest(unittest.TestCase):
     """自前のインフラも build/pak/ に組み、配布の zip の材料に入る。"""
 
     def test_infra_is_built_into_pak_folder(self):
-        with mock.patch.object(build, "makeobj") as makeobj, mock.patch.object(build, "stage", return_value=("r", "d")):
-            build.build_infra()
-        self.assertTrue(makeobj.call_args_list)
-        for call in makeobj.call_args_list:
-            self.assertEqual(call.args, ("r", "d"))
+        with mock.patch.object(build, "makeobj") as makeobj, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(build, "stage", side_effect=lambda d, *a: (d, "/".join(a))) as stage:
+            build.build_all()
+        infra = [call.args for call in stage.call_args_list if len(call.args) > 1]
+        self.assertTrue(infra)
+        self.assertEqual({args[1:] for args in infra}, {(build.INFRA, build.INFRA_DAT_OUT)})
+        for args in infra:  # 写した先を、そのまま makeobj に渡す（pak の置き場は既定の build/pak/）
+            self.assertIn(mock.call(args[0], "/".join(args[1:])), makeobj.call_args_list)
 
     def test_build_main_builds_objects_and_infra(self):
         with tempfile.TemporaryDirectory() as tmp, \
@@ -3190,7 +3286,7 @@ class InfraBuildTest(unittest.TestCase):
                 mock.patch.object(sys, "argv", ["build.py"]):
             build.main()
         built = [call.args[0] for call in makeobj.call_args_list]
-        self.assertEqual(built, build.object_dirs() + build.object_dirs(build.INFRA))
+        self.assertEqual(sorted(built), sorted(build.object_dirs() + build.object_dirs(build.INFRA)))
 
 
 class BridgeFrontTest(unittest.TestCase):
