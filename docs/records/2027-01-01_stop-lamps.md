@@ -60,3 +60,27 @@ python -X utf8 tools/light_colors.py
 ## 確かめていないこと
 
 - 雪の画面は、桟橋と運河の船着き場、街の中では撮っていない。
+
+## サイトの画像の撮り直し
+
+`site/public/` の画像を一覧にして、古い標識が読める大きさで写る 9 枚を直した。画面は今の pak で撮り直し、図は正本の台本で描き直した。画素の置き換えはしていない。
+
+| 画像（`site/public/spec/`） | 直し方 |
+|---|---|
+| station-tram・rail-tram | `tools/vehicle_check/tram_run.py`（station-tram は `--no-cities`） |
+| road-tram | `2026-12-22_spec-screens/shoot.py` の tram |
+| play-stop・play-depot | `play.py`（`2026-12-27_apartment-prewar-retake-screens/play.py` の写し。木造のバス停、道路ツールのボタンの位置 216,24、れんが造の車庫） |
+| play-station | `station.py`（前の台本が無いので `site/play.md` の手順で組み直した。木は植え直して、大きく育ったコマを選んだ） |
+| ship-canal | `2026-11-27_spec-ship-air-screens/shoot.py` の ship |
+| ship-sea | 左は `2026-12-24_site-screens/sea_shoot.py`、右は上の ship |
+| port-layouts | `site/figures/draw_spec_figures.py` |
+
+切り出しは `crop.py`。台本と切り出しは [2027-01-01_stop-lamps-screens/](2027-01-01_stop-lamps-screens/)。街の建物、歩行者、船の位置、道路ツールのボタンの並びは、撮った時の版のものなので前と違う。
+
+![station-tram の前（上）と後（下）](2027-01-01_stop-lamps-screens/site_station_tram.jpg)
+
+直さなかった画像:
+
+- road-vehicles・scale-road・gui-screen-sidewalk・air-terminal-pier: 今の姿の標識の赤い印が 3〜4 px で、前後の色の差が読めない。
+- smoke-screen-marker: 運河の船着き場の黄の印が 3 px ほどで、色が読めない。
+- station-truck・smoke-screen-truck・gui-icon-scale・gui-screen-toolbar・station-shelter・station-plaza・quay の画像: 写る停留所の色を変えていない。
