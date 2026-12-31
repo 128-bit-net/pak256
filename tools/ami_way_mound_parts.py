@@ -154,16 +154,16 @@ def _shoot(folder, position=False):
     return v
 
 
-def draw(R, name, kind, bore_w, clearance, ends, dress, plates):
+def draw(R, name, kind, bore_w, clearance, ends, dress, plates, cover):
     """坑口のシートを描いた後に呼ぶ。bore_w は穴の半幅、ends は端の添字 → 隣に坑口のある側（AMI の TUNNEL_BROAD）、
-    dress は躯体に部品を足す関数、plates は口の上に名板のある端の添字"""
+    dress は躯体に部品を足す関数、plates は口の上に名板のある端の添字、cover は way.json の mound"""
     G = R.tunnel_sheet.__globals__
     folder = os.path.join(os.getcwd(), "mound")
     os.makedirs(folder, exist_ok=True)
     half, height = G["TUNNEL_HOOD"]
     if abs(height - mound.TOP) > 1e-3 or abs(half - TILE / 2) > 1e-3:
         raise SystemExit(f"[ami_way] 土の盛り上がりの高さ・幅が、躯体と合わない（ami_way_mound.TOP）: {half} × {height}")
-    shape = mound.Shape.around(bore_w, *clearance)
+    shape = mound.COVERS[cover][0].around(bore_w, *clearance)
     with open(os.path.join(folder, "shape.json"), "w", encoding="utf-8") as f:
         json.dump(dataclasses.asdict(shape), f)
     rgb = tuple(G["_M_WALL"][1][1] * k for k in (1.0, 1.0, 0.90))  # ami_way_blender.tunnel_portal と同じ

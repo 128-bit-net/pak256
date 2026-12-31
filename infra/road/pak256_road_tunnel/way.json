@@ -8,7 +8,7 @@
     "label": "120"
   },
   "look": "smooth",
-  "mound": true,
+  "mound": "concrete",
   "dat": {
     "intro_year": 1930,
     "topspeed": 120,

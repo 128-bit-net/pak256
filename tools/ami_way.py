@@ -120,7 +120,7 @@ def load_spec(path):
         # 道路・軌道・運河の質感（ami_way_surface.ROADS・SETTS・DIRTS・TRAMS・CANALS。省くと AMI の材質。#988）、砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
         optional.add("look")
     if kind in TUNNEL_KINDS:
-        optional.add("mound")  # 上の面を、坂から盛り上がる土にする（ami_way_mound.py。#1353）
+        optional.add("mound")  # 上の面を、草の盛りかコンクリートの覆いにする（ami_way_mound.py。#1353・#1615）
     missing, unknown = required - set(spec), set(spec) - required - optional
     if missing or unknown:
         die(f"{path}: {kind} に無いキー: {' '.join(sorted(missing)) or '-'}、知らないキー: {' '.join(sorted(unknown)) or '-'}")
@@ -142,7 +142,9 @@ def load_spec(path):
             die(f"{path}: pole_shift の軸ごとの形は x と y の m の数")
     elif isinstance(shift, bool) or not isinstance(shift, (int, float)):
         die(f"{path}: pole_shift は m の数" + ("（線路の架線は {\"x\": m, \"y\": m} も可）" if kind == "catenary" else ""))
-    for key in ("trim_ends", "mound", "road_below"):
+    if spec.get("mound", "grass") not in ami_way_mound.COVERS:
+        die(f"{path}: mound は {'・'.join(ami_way_mound.COVERS)}")
+    for key in ("trim_ends", "road_below"):
         if not isinstance(spec.get(key, False), bool):
             die(f"{path}: {key} は true か false")
     dims = spec.get("dims", {})
@@ -690,8 +692,8 @@ def trim_corner_tips(out, deck_text, opaque, set_of, clear):
             out.putpixel((x0 + x, y0 + y), clear)
 
 
-def mound_mouths(sheet, name, found, parts):
-    """坑口の上の面を、坂から盛り上がる土に塗り替える（sheet を書き換える。ami_way_mound.py。#1353）。parts は、Blender が描いた素材の置き場。
+def mound_mouths(sheet, name, found, parts, cover):
+    """坑口の上の面を、cover（way.json の mound）の形に塗り替える（sheet を書き換える。ami_way_mound.py。#1353）。parts は、Blender が描いた素材の置き場。
     灰色をそろえた後、アイコンの前に呼ぶ（カーソルもこの形になる）。口の中と線路は変えない。"""
     import numpy as np
     from PIL import Image
@@ -701,7 +703,7 @@ def mound_mouths(sheet, name, found, parts):
     for path in (sheet, os.path.join(ROOT, ami_way_mound.GROUND)):
         with Image.open(path) as im:
             images.append(np.asarray(im.convert("RGB")))
-    Image.fromarray(ami_way_mound.apply(*images, parts, at, mouth_ends(dat))).save(sheet)
+    Image.fromarray(ami_way_mound.apply(*images, parts, at, mouth_ends(dat), cover)).save(sheet)
 
 
 def extend_mouths(sheet, name, found):
@@ -815,7 +817,7 @@ def render(ami, env, blender, name, found):
                 for kind in ("pier", "legs"):
                     level_sheet(os.path.join(out, "src256", f"{name}_{kind}.png"))
         if spec.get("mound"):
-            mound_mouths(stage, name, found, os.path.join(out, "mound"))
+            mound_mouths(stage, name, found, os.path.join(out, "mound"), spec["mound"])
         level = ami_way_hooks.road_level(spec["kind"], spec["look"]) if spec["kind"] in ("road", "tram") and "look" in spec else None
         # 土・コンクリート・石畳の路面はアイコンより前に加工する。後だと、カーソルは粒の無い写しのまま残り（#1616）、
         # 灰色そろえが速さの札まで灰色にする（#1681）

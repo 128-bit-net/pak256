@@ -515,7 +515,7 @@ def tunnel(name, profile, mask=lambda draw: draw()):
 
 
 def mound_parts(name):
-    """上の面を坂から盛り上がる土にする坑口（way.json の mound。#1353）の素材を描く。シートと部品のマスクを描き終えた後に呼ぶ。
+    """上の面を草の盛りかコンクリートの覆いにする坑口（way.json の mound。#1353）の素材を描く。シートと部品のマスクを描き終えた後に呼ぶ。
     塗り替えは ami_way.mound_mouths。"""
     if not SPEC.get("mound"):
         return
@@ -524,7 +524,8 @@ def mound_parts(name):
     ends = {end: scope["TUNNEL_BROAD"][end] for end in broad_ends()} if len(broad_ends()) > 1 else {"": ()}
     road = SPEC["kind"] in ("road_tunnel", "canal_tunnel")  # 穴の幅と名板は、道路の坑口の描き方（tunnel_sheet の "expressway"）の物
     ami_way_mound_parts.draw(R, name, SPEC["kind"], scope["TUNNEL_EXPWY_BORE"] if road else scope["TUNNEL_BORE"][0],
-                             tunnel_split(SPEC["kind"])["clearance"], ends, portal_dress(), scope["_TUNNEL_PLATES"] if road else ())
+                             tunnel_split(SPEC["kind"])["clearance"], ends, portal_dress(), scope["_TUNNEL_PLATES"] if road else (),
+                             SPEC["mound"])
 
 
 def close_for_slope():
