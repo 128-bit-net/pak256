@@ -102,6 +102,11 @@ class LintConfigTest(unittest.TestCase):
         lines = [line.strip() for _, line in lint_config.read_lines(os.path.join(CONFIG, "menuconf.tab"))]
         self.assertIn("simple_tool[37] = ,o", lines)
 
+    def test_powerline_key_is_defined(self):
+        # 送電線を引くキー l は、特殊の段の末尾の行で割り当てている（#1729）
+        lines = [line.strip() for _, line in lint_config.read_lines(os.path.join(CONFIG, "menuconf.tab"))]
+        self.assertIn("toolbar[11][20]=general_tool[14],,l,128", lines)
+
     def test_general_tool_allowed_numbers(self):
         # 停留所の撤去 48・ピペット 51 だけ通り、ほかの 48 以降は失敗する（#1219）
         self.assertEqual(sorted(lint_config.ALLOWED_BEYOND_LIMIT["general_tool"]), [48, 51])

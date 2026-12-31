@@ -352,6 +352,8 @@ toolbar[11][16]=tunnels(128)
 toolbar[11][17]=general_tool[8]
 toolbar[11][18]=general_tool[17],64,,128
 toolbar[11][19]=toolbar[14],65,,SCENERYTOOLS
+# 送電線を引くキー（pak128 と同じ l。#1729）
+toolbar[11][20]=general_tool[14],,l,128
 
 # ---- 編集（街を足す・広げる・街の道路・木・家）----
 toolbar[12][0]=general_tool[10],25,,+100
