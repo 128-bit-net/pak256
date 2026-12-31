@@ -816,6 +816,12 @@ def render(ami, env, blender, name, found):
                     level_sheet(os.path.join(out, "src256", f"{name}_{kind}.png"))
         if spec.get("mound"):
             mound_mouths(stage, name, found, os.path.join(out, "mound"))
+        level = ami_way_hooks.road_level(spec["kind"], spec["look"]) if spec["kind"] in ("road", "tram") and "look" in spec else None
+        # 粒を入れる路面（土・コンクリート。#1616）はアイコンより前に加工する。後だと、カーソルは粒の無い写しのまま残り、
+        # 後からカーソルに粒をかけると速さの札にも乗る（#1681）
+        grain_first = level in (ami_way_hooks.level_dirt, ami_way_hooks.level_concrete)
+        if grain_first:
+            level_sheet(stage, level=level)
         if icons:
             icons(stage)
         if spec["kind"] == "track":  # 角の切り取りより前（切り取りはコマの画素を写すので、後だと写した画素の色がずれる）
@@ -824,8 +830,7 @@ def render(ami, env, blender, name, found):
             level_sheet(stage, level=ami_way_hooks.level_track)
         if spec["kind"] == "canal" and "look" in spec:  # 笠石の灰色と、水面の青（#988）
             level_sheet(stage, level=ami_way_hooks.level_canal)
-        level = ami_way_hooks.road_level(spec["kind"], spec["look"]) if spec["kind"] in ("road", "tram") and "look" in spec else None
-        if level:  # 路面と敷石の灰色（#988）
+        if level and not grain_first:  # 路面と敷石の灰色（#988）
             level_sheet(stage, level=level)
         if spec.get("trim_ends"):
             ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")), ami_way_trim.has_apron(spec),

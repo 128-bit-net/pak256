@@ -673,6 +673,31 @@ class SeamTest(unittest.TestCase):
                 self.assertLessEqual(max(rgb) - min(rgb), limit, (name, xy, rgb))
 
 
+class CursorTest(unittest.TestCase):
+    def test_ground_cursor_looks_like_the_way(self):
+        """地上の道・線路のカーソルは、南北の直線と同じ路面になる（粒を後からかけるとカーソルだけ古い絵になった。#1681）"""
+        import numpy as np
+
+        checked = []
+        for folder, _, files in os.walk(os.path.join(ami_way.ROOT, "infra")):
+            name = os.path.basename(folder)
+            if name + ".dat" not in files or any(w in name for w in ("bridge", "elev", "tunnel", "depot", "catenary")):
+                continue
+            dat = ami_way.way_icons.read_dat(os.path.join(folder, name + ".dat"))
+            if "cursor" not in dat or "image[ns][0]" not in dat:
+                continue
+            with Image.open(os.path.join(folder, name + ".png")) as im:
+                sheet = im.convert("RGB")
+            cursor, way = (sheet.crop((c * 512, r * 512, (c + 1) * 512, (r + 1) * 512))
+                           for r, c in (ami_way.way_icons.cell_of(dat[k]) for k in ("cursor", "image[ns][0]")))
+            a, b = np.asarray(cursor), np.asarray(way)
+            both = (a != (231, 255, 255)).any(axis=2) & (b != (231, 255, 255)).any(axis=2)
+            self.assertEqual(int(((a != b).any(axis=2) & both).sum()), 0, name)
+            checked.append(name)
+        self.assertIn("pak256_road_dirt", checked)
+        self.assertIn("pak256_road_concrete", checked)
+
+
 class LevelSheetTest(unittest.TestCase):
     """灰色の段そろえ（greys.level_steps）が、道の描き方につながっていること（#953）。"""
 
