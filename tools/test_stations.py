@@ -823,7 +823,7 @@ class StationTest(unittest.TestCase):
 
 # 夜の灯り（#964）のある升。行ごとの列の並び（C = C9C9C9 の灯具・名板、w = 57656F か 4D4D4D の窓、C と w の両方は Cw、y = 標識の黄の印の FFFF53、. = 無し）
 _NONE8, _FAR = ["."] * 8, ["C"] * 8
-_EAVE = [".", "C"] * 4   # 古い姿の停留所（#1476）の軒の灯。NS の向きは陰の面だけで、光る色は B3B3B3（標識の赤・緑は test_old_sign_windows が見る）
+_EAVE = ["w", "Cw"] * 4   # 古い姿の停留所（#1476）の軒の灯と、標識の灯籠の窓（w）。NS の向きは軒の灯が陰の面だけで、光る色は B3B3B3
 _RAIL = [_NONE8 + _FAR, _FAR + _NONE8, ["."] * 16]
 _FREIGHT = [_NONE8 + ["Cw"] * 8, ["Cw"] * 8 + _NONE8, ["."] * 16]
 NIGHT_CELLS = {
@@ -849,11 +849,11 @@ NIGHT_CELLS = {
     "road_stops/truck_stop": [["w"] * 8, _NONE8, _NONE8],
     "road_stops/bus_stop_wood": [_EAVE + _NONE8, _NONE8 + _EAVE, ["."] * 16], "road_stops/bus_stop_both_wood": [_EAVE, _EAVE, _NONE8],
     "tram_stops/tram_stop_wood": [_EAVE + _NONE8, _NONE8 + _EAVE, ["."] * 16], "tram_stops/tram_stop_both_wood": [_EAVE, _EAVE, _NONE8],
-    "road_stops/truck_stop_brick": [["wy"] * 8, _NONE8, _NONE8], "ports/quay_brick": [["Cw"] * 4, ["."] * 4, ["."] * 4],
-    "ports/pier": [["Cwy"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
+    "road_stops/truck_stop_brick": [["w"] * 8, _NONE8, _NONE8], "ports/quay_brick": [["Cw"] * 4, ["."] * 4, ["."] * 4],
+    "ports/pier": [["Cw"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/quay_busy": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/quay_moor": [["C"] * 4, ["."] * 4, ["."] * 4],
-    "ports/canal_wharf": [["Cwy"] * 8, _NONE8, _NONE8],
+    "ports/canal_wharf": [["Cw"] * 8, _NONE8, _NONE8],
     "ports/large_jetty": [["."] * 4, ["."] * 4, ["C"] * 4, ["."] * 4, ["C"] * 4, ["."] * 4],
     # 両側にホームのある駅（#1086）。行き止まりは 4 向き、両側と跨線橋は 8 向き
     **{f"{d}_stops/{p}train_station_terminus": [["Cw", "Cw", "C", "C"], ["C", "C", "Cw", "Cw"], ["."] * 4]
@@ -887,27 +887,40 @@ class NightLightTest(unittest.TestCase):
             self.assertEqual(got, want + want[:-1], name)
 
     def test_old_sign_windows(self):
-        """古い姿の停留所の標識は、どの向きも小さい窓だけが光る（#1476。広いと昼に建物より先に目に入り、消えると夜に見えない）。"""
+        """古い姿の停留所の標識の灯籠は、どの向きも夜に暖色が灯る（#1476。消えると夜に見えない。色で種類を分けない。#1727）。"""
         from PIL import Image
-        for name, color, wide in (("road_stops/bus_stop_wood", (255, 33, 29), 16), ("tram_stops/tram_stop_wood", (1, 221, 1), 16), ("road_stops/truck_stop_brick", (255, 255, 83), 8),
-                                  ("road_stops/bus_stop_both_wood", (255, 33, 29), 8), ("tram_stops/tram_stop_both_wood", (1, 221, 1), 8)):
+        warm = {(87, 101, 111), (77, 77, 77)}
+        for name, wide in (("road_stops/bus_stop_wood", 16), ("tram_stops/tram_stop_wood", 16), ("road_stops/truck_stop_brick", 8),
+                           ("road_stops/bus_stop_both_wood", 8), ("tram_stops/tram_stop_both_wood", 8)):
             with Image.open(os.path.join(ROOT, "objects", "station", name + ".png")) as src:
                 im = src.convert("RGB")
             for top in (0, SNOW_ROW):
                 for c in range(wide):
                     for r in (0, 1) if "both" in name else (1 if c >= 8 else 0,):
                         y = (top + r) * 256
-                        n = sum(px == color for px in im.crop((c * 256, y, c * 256 + 256, y + 256)).get_flattened_data())
-                        self.assertTrue(10 <= n <= 26, f"{name} {top + r} 行 {c} 列の標識の光る画素が {n}")
+                        n = sum(px in warm for px in im.crop((c * 256, y, c * 256 + 256, y + 256)).get_flattened_data())
+                        self.assertGreaterEqual(n, 10, f"{name} {top + r} 行 {c} 列の灯る画素が {n}")
+
+    def test_no_colored_lights_on_stops(self):
+        """停留所・桟橋・運河の船着き場の絵に、色つきの光る色（赤・緑・黄）が無い（docs/player-color.md の「夜と灯りの色」。#1727）。"""
+        from PIL import Image
+        colored = {(255, 33, 29), (1, 221, 1), (255, 255, 83)}
+        paths = [p for d in ("road_stops", "tram_stops") for p in glob.glob(os.path.join(ROOT, "objects", "station", d, "*.png"))]
+        paths += [p for n in ("pier", "canal_wharf") for p in glob.glob(os.path.join(ROOT, "objects", "station", "ports", n + "*.png"))]
+        self.assertGreater(len(paths), 20)
+        for path in paths:
+            with Image.open(path) as src:
+                found = colored & set(src.convert("RGB").get_flattened_data())
+            self.assertFalse(found, os.path.relpath(path, ROOT))
 
     def test_sign_colors(self):
-        """標識の灯りは、描いた板の白と印の画素を同じ位置で置き換え、歩道・支柱・透明は変えない（形が太らない）。"""
+        """標識は、描いた板の白と印の画素を同じ位置で置き換え（印は光らない塗りの色）、歩道・支柱・透明は変えない（形が太らない）。"""
         from PIL import Image
         sys.path.insert(0, os.path.join(ROOT, "objects", "station", "blender"))
         import stop_sheet
         clear = stop_sheet.tool_art.CLEAR
         before = [(230, 230, 230), (163, 164, 163), (127, 46, 42), (44, 105, 68), (150, 110, 109), (163, 163, 155), (160, 135, 45), clear]
-        after = [(201, 201, 201), (179, 179, 179), (255, 33, 29), (1, 221, 1), (150, 110, 109), (179, 179, 179), (255, 255, 83), clear]
+        after = [(201, 201, 201), (179, 179, 179), stop_sheet.SIGN_RED, stop_sheet.SIGN_GREEN, (150, 110, 109), (179, 179, 179), stop_sheet.SIGN_YELLOW, clear]
         cell = Image.new("RGB", (len(before), 1))
         cell.putdata(before)
         mask = Image.new("L", (len(before) * 3, 3), 1)
@@ -940,7 +953,7 @@ class NightLightTest(unittest.TestCase):
         self.assertEqual(out.crop((256, 0, 512, 256)).tobytes(), sheet.crop((256, 0, 512, 256)).tobytes())
 
     def test_lit_sheet_sign_with_window(self):
-        """sign=True は lamp の印の所だけを標識の決まりで灯し、同じ升のほかの印（小屋の窓）はふつうに灯す（桟橋・運河の船着き場。#1028）。"""
+        """sign=True は lamp の印の所だけを標識の決まり（白は灯り、色は塗り）にし、同じ升のほかの印（小屋の窓）はふつうに灯す（桟橋・運河の船着き場。#1028）。"""
         import tempfile
 
         from PIL import Image
@@ -957,7 +970,7 @@ class NightLightTest(unittest.TestCase):
             mask.convert("RGBA").save(os.path.join(work, "b0_light.png"))
             out = stop_sheet.lit_sheet(sheet, work, {"b0": (0, 0)}, sign=True)
         self.assertEqual(out.getpixel((5, 5)), (201, 201, 201))
-        self.assertEqual(out.getpixel((5, 150)), (255, 255, 83))
+        self.assertEqual(out.getpixel((5, 150)), stop_sheet.SIGN_YELLOW)
         self.assertIn(out.getpixel((5, 220)), {lights._rgb(c) for c in lights._WARM})
 
 
