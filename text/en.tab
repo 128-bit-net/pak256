@@ -383,6 +383,14 @@ pak256_crossing_rail_road_inter
 Level Crossing (Railway, Intercity Road)
 pak256_crossing_rail_road_concrete
 Level Crossing (Railway, Concrete Road)
+pak256_crossing_rail_road_dirt
+Level Crossing (Railway, Dirt Road)
+pak256_crossing_gate_rail_road_city
+Level Crossing with Gates (Railway, Town Road)
+pak256_crossing_gate_rail_road_inter
+Level Crossing with Gates (Railway, Intercity Road)
+pak256_crossing_gate_rail_road_concrete
+Level Crossing with Gates (Railway, Concrete Road)
 pak256_crossing_rail_canal
 Bascule Bridge (Railway, Canal)
 pak256_crossing_road_city_canal
@@ -395,6 +403,14 @@ pak256_crossing_narrow_road_inter
 Level Crossing (Narrow Gauge, Intercity Road)
 pak256_crossing_narrow_road_concrete
 Level Crossing (Narrow Gauge, Concrete Road)
+pak256_crossing_narrow_road_dirt
+Level Crossing (Narrow Gauge, Dirt Road)
+pak256_crossing_gate_narrow_road_city
+Level Crossing with Gates (Narrow Gauge, Town Road)
+pak256_crossing_gate_narrow_road_inter
+Level Crossing with Gates (Narrow Gauge, Intercity Road)
+pak256_crossing_gate_narrow_road_concrete
+Level Crossing with Gates (Narrow Gauge, Concrete Road)
 pak256_crossing_narrow_canal
 Bridge (Narrow Gauge, Canal)
 pak256_crossing_narrow_rail
@@ -405,6 +421,14 @@ pak256_crossing_wide_road_inter
 Level Crossing (Wide Gauge, Intercity Road)
 pak256_crossing_wide_road_concrete
 Level Crossing (Wide Gauge, Concrete Road)
+pak256_crossing_wide_road_dirt
+Level Crossing (Wide Gauge, Dirt Road)
+pak256_crossing_gate_wide_road_city
+Level Crossing with Gates (Wide Gauge, Town Road)
+pak256_crossing_gate_wide_road_inter
+Level Crossing with Gates (Wide Gauge, Intercity Road)
+pak256_crossing_gate_wide_road_concrete
+Level Crossing with Gates (Wide Gauge, Concrete Road)
 pak256_crossing_wide_canal
 Bridge (Wide Gauge, Canal)
 pak256_crossing_wide_rail

@@ -62,8 +62,8 @@ def cabinet_posts(assemblies):
 
 
 def road_lined(look):
-    """道路に白線があるか。コンクリートの道には中央線も路側線も無いので、踏切の停止線も引かない（#1555）"""
-    return look not in CONCRETE_LOOKS
+    """踏切に停止線を引く道か。コンクリートの道には中央線も路側線も無いので引かない（#1555）。土の道は、線がでこぼこした縁からはみ出すので引かない（#1676）"""
+    return look not in CONCRETE_LOOKS + DIRT_LOOKS
 
 
 def stop_line_boxes(assemblies, dist, wide, long, n=10):

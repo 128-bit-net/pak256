@@ -4,6 +4,7 @@ import dataclasses
 import inspect
 import io
 import functools
+import glob
 import json
 import hashlib
 import os
@@ -1877,6 +1878,28 @@ class HooksTest(unittest.TestCase):
         self.assertIn("waytype[0]=maglev_track", lines("pak256_crossing_narrow_wide"))
         self.assertIn("waytype[1]=narrowgauge_track", lines("pak256_crossing_narrow_wide"))
 
+    def test_every_year_has_a_road_rail_crossing(self):
+        """道路と線路の組は、両方の道がある年のどれにも踏切がある（無い年に交差させると本体が止まる。#1676）。
+        同じ速さの門の踏切と今の踏切は、名前の後の今の踏切が勝つ（本体の compare_crossing は名前の順、後が勝つ）"""
+        def dats(kind):
+            for path in glob.glob(os.path.join(ami_way.ROOT, "infra", kind, "*", "*.dat")):
+                with open(path, encoding="utf-8") as f:
+                    yield dict(line.strip().split("=", 1) for line in f if "=" in line and not line.startswith("#"))
+
+        crossings = list(dats("crossing"))
+        for folder, waytype in (("rail", "track"), ("narrow", "narrowgauge_track"), ("wide", "maglev_track")):
+            start = max(min(int(d["intro_year"]) for d in dats("road") if d.get("waytype") == "road"),
+                        min(int(d["intro_year"]) for d in dats(folder) if d.get("waytype") == waytype))
+            pair = [d for d in crossings if {d.get("waytype[0]"), d.get("waytype[1]")} == {"road", waytype}]
+            self.assertLessEqual(min(int(d["intro_year"]) for d in pair), start, waytype)
+            self.assertFalse([d["name"] for d in pair if int(d.get("retire_year", 2999)) < 2999 and "gate" not in d["name"]])
+            by_speed = {}
+            for d in pair:
+                by_speed.setdefault((d["speed[0]"], d["speed[1]"]), []).append((d["name"], int(d["intro_year"])))
+            for speeds, found in by_speed.items():
+                found.sort()
+                self.assertEqual([year for _, year in found], sorted(year for _, year in found), (waytype, speeds))
+
     def test_rail_crossing_takes_the_under_rail_dims(self):
         """線路どうしの交差は、下の道（ways[0]）のレールの寸法で描く。寸法は後の道が勝つので、順を逆にして重ねる。"""
         with tempfile.TemporaryDirectory() as tmp:
@@ -1930,7 +1953,7 @@ class HooksTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_crossing.py"), encoding="utf-8") as f:
             text = f.read()
         for line in ('"front" if ami_way_hooks.open_front(a) else "back"', 'cname.endswith(("_open_back", "_open_front"))', "if self.split != 8:",
-                     'ami_way_hooks.cabinet_posts(s["_ASSEMBLIES"])', "if not self.lined:", "ami_way_hooks.stop_line_boxes(assemblies, "):
+                     'ami_way_hooks.cabinet_posts(s["_ASSEMBLIES"])', 'if not self.lined or "gate" in self.look:', "ami_way_hooks.stop_line_boxes(assemblies, "):
             self.assertIn(line, text)
 
     def test_crossing_has_one_cabinet_per_direction(self):
@@ -1945,6 +1968,7 @@ class HooksTest(unittest.TestCase):
         """停止線は線路の両側に、道の幅いっぱい（中心線の両側に long ずつ）、すき間も重なりも無く引く。白線の無いコンクリートの道には引かない"""
         hooks = ami_way.ami_way_hooks
         self.assertFalse(hooks.road_lined("concrete"))
+        self.assertFalse(hooks.road_lined("dirt"))
         for look in (None, "smooth", "setts"):
             self.assertTrue(hooks.road_lined(look))
         for road, (_, posts) in hooks.both_sides(self.CROSSING_POSTS).items():

@@ -51,7 +51,14 @@ DARK = grey(0.105)  # 遮断かんの黒い縞。路面（ほぼ黒）の上で�
 # sign は X 字の板、box は遮断機の箱、cabinet は制御の箱
 CROSSINGS = {
     "concrete": dict(stripes=(YELLOW, BLACK), arm=((YELLOW, 1.0), (DARK, 0.65)), sign=YELLOW, box=(0.60, 0.53, 0.36), cabinet=(0.60, 0.53, 0.36)),
+    # 手で開け閉めする門（#1676。1949 年までの姿）。灯りも停止線も制御の箱も無い
+    "gate": dict(gate=True),
 }
+
+
+# 門の踏切（CROSSINGS の gate）の色と大きさ
+GATE_WHITE, GATE_POST, GATE_RED = grey(0.72), grey(0.52), (0.42, 0.028, 0.020)
+GATE_LEN = 9.3  # 扉の長さ（m）。道路の中心の手前 0.3 まで
 
 
 # ---------------------------------------------------------------- 形
@@ -90,6 +97,7 @@ class Crossing:
         self.below_half = below_half
         self.road = None  # 下地の道路のセルの、絵のある所
         self.lit = self.split = 0
+        self.snow = False
 
     def paint(self, name, rgb, rough=0.8, **kw):
         return self.s["make_material"]((f"pak256_crossing_{self.name}_{name}", rgb, rough, *kw.values()), name)
@@ -102,6 +110,7 @@ class Crossing:
     def deck(self, track_path, snow, datums, rail, *_):
         """踏板・溝・レールの頭。踏板は crossing_panel の 1 枚（trim_deck が側面を消す）と、その上に重ねる板の面"""
         s = self.s
+        self.snow = snow
         top, half = rail[2], s["PANEL_HALF"]
         d = (track_path[1] - track_path[0]).normalized()
         d = Vector((d.x, d.y, 0))
@@ -167,7 +176,7 @@ class Crossing:
     def stop_lines(self, assemblies):
         """停止線。線路の両側に、道の幅いっぱい（両方の路側線まで）に引く（#1555）。位置・太さ・白は AMI と同じ（分け方は ami_way_hooks.stop_line_boxes）"""
         s = self.s
-        if not self.lined:
+        if not self.lined or "gate" in self.look:
             return []
         boxes = ami_way_hooks.stop_line_boxes(assemblies, s["STOP_D"], s["STOP_W"], s["EDGE_LINE"])
         return [self.solid("crossing_stop_line", s["box"](x, y, s["LINE_TOP"] / 2, sx, sy, s["LINE_TOP"]),
@@ -187,7 +196,43 @@ class Crossing:
             at, i = at + long, i + 1
         return obs
 
+    def gate(self, pos, a, f, closed):
+        """門 1 枚と、その柱。閉じると道路の中心の手前まで道をふさぎ、開くと柱を軸に 90 度回して、線路と反対の側へ道に沿って立てる"""
+        s, obs = self.s, []
+        p, a, f = Vector((*pos, 0.0)), Vector((*a, 0.0)), Vector((*f, 0.0))
+        d = a if closed else f
+        side = d.cross(UP).normalized()
+
+        def add(name, geo, rgb):
+            obs.append(self.solid(name, geo, self.paint(name, rgb, 0.8)))
+
+        def block(at, x, y, z0, z1, rgb, name):
+            c = p + d * at * M
+            add(name, beam(c - d * (x / 2) * M + UP * (z0 + z1) / 2 * M, c + d * (x / 2) * M + UP * (z0 + z1) / 2 * M, y * M, (z1 - z0) * M), rgb)
+
+        cap = lambda at, x, y, z: block(at, x, y, z, z + 0.14, SNOW, "gate_snow") if self.snow else None
+        block(0, 0.55, 0.55, 0, 0.22, grey(0.30), "crossing_foot")
+        block(0, 0.40, 0.40, 0.22, 2.0, GATE_POST, "gate_post")
+        block(0, 0.52, 0.52, 2.0, 2.18, GATE_POST, "gate_cap")
+        cap(0, 0.56, 0.56, 2.18)
+        low, high = 0.45, 1.35
+        for z in (low, high):
+            add("gate_rail", beam(p + d * 0.2 * M + UP * z * M, p + d * GATE_LEN * M + UP * z * M, 0.16 * M, 0.20 * M), GATE_WHITE)
+        n = 10
+        for i in range(n):
+            at = 0.75 + (GATE_LEN - 0.95) * i / (n - 1)
+            block(at, 0.36, 0.14, 0.25, 1.62, GATE_WHITE, "gate_picket")
+            cap(at, 0.40, 0.20, 1.62)
+        # 赤い丸い板（塗り。光らない）: 扉の道の側の端の寄りの両面
+        c = p + d * (GATE_LEN * 0.62) * M + UP * ((low + high) / 2) * M
+        for face in (-1, 1):
+            q = c + side * face * 0.11 * M
+            add("gate_disc", cylinder(q, side * face, 0.52 * M, 0.08 * M, 14), GATE_RED)
+        return obs
+
     def assembly(self, pos, a, f, closed, lamp=None):
+        if "gate" in self.look:
+            return self.gate(pos, a, f, closed)
         s, look, obs = self.s, self.look, []
         p, a, f = Vector((*pos, 0.0)), Vector((*a, 0.0)), Vector((*f, 0.0))
         add = lambda name, geo, rgb, rough=0.7: obs.append(self.solid(name, geo, self.paint(name, rgb, rough)))
@@ -285,11 +330,13 @@ class Crossing:
                 self.road = np.zeros(cell.shape[:2], bool)
                 return np.zeros_like(cell)
             self.road = cell[..., 3] > 0
+            if "gate" in self.look:  # 停止線が無いので、道の中央線は踏板まで残す
+                return cell
             return erase(cell, *args)
 
         def assembly(pos, a, f, closed, lamp=None):
             obs = self.assembly(pos, a, f, closed, lamp)
-            if pos in ami_way_hooks.cabinet_posts(s["_ASSEMBLIES"]):
+            if "gate" not in self.look and pos in ami_way_hooks.cabinet_posts(s["_ASSEMBLIES"]):
                 obs += self.cabinet(pos, a, f)
             if not closed:
                 for ob in obs:
@@ -309,7 +356,7 @@ class Crossing:
             s.update(_over=clear_over, PANEL_HALF=self.below_half)
 
         def check():
-            if self.lit != 8:  # 夏と雪 × 2 向き × 奥と手前の、閉じた絵
+            if self.lit != (0 if "gate" in self.look else 8):  # 夏と雪 × 2 向き × 奥と手前の、閉じた絵
                 raise SystemExit(f"[ami_way] 踏切の警報灯の光る色が入らない（8 枚のはずが {self.lit} 枚）")
             if self.split != 8:  # 同じく、開いた絵
                 raise SystemExit(f"[ami_way] 踏切の開いた絵の柱が、道路の奥と手前に分かれない（8 枚のはずが {self.split} 枚）")
