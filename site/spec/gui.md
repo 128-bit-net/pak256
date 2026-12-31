@@ -24,9 +24,9 @@ pak に 1 組の絵を、アドオンで差し替えられるかは確かめて�
 
 ![ツールバーと、線路のツールバー](/spec/gui-screen-toolbar.png)
 
-画面は OTRP の最新版、右側通行の地図です（2026-12-29）。
+画面は OTRP v64_3、右側通行の地図です（2026-12-31）。
 
-<!-- 確かめた場所: docs/records/2026-12-01_spec-gui.md、画面は docs/records/2026-12-22_icon-check.md。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。ツールバー・矢印の画面は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した物。起動のロゴの画面と gui-icon-scale の図は 2026-12-26（#1269。docs/records/2026-12-26_screens-1269.md）。建てた直後の画面は 2026-12-26（#1270。docs/records/2026-12-26_1270-screens.md）に撮り直した物。ツールバーと線路のツールバーの画面は 2026-12-29（#1504。docs/records/2026-12-29_menu-order.md）に撮り直した物 -->
+<!-- 確かめた場所: docs/records/2026-12-01_spec-gui.md、画面は docs/records/2026-12-22_icon-check.md。今の画面は、上の日付より後の 2026-12-24（#1048。docs/records/2026-12-24_site-screens.md）と 2026-12-25（#1207。docs/records/2026-12-25_site-screens.md）に撮り直した物。ツールバー・矢印の画面は 2026-12-26（#1239。docs/records/2026-12-26_v0200-prep.md）に撮り直した物。起動のロゴの画面と gui-icon-scale の図は 2026-12-26（#1269。docs/records/2026-12-26_screens-1269.md）。建てた直後の画面は 2026-12-26（#1270。docs/records/2026-12-26_1270-screens.md）に撮り直した物。ツールバーと線路のツールバーの画面は 2026-12-31（#1529。docs/records/2026-12-30_v0250-pre-release-checks.md）に撮り直した物 -->
 
 ## 大きさと基準点
 
@@ -251,7 +251,7 @@ pak256 の道（線路・道路・路面軌道・運河・モノレールの、�
 
 ![線路のツールバーの道のアイコン（ゲームの画面）](/spec/gui-infra-icons.png)
 
-左から、地上・高架・橋・トンネルの線路と、架線 2 つです。
+左から、地上の線路 3 つ（80・160・240）、高架 2 つ（160・240）、トレッスル橋（80）、橋（160・240）、トンネル 2 つ（160・240）と、架線 2 つです。
 
 <!-- 確かめた場所: tools/way_icons.py・tools/icons_config.json（2026-12-22）。比べた案は docs/records/2026-12-08_icon-spec.md（#394） -->
 
