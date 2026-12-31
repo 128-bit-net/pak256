@@ -27,6 +27,8 @@ def put(path, text="x"):
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        # tearDown で消すと、テストの addCleanup（プロセスを止めて待つ）より先になり、開いている game.log を消せない（#1683）
+        self.addCleanup(self.tmp.cleanup)
         t = self.tmp.name
         self.root = os.path.join(t, "root")
         self.build = os.path.join(self.root, "build")
@@ -46,9 +48,6 @@ class Base(unittest.TestCase):
         put(os.path.join(self.env, "save", "map.sve"))
         put(os.path.join(self.env, "save", "other.sve"))
         self.work = os.path.join(t, "work")
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def prepare(self, **kw):
         return game.prepare_workdir(self.env, self.work, "map", root=self.root, build=self.build, **kw)
