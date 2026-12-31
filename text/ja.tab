@@ -61,6 +61,10 @@ pak256_airport_terminal_pier
 空港のターミナル（両側の搭乗棟）
 pak256_townhall
 役場
+pak256_townhall_2
+役場
+pak256_townhall_3
+役場
 pak256_house_small
 小さな家
 pak256_house_wide
@@ -557,6 +561,8 @@ pak256_crossing_wide_canal
 橋（広軌・運河）
 pak256_crossing_wide_rail
 平面交差（標準軌・広軌）
+pak256_crossing_narrow_wide
+平面交差（狭軌・広軌）
 pak256_narrow_rail
 狭軌の線路
 pak256_wide_rail

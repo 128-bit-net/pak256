@@ -71,6 +71,8 @@ ALLOWED = {
     "objects/city/town_buildings/house_wide.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/row_house.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/townhall.png": (0x57656F, 0x4D4D4D, 0xC1B1D1),
+    "objects/city/town_buildings/townhall_2.png": (0x57656F, 0x4D4D4D, 0xC1B1D1),
+    "objects/city/town_buildings/townhall_3.png": (0x57656F, 0x4D4D4D, 0xC1B1D1),
     "objects/city/town_buildings/factory.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/workshop.png": (0x57656F,),
     "objects/city/town_buildings/warehouse.png": (0x57656F, 0x4D4D4D),

@@ -61,6 +61,10 @@ pak256_airport_terminal_pier
 Airport Terminal (Pier)
 pak256_townhall
 Town Hall
+pak256_townhall_2
+Town Hall
+pak256_townhall_3
+Town Hall
 pak256_house_small
 Small House
 pak256_house_wide
@@ -395,6 +399,8 @@ pak256_crossing_wide_canal
 Bridge (Wide Gauge, Canal)
 pak256_crossing_wide_rail
 Crossing (Standard Gauge, Wide Gauge)
+pak256_crossing_narrow_wide
+Crossing (Narrow Gauge, Wide Gauge)
 pak256_narrow_rail
 Narrow Gauge Track
 pak256_wide_rail

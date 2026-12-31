@@ -46,7 +46,7 @@
 - 食料品店の 2 形の絵も Blender で描いた（[#1606](https://github.com/128-bit-net/pak256/issues/1606)。モデルは `objects/industry/food_chain/blender/food_store_1900.py`・`food_store.py` と部品の `parts_food_store.py`、描くのは `render_food_store_1900.py`・`render_food_store.py`。経緯は [記録](records/2026-12-30_food-store-art.md)）。看板は文字でなく食べ物の形の印。敷地の手前の 2 辺の画素は塗ってある。雪は、館では屋根の無い台と荷に薄く載せ、弓なりでは駐車場の車の通り道を除雪している。
 - 絵の並べ方（タイルごとのセル・列と行・屋根の切り方）はサイトの [産業](https://128-bit-net.github.io/pak256/spec/industry) の「大きい物の絵」。
 - 高さはセルに収まる範囲にした（`tools/blender/cells.py` が、セルの上をはみ出すと止まる）。実物の煙突は 100m 前後あるが、28m にした（[standards.md](standards.md) の 5 章）。
-- 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所と食品工場の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店（1940 年から）は煙突が無いので煙も無い。1939 年までの家具店は煙突があるが、煙は付けていない。穀物の農場の農地（`fields`）にも煙は無い。夜の灯りは下の「夜の灯り」。生産の音は [sound.md](sound.md)（木材と家具の連鎖は音が無い）。
+- 発電所は煙突の口から煙を出す（`pak256_smoke_chimney`、`smoketile[0]=1,0`・`smokeoffset[0]=2,-26`・`smokeuplift=14`・`smokelifetime=6000`。[smoke.md](smoke.md)）。製材所と食品工場の煙突も同じ煙を出す。炭鉱・植林地・家具工場・家具店（1940 年から）は煙突が無いので煙も無い。1939 年までの家具店は煙突があるが、煙は付けていない。穀物の農場の農地（`fields`）にも煙は無い。夜の灯りは下の「夜の灯り」。生産の音は [sound.md](sound.md)（食品の連鎖は音が無い）。
 - 季節の絵は、全部の産業が持つ（夏と雪の 2 枚）。2 枚にしたのは、雪で屋根と地面が白くなるのが主な違いで、秋と春の差を描かないため。表の季節の添字は街の建物と同じ並びで、**0 = 夏、1 = 雪**（[buildings.md](buildings.md) の「季節の絵（冬）」）。絵が 2 枚なので、雪の絵は雪の気候と雪線の上でだけ出る。温帯の低い所は、暦が冬でも夏の絵のままで、道路・駅・地面とそろう（`obj/gebaeude.cc` の `effective_season` の読み。[#1286](https://github.com/128-bit-net/pak256/issues/1286)）。添字の並びは `tools/test_industry.py` が検査する。ゲームでの確かめは [記録](records/2026-12-21_sawmill-astra-b.md)。
 
 ## 夜の灯り

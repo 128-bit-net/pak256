@@ -5,6 +5,7 @@ zip の中身（先頭のフォルダ名は pak256。本体の pak のフォル�
     pak256/config/            config/ の中身（.gitkeep は除く）
     pak256/text/              text/ の中身（同上）
     pak256/sound/             sound/ の中身（音。docs/sound.md）
+    pak256/tool/              tool/ の中身（スクリプトの道具。本体が pak のフォルダから読む。#1632）
     pak256/compat.tab         前の版の地図にある消した物の読み替え（本体は pak のフォルダから読む。docs/layout.md の「物を消す・名前を変えるとき」）
     pak256/demo.sve           demo/demo.sve（保存データが無いときに本体が読む初期マップ。docs/layout.md の「初期マップ」）
     pak256/readme.txt         遊ぶ人向けの短い説明（tools/zip_readme.txt の {version} を版の名前にして、BOM と CRLF で書く）
@@ -28,7 +29,7 @@ BUILD = os.path.join(ROOT, "build")
 DIST = os.path.join(ROOT, "dist")
 TOP = "pak256"
 SKIP = {".gitkeep"}
-SETTING_DIRS = ("config", "text", "sound")  # build/pak/ の pak と一緒に入れるフォルダ
+SETTING_DIRS = ("config", "text", "sound", "tool")  # build/pak/ の pak と一緒に入れるフォルダ（tool/ はスクリプトの道具。#1632）
 LICENSE_FILES = ("LICENSE.md", "CREDITS.md")  # 配布の zip の pak256/ 直下に入る許諾の文
 LICENSE_DIR = "LICENSES"  # 許諾の本文（LICENSE.md が相対リンクで引く）
 DEMO = "demo.sve"  # 本体が pak のフォルダから読む初期マップの名前。元はリポジトリの demo/demo.sve

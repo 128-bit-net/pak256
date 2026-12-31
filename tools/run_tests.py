@@ -2,7 +2,7 @@
 
     python -X utf8 tools/run_tests.py
     python -X utf8 tools/run_tests.py --jobs 1
-    python -X utf8 tools/run_tests.py --shard 1/2   # 2 組に分けた 1 組目（CI の test はジョブを分けて流す）
+    python -X utf8 tools/run_tests.py --shard 1/3   # 3 組に分けた 1 組目（CI の test はジョブを分けて流す）
     python -X utf8 tools/run_tests.py --docs        # 文書を読む検査だけ（文書だけの変更の CI が流す）
 
 - 流すのは tools/test_*.py の全部（unittest discover -s tools と同じ検査）。1 ファイルを 1 プロセスで流すので、
@@ -31,17 +31,17 @@ ROOT = os.path.dirname(HERE)
 TIMEOUT = 600  # 1 ファイルの上限の秒
 TRACE_DIR = os.path.join(HERE, "ci", "doc_trace")  # 開いた .md を記録する sitecustomize の置き場
 # 時間の掛かるファイルのおよその秒（CI の 4 並列のログの値）。先に流す順と、--shard の組の分け方に使う
-# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2026-12-29、#1537 で測り直した）
-WEIGHTS = {"test_stations.py": 151, "test_ami_way.py": 146, "test_redraw_select.py": 90,
-           "test_vehicle_road.py": 89, "test_air_large.py": 89, "test_greys.py": 70,
-           "test_special_colors.py": 62, "test_air.py": 60, "test_trestle.py": 59, "test_signals.py": 54,
-           "test_dat_cells.py": 53, "test_tool_art.py": 46, "test_vehicle_art.py": 45, "test_industry.py": 45,
-           "test_way_surface.py": 41, "test_headquarters.py": 37, "test_gui.py": 35,
-           "test_station_cursors.py": 34, "test_deck_art.py": 34, "test_vehicle_ship.py": 32,
-           "test_vehicle_rail.py": 29, "test_way_icons.py": 26, "test_scenery.py": 26, "test_pavement.py": 26,
-           "test_blender_art.py": 26, "test_trees.py": 18, "test_cells.py": 18, "test_rail_art.py": 17,
-           "test_redraw_check.py": 16, "test_ground.py": 16, "test_vehicle_shot.py": 15,
-           "test_large_buildings.py": 13, "test_frames.py": 12, "test_checkmap.py": 12}
+# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2026-12-31、#1633 で 6 回の中央値に測り直した）
+WEIGHTS = {"test_stations.py": 218, "test_ami_way.py": 203, "test_vehicle_road.py": 144,
+           "test_redraw_select.py": 108, "test_trestle.py": 84, "test_air_large.py": 81, "test_greys.py": 71,
+           "test_scenery.py": 68, "test_special_colors.py": 63, "test_signals.py": 60, "test_air.py": 59,
+           "test_tool_art.py": 54, "test_dat_cells.py": 53, "test_way_surface.py": 53,
+           "test_vehicle_art.py": 48, "test_gui.py": 42, "test_industry.py": 41, "test_headquarters.py": 39,
+           "test_station_cursors.py": 38, "test_way_icons.py": 30, "test_deck_art.py": 30,
+           "test_pavement.py": 29, "test_blender_art.py": 29, "test_vehicle_rail.py": 27,
+           "test_vehicle_ship.py": 27, "test_bridge_wall.py": 24, "test_rail_art.py": 22, "test_cells.py": 17,
+           "test_trees.py": 16, "test_vehicle_shot.py": 15, "test_redraw_check.py": 15, "test_frames.py": 15,
+           "test_ground.py": 14, "test_game.py": 14, "test_large_buildings.py": 13, "test_checkmap.py": 13}
 RAN_RE = re.compile(r"^Ran (\d+) tests? in ", re.M)
 SKIP_RE = re.compile(r"^(?:OK|FAILED) \(.*?skipped=(\d+)", re.M)
 

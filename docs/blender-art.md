@@ -27,7 +27,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/carriage_parts.py` | Blender の中で動く、馬車の部品（2 頭とながえ・手綱 `team`、木の車輪 `spoke_wheel`、御者 `person`、油のランタン `lantern`） |
 | `tools/blender/flat_wagon_parts.py` | Blender の中で動く、長物・雑貨・鋼材の荷馬車の共通部品（荷台違いを 1 つの関数 `build_wagon` で作る。#1456） |
 | `objects/smoke/blender/` | 煙 4 種のモデル（`smoke.py`）・煙だけの縮め方（`finish.py`。半透明を残す）・描くスクリプト（`render_smoke.py`）。[smoke.md](smoke.md) |
-| `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`。2 つめ以降の絵は `apartment_tile.py`・`apartment_gable.py`・`store_terrace.py`・`store_round.py`・`office_stone.py`・`office_brick.py` と、その部品 `parts_apartment_2.py`・`parts_store_2.py`・`parts_office_2.py`。年代の建物は `house_bungalow.py`・`house_dormer.py`・`house_garage.py`・`house_split_roof.py`・`house_flat_roof.py`・`house_solar.py`・`shop_roadside.py`・`shop_convenience.py`・`workshop_vault.py` と、その部品 `parts_roof_planes.py`・`parts_facade.py`・`parts_shopfront.py`、敷地 `site_house_era.py`・`site_shop_era.py`。戦前の戸建ての仲間は `house_porch.py`・`house_annex.py`・`house_veranda.py`・`house_hip.py` と、部品 `parts_house_prewar.py`、敷地 `site_house_prewar.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`）、足元の敷地（`ground.py`・`parts_ground.py`） |
+| `objects/city/town_buildings/blender/` | 街の建物のモデル（`house_small.py`・`office.py`・`house_wide.py`・`row_house.py`・`workshop.py`・`warehouse.py`・`factory.py`・`apartment.py`・`shop.py`・`store.py`・`townhall.py`。役場の段 2・段 3 は `townhall_2.py`・`townhall_3.py` と、その部品 `parts_townhall.py`（#1652）。2 つめ以降の絵は `apartment_tile.py`・`apartment_gable.py`・`store_terrace.py`・`store_round.py`・`office_stone.py`・`office_brick.py` と、その部品 `parts_apartment_2.py`・`parts_store_2.py`・`parts_office_2.py`。年代の建物は `house_bungalow.py`・`house_dormer.py`・`house_garage.py`・`house_split_roof.py`・`house_flat_roof.py`・`house_solar.py`・`shop_roadside.py`・`shop_convenience.py`・`workshop_vault.py` と、その部品 `parts_roof_planes.py`・`parts_facade.py`・`parts_shopfront.py`、敷地 `site_house_era.py`・`site_shop_era.py`。戦前の戸建ての仲間は `house_porch.py`・`house_annex.py`・`house_veranda.py`・`house_hip.py` と、部品 `parts_house_prewar.py`、敷地 `site_house_prewar.py`）、共有の部品（`parts.py`。役場の時計塔・ポーチ・四角錐の屋根の部品は `parts_town_c.py`。戸建ての切妻・窓・染みの部品は `parts_house.py`、工場・倉庫の波板・巻き上げ戸・鋼製の窓は `parts_industrial.py`、工場のこぎり屋根・煙突・ガラスの戸は `parts_town_a.py`、商店・量販店の縞の庇・店先・看板・屋上の縁は `parts_town_b.py`）、描くスクリプト（`render_buildings.py`）、足元の敷地（`ground.py`・`parts_ground.py`） |
 | `objects/city/large_buildings/blender/` | 2×2 の百貨店 3 種と高層の事務所 3 種のモデル（`department_store_*.py`・`office_tower_*.py`）、共有の部品（`parts_large.py`）、描くスクリプト（`render_large_buildings.py`。[buildings.md](buildings.md) の「2×2 の建物の作り方」） |
 | `objects/city/town_blocks/blender/` | 店の列（3×1）と L 字の角地（2×2）のモデル（`row_shops.py`・`corner_l.py`）、共有の部品（`parts_blocks.py`）、描くスクリプト（`render_town_blocks.py`。[buildings.md](buildings.md) の「正方形でない街の建物の作り方」） |
 | `objects/city/town_towers/blender/` | 再開発の塔（3×3）と長い集合住宅（3×1）のモデル（`twin_towers.py`・`slab_flats.py`。#1123）、共有の部品（`parts_towers.py`）、描くスクリプト（`render_town_towers.py`。シートの並びはファイルの先頭） |
@@ -119,6 +119,9 @@ def build(variant): ...   # その変種の物を作る
   - 平らな屋根の小さな箱（室外機など）は、雪を載せると灰色の三角に見える。0.25m ほどの台に載せて胴を少し暗くする。
   - 窓の真下に置いた小物は、1/2 の縮小で窓とつながって縦長の汚れに見える。窓の無い壁へ置く。
   - 同じ向きの建物は同じ絵なので、色の付いた布は並べると同じ位置の点になる。手すりや窓に掛けた布は置かない（特定の国の町並みにも寄せない）。
+
+- **画面で 1px に満たない縦の面は、点の列になる**（0.15m の縁石の側面。dat の ew の向きの道だけ。ns の向きは線に見える。#1589、2026-12-30）。向きを分けて高さをほぼ 0 にする（`tools/ami_way_blender.py` の `flatten_curb_sides`。下げた帯は画面に縁石の色が出ない）。分岐の角は 2 つの向きが頂点を共有するので、残す向きの帯の外側で切ってから下げる。
+- **2 つの部品の面を同じ位置に置かない**。Cycles はどちらを取るか画素ごとに変わり、まだらになる（道路の橋の端の、躯体と鋼の桁。片方を 0.02 内へ寄せる。`tools/ami_way_deck.py` の `TUCK`。#1589、2026-12-30）。
 
 ## ゲームの色で確かめる
 
@@ -311,7 +314,7 @@ def build(variant): ...   # その変種の物を作る
 - 舗装の地は、8 段きざみの 5・6 の段で描き、粒で 3・4 の段を少しまぜる。7 の段は、いちばん暗い夜に赤だけが 1 段上がり、赤紫のまだらに見える（本体の夜の表の切り捨て）。`ami_way_hooks.level_pavement` が 6 に下げ、粒も 6 の段で打ち切る。
 - 本体は色を R・G・B とも 5 bit（8 段きざみ）で持つ（本体の `descriptor/writer/image_writer.cc`）。粒の量を数えるときも、緑を 6 bit で数えない。
 - 夜は、5 bit の色に倍率（R・G は 0.75 の n 乗、B は 0.83 の n 乗。夜の深さ n は 1〜4）を掛けてから画面の 565 に切り捨てる（`display/simgraph16.cc` の `calc_base_pal_from_night_shift`）。R は 8 きざみ、G は 4 きざみになるので、昼に R と G が同じ値の灰色でも、段が違うと夜の G−R は 0 か 4 に分かれ、並べると 0 の側が赤茶・紫寄りに見える。G−R は n = 1・2・3・4 の順に、(168,168,160) が 4・4・4・4、(144,144,144) が 4・0・4・4、(152,152,144) が 0・4・0・0、(160,160,152) が 0・0・0・0（計算。ゲームで見えたのは舗装の目地と暗い平板。[PR #1311](https://github.com/128-bit-net/pak256/pull/1311)）。舗装の夜の色むらを減らすには、並べる面の昼の段を、この値がそろうもの（(168,168,160) と (144,144,144) は n = 2 だけが違う）にする。
-- 起こした跳ね橋の路面は、光によらず 5 の段に描く（道路の地と同じ 6 だと折れ目が見えない。起こした路面には、道路の粒を入れない）（`ami_way_crossing.LEAF_RGB`）。
+- 道路の跳ね橋の床は、写す道路の絵の代わりに専用の床（鋼板に薄い舗装。白線なし）にする。橋は速さで選ばれ、道の種類を見分けられないため（コンクリートの道は街どうしの橋になる）。昼の明るさは石畳の道の平均と同じ 96、床の両端に明るい伸縮装置の線（奥の端は、AMI が奥の辺の外を埋める帯のいちばん外に描く）、3.3 単位（タイル 1 辺 = 10）ごとの合わせ目。雪は、道のセルが夏より明るい分だけ白を混ぜる（`ami_way_crossing.deck_texture`・`deck_cells`）。起こした床は光によらず 1 段暗い 88 の 1 色（`LEAF_RGB`。下りた床と同じだと折れ目が見えない）。線路と路面軌道の橋はまくらぎが床を覆うので変えない（[#1657 の記録](records/2026-12-31_canal-bridge-deck.md)）。
 
 ## 冬の絵
 

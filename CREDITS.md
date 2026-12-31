@@ -146,4 +146,5 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `infra/road/pak256_road_bridge_stone/`（石のアーチの道路橋の PNG と dat。Blender で描いた物。床の石畳は石畳の道の絵（AMI 由来）を使う。`objects/bridge/stone_arch/blender/` は MIT） | 128na（AMI） | `128na/simutrans-addon-dev`（床） | pak256.LongScale チーム | CC BY-SA 4.0（元の AMI は CC BY 4.0） |
 | `text`（物の名前の訳・街の名前。日本語・英語） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `sound`（車両と産業の効果音と `sound.tab`。`tools/make_sounds.py` で合成した自作の物。録音や他人の素材は使っていない） | pak256.LongScale チーム | | | CC BY-SA 4.0（`tools/make_sounds.py` は MIT） |
+| `tool/large_shoulder`（大型の路肩をまとめて敷くスクリプトの道具。考え方と座標の回し方は AMI の `script_tools/shoulder.nut`（128na/simutrans-addon-dev、MIT）を元にした） | pak256.LongScale チーム | | | MIT |
 | `demo`（初期マップ `demo.sve`） | 128na | `128na` | | CC BY-SA 4.0 |

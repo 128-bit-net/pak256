@@ -86,6 +86,51 @@ def strike(seconds, partials, decay, attack=0.002):
             for i in range(n)]
 
 
+def resonant(seconds, seed, freq, q, decay, attack=0.001):
+    """雑音を freq の共鳴（帯域通過）に通して、速く消える音にする。"""
+    rng = random.Random(seed)
+    n = int(RATE * seconds)
+    w = TAU * freq / RATE
+    alpha = math.sin(w) / (2 * q)
+    a0 = 1 + alpha
+    b0, a1, a2 = alpha / a0, -2 * math.cos(w) / a0, (1 - alpha) / a0
+    x1 = x2 = y1 = y2 = 0.0
+    env = envelope(n, attack, 0.01)
+    out = []
+    for i in range(n):
+        x = rng.uniform(-1.0, 1.0)
+        y = b0 * (x - x2) - a1 * y1 - a2 * y2
+        x2, x1, y2, y1 = x1, x, y1, y
+        out.append(y * env[i] * math.exp(-decay * i / RATE))
+    return out
+
+
+def ring(seconds, partials, attack=0.001, release=0.08):
+    """部分音ごとに消える速さが違う、打った金物。partials は (周波数, 強さ, 消える速さ)。"""
+    n = int(RATE * seconds)
+    env = envelope(n, attack, release)
+    return [env[i] * sum(g * math.exp(-d * i / RATE) * math.sin(TAU * f * i / RATE) for f, g, d in partials)
+            for i in range(n)]
+
+
+def bell(seconds, f0, ratios, decay, beat=0.0):
+    """鐘。ratios は (基音との比, 強さ)。高い部分音ほど速く消える。beat は 2 つに割ってうならせる幅（Hz）。"""
+    partials = []
+    for r, g in ratios:
+        d = decay * r ** 0.9
+        partials.append((f0 * r, g, d))
+        if beat:
+            partials.append((f0 * r + beat * r ** 0.5, g * 0.6, d * 1.1))
+    return ring(seconds, partials)
+
+
+def saw_whine(seconds, freq, attack, release, seed):
+    """丸鋸。高い倍音の多い唸りと、木を切る雑音。"""
+    return mix((0.0, 0.55, tone(seconds, freq, (1.0, 0.7, 0.6, 0.45, 0.35, 0.25), attack=attack, release=release,
+                                vibrato=0.012, vibrato_hz=27)),
+               (0.0, 0.45, noise(seconds, seed, low=0.7, high=0.25, attack=attack, release=release)))
+
+
 def mix(*layers):
     """(始まる秒, 強さ, 音) を重ねる。"""
     total = max(int(RATE * at) + len(s) for at, _, s in layers)
@@ -124,16 +169,24 @@ def railcar():
 
 
 def tram():
-    """路面電車の発車の鐘（2 回打つ）。"""
-    bell = strike(0.9, ((880, 1.0), (1318, 0.6), (2217, 0.45), (3136, 0.2)), decay=5.0)
-    return mix((0.0, 1.0, bell), (0.28, 1.0, bell))
+    """路面電車の発車の鈴（2 回）。高い部分音が細かく震える「チリンチリン」。"""
+    layers = []
+    rng = random.Random(103)
+    for start in (0.0, 0.42):
+        for k in range(9):  # 鈴の中の玉が何度も当たる
+            at = start + k * 0.028 + rng.uniform(0.0, 0.008)
+            g = (1.0 - 0.08 * k) * (0.6 + 0.4 * rng.random())
+            layers.append((at, g, bell(0.9, 2350, ((1.0, 1.0), (1.34, 0.6), (1.79, 0.5), (2.41, 0.3)),
+                                       decay=6.0, beat=14.0)))
+    return mix(*layers)
 
 
 def monorail():
     """モノレールの発車。モーターの唸りが上がっていく。"""
-    return mix((0.0, 0.8, tone(1.8, ramp(180, 760), (1.0, 0.35, 0.15), attack=0.2, release=0.5)),
-               (0.0, 0.45, tone(1.8, ramp(540, 1500), (1.0, 0.2), attack=0.4, release=0.5, vibrato=0.01, vibrato_hz=11)),
-               (0.0, 0.3, noise(1.8, 51, low=0.2, attack=0.4, release=0.6)))
+    k = 0.75  # 始め 180Hz・終わり 760Hz から約 5 半音下げる（#1640）
+    return mix((0.0, 0.8, tone(1.8, ramp(180 * k, 760 * k), (1.0, 0.35, 0.15), attack=0.2, release=0.5)),
+               (0.0, 0.45, tone(1.8, ramp(540 * k, 1500 * k), (1.0, 0.2), attack=0.4, release=0.5, vibrato=0.01, vibrato_hz=11)),
+               (0.0, 0.3, noise(1.8, 51, low=0.2 * k, attack=0.4, release=0.6)))
 
 
 def ship():
@@ -152,7 +205,7 @@ def airplane():
 
 
 def coal_mine():
-    """炭鉱。巻上げ機の唸りと、炭車の金物が当たる音。"""
+    """炭鉱と鉄鉱山。巻上げ機の唸りと、炭車の金物が当たる音。"""
     clank = strike(0.35, ((410, 1.0), (1093, 0.7), (1740, 0.4)), decay=14.0)
     return mix((0.0, 0.55, tone(1.8, ramp(92, 118), (1.0, 0.6, 0.35, 0.2), attack=0.3, release=0.5,
                                 vibrato=0.02, vibrato_hz=9)),
@@ -167,6 +220,119 @@ def power_plant():
                (0.5, 0.55, noise(1.4, 91, low=0.8, high=0.35, attack=0.25, release=0.8)))
 
 
+def hoof(seed, pitch=1.0):
+    """蹄 1 回。硬い「カッ」と低い「ボ」。"""
+    return mix((0.0, 1.0, resonant(0.09, seed, 1250 * pitch, 7.0, 60)),
+               (0.0, 0.55, resonant(0.06, seed + 1, 2700 * pitch, 5.0, 90)),
+               (0.0, 0.5, strike(0.09, ((150 * pitch, 1.0), (260 * pitch, 0.4)), decay=45.0)))
+
+
+def steps():
+    """歩き出す 2 頭分の蹄の (始まる秒, 強さ, 音) の並び（ぱか、ぱか。だんだん速く）。"""
+    out = []
+    t = 0.0
+    gap = 0.40
+    for k in range(5):
+        out += [(t, 0.8 + 0.05 * k, hoof(200 + 10 * k, 1.0)), (t + gap * 0.28, 0.65, hoof(205 + 10 * k, 0.82))]
+        t += gap
+        gap *= 0.90
+    return out
+
+
+def horse():
+    """馬車の発車。2 頭分の蹄の音が、だんだん速くなる。"""
+    return mix(*steps())
+
+
+def forest():
+    """植林地。斧で木を打つ音を 3 回。"""
+    def chop(seed):
+        return mix((0.0, 1.0, resonant(0.25, seed, 520, 4.0, 22)),
+                   (0.0, 0.7, resonant(0.1, seed + 1, 1900, 2.0, 70)),
+                   (0.0, 0.8, strike(0.25, ((190, 1.0), (330, 0.5)), decay=22.0)))
+    return mix((0.0, 0.9, chop(301)), (0.55, 1.0, chop(303)), (1.1, 0.95, chop(305)),
+               (1.45, 0.2, noise(0.5, 307, low=0.6, high=0.3, attack=0.1, release=0.35)))
+
+
+def sawmill():
+    """製材所。丸鋸が木に当たって唸りが下がり、戻る。"""
+    def pitch(t):
+        if t < 0.25:
+            return 420 + (640 - 420) * t / 0.25
+        if t < 0.75:
+            return 640 - 130 * math.sin(math.pi * (t - 0.25) / 0.5)
+        return 640 - 200 * (t - 0.75) / 0.25
+    return mix((0.0, 1.0, saw_whine(2.2, pitch, 0.2, 0.45, 311)),
+               (0.55, 0.45, noise(1.0, 312, low=0.55, high=0.12, attack=0.1, release=0.25)))
+
+
+def workshop():
+    """家具工場。手鋸を 2 往復と、金槌を 3 回。"""
+    def stroke(seed, high):
+        return noise(0.28, seed, low=0.5 + high, high=0.2, attack=0.09, release=0.12)
+    hammer = mix((0.0, 1.0, strike(0.18, ((820, 1.0), (1730, 0.5), (2900, 0.25)), decay=34.0)),
+                 (0.0, 0.8, resonant(0.12, 325, 600, 3.0, 45)))
+    return mix((0.0, 0.6, stroke(321, 0.2)), (0.3, 0.45, stroke(322, 0.0)), (0.6, 0.6, stroke(323, 0.2)),
+               (0.9, 0.45, stroke(324, 0.0)), (1.3, 0.9, hammer), (1.55, 1.0, hammer), (1.8, 0.95, hammer))
+
+
+def shop():
+    """家具店。扉の上の鈴（カランカラン）。"""
+    a = bell(1.3, 1568, ((1.0, 1.0), (2.76, 0.35), (5.4, 0.12)), decay=3.2, beat=2.0)
+    b = bell(1.3, 1244, ((1.0, 1.0), (2.76, 0.35), (5.4, 0.12)), decay=3.2, beat=2.0)
+    return mix((0.0, 1.0, a), (0.17, 0.85, b), (0.42, 0.6, a), (0.56, 0.5, b))
+
+
+def yard():
+    """建材店。板や角材を積む、乾いた当たり。"""
+    def plank(seed, f):
+        return mix((0.0, 1.0, resonant(0.2, seed, f, 9.0, 28)),
+                   (0.0, 0.6, resonant(0.15, seed + 1, f * 2.3, 7.0, 45)),
+                   (0.0, 0.4, resonant(0.05, seed + 2, 3200, 1.5, 120)))
+    seq = ((0.0, 1.0, 430), (0.09, 0.5, 520), (0.48, 0.9, 360), (0.55, 0.45, 610), (1.0, 1.0, 480), (1.12, 0.6, 390),
+           (1.5, 0.8, 340))
+    return mix(*[(at, g, plank(330 + 5 * k, f)) for k, (at, g, f) in enumerate(seq)])
+
+
+def pumpjack():
+    """油田。くみ上げ機の重い往復ときしみ。"""
+    def thud():
+        return mix((0.0, 1.0, strike(0.4, ((70, 1.0), (118, 0.7), (230, 0.3)), decay=10.0)),
+                   (0.0, 0.3, resonant(0.1, 341, 900, 3.0, 50)))
+    creak = tone(0.55, ramp(300, 430), (1.0, 0.7, 0.55, 0.4, 0.3), attack=0.15, release=0.2, vibrato=0.05, vibrato_hz=31)
+    low = tone(0.55, ramp(360, 250), (1.0, 0.7, 0.5, 0.35), attack=0.15, release=0.2, vibrato=0.05, vibrato_hz=23)
+    hum = tone(2.3, 98, (1.0, 0.5, 0.25), attack=0.3, release=0.4)
+    return mix((0.0, 0.3, hum), (0.05, 0.9, thud()), (0.3, 0.22, creak), (1.15, 1.0, thud()), (1.4, 0.2, low))
+
+
+def refinery():
+    """製油所。塔の炎の低い吹き上がりと、配管の蒸気。"""
+    roar = [s * (0.75 + 0.25 * math.sin(TAU * 3.3 * i / RATE) * math.sin(TAU * 1.1 * i / RATE))
+            for i, s in enumerate(noise(2.3, 351, low=0.07, attack=0.5, release=0.6))]
+    return mix((0.0, 1.0, roar),
+               (0.45, 0.3, noise(0.55, 352, low=0.9, high=0.55, attack=0.06, release=0.3)),
+               (1.35, 0.22, noise(0.65, 353, low=0.9, high=0.55, attack=0.06, release=0.4)),
+               (0.0, 0.25, tone(2.3, 62, (1.0, 0.6, 0.4), attack=0.6, release=0.6)))
+
+
+def gas_station():
+    """給油所。来店の「チン、チン」と給油ポンプの唸り。"""
+    ding = bell(0.9, 1397, ((1.0, 1.0), (2.0, 0.3), (2.76, 0.25)), decay=4.0, beat=1.5)
+    pump = [s * (0.8 + 0.2 * math.sin(TAU * 9 * i / RATE))
+            for i, s in enumerate(tone(1.3, ramp(108, 122), (1.0, 0.6, 0.45, 0.3, 0.2), attack=0.2, release=0.35))]
+    clicks = [(1.05 + 0.13 * k, 0.18, resonant(0.04, 361 + k, 2400, 6.0, 150)) for k in range(7)]
+    return mix((0.0, 0.9, ding), (0.3, 0.9, ding), (0.85, 0.55, pump), *clicks)
+
+
+def steel_mill():
+    """製鉄所。大きな槌の鍛造と、炉の唸り。"""
+    anvil = mix((0.0, 1.0, ring(0.8, ((587, 1.0, 7.0), (1409, 0.8, 10.0), (2213, 0.5, 14.0), (3370, 0.3, 20.0)))),
+                (0.0, 0.9, strike(0.3, ((88, 1.0), (150, 0.6)), decay=14.0)),
+                (0.0, 0.6, resonant(0.06, 371, 2000, 0.8, 80)))
+    furnace = noise(2.4, 372, low=0.05, attack=0.4, release=0.6)
+    return mix((0.0, 0.28, furnace), (0.15, 0.95, anvil), (0.85, 1.0, anvil), (1.55, 0.9, anvil))
+
+
 # ファイル名 → 作り方。名前は英字の小文字で始める（makeobj は数字で始まる sound= を昔の番号と読む）
 SOUNDS = {
     "pak256_bus.wav": bus,
@@ -178,6 +344,16 @@ SOUNDS = {
     "pak256_airplane.wav": airplane,
     "pak256_coal_mine.wav": coal_mine,
     "pak256_power_plant.wav": power_plant,
+    "pak256_horse.wav": horse,
+    "pak256_forest.wav": forest,
+    "pak256_sawmill.wav": sawmill,
+    "pak256_workshop.wav": workshop,
+    "pak256_shop.wav": shop,
+    "pak256_yard.wav": yard,
+    "pak256_pumpjack.wav": pumpjack,
+    "pak256_refinery.wav": refinery,
+    "pak256_gas_station.wav": gas_station,
+    "pak256_steel_mill.wav": steel_mill,
 }
 
 
