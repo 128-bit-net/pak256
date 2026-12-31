@@ -9,7 +9,7 @@ cost: 10000
 maintenance: 150
 topspeed: 9
 max_weight: 20
-intro_year: 1900
+intro_year: 1930
 image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵。0 = 夏、1 = 雪
   "-": {0: taxiway_shoulder_outer_se.0.0, 1: taxiway_shoulder_outer_se.5.0}
   "n": {0: taxiway_shoulder_outer_se.0.1, 1: taxiway_shoulder_outer_se.5.1}

@@ -25,7 +25,8 @@ CELL = 512
 PAIRS = (("rail", "pak256_rail_bridge"), ("narrow", "pak256_narrow_rail_bridge"))
 PILLARS = ((2, 0), (2, 1), (10, 0), (10, 1))  # 橋脚のセル（行, 列。行 10 は雪）。描き直す
 DECKS = ((0, 2), (0, 3), (8, 2), (8, 3))  # 桁を足す平らな区間のセル（夏と雪の南北・東西）
-VALUES = {"pak256_rail_bridge": {"topspeed": 80, "cost": 50000, "maintenance": 1100}}  # 今の橋と違える値（#1645）
+VALUES = {"pak256_rail_bridge": {"intro_year": 1900, "topspeed": 80, "cost": 50000, "maintenance": 1100},  # 今の橋と違える値（#1645・#1646）
+          "pak256_narrow_rail_bridge": {"intro_year": 1900}}
 CURSOR_SIGN = 188  # カーソルのセル（0.1）のこの行より上は道具の印。塗り替えない
 
 

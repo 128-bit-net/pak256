@@ -30,12 +30,12 @@ def sheet(name):
 
 
 class StoneArchTest(unittest.TestCase):
-    def test_retires_when_current_bridge_starts(self):
-        """使える橋が無い月を作らず、1930 年からは維持費の安いこの橋が街どうしの道に選ばれないこと。"""
+    def test_is_never_the_cheapest_after_current_bridge(self):
+        """引退せず（#1646）、今の橋が出た後は、維持費の安い今の橋が選ばれること。"""
         new, cur = dat_values(NAME), dat_values(CURRENT)
-        self.assertEqual((new["retire_year"], new["retire_month"]), (cur["intro_year"], cur.get("intro_month", "1")))
-        self.assertEqual((new["intro_year"], new["topspeed"], new["cost"], new["maintenance"]), ("1900", "40", "56000", "1300"))
-        self.assertLess(int(new["maintenance"]), int(cur["maintenance"]))
+        self.assertEqual(new["retire_year"], "2999")
+        self.assertEqual((new["intro_year"], new["topspeed"], new["cost"], new["maintenance"]), ("1900", "40", "56000", "2200"))
+        self.assertGreater(int(new["maintenance"]), int(cur["maintenance"]))
 
     def test_keys_cover_current_bridge(self):
         new, cur = dat_values(NAME), dat_values(CURRENT)
