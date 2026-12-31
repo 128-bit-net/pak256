@@ -74,6 +74,8 @@ def store(key, name, intro, retire, roof, note):
         "electricity_amount": 0, "electricity_boost": 0,
         "mail_demand": 50, "mail_boost": 500, "passenger_demand": 200, "passenger_boost": 1500,
         "needs_ground": 1, "intro_year": intro,
+        # 音（docs/sound.md）。家具店と同じ、店の扉の鈴
+        "sound": "pak256_shop.wav", "sound_interval": 12000,
     }
     if retire:
         dat["retire_year"] = retire
