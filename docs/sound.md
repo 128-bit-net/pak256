@@ -44,7 +44,7 @@
 1. `tools/make_sounds.py` の音の関数を直すか足し、`python -X utf8 tools/make_sounds.py` で `sound/` を書き直す。乱数の種は固定なので、直していない音は変わらない（計算機が違うと、末尾の桁の丸めで数バイト違うことはある）。
 2. 車両・産業の表は、その物を描くスクリプト（`draw_*.py`）の `sound` を直して流し直す。上の「今の音」の表の「使う物」にも名前を足す（`tools/test_sounds.py` が表と突き合わせる）。
 3. 触った物のテスト（`test_sounds.py` など）を手元で流し、全部は PR の CI に任せる（[layout.md](layout.md) の「手元で流すテスト」）。
-4. ゲームで読めたかは、`-debug 3 -log` を付けて起動し、ログの `Successfully loaded sound` と `not found` を見る。起動の道具は `Game(sound="load", extra_args=("-log", "-debug", "3"))`（[game-check.md](game-check.md)）。耳で確かめるときは `--sound on`。
+4. ゲームで読めたかは、`-debug 3 -log` を付けて起動し、ログの `Successfully loaded sound` と `not found` を見る。起動の道具は `Game(sound="load", front=True, extra_args=("-log", "-debug", "3"))`（[game-check.md](game-check.md)）。窓を最小化して起動すると、本体の音の初期化が通らず 1 つも読まれないことがある（2026-12-31 に `front=True` で全部読めた）。耳で確かめるときは `--sound on`。
 
 ## 耳で確かめる
 
