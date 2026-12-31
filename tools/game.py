@@ -1476,7 +1476,7 @@ class Game:
         木などの絵は月が変わってから少し遅れて入れ替わるので、撮る前に数秒待つ。timeout は実時間の秒。
         速さを戻す前に target の月を過ぎたら、翌年まで進めずに RuntimeError（#1665）。
         PC が混むと命令の往復に数秒かかり、速さ 200 の 1 か月（約 2.6 秒）を超えるので、月を読むのと速さを変えるのを 1 つの命令で
-        行い、target の前の月は MONTH_SPEED より速くしない。
+        行い、target の前の 2 か月は MONTH_SPEED より速くしない（命令が 1 回遅れてもよい時間が、速さ 64 と同じ約 8 秒になる）。
         """
         if not isinstance(target, int) or isinstance(target, bool) or not 0 <= target <= 11:
             raise ValueError(f"月は 0〜11（0 = 1 月）を渡す: {target!r}")
@@ -1485,7 +1485,7 @@ class Game:
         if now == want:
             return
         step = ("local t = world.get_time(); local m = t.year * 12 + t.month; "
-                f"debug.set_game_speed(m >= {want} ? 1 : m == {want - 1} ? {min(int(speed), MONTH_SPEED)} : {int(speed)}); return m")
+                f"debug.set_game_speed(m >= {want} ? 1 : m >= {want - 2} ? {min(int(speed), MONTH_SPEED)} : {int(speed)}); return m")
         end = time.monotonic() + timeout
         try:
             while (now := int(self.sq(step))) < want:

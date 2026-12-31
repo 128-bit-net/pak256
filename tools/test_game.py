@@ -1179,9 +1179,9 @@ class ClimateMonthTest(unittest.TestCase):
                     g.speeds.append(int(m[1]))
                 return "1"
             month = 1930 * 12 + (rest.pop(0) if len(rest) > 1 else rest[0])
-            if m := re.search(r"set_game_speed\(m >= (\d+) \? 1 : m == (\d+) \? (\d+) : (\d+)\); return m$", code):
-                want, last, slow, fast = map(int, m.groups())
-                g.speeds.append(1 if month >= want else slow if month == last else fast)
+            if m := re.search(r"set_game_speed\(m >= (\d+) \? 1 : m >= (\d+) \? (\d+) : (\d+)\); return m$", code):
+                want, near, slow, fast = map(int, m.groups())
+                g.speeds.append(1 if month >= want else slow if month >= near else fast)
             return str(month)
         patch = mock.patch.object(game.Game, "sq", sq)
         patch.start()
@@ -1224,15 +1224,15 @@ class ClimateMonthTest(unittest.TestCase):
             game.check_squirrel(c)
 
     def test_wait_month_speed_for_shots(self):
-        # 速く進めるのは前の月に入るまで。PC が混んで読みが遅れても、撮る月を過ぎないように（#1665）
-        for months, want in (([2, 3, 4, 5, 5, 6], [200, 200, 64, 64, 1]), ([5, 5, 6], [64, 1]), ([2, 3, 4, 6], [200, 200, 1])):
+        # 速く進めるのは 2 か月前に入るまで。PC が混んで読みが遅れても、撮る月を過ぎないように（#1665）
+        for months, want in (([1, 2, 3, 4, 5, 6], [200, 200, 64, 64, 1]), ([5, 5, 6], [64, 1]), ([2, 3, 3, 6], [200, 200, 1])):
             g = self.game(months)
             with mock.patch.object(game.time, "sleep"):
                 g.wait_month(6, speed=game.SHOT_MONTH_SPEED)
             self.assertEqual(g.speeds, want, months)
         g = self.game([4, 5, 6])
         with mock.patch.object(game.time, "sleep"):
-            g.wait_month(6, speed=16)   # 遅い速さを渡したときは、前の月も速くしない
+            g.wait_month(6, speed=16)   # 遅い速さを渡したときは、目的の月の前も速くしない
         self.assertEqual(g.speeds, [16, 1])
 
     def test_wait_month_goes_to_next_year(self):
