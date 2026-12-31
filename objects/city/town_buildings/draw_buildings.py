@@ -350,8 +350,17 @@ BUILDINGS = {
         layouts=8,
         height_clearance=0,   # 上に空けておく段数。1 向きの絵から本体が決めていた値
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        years=(1950, None),   # 1949 年までは workshop_prewar（#1696）
         dat={"type": "ind", "level": 1, "chance": 100},
         note="町工場。平屋、棟高 6.1m、波板の切妻",
+    ),
+    "workshop_prewar": dict(
+        name="pak256_workshop_prewar",
+        layouts=8,
+        years=(1900, 1950),
+        lit=True,
+        dat={"type": "ind", "level": 1, "chance": 100},
+        note="町工場の戦前の姿。漆喰と木の柱、瓦屋根、木の引き戸（#1696）",
     ),
     "workshop_vault": dict(
         name="pak256_workshop_vault",
@@ -365,15 +374,33 @@ BUILDINGS = {
         name="pak256_warehouse",
         layouts=4,   # 道に正面を向ける 4 つ（#1432）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        years=(1950, None),   # 1949 年までは warehouse_prewar（#1696）
         dat={"type": "ind", "level": 2, "chance": 100},
         note="倉庫。高さ 8m、棟高 9.8m、巻き上げ戸",
+    ),
+    "warehouse_prewar": dict(
+        name="pak256_warehouse_prewar",
+        layouts=4,
+        years=(1900, 1950),
+        lit=True,
+        dat={"type": "ind", "level": 2, "chance": 100},
+        note="倉庫の戦前の姿。れんがの壁と白い隅石、木の引き戸（#1696）",
     ),
     "factory": dict(
         name="pak256_factory",
         layouts=4,   # 道に正面を向ける 4 つ（#1432）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        years=(1950, None),   # 1949 年までは factory_prewar（#1696）
         dat={"type": "ind", "level": 4, "chance": 100},
         note="工場。高さ 9m、のこぎり屋根、煙突 19m",
+    ),
+    "factory_prewar": dict(
+        name="pak256_factory_prewar",
+        layouts=4,
+        years=(1900, 1950),
+        lit=True,
+        dat={"type": "ind", "level": 4, "chance": 100},
+        note="工場の戦前の姿。のこぎり屋根、れんがの煙突、木の大戸と荷揚げの滑車（#1696）",
     ),
     "farmhouse": dict(
         name="pak256_farmhouse",
