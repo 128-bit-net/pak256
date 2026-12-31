@@ -27,6 +27,23 @@
 
 ![アイコンとカーソル](2027-01-01_deck-player-color/icons-cursors.jpg)
 
+## サイトの画像
+
+桁の色が読める 4 枚を撮り直した。
+
+![モノレールの高架の前後](2027-01-01_deck-player-color/site-before-after.png)
+
+| 画像 | 撮り方 |
+|---|---|
+| `gui-screen-toolbar.png`・`gui-infra-icons.png`・`rail-fast.png` | `tools/build.py` の後に [retake.py](2027-01-01_deck-player-color/retake.py)。`rail-fast.png` は前の台本が無いので、場面（3 タイルの駅の超高速の電車 5 両と、奥の高速の線路の高架）を台本にした |
+| `rail-monorail.png` | `tools/vehicle_check/monorail_run.py --save flat_1024_left_3 --drive right` の `elevated.png` の (565, 322, 1185, 662) |
+
+撮り直さない物。
+
+- `play-depot.png`・`play-stop.png`: 写るのは道具の欄の道路の高架のアイコン（48px）だけで、変わる画素は 83。読めない。
+- `station-monorail.png`: 写るのは地上のモノレールの軌道で、色を足した高架・橋は写らない。
+- `bridge-sheet.png`・`elevated-section.png`・`monorail-section.png`: 寸法の図で、色を説明していない。
+
 ## 確かめていないこと
 
 - 地図を 90 度ずつ回した 4 向きは撮っていない。分岐の四角と坂で 4 方向の斜めと直線は写している。
