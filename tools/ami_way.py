@@ -62,8 +62,8 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", 
          "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
          "crossing": ("ways",), "canal_crossing": ("ways",), "rail_crossing": ("ways",)}
 # 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）。
-# rail_crossing は線路どうしの直角の交差（絵は下の道 ways[0] のレールだけ。道路の下地を写さないので、控えの .road_cells.txt は無い。
-# way.json に road_below がある踏切も同じ。#1638）
+# rail_crossing は線路どうしの直角の交差（絵は下の道 ways[0] のレールだけで、色は ways[0] の直線のセルから写す。#1667）。
+# way.json に road_below がある踏切は道を写さないので、控えの .road_cells.txt は無い（#1638）
 CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
@@ -266,6 +266,11 @@ def write_dat(ami, env, name, path):
     text = convert_dat(text, spec["base"], name, values)
     if max_length is not None:
         text = text.replace(f"cell_size={CELL_SIZE}\n", f"cell_size={CELL_SIZE}\nmax_length={max_length}\n", 1)
+    if spec.get("kind") == "rail_crossing":  # 雪のセル（#1667）
+        try:
+            text = ami_way_hooks.rail_crossing_snow(text)
+        except ValueError as e:
+            die(f"{name}: {e}")
     if ami_way_hooks.fixed_drawbridge(spec):  # 狭軌・広軌 × 運河
         # 水路を waytype[0] にし（番号の小さい方が [0]。#636）、閉じた絵も下りた床にする（#974）
         text = ami_way_hooks.always_down(ami_way_hooks.water_first(text))
@@ -825,7 +830,7 @@ def render(ami, env, blender, name, found):
             compose_close_diagonals(stage, os.path.join(os.path.dirname(path), name + ".dat"))
 
     place_sheet(sheet, dst, finish)
-    if spec.get("kind") in CROSSING_KINDS and spec["kind"] != "rail_crossing" and not spec.get("road_below"):
+    if spec.get("kind") in CROSSING_KINDS and not spec.get("road_below"):
         # 写したセルの控え。道を描き直して踏切を描き忘れると、test_ami_way.py が見つける
         stamp = os.path.splitext(sheet)[0] + ".road_cells.txt"
         shutil.copyfile(stamp, os.path.splitext(dst)[0] + ".road_cells.txt")
