@@ -955,15 +955,17 @@ def monorail_elevated(name):
     ami_way.py の paste_corner_cells が列 5〜8 へ写す）、次に全部を、斜めは直交の門で描く。"""
     check, mode = mono_gate_edges()
     endstop_check = endstop_inward(R.TRACK_PROFILES[name])
+    mask = ami_way_deck.own_mask(R, name, prefix="pak256_mono_beam_elev", suffix="_player")  # 桁の会社の色（#1709）
 
     def draw():
         scope = R.track_sheet.__globals__
         only, sheet = scope["ONLY"], scope["sheet_path"](name)
         scope["ONLY"], mode["diagonal"] = ("diag_sw", "diag_nw", "diag_ne", "diag_se"), False
-        R.track_sheet(name)
+        mask(lambda: R.track_sheet(name))
         shutil.copyfile(sheet + ".png", sheet + ".corners.png")
+        shutil.copyfile(sheet + "_player.png", sheet + ".corners_player.png")
         scope["ONLY"], mode["diagonal"] = only, True
-        R.track_sheet(name)
+        mask(lambda: R.track_sheet(name))
         check()
         endstop_check()
 
@@ -983,6 +985,7 @@ def monorail_bridge(name):
     bridge = ami_way_mono_bridge.Bridge(monorail_parts(profile, SPEC.get("weathering") or {}), SPEC["pillar"])
     profile["bridge_dress"] = bridge.dress
     scope = R.track_sheet.__globals__
+    mask = ami_way_deck.own_mask(R, name, prefix="pak256_mono_beam_elev", suffix="_player")  # 桁の会社の色（#1709）。橋脚の差し替えより先に包む
     render_cell = scope["render_cell"]
 
     def with_piers(cell, *args, **kw):
@@ -992,7 +995,7 @@ def monorail_bridge(name):
         return render_cell(cell, *args, **kw)
 
     scope["render_cell"] = with_piers
-    return lambda: (R.track_sheet(name), bridge.check())
+    return lambda: (mask(lambda: R.track_sheet(name)), bridge.check())
 
 
 def way_specs():
@@ -1360,11 +1363,16 @@ def deck_target(name, kind, mask):
     return tunnel(name, profile, mask)
 
 
+# 桁の側面の会社の色のマスク（#1709）。壁の横の面（奥の壁の内側も）・床の縁・床の下の桁。橋は足元の細い線も
+DECK_PLAYER_MASKS = ((r"pak256_deck_(rail|road)(_slab)?(_bridge)?_(wall|edge|body)|pak256_deck_rail(_slab)?_bridge_lip", "_player"),)
+
+
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC["kind"]
     if kind in ami_way_hooks.DECK_KINDS:
-        mask = ami_way_deck.own_mask(R, name)
+        also = DECK_PLAYER_MASKS if kind in ("elevated", "bridge", "road_elevated") else ()  # 桁の側面の会社の色（#1709）
+        mask = ami_way_deck.own_mask(R, name, also=also)
         return deck_target(name, kind, mask)
     if kind == "crossing":
         if SPEC.get("weathering"):

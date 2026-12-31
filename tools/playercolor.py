@@ -80,6 +80,43 @@ TINT_CUTS = (101, 126)    # 元の画素の明るさ（R・G・B の平均）の
 TINT_STEPS = (1, 2, 3)    # 境で分けた 3 つの面の、色1の段
 
 
+# 高架と橋の桁の側面の段（#1709）。目地と陰の線 = 0、面 = 1、柱形・張り出し・鋼の縦の継ぎ目 = 2、上の縁の細い明るい線 = 3。
+DECK_STEPS = (0, 1, 2, 3)
+# 境は kind（高速の線路は "kind/slab"）ごとに (段 1・段 2・段 3 の下の境, 壁の上の線の境)。塗る前の明るさ（R・G・B の平均）で決める。
+# 日の当たる面は段 2 に収め、段 3 は細い明るい縁だけにする
+DECK_CUTS = {
+    "elevated": (101, 118, 188, 165),
+    "elevated/slab": (80, 132, 190, 168),
+    "bridge": (71, 83, 135, 115),
+    "bridge/slab": (80, 132, 195, 168),
+    "road_elevated": (84, 114, 178, 160),
+    "monorail_elevated": (100, 130, 188, 188),
+    "monorail_bridge": (100, 130, 188, 188),
+}
+
+
+def deck_cuts(kind, look=None):
+    """way.json の kind と look の (段の境の 3 つ, 壁の上の線の境)。塗らない kind は None。"""
+    found = DECK_CUTS.get(f"{kind}/{look}") or DECK_CUTS.get(kind)
+    return (found[:3], found[3]) if found else None
+
+
+def top_line(rgb, mask, cut, box, clear=(231, 255, 255)):
+    """升 box（(y, x) の slice）の中の、壁の上の縁の 1 画素の線。上の面だけが残る列と横の面の明るい画素の列が 1 列おきに並び、
+    そのままでは点線に見える（#1709）。上が透明・下が塗る所・元の明るさが cut 以上の画素を、マスクの内外を問わず拾う。rgb は塗る前の
+    絵で、拾った画素を True にした配列（シートの大きさ）を返す。"""
+    import numpy as np
+
+    solid = (rgb[box] != np.array(clear, rgb.dtype)).any(axis=2)
+    own = mask[box] & solid
+    found = np.zeros_like(own)
+    found[1:-1] = solid[1:-1] & ~solid[:-2] & own[2:]
+    found &= rgb[box].astype(float).mean(axis=2) >= cut
+    out = np.zeros(mask.shape, bool)
+    out[box] = found
+    return out
+
+
 def unshift(rgb, steps=TINT_STEPS):
     """AMI の描き道具の後処理（sheetlib の finalize。特別な色を各色 1 だけ足してずらす）でずれた会社の色を、元の色1の段に戻す。"""
     import numpy as np

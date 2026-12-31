@@ -2,8 +2,9 @@
 
 元の橋のシートに、床の下のトラス桁と鉄の塔の脚（形は trestle_parts.py）を足し、床の縁と欄干の青い鋼を桁と同じ灰緑に塗り替える。
 シートの大きさと並びは元の橋と同じ。線路・道床・コンクリート・雪の画素は元のまま。
-標準軌だけは低速の線路用（#1645）なので、元の橋を低速の線路（LIGHT）の見た目にした仮の橋を tools/ami_way.py で描いてから使う。仮の橋は描くときだけ
-infra/ に置いて消し、シートは途中の絵の置き場に残す（配る物もコミットするシートも増やさない）。
+今の橋の桁の側面は会社の色（#1709）なので、鉄橋の元には、色を付けない仮の橋（way.json の company_color: false）を tools/ami_way.py で描いて使う。
+標準軌は低速の線路用（#1645）なので、仮の橋の線路の見た目も低速の線路（LIGHT）にする。仮の橋は描くときだけ infra/ に置いて消し、
+シートは途中の絵の置き場に残す（配る物もコミットするシートも増やさない）。
 dat は元の橋の dat の名前と絵の指定を替え（標準軌だけは VALUES の速さと値段も替える。#1645）、アイコン（セル 0.0）は新しい絵から tools/way_icons.py が描く。way.json は持たない。
 
     python -X utf8 objects/bridge/trestle/blender/render_trestle.py                 # 標準軌と狭軌（部材は同じ）
@@ -66,25 +67,32 @@ def draw(work, rust, blender=None):
 
 
 def source_sheet(key, work):
-    """部材を重ねる元の橋のシート。LIGHT の物は、仮の橋を描いた途中の絵。"""
-    source = THINGS[key][0]
-    return os.path.join(work, os.path.basename(source) + "_light.png") if key in LIGHT else sheet_path(source)
+    """部材を重ねる元の橋のシート（仮の橋を描いた途中の絵）。"""
+    return os.path.join(work, os.path.basename(THINGS[key][0]) + "_plain.png")
 
 
 def draw_source(key, work, blender=None):
-    """元の橋の way.json の線路の見た目（look・dims・道床の足し物）を LIGHT の線路の物にした仮の橋を描き、シートを source_sheet に置く。"""
-    source, rail = THINGS[key][0], LIGHT[key]
+    """元の橋の way.json を写して会社の色を付けない仮の橋を描き、シートを source_sheet に置く。LIGHT の物は、線路の見た目（look・dims・
+    道床の足し物）を低速の線路の物にする。"""
+    source = THINGS[key][0]
     # 仮の橋の名前は「LIGHT の線路の名前 + _bridge」。ami_way.level_ground が末尾の _bridge を落として、床の灰色をそろえる
     # 地上の線路（#954）を LIGHT の線路にする（ほかの名前だと仮の橋自身が手本になり、雪の床の灰色がそろわない）
-    name = os.path.basename(rail) + "_bridge"
+    ground = os.path.basename(LIGHT.get(key, source.replace("_bridge", "")))
+    # LIGHT でない物の地上の線路は今の橋の名前と同じなので、仮の橋の名前を分けて way.json の ground で指す
+    name = ground + ("_bridge" if key in LIGHT else "_plain_bridge")
     folder = os.path.join(ROOT, os.path.dirname(source), name)
     with open(os.path.join(ROOT, source, "way.json"), encoding="utf-8") as f:
         spec = json.load(f)
-    with open(os.path.join(ROOT, rail, "way.json"), encoding="utf-8") as f:
-        light = json.load(f)
-    spec["look"] = light["look"]
-    spec["dims"] = os.path.relpath(os.path.join(ROOT, rail, light["dims"]), folder).replace(os.sep, "/")
-    spec["profile"]["bed_fills"] = light["profile"]["bed_fills"]
+    spec["company_color"] = False
+    if key in LIGHT:
+        rail = LIGHT[key]
+        with open(os.path.join(ROOT, rail, "way.json"), encoding="utf-8") as f:
+            light = json.load(f)
+        spec["look"] = light["look"]
+        spec["dims"] = os.path.relpath(os.path.join(ROOT, rail, light["dims"]), folder).replace(os.sep, "/")
+        spec["profile"]["bed_fills"] = light["profile"]["bed_fills"]
+    else:
+        spec["ground"] = ground
     mark = os.path.join(folder, "temporary")   # この道具が作った仮の置き場の印。無いフォルダは消さない
     if os.path.isdir(folder) and not os.path.isfile(mark):
         raise SystemExit(f"仮の橋の置き場と同じ名前のフォルダがある: {folder}")
@@ -202,9 +210,9 @@ def main(argv=None):
         draw(work, RUST, a.blender)
     for k in a.keys or THINGS:
         source, target = THINGS[k]
-        if k in LIGHT and not a.assemble:
+        if not a.assemble:
             draw_source(k, work, a.blender)
-        elif k in LIGHT and not os.path.isfile(source_sheet(k, work)):
+        elif not os.path.isfile(source_sheet(k, work)):
             raise SystemExit(f"仮の元の橋のシートが無い（--assemble を外して描く）: {source_sheet(k, work)}")
         path = sheet_path(target)
         os.makedirs(os.path.dirname(path), exist_ok=True)
