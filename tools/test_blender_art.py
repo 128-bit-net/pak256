@@ -1214,6 +1214,10 @@ class AirshipTest(unittest.TestCase):
         self.assertAlmostEqual(assigned(tree, "L"), da.AIRSHIP["real_length_m"])
         with Image.open(os.path.join(folder, "airship.png")) as im:
             self.assertEqual(im.size, (512 * 8, 512))
+            cells = [im.crop((512 * d, 0, 512 * (d + 1), 512)).convert("RGBA") for d in range(8)]
+        for cell in cells:  # どの向きも絵があり、8 向きは別の絵
+            self.assertIsNotNone(cell.getchannel("A").getbbox())
+        self.assertEqual(len({cell.tobytes() for cell in cells}), 8)
 
 
 class CargoDroneTest(unittest.TestCase):

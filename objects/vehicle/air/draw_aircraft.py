@@ -228,8 +228,8 @@ CARGO_DRONE_HEAVY = dict(
 )
 ROTORCRAFT = (HELICOPTER, CARGO_DRONE, CARGO_DRONE_HEAVY)
 
-# 小型の飛行船（#1713）。旅客機の出る前の空の旅客で、実物の 1910 年ごろの硬式・軟式の飛行船（長さ約 46m は実物の約 1/3。
-# docs/records/2026-12-31_airship.md）を元にした pak256 の機体。pak128 に飛行船は無いので、値は自分で決めた（docs/airport.md の「飛行船」）。
+# 小型の飛行船（#1713）。旅客機の出る前の空の旅客で、特定の機体は写さない pak256 の機体。
+# pak128 に飛行船は無いので、値は自分で決めた（docs/airport.md の「飛行船」・docs/records/2026-12-31_airship.md）。
 # 停車の位置の補正は、ゴンドラが地面に着くので、回転翼機と同じ値を入れる（胴の位置の分は足さない）。
 AIRSHIP = dict(
     name="pak256_airship", line="airship", dir="airship", stem="airship", cell=512, engine_type="diesel", sound="pak256_airplane.wav",
