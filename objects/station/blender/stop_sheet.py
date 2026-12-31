@@ -55,12 +55,6 @@ def sign_colors(cell, mask):
                 px[x, y] = SIGN_GREEN
             elif min(r, g) - b >= SIGN_MARK:
                 px[x, y] = SIGN_YELLOW
-            elif r - g >= SIGN_MARK:
-                px[x, y] = (0xFF, 0x21, 0x1D)
-            elif g - r >= SIGN_MARK:
-                px[x, y] = (0x01, 0xDD, 0x01)
-            elif min(r, g) - b >= SIGN_MARK:
-                px[x, y] = (0xFF, 0xFF, 0x53)
     return out
 
 
