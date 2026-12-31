@@ -84,7 +84,17 @@ import package  # noqa: E402
 
 # 本体の実行ファイルの名前（検証環境の直下）。前の版と比べる・前の版でそろえ続けるときは、環境変数 EXE_ENV で替える（#1531）
 EXE_ENV = "PAK256_GAME_EXE"
-EXE = os.environ.get(EXE_ENV) or "sim-WinGDI64-OTRPv64_3_1.exe"
+
+
+def exe_name(value, default="sim-WinGDI64-OTRPv64_3_1.exe"):
+    """EXE_ENV の値を実行ファイルの名前にする。パスは受けずに、何も流す前に止まる。
+    パスのままだと、写し元と写し先が同じになって起動できない（#1719）。"""
+    if value and ("/" in value or "\\" in value or ":" in value):
+        sys.exit(f"{EXE_ENV} には、検証環境の中の実行ファイルの名前だけを渡す（パスは渡せない）: {value}")
+    return value or default
+
+
+EXE = exe_name(os.environ.get(EXE_ENV))
 # 検証環境から写す物（フォルダ）。pak128 などの絵と addons/ は写さない。pak の側は install_pak で入れる
 ENV_DIRS = ("config", "font", "themes", "text", "script", "music")
 PAK_DIR = "pak"
