@@ -160,7 +160,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う。`--docs` は文書を読む検査だけ）と、その検査 |
 | `pick_tests.py`・`pick_tests_reads.json`・`test_pick_tests.py` | 変えたファイルから、push の前に流すテストと文書の検査を選んで並べて流す道具と、テストごとの読むファイルの表（`--record` で作り直す）と、その検査（下の「手元で流すテスト」。#1501） |
 | `ci/docs_only.py`・`test_docs_only.py` | CI の `changes` のジョブが、変更が文書だけかを決める道具と、その検査（`site.yml` の paths も見る） |
-| `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` を記録する部品（`run_tests.py` と CI の `redraw` が使う） |
+| `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` と、検査が書こうとしたリポジトリの中のファイルを記録する部品（`run_tests.py` と CI の `redraw` が使う） |
 | `ci/read_trace/sitecustomize.py` | 検査が開いた全部のファイルを記録する部品（`pick_tests.py --record` が使う） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する。まず gh で本家の配布物を取り、取れなければ `ci.env` の `MAKEOBJ_FALLBACK_URL` から curl で取る（下の「クラウドの Claude Code」）。どちらも取れなければ理由を出して 0 以外で終わる |
 | `ci/setup_otrp.sh` | CI の Linux に、画面なしで動かす OTRP の公開版の実行ファイルを用意する（タグと zip の SHA-256 は `ci.env`。下の「本体に読ませる確かめ」） |
@@ -647,6 +647,7 @@ python -X utf8 tools/pick_tests.py
 - 表は、テストが実際に開いたファイルの記録。テストを足した・読むファイルを広げたときは、`python -X utf8 tools/pick_tests.py --record` で作り直してコミットする（全部のテストを流すので数分かかる）。作り直す前でも、表に無いテストは中身の文字列で選ぶ。
 - 絵・表・描くスクリプトを変えると、広く読むテスト（`test_redraw_select.py`・`test_stations.py` など）も選ばれて、数分かかる。
 - 1 つだけ流すときは `python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"`。
+- テストは、git が追跡しているファイルに書かない。書く先は一時フォルダにする（描くスクリプトは `--out`）。`Image.save` などは開いた時に中身を空にするので、並べて流す別のテストがその間に読むと `UnidentifiedImageError` などで落ちる。書き終わると中身が同じに戻り、git の差分には出ない（[#1672](https://github.com/128-bit-net/pak256/issues/1672)）。`run_tests.py` と `pick_tests.py` は、書いたテストを失敗にする（Python から書いた物だけ。`git`・`makeobj` などが書く物は見つけられない）。
 - 同じ作業ツリーで pak を組む処理（`build.py` を流す道具）どうしは待つ。`build.py` が `build/build.lock` に OS のファイルの鍵をかけ、待つときは組んでいるプロセスの PID と始めた時刻を 1 行出す。15 分たっても取れなければ失敗にする。別の作業ツリーは待たない（[#1619](https://github.com/128-bit-net/pak256/issues/1619)）。
 - 鍵で防ぐのは組む処理どうしだけ。撮影や検査が `build/pak` を読んでいる間（撮影を任せている間も）は、同じ作業ツリーで組み直さない。
 

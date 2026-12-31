@@ -807,10 +807,13 @@ class VehicleDrawTest(unittest.TestCase):
             loaded = importlib.util.spec_from_file_location(f"road_script_{i}", path)
             mod = importlib.util.module_from_spec(loaded)
             loaded.loader.exec_module(mod)
-            with mock.patch.object(render, "road_vehicle") as road:
-                mod.main([])
+            with tempfile.TemporaryDirectory() as tmp, mock.patch.object(render, "road_vehicle") as road:
+                # 描いた後にシートを書き直す物がある（oil_truck）。リポジトリの絵に書くと、並べて流す別の検査が書きかけを読む（#1672）
+                shutil.copy(os.path.join(ROOT, "objects", "vehicle", "road", spec["dir"], f"{spec['stem']}.png"), tmp)
+                argv = ["--out", tmp]
+                mod.main(argv)
             (script, _, key, *rows), kwargs = road.call_args
-            self.assertEqual((script, key, kwargs), (path, spec["stem"], {"argv": []}), path)
+            self.assertEqual((script, key, kwargs), (path, spec["stem"], {"argv": argv}), path)
             names = rows[0] if rows and rows[0] else None
             want = None
             if draw_vehicles.sheet_rows(spec) > 1:  # 0 行 = 空、続いて積んだ絵（freightimagetype の順）

@@ -57,6 +57,22 @@ class RunTestsTest(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("README.md", out)
 
+    def test_writing_a_tracked_file_fails(self):
+        # 並べて流す別の検査が書きかけを読んで落ちる（#1672）。中身が同じままでも止める。ここでは中身を変えずに、同じ出来事だけを起こす
+        head = "import os, sys, tempfile, unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n"
+        path = os.path.join(run_tests.ROOT, "ci.env")
+        for call in (f"open({path!r}, 'r+b').close()", f"os.close(os.open({path!r}, os.O_WRONLY))",
+                     f"sys.audit('os.remove', {path!r}, -1)", f"sys.audit('os.rename', 'x', {path!r}, -1, -1)"):
+            with self.subTest(call):
+                code, out = self.run_on({"test_writes.py": f"{head}        {call}\n"})
+                self.assertEqual(code, 1, out)
+                self.assertIn(f"{run_tests.WROTE}（ci.env）", out)
+        for call in (f"open({path!r}, 'rb').close()", "tempfile.TemporaryFile().close()",
+                     f"sys.audit('os.remove', {os.path.join(run_tests.ROOT, 'build', 'no_such_file')!r}, -1)"):   # 読むだけ・外・追跡していない物
+            with self.subTest(call):
+                code, out = self.run_on({"test_reads.py": f"{head}        {call}\n"})
+                self.assertEqual(code, 0, out)
+
     def test_every_test_file_is_listed(self):
         here = os.path.dirname(os.path.abspath(__file__))
         expected = {n for n in os.listdir(here) if n.startswith("test_") and n.endswith(".py")}
