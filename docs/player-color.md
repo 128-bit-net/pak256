@@ -130,7 +130,7 @@
 - 部品の材質だけを白、ほかを黒にして同じ絵をもう一度描き、マスクにする（`tools/ami_way_deck.py` の `own_mask`。架線の柱と腕の材質は `tools/ami_way_crossing.py` の `Mast.painted`）。
 - `tools/playercolor.py` の `tint` が、マスクの所の画素を色1 の段に置き換える。元の画素の明るさ（R・G・B の平均）を 101 と 126 で 3 つに分け、影の面を段 1、中ほどを段 2、日の当たる面を段 3 にする（`TINT_CUTS`・`TINT_STEPS`）。透明の画素は置き換えない。
 - 段 1〜3 は、街の中でも朱と黄がうるさくない暗めの段として選んだ。境と段を変えるときは、街の道の上の路面電車の架線柱と、分岐の多い所を画面で見直す。
-- 道具の一覧の絵（アイコン）は、置き換えた後のシートから `tools/way_icons.py` で作る。札の陰になる画素は数画素でよく、形や札の位置は変えない。
+- カーソルは置き換えた後のシートから描く。AMI の `icons.py` が特別な色を 1 ずらすので、書いた後で戻す（`tools/playercolor.py` の `unshift`）。\n- 道具の一覧の絵（アイコン）は、置き換えた後のシートから `tools/way_icons.py` で作る。札の陰になる画素は数画素でよく、形や札の位置は変えない。
 
 ## 方針（パックに入れる物は、基本は会社の色に対応する）
 
@@ -176,7 +176,7 @@
 
 | 物 | 入れた所 | 路線に入れたとき |
 |---|---|---|
-| 架線柱 4 種（`pak256_rail_catenary`・`pak256_narrow_catenary`・`pak256_wide_catenary`・`pak256_tram_catenary`） | 柱・梁・腕を色1（段 1〜3。上の「部品への塗り方」）。架線は会社の色にしない。持ち主は敷いた会社（持ち主の無い物は最初の会社）。道具の絵の柱と腕も色1（[#1708](https://github.com/128-bit-net/pak256/issues/1708)） | — |
+| 架線柱 4 種（`pak256_rail_catenary`・`pak256_narrow_catenary`・`pak256_wide_catenary`・`pak256_tram_catenary`） | 柱・梁・腕を色1（段 1〜3。上の「部品への塗り方」）。架線は会社の色にしない。持ち主は敷いた会社（持ち主の無い物は最初の会社）。道具の絵（アイコンとカーソル）の柱と腕も色1（[#1708](https://github.com/128-bit-net/pak256/issues/1708)） | — |
 | 目印の看板（`Marked`。`objects/gui/gui_symbols.py` の `marked_sign`。[#1623](https://github.com/128-bit-net/pak256/issues/1623)） | 板の面を色1（左上が段 4、右下が段 3。上の端は段 6、下の端は段 2）。白と濃い縁・柱・影は決まった色。持ち主は置いた会社（AI の会社が場所を決める間の仮の印も同じ絵で、その会社の色になる）。`draw_gui.safe` の `keep` に色1 を渡して、特別な色をずらさずに書き出す | — |
 | バス（`pak256_bus`・`pak256_city_bus`） | 窓の下（`pak256_bus` は帯を窓の枠の下端まで広げた 0.62〜1.44m。`pak256_city_bus` は下の赤の面と窓の下の帯）を色1（前 = 段 5・側面 = 段 4・後ろ = 段 3）。窓から上の車体は淡い灰で、屋根・窓・台車は決まった色。Blender の絵（`common.player_mat`・`common.player_paint`。[#821](https://github.com/128-bit-net/pak256/issues/821)。[blender-art.md](blender-art.md)） | 路線の色になる見込み（電車 4 形と同じ仕組み） |
 | ボンネットバス（`pak256_bus_1930`。[#1290](https://github.com/128-bit-net/pak256/issues/1290)） | 鼻と、客室の窓の下の面の全部を色1（前と鼻の上の面 = 段 5・側面 = 段 4・後ろ = 段 3。戸の下の板は 1 段下）。窓から上の車体は淡い灰、泥よけは黒 | 路線の色になる見込み |
