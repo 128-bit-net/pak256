@@ -35,17 +35,17 @@ class TestBoxTrucks(unittest.TestCase):
 
     # name: (フォルダ, 積み荷ごとの絵の貨物。無ければ None, 分類を決める貨物)
     TRUCKS = {
-        "pak256_coal_truck": ("coal_truck", ("Kohle", "Eisenerz"), "Kohle"),  # 炭鉱が出し、発電所・製鉄所が受ける貨物と、同じ分類の鉄鉱石（#1185）
+        "pak256_coal_truck": ("coal_truck", ("Kohle", "Eisenerz", "grain"), "Kohle"),  # 炭鉱が出し、発電所・製鉄所が受ける貨物と、同じ分類の鉄鉱石（#1185）
         "pak256_log_truck": ("log_truck", ("Holz", "Bretter"), "Holz"),
-        "pak256_furniture_truck": ("furniture_truck", None, "Moebel"),
-        "pak256_coal_truck_2": ("coal_truck_2", ("Kohle", "Eisenerz"), "Kohle"),
+        "pak256_furniture_truck": ("furniture_truck", ("Moebel", "canned_food"), "Moebel"),
+        "pak256_coal_truck_2": ("coal_truck_2", ("Kohle", "Eisenerz", "grain"), "Kohle"),
         "pak256_steel_truck": ("steel_truck", None, "Stahl"),  # 分類 0（専用）の貨物なので、積んだ絵は 1 つ（#1185）
         "pak256_log_truck_2": ("log_truck_2", ("Holz", "Bretter"), "Holz"),
-        "pak256_furniture_truck_2": ("furniture_truck_2", None, "Moebel"),
-        "pak256_coal_truck_1930": ("coal_truck_1930", ("Kohle", "Eisenerz"), "Kohle"),  # ボンネット型の 4 台（#1290）
+        "pak256_furniture_truck_2": ("furniture_truck_2", ("Moebel", "canned_food"), "Moebel"),
+        "pak256_coal_truck_1930": ("coal_truck_1930", ("Kohle", "Eisenerz", "grain"), "Kohle"),  # ボンネット型の 4 台（#1290）
         "pak256_log_truck_1930": ("log_truck_1930", ("Holz", "Bretter"), "Holz"),
         "pak256_steel_truck_1930": ("steel_truck_1930", None, "Stahl"),
-        "pak256_furniture_truck_1930": ("furniture_truck_1930", None, "Moebel"),
+        "pak256_furniture_truck_1930": ("furniture_truck_1930", ("Moebel", "canned_food"), "Moebel"),
         "pak256_mail_truck_1930": ("mail_truck_1930", None, "Post"),
         "pak256_oil_truck": ("oil_truck", None, "Oel"),  # タンクの中は見えないので積んだ絵は空と同じ形（#1087）
     }
@@ -92,7 +92,7 @@ class TestBoxTrucks(unittest.TestCase):
                 self.assertEqual(t[key], spec[key], f"{n} {key}")
 
     def test_goods_categories(self):
-        # 長物用は木材と板（どちらも分類 6）、混載用は家具（分類 1）。本体は分類で積み荷を受けるので、積み荷ごとの絵の貨物も同じ分類
+        # 長物用は木材と板（どちらも分類 6）、混載用は家具と加工食品（分類 1）。本体は分類で積み荷を受けるので、積み荷ごとの絵の貨物も同じ分類
         with open(os.path.join(os.path.dirname(ROAD_DIR), "..", "goods", "goods.yaml"), encoding="utf-8") as f:
             catg = {g["name"]: g["catg"] for g in yaml.safe_load(f)}
         for spec, t, _, _, types, freight in self.each():
@@ -210,9 +210,9 @@ class TestHorseCarriages(unittest.TestCase):
     # name: (フォルダ, 積み荷ごとの絵の貨物。無ければ None, シートの行数 = 空 + 積んだ絵)
     CARRIAGES = {
         "pak256_horse_omnibus": ("horse_omnibus", None, 1),
-        "pak256_horse_wagon": ("horse_wagon", ("Kohle", "Eisenerz"), 3),
+        "pak256_horse_wagon": ("horse_wagon", ("Kohle", "Eisenerz", "grain"), 4),
         "pak256_horse_log_wagon": ("horse_log_wagon", ("Holz", "Bretter"), 3),
-        "pak256_horse_goods_wagon": ("horse_goods_wagon", None, 2),
+        "pak256_horse_goods_wagon": ("horse_goods_wagon", ("Moebel", "canned_food"), 3),
         "pak256_horse_steel_wagon": ("horse_steel_wagon", None, 2),
         "pak256_horse_mail": ("horse_mail", None, 1),
     }

@@ -439,6 +439,16 @@ pak256_builders_yard_1880
 建材店
 pak256_builders_yard
 建材店
+pak256_grain_farm
+穀物の農場
+pak256_grain_field
+穀物の畑
+pak256_food_factory
+食品工場
+pak256_food_store_1900
+食料品店
+pak256_food_store
+食料品店
 pak256_rail_light
 低速の線路
 pak256_rail
@@ -1137,6 +1147,10 @@ Eisenerz
 鉄鉱石
 Stahl
 鋼材
+grain
+穀物
+canned_food
+加工食品
 CATEGORY_01
 小口貨物
 CATEGORY_02

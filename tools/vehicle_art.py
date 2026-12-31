@@ -121,7 +121,8 @@ def dat_lines(spec, waytype, length, name=None, cell_size=None, freight=None):
     ]
 
 
-BULK_TYPES = ("Kohle", "Eisenerz")   # ばら積み（分類 2）の車両の freight_types。材質は tools/blender/bulk_loads.py（#1185）
+BULK_TYPES = ("Kohle", "Eisenerz", "grain")   # ばら積み（分類 2）の車両の freight_types。材質は tools/blender/bulk_loads.py（#1185・#1607）
+PIECE_TYPES = ("Moebel", "canned_food")   # 混載（分類 1）で家具の絵を持つ車両の freight_types。箱は tools/blender/food_boxes.py（#1607）。0 番は家具
 
 
 def freight_rows(spec):

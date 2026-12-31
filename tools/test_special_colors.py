@@ -30,6 +30,10 @@ ALLOWED = {
     "objects/industry/wood_chain/furniture_factory.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・看板・荷台の作業灯（#975・#1004）
     "objects/industry/wood_chain/furniture_store.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の店の窓・看板（#975）
     "objects/industry/wood_chain/furniture_store_b.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・作業灯・街灯の頭（#1332）
+    "objects/industry/food_chain/food_factory.png": (0x57656F, 0x4D4D4D, 0xFF211D),  # 夜の窓・作業灯・煙突の赤い灯（#1605）
+    "objects/industry/food_chain/grain_farm.png": (0x57656F, 0x4D4D4D),  # 夜の窓・作業灯（#1604）
+    "objects/industry/food_chain/food_store.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の店の窓・入口・街灯の頭（#1606）
+    "objects/industry/food_chain/food_store_1900.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・入口・街灯の頭（#1606）
     "objects/industry/oil_chain/gas_station_a.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・給油機の灯り・看板（#1087）
     "objects/industry/oil_chain/gas_station_b.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の店の窓・計器の窓・看板（#1087）
     "objects/industry/oil_chain/refinery.png": (0x57656F, 0x4D4D4D, 0xFF211D),  # 夜の窓・作業灯・塔と煙突の赤い灯（#1087）
