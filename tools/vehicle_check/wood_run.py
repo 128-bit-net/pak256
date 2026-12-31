@@ -8,7 +8,7 @@
 - 8 方向と曲がりの絵（記録の course）は run.py で撮る: run.py --save flat_1024_left_3 --drive right --vehicle pak256_log_truck
   （pak256_furniture_truck）--way pak256_road_city（--env・--out・--port も要る）。
 - --wait-full は、荷役所で満載を待たせる（#248 で後ろの車両の道がふさがった。それが今の車両で起きるかを見る）。
-- --table-production は、産業の生産量を固定せず、表（objects/industry/wood_chain/*.yaml）の値のまま動かす。
+- --table-production は、産業の生産量を固定せず、表（objects/industry/wood_chain/*.yaml）の産業が自然に建つときの平均の量で動かす。
 
 右側通行への切り替えと、マウスの升の印の撮り直しは tools/game.py が行う（既定は --drive right。記録に写さない。docs/game-check.md）。
 pak は build/pak/（先に tools/build.py）。配布の zip には pak256 の道と車庫がまだ無いので、zip を --pak に指定すると止まる（#335 まで）。
@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 import launch  # noqa: E402
 import convoy_stats  # noqa: E402
+import production  # noqa: E402
 import run as vc  # noqa: E402  tools/vehicle_check/run.py（切り抜き）
 
 SAVE = "flat_1024_left_3"
@@ -32,7 +33,9 @@ LOG, FURN = "pak256_log_truck_1930", "pak256_furniture_truck_1930"  # 1930 年�
 OY = 120
 STORES = ("pak256_furniture_store", "pak256_furniture_store_1900")  # 終わりの家具店（今の形と 1939 年までの形。--store）
 LAYOUTS = ("spur", "through")
-TABLE_PRODUCTIVITY = {"pak256_forest_plantation": 40, "pak256_sawmill": 100, "pak256_furniture_factory": 180, "pak256_furniture_store": 420, "pak256_furniture_store_1900": 420}
+# 産業の月の生産量（自然に建つ産業の平均。表の productivity をそのまま渡すと半分以下になる。#1660）
+TABLE_PRODUCTIVITY = {n: v for n, v in production.monthly(os.path.dirname(os.path.dirname(HERE))).items()
+                      if n in ("pak256_forest_plantation", "pak256_sawmill", "pak256_furniture_factory") + STORES}
 CARGO = {1: "Holz", 2: "Bretter", 3: "Moebel"}  # 編成の番号 → 運ぶ貨物（trucks の出す順）
 # 道: 東へ 7、南へ 8（丘をまたぐ）、東へ 22、北へ 6、東へ 4（曲がり 4 つ、丘 1 つ）
 HILL = ((8, 6), (9, 6))  # 道が南へ走る x=8 をまたぐ、東西の尾根（2 つの角を上げる）
@@ -84,7 +87,7 @@ def place(g, args, ox, fact, roads, stops):
         else:
             code.append(f's+=command_x(tool_build_way).work(pl, {at(ox + a[0], OY + a[1])}, {at(ox + b[0], OY + b[1])}, "pak256_road_city")+" ";')
     for name, x, y, *_ in fact:
-        # 既定は生産量を 50 に固定。--table-production は、各産業の表の productivity の値を渡す
+        # 既定は生産量を 50 に固定。--table-production は、各産業の表から出した月の量（自然に建つ産業の平均）を渡す
         prod = TABLE_PRODUCTIVITY[name] if args.table_production else 50
         code.append(f's+=command_x(tool_build_factory).work(pl, {at(ox + x, OY + y)}, "00{prod},{name}")+" ";')
     for a, b in zip(fact, fact[1:]):

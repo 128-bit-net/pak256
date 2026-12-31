@@ -6,14 +6,13 @@
     python -X utf8 tools/vehicle_check/balance_run.py --env <検証環境> --port 47920 --pak <config/ のある pak のフォルダ> --scene rail --out work/balance/now_rail.json
 
 場面は SCENES。何場面も流すときは 1 場面ずつ呼び、--skip-done を付ける（止まっても、済んだ場面を飛ばして続けられる）。--year を付けると、何も置く前に「1 年進める」（Game.step_years。#753）で年を進める（手本が 1930 年に無い物の場面）。
-産業の生産量は、--productivity-root の objects/industry の表の値（既定はこのリポジトリ）。
+産業の生産量は、自然に建つ産業の平均の月の量（production.py。--productivity-root の objects/industry の表と config/simuconf.tab から。既定はこのリポジトリ）。
 """
 import argparse
 import glob
 import hashlib
 import json
 import os
-import re
 import sys
 import time
 import types
@@ -27,11 +26,13 @@ from game import enable_timeline, with_timeline  # noqa: E402,F401（検査も�
 import launch  # noqa: E402
 import convoy_stats  # noqa: E402
 import freight_run as fr  # noqa: E402
+import production  # noqa: E402
 import air_run  # noqa: E402
 import wood_run as wr  # noqa: E402
 
 SCENES = ("rail", "rail1", "mail", "lines", "wood", "tram", "monorail", "ship", "air", "coach", "bus", "wide")
 PASSENGER_SCENES = ("rail", "rail1", "mail", "tram", "monorail", "ship", "air", "coach", "bus", "wide")
+PRODUCTION_SCENES = ("lines", "wood", "ship")  # 産業を建てる場面
 COACH_CONSIST = {"names": "pak256_diesel_loco_2,pak256_passenger_coach,pak256_passenger_coach,pak256_passenger_coach", "catenary": 0, "wide": 0}  # --consist・--catenary で替える
 # 停留所の届く範囲（検証の地図に入っている値は 2 升）の空いた升を共同住宅で埋め、乗客を増やす。街だけでは乗る人が少なく、収入が 1 か月に数クレジットになるため
 FILL = ('local pu = player_x(1); local n = 0; foreach (h in halt_list_x()) foreach (t in h.get_tile_list()) '
@@ -58,18 +59,6 @@ def patch_prepare():
         return result
 
     game.prepare_workdir = prepare
-
-
-def productivity(root):
-    out = {}
-    for path in glob.glob(os.path.join(root, "objects", "industry", "*", "*.yaml")):
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
-        name = re.search(r"(?m)^name:\s*(\S+)", text)
-        value = re.search(r"(?m)^productivity:\s*(\d+)", text)
-        if name and value:
-            out[name[1]] = int(value[1])
-    return out
 
 
 def run_nut(g, head, name, player_nr=0):
@@ -135,7 +124,7 @@ def wood_trucks(year):
 
 def wood(g, prod):
     args = types.SimpleNamespace(table_production=True, wait_full=False)
-    wr.TABLE_PRODUCTIVITY.update({k: v for k, v in prod.items() if k in wr.TABLE_PRODUCTIVITY})
+    wr.TABLE_PRODUCTIVITY.update({k: v for k, v in prod.items() if k in wr.TABLE_PRODUCTIVITY})  # --productivity-root の値にする
     fact, roads, stops = wr.layout("spur")
     wr.place(g, args, 100, fact, roads, stops)
     year = int(g.sq("return world.get_time().year"))   # その年に買えるトラック（#1290）
@@ -264,6 +253,8 @@ def run_options(args):
     folder = lambda p: p and hashlib.sha256(os.path.abspath(p).encode()).hexdigest()[:16]
     options = {"save": args.save, "drive": args.drive, "speed": args.speed,
                "pak": folder(args.pak), "productivity_root": folder(args.productivity_root)}
+    if getattr(args, "scene", None) in PRODUCTION_SCENES:  # 生産量の出し方を変える前（#1660）の結果を済みにしない
+        options["production"] = "natural"
     if getattr(args, "scene", None) in ("rail", "rail1", "bus", "wide") and (getattr(args, "head", None) or getattr(args, "coach", None)):  # 替えた車両は、rail の場面の結果だけを分ける
         options["head"], options["coach"] = getattr(args, "head", None), getattr(args, "coach", None)
     if getattr(args, "scene", None) == "ship" and getattr(args, "ship", None):  # 替えた旅客船は ship の場面の結果だけを分ける（既定は入れない）
@@ -319,7 +310,7 @@ def main(argv=None):
         print(f"[balance_run] {args.out} に結果があるので飛ばす", flush=True)
         return
     launch.require_env(args)
-    prod = productivity(args.productivity_root)
+    prod = production.monthly(args.productivity_root)
     patch_prepare()
     air_run.PLANE["name"] = args.plane
     SHIP_NAME["name"] = args.ship
