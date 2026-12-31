@@ -81,7 +81,7 @@ exit /b 1
 
 
 def targets(dat_out=None, infra_out=None):
-    """(pak のファイル名, zip の中の dat のパスの並び) を、build.py が組む順に返す。"""
+    """(pak のファイル名, zip の中の dat のパスの並び) を、物のフォルダの名前の順に返す。"""
     found = []
     for base, sub in ((dat_out or build.DAT_OUT, "objects"), (infra_out or build.INFRA_DAT_OUT, "infra")):
         if not os.path.isdir(base):
