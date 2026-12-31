@@ -37,6 +37,8 @@ GRAIN_FARM = dict(
         "fields": FIELD_NAME, "production_per_field": 5,
         "min_fields": 8, "start_fields": 12, "max_fields": 12, "probability_to_spawn": 0,
         "needs_ground": 1, "intro_year": 1870,
+        # 音（docs/sound.md）
+        "sound": "pak256_threshing.wav", "sound_interval": 8000,
     },
     note="穀物の農場。2x2 タイル。農地を持つ。値は pak128 の grain_farm_w_fields が目安",
 )
@@ -61,6 +63,8 @@ FOOD_FACTORY = dict(
         "smoketile": art.smoke_places(FACTORY_CHIMNEY, 3, 4)[0],
         "smokeoffset": art.smoke_places(FACTORY_CHIMNEY, 3, 4)[1],
         "smokeuplift": 14, "smokelifetime": 6000,
+        # 音（docs/sound.md）
+        "sound": "pak256_cannery.wav", "sound_interval": 8000,
     },
     note="食品工場。煉瓦のサイロ 4 本と昇降機の塔・缶詰の棟と荷台・ボイラー室の煙突（28m）・穀物の荷受けの上屋・事務所。3x3 タイル。穀物を受けて加工食品を出す。値は pak128 の cannery・food_processing_plant が目安",
 )
@@ -74,6 +78,8 @@ def store(key, name, intro, retire, roof, note):
         "electricity_amount": 0, "electricity_boost": 0,
         "mail_demand": 50, "mail_boost": 500, "passenger_demand": 200, "passenger_boost": 1500,
         "needs_ground": 1, "intro_year": intro,
+        # 音（docs/sound.md）。家具店と同じ、店の扉の鈴
+        "sound": "pak256_shop.wav", "sound_interval": 12000,
     }
     if retire:
         dat["retire_year"] = retire

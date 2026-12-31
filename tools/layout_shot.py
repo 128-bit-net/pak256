@@ -70,7 +70,7 @@ def main(argv=None):
                 if r != "ok":
                     raise RuntimeError(f"{name} を建てられない（道が{case}）: {r}")
         g.wait_built()
-        g.wait_month(6)
+        g.wait_month(6, speed=game.SHOT_MONTH_SPEED)  # 撮るのは自分で建てた建物だけ（街は撮る所から離れた升に作る）
         for row in range(len(a.names)):
             for n in range(len(CASES)):
                 path = os.path.join(work, f"{row}_{n}.png")

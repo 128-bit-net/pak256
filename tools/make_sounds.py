@@ -131,6 +131,11 @@ def saw_whine(seconds, freq, attack, release, seed):
                (0.0, 0.45, noise(seconds, seed, low=0.7, high=0.25, attack=attack, release=release)))
 
 
+def decayed(samples, d):
+    """音を、速さ d でだんだん小さくする。"""
+    return [s * math.exp(-d * i / RATE) for i, s in enumerate(samples)]
+
+
 def mix(*layers):
     """(始まる秒, 強さ, 音) を重ねる。"""
     total = max(int(RATE * at) + len(s) for at, _, s in layers)
@@ -277,7 +282,7 @@ def workshop():
 
 
 def shop():
-    """家具店。扉の上の鈴（カランカラン）。"""
+    """家具店と食料品店。扉の上の鈴（カランカラン）。"""
     a = bell(1.3, 1568, ((1.0, 1.0), (2.76, 0.35), (5.4, 0.12)), decay=3.2, beat=2.0)
     b = bell(1.3, 1244, ((1.0, 1.0), (2.76, 0.35), (5.4, 0.12)), decay=3.2, beat=2.0)
     return mix((0.0, 1.0, a), (0.17, 0.85, b), (0.42, 0.6, a), (0.56, 0.5, b))
@@ -333,6 +338,47 @@ def steel_mill():
     return mix((0.0, 0.28, furnace), (0.15, 0.95, anvil), (0.85, 1.0, anvil), (1.55, 0.9, anvil))
 
 
+def threshing():
+    """穀物の農場。脱穀場で唐竿（からざお）を打つ。2 人が交互に打つ。"""
+    def swish(seed):
+        return noise(0.22, seed, low=0.35, high=0.12, attack=0.16, release=0.05)
+
+    def beat(seed, pitch):
+        return mix((0.0, 1.0, resonant(0.16, seed, 310 * pitch, 2.2, 34)),
+                   (0.0, 0.7, strike(0.18, ((105 * pitch, 1.0), (175 * pitch, 0.5)), decay=30.0)),
+                   (0.0, 0.75, decayed(noise(0.14, seed + 1, low=0.75, high=0.3, attack=0.002, release=0.03), 30)),
+                   (0.03, 0.3, decayed(noise(0.34, seed + 2, low=0.9, high=0.6, attack=0.04, release=0.2), 7)))
+    layers = []
+    for k, (at, pitch, g) in enumerate(((0.0, 1.0, 1.0), (0.42, 1.22, 0.8), (0.86, 1.0, 1.0),
+                                        (1.27, 1.22, 0.85), (1.72, 1.0, 0.95))):
+        layers += [(at, 0.2 * g, swish(401 + 9 * k)), (at + 0.19, g, beat(403 + 9 * k, pitch))]
+    return mix(*layers)
+
+
+def can(seed, pitch):
+    """空の缶が 1 つ当たる、軽いブリキの音。"""
+    return mix((0.0, 1.0, ring(0.16, ((1870 * pitch, 1.0, 45.0), (2930 * pitch, 0.7, 55.0),
+                                      (4410 * pitch, 0.45, 75.0), (690 * pitch, 0.35, 60.0)), release=0.02)),
+               (0.0, 0.5, resonant(0.02, seed, 3600 * pitch, 2.0, 260)))
+
+
+def cannery():
+    """食品工場。缶詰の機械がふたを締める「ガシャン」の間に、缶がカラカラと送られる。"""
+    rng = random.Random(461)
+    clunk = mix((0.0, 1.0, strike(0.22, ((96, 1.0), (163, 0.6), (277, 0.3)), decay=24.0)),
+                (0.0, 0.8, resonant(0.08, 462, 1150, 3.0, 55)),
+                (0.05, 0.5, resonant(0.05, 463, 2300, 4.0, 90)))
+    layers = [(0.0, 0.18, noise(2.2, 464, low=0.09, attack=0.25, release=0.35))]
+    for k in range(4):
+        at = 0.08 + 0.52 * k
+        layers.append((at, 1.0, clunk))
+        layers.append((at - 0.06 if k else 0.0, 0.2, noise(0.12, 465 + k, low=0.7, high=0.35, attack=0.05, release=0.04)))
+        for j in range(4):
+            layers.append((at + 0.16 + 0.085 * j + rng.uniform(-0.012, 0.012), rng.uniform(0.25, 0.55),
+                           can(470 + 4 * k + j, rng.uniform(0.86, 1.14))))
+    return mix(*layers)
+
+
 # ファイル名 → 作り方。名前は英字の小文字で始める（makeobj は数字で始まる sound= を昔の番号と読む）
 SOUNDS = {
     "pak256_bus.wav": bus,
@@ -354,6 +400,8 @@ SOUNDS = {
     "pak256_refinery.wav": refinery,
     "pak256_gas_station.wav": gas_station,
     "pak256_steel_mill.wav": steel_mill,
+    "pak256_threshing.wav": threshing,
+    "pak256_cannery.wav": cannery,
 }
 
 

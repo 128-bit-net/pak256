@@ -160,7 +160,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う。`--docs` は文書を読む検査だけ）と、その検査 |
 | `pick_tests.py`・`pick_tests_reads.json`・`test_pick_tests.py` | 変えたファイルから、push の前に流すテストと文書の検査を選んで並べて流す道具と、テストごとの読むファイルの表（`--record` で作り直す）と、その検査（下の「手元で流すテスト」。#1501） |
 | `ci/docs_only.py`・`test_docs_only.py` | CI の `changes` のジョブが、変更が文書だけかを決める道具と、その検査（`site.yml` の paths も見る） |
-| `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` を記録する部品（`run_tests.py` と CI の `redraw` が使う） |
+| `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` と、検査が書こうとしたリポジトリの中のファイルを記録する部品（`run_tests.py` と CI の `redraw` が使う） |
 | `ci/read_trace/sitecustomize.py` | 検査が開いた全部のファイルを記録する部品（`pick_tests.py --record` が使う） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する。まず gh で本家の配布物を取り、取れなければ `ci.env` の `MAKEOBJ_FALLBACK_URL` から curl で取る（下の「クラウドの Claude Code」）。どちらも取れなければ理由を出して 0 以外で終わる |
 | `ci/setup_otrp.sh` | CI の Linux に、画面なしで動かす OTRP の公開版の実行ファイルを用意する（タグと zip の SHA-256 は `ci.env`。下の「本体に読ませる確かめ」） |
@@ -641,11 +641,15 @@ push の前に、次の 1 行で流す物を選んで流す（名前からは分
 python -X utf8 tools/pick_tests.py
 ```
 
-- 選ぶのは、変えたテスト・名前の合うテスト・そのファイルを読むテスト（表 `tools/pick_tests_reads.json`）・いつも流す `test_doc_code.py`・`test_text.py` と、記録の画像の大きさ・docs-lint・初期マップの街の車の値。dat や pak を読む道具を変えたときは、pak を組んで `check_names.py` も流す。redraw は流さないので、CI の代わりにはしない。
+- 選ぶのは、変えたテスト・名前の合うテスト・そのファイルを読むテスト（表 `tools/pick_tests_reads.json`）・いつも流す `test_doc_code.py`・`test_text.py` と、記録の画像の大きさ・docs-lint・初期マップの街の車の値。redraw は流さないので、CI の代わりにはしない。
+- 物の表・dat（`objects/`・`infra/` の `.yaml`・`.dat`）、`demo/demo.sve`、`config/simuconf.tab`、それを読む道具を変えたときは、pak を 1 回組み、CI の `build` ジョブが組んだ pak で流す検査（`check_names.py`・`check_demo.py`・`package.py` → `check_zip.py`・`source_zip.py`・`load_check.py` の直に読む方）を並べて流す。合わせて約 40 秒（2026-12-31 の手元。`build.py` が 33 秒）。作った zip は消す。絵・文書だけの変更では流さない。
+  - `way.json` だけの変更では流さない。`build.py` は `way.json` を読まず、pak になるのは隣の `.dat` と `.png`。`way.json` と `.dat` の食い違いは `test_ami_way.py` が見る。
+  - `build` ジョブのほかの検査: `lint_config.py`・`left_traffic.py` は同じ名前のテストが実物を見る。`demo_citycar.py` は pak を組まずに流す。`grain_check.py`（警告だけ）と、`load_check.py` の本体に読ませる方（`--sim`。画面なしの Linux の本体が要る）は手元では流さない。`build` ジョブに検査を足したら、`pick_tests.py` の `PAK_CHECKS` か `test_pick_tests.py` の `ELSEWHERE` に書く（書かないと `test_pick_tests.py` が落ちる）。
 - 新しい `obj` の種類を足すときは、`tools/pak_meta.py` の `KINDS`・`tools/checkmap.py` の `PLACED` か `EXCLUDED`・`tools/test_dat_cells.py` の `NOT_PICTURES`（数のキーが絵のキーに見えるとき）も直す。
 - 表は、テストが実際に開いたファイルの記録。テストを足した・読むファイルを広げたときは、`python -X utf8 tools/pick_tests.py --record` で作り直してコミットする（全部のテストを流すので数分かかる）。作り直す前でも、表に無いテストは中身の文字列で選ぶ。
 - 絵・表・描くスクリプトを変えると、広く読むテスト（`test_redraw_select.py`・`test_stations.py` など）も選ばれて、数分かかる。
 - 1 つだけ流すときは `python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"`。
+- テストは、git が追跡しているファイルに書かない。書く先は一時フォルダにする（描くスクリプトは `--out`）か、保存を偽物にする。`Image.save` などは開いた時に中身を空にするので、並べて流す別のテストがその間に読むと `UnidentifiedImageError` などで落ちる。書き終わると中身が同じに戻り、git の差分には出ない（[#1672](https://github.com/128-bit-net/pak256/issues/1672)）。`run_tests.py` と `pick_tests.py` は、書いたテストを失敗にする（`git`・`makeobj` など Python の外で書く物は見つけられない）。
 - 同じ作業ツリーで pak を組む処理（`build.py` を流す道具）どうしは待つ。`build.py` が `build/build.lock` に OS のファイルの鍵をかけ、待つときは組んでいるプロセスの PID と始めた時刻を 1 行出す。15 分たっても取れなければ失敗にする。別の作業ツリーは待たない（[#1619](https://github.com/128-bit-net/pak256/issues/1619)）。
 - 鍵で防ぐのは組む処理どうしだけ。撮影や検査が `build/pak` を読んでいる間（撮影を任せている間も）は、同じ作業ツリーで組み直さない。
 

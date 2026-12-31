@@ -28,6 +28,8 @@ smoketile: {0: "0,1", 1: "1,0", 2: "2,1", 3: "1,2"}
 smokeoffset: {0: "3,-33", 1: "9,-27", 2: "-3,-23", 3: "-9,-30"}
 smokeuplift: 14
 smokelifetime: 6000
+sound: pak256_cannery.wav
+sound_interval: 8000
 dims: 3,3,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_food_chain.py が書く
   0:

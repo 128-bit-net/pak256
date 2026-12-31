@@ -120,6 +120,9 @@ CLIMATES = {"desert": 1, "tropic": 2, "mediterran": 3, "temperate": 4, "tundra":
 MONTH_TO_SEASON = (2, 2, 2, 3, 3, 0, 0, 0, 0, 1, 1, 2)
 SEASON_MONTHS = {"summer": 6, "autumn": 9, "winter": 0, "spring": 3}  # 季節ごとの絵を撮るのに使う月（0 始まり）
 MONTH_SPEED = 64  # 月を進めるときの速さ
+# 撮るだけのときに wait_month へ渡す速さ。走った距離・客・街の育ちを後で読むときと、街や車両が絵の中身になるときは使わない
+# （本体が処理を飛ばす回があり、走った距離が短くなる。測った差は docs/game-check.md の「気候と月」。#1665）
+SHOT_MONTH_SPEED = 200
 BUILD_SPEED = 16  # 建設中の絵を終わらせるときの速さ（BUILD_TICKS が約 0.3 秒。月はほとんど進まない）
 BUILD_TICKS = 5100  # 建設中の絵が終わるまでのゲームの時刻（本体の gebaeude_t::sync_step は 5000 tick を超えたら終える。#1665）
 # 本体が止まるときに出す文の印。"FATAL ERROR: …"（log.cc の fatal）と "FATAL ERROR during reading of …"（loadsave.cc）、
@@ -1472,6 +1475,8 @@ class Game:
         季節の絵の確認に使う（季節と月は MONTH_TO_SEASON・SEASON_MONTHS）。同じ月の中の日付はそろえられない。
         木などの絵は月が変わってから少し遅れて入れ替わるので、撮る前に数秒待つ。timeout は実時間の秒。
         速さを戻す前に target の月を過ぎたら、翌年まで進めずに RuntimeError（#1665）。
+        PC が混むと命令の往復に数秒かかり、速さ 200 の 1 か月（約 2.6 秒）を超えるので、月を読むのと速さを変えるのを 1 つの命令で
+        行い、target の前の 2 か月は MONTH_SPEED より速くしない（命令が 1 回遅れてもよい時間が、速さ 64 と同じ約 8 秒になる）。
         """
         if not isinstance(target, int) or isinstance(target, bool) or not 0 <= target <= 11:
             raise ValueError(f"月は 0〜11（0 = 1 月）を渡す: {target!r}")
@@ -1479,17 +1484,17 @@ class Game:
         want = now + (target - now) % 12
         if now == want:
             return
+        step = ("local t = world.get_time(); local m = t.year * 12 + t.month; "
+                f"debug.set_game_speed(m >= {want} ? 1 : m >= {want - 2} ? {min(int(speed), MONTH_SPEED)} : {int(speed)}); return m")
         end = time.monotonic() + timeout
         try:
-            self.sq(f"debug.set_game_speed({int(speed)}); return 1")
-            while now < want:
+            while (now := int(self.sq(step))) < want:
                 if time.monotonic() >= end:
                     raise RuntimeError(f"{timeout} 秒たっても月 {target} にならなかった（今は月 {now % 12}）")
                 time.sleep(poll)
-                now = self._month_count()
-        finally:
+        except BaseException:   # 月に着いたときは step が速さを戻している。途中でやめるときだけ、ここで戻す
             self.sq("debug.set_game_speed(1); return 1")
-        now = self._month_count()  # 月を読んでから速さを戻すまでの間に、次の月へ進んでいないか
+            raise
         if now != want:
             raise RuntimeError(f"速さを戻す前に月 {target} を過ぎた（今は月 {now % 12}）。もう一度流す。くり返すなら、PC が空いてから流すか、wait_month の speed を下げる")
 
