@@ -1,7 +1,7 @@
 """信号と標識の絵（PNG）を Blender で描いて、シートに組む（docs/signals.md・#856）。MIT License。
 
 signals.py を描かせ、`objects/signal/<フォルダ>/<物>.png` に書く。表（.yaml）は rail_signal/draw_signal.py が書く（このスクリプトは書かない）。
-腕木式は、左側通行用の差し替え pak の絵（腕が反対へ出る。#1553）も `left_traffic/rail_semaphore/` に書く（組むのは tools/left_traffic.py）。
+腕木式は、左側通行用の差し替え pak の絵（腕が反対へ出る。#1553）も `left_traffic/<物のフォルダ>/` に書く（組むのは tools/left_traffic.py）。
 シートの並びは ../signal_layout.py。カーソルは面が見える n の向きの青の絵から作り、道具の絵は ../signal_icons.py が組む。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
@@ -28,7 +28,7 @@ import signal_icons  # noqa: E402
 import signal_layout as L  # noqa: E402
 import tool_art  # noqa: E402
 
-LEFT_ROOT = os.path.join(ROOT, "left_traffic", "rail_semaphore")   # 左側通行用の絵。objects/ の外（build.py が拾わない）
+LEFT_ROOT = os.path.join(ROOT, "left_traffic")   # 左側通行用の絵（物のフォルダごと）。objects/ の外（build.py が拾わない）
 CELL = 256
 STYLE = "b"   # 本番の形（parts_signal.STYLES）。替えて流し直すと、全部がもう一方の案になる
 SPECS = {s["key"]: s for s in L.SIGNALS}
@@ -37,13 +37,13 @@ SPECS = {s["key"]: s for s in L.SIGNALS}
 def source(spec, row, col):
     """セルの絵の元: (物, 行, 列)。同じ絵になるセルは 1 度だけ描く。"""
     key, side, kind = spec["key"], spec["side"], spec["kind"]
+    for s in L.SIGNALS:   # 位置も形も同じ物（モノレール・狭軌・広軌は線路の物）
+        if (s["shape"], s["side"], s["kind"]) == (spec["shape"], side, kind):
+            key = s["key"]
+            break
     if spec["shape"] != "arm":
-        for s in L.SIGNALS:   # 位置も形も同じ物（モノレール・狭軌・広軌は線路の物）
-            if (s["shape"], s["side"], s["kind"]) == (spec["shape"], side, kind):
-                key = s["key"]
-                break
         _, _, _, direction, state = next(c for c in L.cells(spec) if c[:2] == (row, col))
-        if not L.FRONT[direction] and state:   # 背中は状態で変わらない
+        if not L.FRONT[direction] and state:   # 色灯の背中は状態で変わらない（腕木は背中も腕の角度が変わる）
             row, col = (0, col - state * len(L.DIRS)) if row == 0 else (2, col)
     return key, row, col
 
@@ -117,7 +117,8 @@ def main(argv=None):
     for s in specs:
         jobs.append((s, "", os.path.join(SIGNAL_ROOT, s["folder"]), out_of(s)))
         if s["shape"] == "arm":   # 左側通行用の差し替えの絵
-            jobs.append((s, "-left", LEFT_ROOT, os.path.join(os.path.abspath(a.out), "left") if a.out else LEFT_ROOT))
+            left = os.path.join(LEFT_ROOT, s["folder"])
+            jobs.append((s, "-left", left, os.path.join(os.path.abspath(a.out), "left") if a.out else left))
     names = {icon_name(s, a.style, suffix) for s, suffix, *_ in jobs} - {None}
     if not a.icons_only:
         names |= {cell_name(s, row, col, a.style, suffix) for s, suffix, *_ in jobs for row, col, *_ in L.cells(s)}

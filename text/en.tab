@@ -507,6 +507,26 @@ pak256_rail_semaphore_longblocksignal
 Semaphore Long Block Signal
 pak256_rail_semaphore_choosesignal
 Semaphore Choose Signal
+pak256_narrow_semaphore
+Narrow Gauge Semaphore Block Signal
+pak256_narrow_semaphore_presignal
+Narrow Gauge Semaphore Pre-signal
+pak256_narrow_semaphore_prioritysignal
+Narrow Gauge Semaphore Priority Signal
+pak256_narrow_semaphore_longblocksignal
+Narrow Gauge Semaphore Long Block Signal
+pak256_narrow_semaphore_choosesignal
+Narrow Gauge Semaphore Choose Signal
+pak256_wide_semaphore
+Broad Gauge Semaphore Block Signal
+pak256_wide_semaphore_presignal
+Broad Gauge Semaphore Pre-signal
+pak256_wide_semaphore_prioritysignal
+Broad Gauge Semaphore Priority Signal
+pak256_wide_semaphore_longblocksignal
+Broad Gauge Semaphore Long Block Signal
+pak256_wide_semaphore_choosesignal
+Broad Gauge Semaphore Choose Signal
 pak256_rail_end_of_choose
 End of Choose Signal Area
 pak256_tram_signal

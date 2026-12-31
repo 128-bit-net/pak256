@@ -67,15 +67,21 @@ SPECS = {
     "pak256_rail_semaphore_choosesignal": (RAIL, "choose", "arm", 1900, 1960),
     "pak256_tram_signal": (TRAM, "block", "light", 1900, None),
     "pak256_monorail_signal": (MONORAIL, "block", "light", 1930, None),
-    "pak256_narrow_signal": (NARROW, "block", "light", 1900, None),
-    "pak256_wide_signal": (WIDE, "block", "light", 1900, None),
+    "pak256_narrow_signal": (NARROW, "block", "light", 1950, None),
+    "pak256_wide_signal": (WIDE, "block", "light", 1950, None),
 }
+# 狭軌・広軌の腕木式（#1674。引退しない）
+for _prefix, _line in (("narrow", NARROW), ("wide", WIDE)):
+    for _suffix, _kind in (("", "block"), ("_presignal", "pre"), ("_prioritysignal", "priority"),
+                           ("_longblocksignal", "long"), ("_choosesignal", "choose")):
+        SPECS[f"pak256_{_prefix}_semaphore{_suffix}"] = (_line, _kind, "arm", 1900, None)
 # モノレール・狭軌・広軌の残りの信号と、4 つの軌道の一方通行の標識（#1279）
 for _prefix, _line in (("monorail", MONORAIL), ("narrow", NARROW), ("wide", WIDE)):
     for _suffix, _kind, _shape in (("presignal", "pre", "light"), ("prioritysignal", "priority", "light"),
                                    ("longblocksignal", "long", "light"), ("choosesignal", "choose", "light"),
                                    ("end_of_choose", "end", "board")):
-        SPECS[f"pak256_{_prefix}_{_suffix}"] = (_line, _kind, _shape, 1930 if _prefix == "monorail" else 1900, None)
+        SPECS[f"pak256_{_prefix}_{_suffix}"] = (_line, _kind, _shape,
+                                               1930 if _prefix == "monorail" else 1950 if _shape == "light" else 1900, None)
 for _prefix, _line in (("rail", RAIL), ("monorail", MONORAIL), ("narrow", NARROW), ("wide", WIDE)):
     SPECS[f"pak256_{_prefix}_oneway"] = (_line, "oneway", "oneway", 1930 if _prefix == "monorail" else 1900, None)
 
@@ -213,6 +219,19 @@ class SignalTest(unittest.TestCase):
             for b in keys[i + 1:]:
                 floor = SEMAPHORE_PAIR_DIFFERENCE if (a, b) == tuple(keys[:2]) else ICON_DIFFERENCE
                 self.assertGreater((np.abs(icons[a] - icons[b]).max(-1) > 64).mean(), floor, f"{a} と {b} の道具の絵が似ている")
+
+    def test_semaphores_look_the_same_on_narrow_and_wide(self):
+        """狭軌・広軌の腕木式は、置く絵・カーソルが線路の腕木式と同じで、道具の絵は地の色だけが違う（#1674）。"""
+        for suffix in ("", "_presignal", "_prioritysignal", "_longblocksignal", "_choosesignal"):
+            rail = load_sheet(yaml_path(f"rail_semaphore{suffix}"))
+            for track in ("narrow", "wide"):
+                other = load_sheet(yaml_path(f"{track}_semaphore{suffix}"))
+                self.assertEqual(rail.size, other.size)
+                back = other.copy()
+                back.paste(cell(rail, 1, 0), (0, 256))
+                diff = np.abs(np.asarray(back, np.int16) - np.asarray(rail, np.int16)).max(-1)
+                self.assertLess((diff > 8).sum(), 20, f"{track}{suffix}: 線路の腕木式と違う")   # GPU の丸めの 1〜2 段は許す
+                self.assertNotEqual(cell(other, 1, 0).tobytes(), cell(rail, 1, 0).tobytes(), f"{track}{suffix}: 道具の地の色が同じ")
 
     def test_presignal_icon_is_yellow(self):
         """色灯の先行の道具の絵は、点いた灯が黄（閉塞と先行の違いの目印。#1363）。"""

@@ -51,7 +51,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/bridge/stone_arch/blender/` | 石のアーチの道路橋（1900 年から）のモデルと、今の橋のシートの並びに組むスクリプト（表は無い。絵と dat の置き場は `infra/road/pak256_road_bridge_stone/`。下の「自前のインフラ」） | #1512 |
 | `objects/bridge/trestle/blender/` | 谷を渡る鉄橋の桁と塔のモデルと、今の橋のシートに重ねるスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_rail_bridge_trestle/`。下の「自前のインフラ」） | #1445 |
 | `objects/station/depots/blender/` | 車庫 8 種の絵のモデルと描くスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_depot/`。下の「自前のインフラ」） | #956 |
-| `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
+| `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`。狭軌・広軌の腕木式は `narrow_semaphore/`・`wide_semaphore/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
 | `objects/pedestrian/` | 歩行者（`walkers/`。男性・女性・子ども）。[pedestrians.md](pedestrians.md) | #172 |
 
 - 物のフォルダ 1 つが、[CREDITS.md](../CREDITS.md) の「物（フォルダ）」の 1 行に当たる。作者が違う物は、別のフォルダにする。
@@ -134,7 +134,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `source_zip.py` | `build/dat/`・`build/dat_infra/` の dat と PNG を、makeobj だけで pak を組める zip にまとめる（下の「makeobj だけで組む zip」） |
 | `source_readme.txt` | makeobj だけで組む zip の `readme.txt` の元 |
 | `test_source_zip.py` | `source_zip.py` の検査（小さい物の zip を広げ、中のスクリプトで組み直して同じ pak になること） |
-| `left_traffic.py`・`left_traffic_readme.txt`・`test_left_traffic.py` | 左側通行で遊ぶ人向けの、腕木式の信号の差し替え pak と zip（下の「左側通行の差し替え pak」）と、その説明の元と検査 |
+| `left_traffic.py`・`left_traffic_readme.txt`・`test_left_traffic.py` | 左側通行で遊ぶ人向けの、腕木式の信号（線路・狭軌・広軌）の差し替え pak と zip（下の「左側通行の差し替え pak」）と、その説明の元と検査 |
 | `zip_readme.txt` | 配布の zip の `pak256/readme.txt` の元（`{version}` が版の名前になる） |
 | `test_check_zip.py` | `check_zip.py` の検査（合成した pak と zip で、抜けた物・道・道路名を見つけること） |
 | `check_demo.py` | 初期マップ `demo/demo.sve` が使う物の名前が、`build/pak/` にあるかの検査（下の「初期マップ」。CI で流す） |
@@ -629,7 +629,7 @@ python -X utf8 tools/source_zip.py <版の名前> --check
 python -X utf8 tools/left_traffic.py <版の名前>
 ```
 
-- 左用の絵は `left_traffic/rail_semaphore/` の PNG だけ。`objects/signal/blender/render_signals.py` が、今の絵と一緒に描く（腕の向きだけが違う）。`objects/` に置かないのは、`build.py` が拾って同じ名前の物が 2 つになるため。
+- 左用の絵は `left_traffic/<物のフォルダ>/`（`rail_semaphore/`・`narrow_semaphore/`・`wide_semaphore/`）の PNG だけ。`objects/signal/blender/render_signals.py` が、今の絵と一緒に描く（腕の向きだけが違う）。`objects/` に置かないのは、`build.py` が拾って同じ名前の物が 2 つになるため。
 - 表は持たない。今の信号の表を作る `draw_signal.table` から組むときに作り、違うのはカーソルの高さだけ。
 - `dist/left_traffic/pak256-<版の名前>-left-traffic.zip` を作る。中は `addons/pak256/`（pak と、`pak256_left_traffic/` の説明・許諾の文）。配布の zip と makeobj だけで組む zip には入らない。
 - CI は `build` のジョブで組み、artifact `pak256-left-traffic-zip` に置く。タグのときは Release の下書きに `pak256-<版>-left-traffic.zip` として添付する（v0.25.0 から）。
