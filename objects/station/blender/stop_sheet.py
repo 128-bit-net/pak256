@@ -24,13 +24,18 @@ SNOW_ROW = 3     # シートの雪の絵の最初の行（道具の絵の行の�
 SIGN_GREY_CHROMA = 16   # これ以下の色味の差は白・灰
 SIGN_WHITE = 0xC0       # これ以上は板の白、下は陰の縁
 SIGN_MARK = 50          # 赤・緑・黄の印とみなす色の差
+# 印の塗りの色。光らない普通の色（特別な色は使わない）で、昼に赤・緑・黄が読める明るさ
+SIGN_RED = (0xD8, 0x30, 0x28)
+SIGN_GREEN = (0x20, 0xA0, 0x50)
+SIGN_YELLOW = (0xE8, 0xB8, 0x20)
 LAYOUTS = 8
 
 
 def sign_colors(cell, mask):
-    """停留所の標識の灯り。ふつうの灯り（lamp）は 1 点でも掛かった画素を塗るので、数 px の丸い板が四角に太る。
+    """停留所の標識。ふつうの灯り（lamp）は 1 点でも掛かった画素を塗るので、数 px の丸い板が四角に太る。
     代わりに、画素の半分以上が板（マスク）の所だけを対象にし、描いた絵の白と灰を非減光の灰色（明るい所は C9C9C9、陰の縁は B3B3B3）に、
-    赤と緑の印を FF211D・01DD01 に、黄の印を FFFF53 に、同じ位置で置き換える。白と印の混ざった画素は変えない。板と印の形は描いた絵のまま。#964"""
+    赤・緑・黄の印を光らない塗りの色（SIGN_RED・SIGN_GREEN・SIGN_YELLOW）に、同じ位置で置き換える。色つきの光る色は使わない（種類の見分けに光る色を使わない。#1727）。
+    白と印の混ざった画素は変えない。板と印の形は描いた絵のまま。#964"""
     out = cell.copy()
     if not mask.getbbox():
         return out
@@ -45,17 +50,17 @@ def sign_colors(cell, mask):
             if max(r, g, b) - min(r, g, b) <= SIGN_GREY_CHROMA:
                 px[x, y] = (0xC9, 0xC9, 0xC9) if min(r, g, b) >= SIGN_WHITE else (0xB3, 0xB3, 0xB3)
             elif r - g >= SIGN_MARK:
-                px[x, y] = (0xFF, 0x21, 0x1D)
+                px[x, y] = SIGN_RED
             elif g - r >= SIGN_MARK:
-                px[x, y] = (0x01, 0xDD, 0x01)
+                px[x, y] = SIGN_GREEN
             elif min(r, g) - b >= SIGN_MARK:
-                px[x, y] = (0xFF, 0xFF, 0x53)
+                px[x, y] = SIGN_YELLOW
     return out
 
 
 def lit_sheet(sheet, work, places, sign=False):
     """組んだシートに、夜の灯り（tools/lights.py。不透明の置き換え）を置く。places は {変種: (列, 行)}。灯りのマスク（<変種>_light.png）の無い変種はそのまま。
-    sign=True の物は、lamp の印の所を標識の灯り（sign_colors）にし、ほかの印（小屋の窓など）はふつうに置く。
+    sign=True の物は、lamp の印の所を標識の色（sign_colors）にし、ほかの印（小屋の窓など）はふつうに置く。
     灰色の段をそろえる後処理（tools/greys.py）は、光る灰色をずらさないように、この前にかける。道具の絵の元は昼の色のまま（places に入れない）。#964"""
     out = sheet.copy()
     for name, (col, row) in places.items():

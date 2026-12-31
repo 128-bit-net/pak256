@@ -17,7 +17,6 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import stop_sheet as rc  # noqa: E402
 
 KEYS = ("truck_stop", "truck_stop_brick")
-SIGN_KEYS = ("truck_stop_brick",)   # 標識が夜に灯る物（今の荷役所の標識は灯さない）
 
 
 def main(argv=None):
@@ -27,7 +26,7 @@ def main(argv=None):
     ap.add_argument("--work", default=os.path.join(rc.ROOT, "build", "blender", "road_stops"), help="途中の絵とログの置き場")
     a = ap.parse_args(argv)
     for key in a.keys or KEYS:
-        sheet = rc.stop_sheet(os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key), a.blender, sign=key in SIGN_KEYS)
+        sheet = rc.stop_sheet(os.path.join(HERE, f"{key}.py"), os.path.join(os.path.abspath(a.work), key), a.blender)
         sheet.save(os.path.join(os.path.dirname(HERE), f"{key}.png"))
         print(f"[road_stops] {key}.png を書いた", flush=True)
 

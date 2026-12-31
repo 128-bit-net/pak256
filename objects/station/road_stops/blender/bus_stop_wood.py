@@ -31,7 +31,7 @@ def near(variant):
     for a in (-3.0, 3.0):      # カメラの側の軒の下の灯。光は床の高さの面だけに掛ける（parts_near.bus_near と同じ）
         k.eave_lamp(a, 12.72, ze - 0.24)
     s.glow(0.0, 12.9, WZ, height=0.2)
-    k.sign(8.7, parts_near.SIGN_C, WZ, "red")
+    k.sign(8.7, parts_near.SIGN_C, WZ)
     K.timetable(k, 6.7, 11.1, 12.3, WZ, "red")
     s.planter(-10.2, -6.6)
     return s.finish()
@@ -55,6 +55,6 @@ def build(variant):
     for a in (-2.12, 2.12):
         k.eave_lamp(a, RC1 - 0.04, ze - 0.24)
     s.glow(0.0, -9.5, WZ)
-    k.sign(-RA - 3.4, RC1 - 0.05, WZ, "red")
+    k.sign(-RA - 3.4, RC1 - 0.05, WZ)
     K.timetable(k, -RA - 1.5, -10.95, -9.75, WZ, "red")
     return s.P
