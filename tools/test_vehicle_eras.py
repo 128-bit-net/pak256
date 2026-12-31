@@ -4,7 +4,7 @@
 役の分け方:
 - 道路・船・路面電車・モノレール: waytype と積む物（freight）。
 - 線路・狭軌・広軌: 上に加えて、描くスクリプトの表の role（機関車・気動車・客車・電車など）。
-- 飛行機: 描くスクリプトの表の line（狭胴機 narrow・広胴機 wide・回転翼機 rotor）。
+- 飛行機: 描くスクリプトの表の line（狭胴機 narrow・広胴機 wide・回転翼機 rotor・飛行船 airship）。
 表があるのに描くスクリプトの表に無い車両と、役の決まらない車両は落とす。
 """
 import copy
@@ -55,7 +55,8 @@ REQUIRED_GROUPS = (
 # 描くスクリプトと、車両の辞書の並び
 SCRIPTS = (("rail", "draw_trains.py", "VEHICLES"), ("narrow", "draw_narrow.py", "VEHICLES"), ("wide", "draw_wide.py", "VEHICLES"),
            ("road", "draw_vehicles.py", "VEHICLES"), ("monorail", "draw_monorail.py", "VEHICLES"), ("tram", "draw_tram.py", "SPECS"),
-           ("water", "draw_ships.py", "VEHICLES"), ("air", "draw_aircraft.py", "PRODUCTION"), ("air", "draw_aircraft.py", "ROTORCRAFT"))
+           ("water", "draw_ships.py", "VEHICLES"), ("air", "draw_aircraft.py", "PRODUCTION"), ("air", "draw_aircraft.py", "ROTORCRAFT"),
+           ("air", "draw_aircraft.py", "AIRSHIPS"))
 
 
 def load_specs():
@@ -104,7 +105,7 @@ def role_errors(v):
     if way not in WAYTYPES:
         return [f"{name}: 知らない waytype {way}"]
     if way == "air":
-        return [] if v["line"] in ("narrow", "wide", "rotor") else [f"{name}: line が narrow・wide・rotor でない（{v['line']}）"]
+        return [] if v["line"] in ("narrow", "wide", "rotor", "airship") else [f"{name}: line が narrow・wide・rotor・airship でない（{v['line']}）"]
     if way not in RAIL_LIKE:
         return []
     role = v["role"]
