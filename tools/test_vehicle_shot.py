@@ -86,6 +86,9 @@ class FakeGame:
     def settle(self, seconds=15, speed=64):
         self.log.append("settle")
 
+    def wait_built(self):
+        self.log.append("built")
+
     def month(self):
         return 0
 
@@ -241,8 +244,9 @@ class MainTest(Base):
         self.assertEqual([n for n in os.listdir(out) if n.startswith(vs.sc.EXTRACTED)], [])
         for g in FakeGame.calls:
             self.assertFalse(any(running for n, *_, running in g.shots if n.startswith(("steam", "bus"))))  # 止めて撮る
-            self.assertLess(g.log.index("settle"), next(i for i, c in enumerate(g.log)  # 建設中の絵が終わってから出す
-                                                     if "depot.start_convoy(pl, cnv); return" in c))
+            self.assertNotIn("settle", g.log)
+            self.assertLess(g.log.index("built"), next(i for i, c in enumerate(g.log)  # 建設中の絵が終わってから出す
+                                                    if "depot.start_convoy(pl, cnv); return" in c))
             self.assertTrue(any("WAIT_A <- 100;" in c for c in g.log))
             shots = {n: (x, y) for n, x, y, *_ in g.shots}
             self.assertEqual(shots["dc3_park_x2.png"], (67, 118))  # 2 倍は 1 升下を狙う
@@ -288,6 +292,9 @@ class MainTest(Base):
         out = self.measure({"c1": (4, 5), "c2": (1, 1), "c3": (3, 2)})
         self.assertFalse([n for n in os.listdir(out) if n.endswith(".png")])
         self.assertTrue(any("WAIT_A <- 0;" in c for c in FakeGame.calls[0].log))
+        # 街を育てる秒は測る値に入るので、建設の待ちだけに縮めない（#1665）
+        self.assertIn("settle", FakeGame.calls[0].log)
+        self.assertNotIn("built", FakeGame.calls[0].log)
 
     def test_stalled_scene_exits_with_the_reason(self):
         FakeGame.track = {1: [(100, 100, 0)]}

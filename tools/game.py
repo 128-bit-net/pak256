@@ -119,7 +119,7 @@ CLIMATES = {"desert": 1, "tropic": 2, "mediterran": 3, "temperate": 4, "tundra":
 # OTRP の simworld.cc の recalc_season_snowline の month_to_season の写し
 MONTH_TO_SEASON = (2, 2, 2, 3, 3, 0, 0, 0, 0, 1, 1, 2)
 SEASON_MONTHS = {"summer": 6, "autumn": 9, "winter": 0, "spring": 3}  # 季節ごとの絵を撮るのに使う月（0 始まり）
-MONTH_SPEED = 200  # 月を進めるときの速さ（#1665。1 か月が実時間で数秒になるので、過ぎていないかを wait_month が見る）
+MONTH_SPEED = 64  # 月を進めるときの速さ
 BUILD_SPEED = 16  # 建設中の絵を終わらせるときの速さ（BUILD_TICKS が約 0.3 秒。月はほとんど進まない）
 BUILD_TICKS = 5100  # 建設中の絵が終わるまでのゲームの時刻（本体の gebaeude_t::sync_step は 5000 tick を超えたら終える。#1665）
 # 本体が止まるときに出す文の印。"FATAL ERROR: …"（log.cc の fatal）と "FATAL ERROR during reading of …"（loadsave.cc）、

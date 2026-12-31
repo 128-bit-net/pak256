@@ -1208,7 +1208,7 @@ class ClimateMonthTest(unittest.TestCase):
         for name, nr in (("summer", 0), ("autumn", 1), ("winter", 2), ("spring", 3)):
             self.assertEqual(game.MONTH_TO_SEASON[game.SEASON_MONTHS[name]], nr, name)
 
-    FAST, NORMAL = "debug.set_game_speed(200); return 1", "debug.set_game_speed(1); return 1"
+    FAST, NORMAL = "debug.set_game_speed(64); return 1", "debug.set_game_speed(1); return 1"
 
     def test_wait_month_advances_then_restores_speed(self):
         g = self.game([3, 4, 5, 6])

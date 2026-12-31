@@ -350,10 +350,11 @@ def run_side(args, rows, pak_dir, folder, work, zooms=ZOOMS):
             if not towns.startswith("ok "):
                 raise RuntimeError(f"街を作れない: {towns}")
         say("場面を作った")
-        g.settle(20)  # 車庫と駅の建設中の絵が終わるまで
         if args.measure:
+            g.settle(20)  # 建設中の絵が終わり、街が育って客が出始めるまで（測る値に入るので、秒を変えない）
             result = measure_rows(g, rows, args.seconds, args.stall)
         else:
+            g.wait_built()  # 格納庫と駅の建設中の絵が終わるまで
             result = {}
             for k, row in enumerate(rows):
                 say(f"{row['name']} を出す")
