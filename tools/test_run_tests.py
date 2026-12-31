@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_tests  # noqa: E402
@@ -77,6 +78,15 @@ class RunTestsTest(unittest.TestCase):
             with self.subTest(call):
                 code, out = self.run_on({"test_reads.py": f"{head}        {call}\n"})
                 self.assertEqual(code, 0, out)
+
+    def test_reading_under_record(self):
+        # pick_tests.py --record の中（read_trace を引き継ぐ）でも、中で流す検査は .md だけを文書に数える（#1718）
+        body = ("import unittest\nclass T(unittest.TestCase):\n    def test_a(self):\n"
+                f"        open({os.path.join(run_tests.ROOT, 'ci.env')!r}, 'rb').close()\n")
+        trace = os.path.join(run_tests.HERE, "ci", "read_trace")
+        with mock.patch.dict(os.environ, {"PYTHONPATH": trace}):
+            code, out = self.run_on({"test_reads.py": body})
+        self.assertEqual(code, 0, out)
 
     def test_every_test_file_is_listed(self):
         here = os.path.dirname(os.path.abspath(__file__))
