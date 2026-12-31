@@ -118,7 +118,7 @@ def average(front, colour):
     return rgb.reshape(CELL, CELL, 3), cover.reshape(CELL, CELL)
 
 
-BLOCK = 16                    # project がまとめて計算する奥行きの段の数（多くすると配列が CPU のキャッシュに入らず遅くなる）
+BLOCK = 16                    # project がまとめて計算する奥行きの段の数。多くしても遅くなる（docs/scenery.md の「作り方」）
 
 
 @functools.lru_cache(maxsize=1)
