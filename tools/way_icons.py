@@ -174,7 +174,7 @@ def picture(sheet, dat, corners, found):
     if corners.get("under"):  # 架線は道と柱の上の方が入るように、少し引いて上に寄せて切り出す
         base = repeated(layer(*load_thing(corners["under"], found)))
         base.alpha_composite(big)
-        return fit(base, CATENARY_REGION, (CELL, CELL // 2 + ANCHOR - CATENARY_UP))
+        return fit(base, CATENARY_REGION, (CELL, CELL // 2 + ANCHOR - CATENARY_UP), company=True)
     return fit(big, REGION, deck_center(dat))
 
 
@@ -241,7 +241,7 @@ def make_icon(name, sheet, dat, found):
     px = out.load()
     for y in range(ICON):
         for x in range(ICON):
-            company = dat.get("obj") == "building" and px[x, y] in playercolor.PALETTE and px[x, y] == pic.getpixel((x, y))[:3]
+            company = dat.get("obj") in ("building", "way-object") and px[x, y] in playercolor.PALETTE and px[x, y] == pic.getpixel((x, y))[:3]
             if px[x, y] != CLEAR and not company:
                 px[x, y] = shape.rgba(*px[x, y])[:3]
     return out

@@ -648,9 +648,10 @@ def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, opened
 
 
 # ---------------------------------------------------------------- 部品のマスク
-def own_mask(R, name):
-    """描いた後の灰色の段そろえ（ami_way.level_sheet）を、自分の部品だけに掛けるためのマスク <name>_deck.png を描く。床の線路・路面と、
-    そのほかの AMI の部品の色は変えない。ほかの差し替えが render_cell を包む前に呼ぶ（包んだ中のいちばん内側で材質を替えるため）。
+def own_mask(R, name, prefix=OWN, suffix="_deck"):
+    """描いた後の灰色の段そろえ（ami_way.level_sheet）を、自分の部品だけに掛けるためのマスク <name>_deck.png を描く。
+    prefix（自分の部品の材質の名前の頭）と suffix を替えると、ほかの部品のマスクも描ける（架線の柱の会社の色。#1708）。
+    床の線路・路面と、そのほかの AMI の部品の色は変えない。ほかの差し替えが render_cell を包む前に呼ぶ（包んだ中のいちばん内側で材質を替えるため）。
     返すのは、描く関数 draw を受け取り、いつもの絵とマスクを続けて描く関数。マスクは同じ手順で、自分の部品を白、ほかを黒の光らない絵にする。"""
     scopes = (vars(sys.modules[R.track_sheet.__module__.rsplit(".", 1)[0] + ".cells"]), R.track_sheet.__globals__)
     original = scopes[0]["render_cell"]
@@ -676,7 +677,7 @@ def own_mask(R, name):
                  if slot.material and slot.material.name != "tunnel_holdout"]
         for ob, slot, m in saved:
             # 坑口の中の躯体の壁は、躯体の材質を暗くした写し（ami_way_blender.tunnel_inside）
-            own = m.name.startswith(OWN) or (ob.name == "hood" and m.name.startswith("tunnel_inside"))
+            own = m.name.startswith(prefix) or (ob.name == "hood" and m.name.startswith("tunnel_inside"))
             mode["own"] += own
             slot.material = flat(int(own), m.use_backface_culling)
         try:
@@ -704,7 +705,7 @@ def own_mask(R, name):
         finally:
             scope.update(kept)
         mode["mask"] = False
-        os.replace(sheet, R.sheet_path(name + "_deck.png"))
+        os.replace(sheet, R.sheet_path(name + suffix + ".png"))
         os.replace(sheet + ".keep", sheet)
         if not mode["own"]:
             raise SystemExit("[ami_way] 部品のマスクに、自分の部品が 1 つも無い")

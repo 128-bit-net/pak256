@@ -511,6 +511,41 @@ def level_sheet(sheet, mask=None, level=greys.level_steps, outside=None):
     Image.fromarray(out).save(sheet)
 
 
+def tint_sheet(sheet, mask):
+    """シートの、部品のマスク mask（ami_way_deck.own_mask の白）の画素を会社の色にする（playercolor.tint）。"""
+    import numpy as np
+    from PIL import Image
+
+    import playercolor
+
+    if not os.path.isfile(mask):
+        die(f"会社の色のマスクが描かれていない: {mask}")
+    with Image.open(sheet) as img:
+        rgb = np.asarray(img.convert("RGB"))
+    with Image.open(mask) as img:
+        own = np.asarray(img.convert("RGB"))
+    if own.shape != rgb.shape:
+        die(f"会社の色のマスクの大きさがシートと違う: {mask}")
+    own = (own[..., 0] >= 128) & (own[..., 0] == own[..., 2])   # 透明の色（231,255,255）は白に近いので除く
+    Image.fromarray(playercolor.tint(rgb, own)).save(sheet)
+
+
+def finish_cursor(sheet, dat):
+    """架線のカーソルの升（dat の cursor）で、AMI の icons.py が 1 だけずらした会社の色を戻し、札の灰色をそろえる（#1708）。
+    ほかの升はカーソルを描く前にそろえ終えているので、触らない。"""
+    import numpy as np
+    from PIL import Image
+
+    import playercolor
+
+    row, col = way_icons.cell_of(way_icons.read_dat(dat)["cursor"])
+    box = np.s_[row * CELL_SIZE:(row + 1) * CELL_SIZE, col * CELL_SIZE:(col + 1) * CELL_SIZE]
+    with Image.open(sheet) as img:
+        rgb = np.array(img.convert("RGB"))
+    rgb[box] = ami_way_hooks.level_track(playercolor.unshift(rgb[box]))
+    Image.fromarray(rgb).save(sheet)
+
+
 def level_broad(rgb):
     """坑口の部品の灰色をそろえる関数（level_sheet の level に渡す）。広い坑口の行（4 行目から。0 始まり。#1007）は、そろえた点の端数も
     周りに合わせる（口の中のなめらかな床で点に見える）。1 マスの坑口の行は、端数をそのまま残して画素を変えない。"""
@@ -824,11 +859,15 @@ def render(ami, env, blender, name, found):
         level_first = level not in (None, ami_way_hooks.pave)
         if level_first:
             level_sheet(stage, level=level)
+        catenary = spec["kind"] in ("catenary", "tram_catenary") and "look" in spec
+        if catenary:  # カーソルより前に会社の色にする（後だと、手前の腕は灰のまま、札の上に柱の色が塗られる。#1708）
+            level_sheet(stage, level=ami_way_hooks.level_track)  # 塗る段は、色をそろえた後の明るさで決める
+            tint_sheet(stage, os.path.join(out, "src256", name + "_player.png"))  # 柱と腕の会社の色
         if icons:
             icons(stage)
+        if catenary and icons:
+            finish_cursor(stage, os.path.join(os.path.dirname(path), name + ".dat"))
         if spec["kind"] == "track":  # 角の切り取りより前（切り取りはコマの画素を写すので、後だと写した画素の色がずれる）
-            level_sheet(stage, level=ami_way_hooks.level_track)
-        if spec["kind"] in ("catenary", "tram_catenary") and "look" in spec:  # 柱と線の灰色（#955）
             level_sheet(stage, level=ami_way_hooks.level_track)
         if spec["kind"] == "canal" and "look" in spec:  # 笠石の灰色と、水面の青（#988）
             level_sheet(stage, level=ami_way_hooks.level_canal)

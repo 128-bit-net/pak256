@@ -2159,7 +2159,7 @@ class HooksTest(unittest.TestCase):
                      'sheetlib["monorail_gate_fills"] = fills', 'parts["_gate_frames"]', 'if max(hits, default=0) < 4 or 1 in hits:',
                      'copy_track_profile(name, SPEC["base"])["ex_switches"] = False',
                      'profile = wayobj_profile(name, catalog.profile("ami_tram") + "_catenary")',
-                     'install_tram(profile)\n        check = shift_tram_poles()\n        return lambda: (R.track_sheet(name), check())',
+                     'install_tram(profile)\n        check = shift_tram_poles()\n        return lambda: (mask(lambda: R.track_sheet(name)), check())',
                      'SPEC["pole_shift"] / UNIT_M', 'if hits != {"x", "y"}:', 'cat_mast=True',
                      'check = shift_rail_poles() if SPEC.get("pole_shift") else None'):
             self.assertIn(line, text)
@@ -2736,7 +2736,7 @@ class DiagonalPoleTest(unittest.TestCase):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
             text = f.read()
         for line in ('names = ("cat_pole_mast", "cat_arm_mast")', 'cells.near_camera, hits = ami_way_hooks.masts_behind(cells.near_camera, names)',
-                     'behind = far_masts_back()\n        return lambda: (R.track_sheet(name), check and check(), behind())'):
+                     'behind = far_masts_back()\n        return lambda: (mask(lambda: R.track_sheet(name)), check and check(), behind())'):
             self.assertIn(line, text)
 
     def test_pole_shift_units(self):
