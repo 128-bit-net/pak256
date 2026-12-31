@@ -41,7 +41,6 @@ ELSEWHERE = {
     "demo_citycar.py": "doc_checks が simuconf.tab・demo.sve で選ぶ（pak は要らない）",
     "left_traffic.py": "test_left_traffic.py が同じ手で組む。信号の表と絵で選ばれる",
     "grain_check.py": "警告だけで、CI は落ちない",
-    "load_check.py": "画面なしの Linux の本体が要る",
 }
 
 
@@ -64,8 +63,9 @@ class FailedCaseTest(unittest.TestCase):
 
     def test_what_builds_the_pak(self):
         # 新しい種類の節の足し忘れ・消した物は、組んだ pak を見る検査だけが分かる（#1603・#1647）
-        for path in ("objects/industry/x/field.yaml", "infra/road/x/x.dat", "tools/pak_meta.py", "tools/removed_names.txt",
-                     "demo/demo.sve", "config/simuconf.tab"):
+        scripts = [f"tools/{c[0]}" for chain in P.PAK_CHECKS for c in chain]
+        for path in ("objects/industry/x/field.yaml", "infra/road/x/x.dat", "tools/build.py", "tools/pak_meta.py",
+                     "tools/removed_names.txt", "demo/demo.sve", "config/simuconf.tab", *scripts):
             self.assertIn(P.PAK_JOB, _would(path), path)
         # way.json は build.py が読まない（dat との食い違いは test_ami_way.py が見る）
         for path in ("docs/a.md", "objects/industry/x/x.png", "infra/road/x/way.json", "infra/road/x/x.png", "config/menuconf.tab"):
@@ -76,7 +76,8 @@ class FailedCaseTest(unittest.TestCase):
         """CI の build ジョブに検査を足したら、手元で流すか、流さない理由をここに書く（#1647）。"""
         with open(os.path.join(P.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
             job = re.search(r"(?ms)^  build:\n(.*?)^  \w+:\n", f.read())[1]
-        found = set(re.findall(r"python3? -X utf8 tools/(\S+\.py)", job))
+        job = re.sub(r"(?m)^\s*#.*$", "", job)
+        found = set(re.findall(r"\btools/([\w/]+\.py)\b", job))
         here = {"build.py"} | {c[0] for chain in P.PAK_CHECKS for c in chain}
         self.assertEqual(found, here | set(ELSEWHERE))
         self.assertEqual(here & set(ELSEWHERE), set())
@@ -98,6 +99,8 @@ class PakChecksTest(unittest.TestCase):
 
         def tool(script, *args):
             calls.append(script)
+            if script == "check_zip.py":  # 引数なしだと dist/ のほかの zip を見る
+                self.assertEqual(args, (P.PAK_ZIPS[0],))
             return script not in fail, f"{script} のログ\n"
 
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(P, "ROOT", tmp), mock.patch.object(P, "run_tool", side_effect=tool):

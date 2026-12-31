@@ -6,7 +6,7 @@
     python -X utf8 tools/pick_tests.py --record         # 全部のテストを流して、表（pick_tests_reads.json）を作り直す（約 6 分）
     オプション: --base <比べる先>（既定 origin/main）、--jobs <並べる本数>
 
-手元の早い気付きのための道具で、CI の代わりにしない。CI は全部を流す。redraw と、画面なしの本体に読ませる確かめ（load_check.py）はここでは流さない。
+手元の早い気付きのための道具で、CI の代わりにしない。CI は全部を流す。redraw と、画面なしの本体に読ませる確かめ（load_check.py の --sim）はここでは流さない。
 1 つでも落ちたら終了コード 1。
 
 選び方:
@@ -50,11 +50,12 @@ PAK_CHECKS = (
     (("check_demo.py",),),
     (("package.py", PICK_VERSION), ("check_zip.py", f"dist/pak256-{PICK_VERSION}.zip")),
     (("source_zip.py", PICK_VERSION),),
+    (("load_check.py",),),  # --sim（Linux の本体）を渡さないので、pak を直に読む方だけ
 )
 PAK_ZIPS = (f"dist/pak256-{PICK_VERSION}.zip", f"dist/source/pak256-{PICK_VERSION}-source.zip")
 PAK_FILES = ("demo/demo.sve", "config/simuconf.tab") + tuple("tools/" + n for n in (
     "build.py", "datgen.py", "pak_meta.py", "pakimage.py", "released_objects.py", "released_objects.json", "removed_names.txt",
-    "check_names.py", "check_demo.py", "package.py", "check_zip.py", "source_zip.py"))
+    "check_names.py", "check_demo.py", "package.py", "check_zip.py", "source_zip.py", "load_check.py"))
 PAK_JOB = "pak を組む検査"
 PAK_SECONDS = 40  # build.py が 33 秒、並べた検査が 7 秒（2026-12-31 の手元）
 USES_TABLE = ("test_pick_tests.py",)  # 表そのものの検査。見本のファイル名が中身にあるだけなので、中身の一致では選ばない
