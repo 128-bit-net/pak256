@@ -1611,8 +1611,10 @@ class HooksTest(unittest.TestCase):
                                 self.assertLessEqual(box[3], 258, f"{name} {row} 行 {col} 列の屋根より下が雪の絵で違う")
                         else:
                             self.assertLessEqual(box[3], 258, f"{name} {row} 行 {col} 列の屋根より下が雪の絵で違う")
-                        # 坂の上の端まで続く斜面の口は、日陰の向き（w）の雪は周りの日陰の坂の雪の色になる（#1420）
-                        shaded = col == 5 and ami_way.load_spec(found[name.split("/")[1]]).get("mound")
+                        # 坂の上の端まで続く斜面の口は、日陰の向き（w）の雪は周りの日陰の坂の雪の色になる（#1420）。
+                        # 草の盛りは、もう 1 つの日陰の向き（s）も日陰の坂の段で塗る（#1723）
+                        mound = ami_way.load_spec(found[name.split("/")[1]]).get("mound")
+                        shaded = col == 5 and mound or col == 3 and mound == "grass"
                         self.assertGreater(sum(snow.getpixel((256, 192))), 400 if shaded else 580, f"{name} {row} 行 {col} 列の屋根が白くない")
 
     def test_tunnel_mouth_has_no_dotted_line(self):
@@ -2557,6 +2559,62 @@ class MoundTest(unittest.TestCase):
                 self.assertGreater(summer[0] - summer[2], 20, (face, end))   # 土と草は赤が青より強い（黄緑の草。#1615）
                 self.assertGreater(snow[2] - snow[0], 5, (face, end))        # 雪は青白い
                 self.assertGreater(snow[2], summer[2] + 40, (face, end))
+
+    def test_grass_snow_is_stepped_with_a_rim(self):
+        """草の盛りの雪は、本体の雪の明るさの段だけで塗り（ぼかしで坂へ薄れない）、上の縁に影があり、奥を向く口の下の縁には影が無い（#1723）。"""
+        import numpy as np
+        from PIL import Image
+        M = ami_way.ami_way_mound
+        shape = M.Shape.around(4.66, 3.598, 3.03)
+        drawn = []
+        real = M.Mouth._snow
+
+        def keep(mouth, paint):
+            out = real(mouth, paint)
+            drawn.append((mouth, paint, out))
+            return out
+
+        def cast(face):
+            out = np.zeros((M.CELL, M.CELL, 4), np.float32)
+            part = out[M.WINDOW]
+            for z in np.arange(M.TOP, -0.001, -0.02):
+                x, y = M.point(z)
+                s, t = M.along(face, x, y)
+                new = (part[..., 3] == 0) & (s >= 0) & (s <= M.TILE) & (abs(t) <= 5)
+                part[new] = np.stack([x, y, np.full_like(x, z), np.ones_like(x)], -1)[new]
+            return out
+
+        def at(face, end, season, front):
+            return "nsew".index(face), season * 2 + front
+
+        with Image.open(os.path.join(ami_way.ROOT, M.GROUND)) as im:
+            ground = np.asarray(im.convert("RGB"))
+        sheet = np.empty((4 * M.CELL, 4 * M.CELL, 3), np.uint8)
+        sheet[:] = M.CLEAR
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(M.Mouth, "_snow", keep):
+            with open(os.path.join(folder, "shape.json"), "w", encoding="utf-8") as f:
+                json.dump(vars(shape), f)
+            for face in M.DIRS:
+                box = cast(face)
+                blank = np.zeros((M.CELL, M.CELL, 4), np.float32)
+                np.savez(os.path.join(folder, f"{face}.npz"), opened=np.array((), int), box=box, wall=blank, wall_snow=blank, wall_pos=blank)
+                for season in (0, 1):
+                    for front in (0, 1):
+                        r, c = at(face, "", season, front)
+                        sheet[r * 512:(r + 1) * 512, c * 512:(c + 1) * 512][box[..., 3] > 0] = (150, 130, 100)
+            M.apply(sheet, ground, folder, at, ("",), "grass")
+        self.assertEqual(len(drawn), 4)
+        for mouth, paint, out in drawn:
+            level = round(mouth.ground * 16)
+            steps = [level - 1, level, level + 1, level + 2 * np.sign(16 - level), min(level * 1.2, 17.0), level * 0.76]
+            colors = np.stack([paint.snow(np.full_like(mouth.s, k / 16)) for k in steps])
+            earth = mouth.earth
+            self.assertTrue((colors == out).all(-1).any(0)[earth].all(), (mouth.face, "段に無い色"))
+            shadow = (out == colors[-1]).all(-1) & earth
+            self.assertGreater(int(shadow.sum()), 50, (mouth.face, "縁の影が無い"))
+            if mouth.face not in M.SEEN:
+                below = ~np.roll(mouth.earth | mouth.wall, -6, 0)
+                self.assertEqual(int((shadow & below).sum()), 0, (mouth.face, "下の縁に影"))
 
     def test_light_is_the_grounds(self):
         """面の明るさは、本体が地面の絵に掛ける光（LightTexture を 8 段に切った値 ÷ 16）と、平らと 2 段の坂で同じ。"""
