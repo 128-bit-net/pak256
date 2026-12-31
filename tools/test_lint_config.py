@@ -85,10 +85,17 @@ class LintConfigTest(unittest.TestCase):
                 self.assertEqual(lint_config.TOOL_ID_LIMITS[kind], limit)
                 ok = lint_config.check_menuconf([(1, f"{kind}[{limit - 1}] = 1,"), (2, "toolbar[0][0]=-")])
                 self.assertEqual([e for e in ok if "番号が違う" in e], [])
-                # 上限以上で許していない最初の番号は失敗する（許す番号は general 48・51、dialog 36〜40。下の別のテスト）
+                # 上限以上で許していない最初の番号は失敗する（許す番号は general 48・51、simple 37、dialog 36〜40。下の別のテスト）
                 first = next(n for n in range(limit, 100) if n not in lint_config.ALLOWED_BEYOND_LIMIT.get(kind, ()))
                 ng = lint_config.check_menuconf([(1, f"{kind}[{first}] = 1,"), (2, "toolbar[0][0]=-")])
                 self.assertTrue(any("番号が違う" in e for e in ng), ng)
+
+    def test_simple_tool_allowed_numbers(self):
+        # 通れる向きの矢印の表示 37 だけ通り、ほかの 36 以降は失敗する（#1729）
+        self.assertEqual(sorted(lint_config.ALLOWED_BEYOND_LIMIT["simple_tool"]), [37])
+        for n, ok in ((36, False), (37, True), (38, False), (40, False)):
+            errors = lint_config.check_menuconf([(1, f"simple_tool[{n}] = ,o"), (2, "toolbar[0][0]=-")])
+            self.assertEqual(not any("番号が違う" in e for e in errors), ok, (n, errors))
 
     def test_general_tool_allowed_numbers(self):
         # 停留所の撤去 48・ピペット 51 だけ通り、ほかの 48 以降は失敗する（#1219）

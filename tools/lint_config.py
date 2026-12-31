@@ -11,7 +11,7 @@
     - ツールバーの行が使う toolbar[N]・general_tool[N]・simple_tool[N]・dialog_tool[N] の定義がある
       （道具の行が無くても、ツールバーの行がアイコンの番号を書いていれば使える）
     - toolbar[0] 以外の段は、どこかの行から使われている
-    - 本家 125.0.1 と OTRP で番号が違う道具（general_tool 48〜・simple_tool 36〜・dialog_tool 36〜）を使っていない。ただし general_tool 48・51、dialog_tool 36〜40 は許す（#626・#1219）
+    - 本家 125.0.1 と OTRP で番号が違う道具（general_tool 48〜・simple_tool 36〜・dialog_tool 36〜）を使っていない。ただし general_tool 48・51、simple_tool 37、dialog_tool 36〜40 は許す（#626・#1219・#1729）
     - 1 つのキーに、違う道具（か違う引数）を割り当てていない
   行頭が空白の行は、本体が読み飛ばすので誤りにする
   cityrules.tab
@@ -35,10 +35,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 本家 125.0.1 と OTRP で番号が同じ最大の番号 + 1。これ以上の番号は両方で別の道具になるので使わない
 # （docs/config.md の「ツールの番号」）。本体のバージョンが変わったら見直す。
 TOOL_ID_LIMITS = {"general_tool": 48, "simple_tool": 36, "dialog_tool": 36}
-# 上限の外でも使ってよい番号（ユーザーの決定。docs/config.md の「ツールの番号」の「例外」）。
+# 上限の外でも使ってよい番号（docs/config.md の「ツールの番号」の「例外」）。
 # OTRP の一覧の窓 dialog 37〜40（#626。本家 125.0.1 では 37 ランキング・38 道の建設窓・39〜40 は無視される）と、
-# 停留所の撤去 general 48・ピペット general 51・経路探索 dialog 36（#1219。本家ではピペット・番号の外・チャット）
-ALLOWED_BEYOND_LIMIT = {"general_tool": frozenset({48, 51}), "dialog_tool": frozenset({36, 37, 38, 39, 40})}
+# 停留所の撤去 general 48・ピペット general 51・経路探索 dialog 36（#1219。本家ではピペット・番号の外・チャット）と、
+# 通れる向きの矢印の表示 simple 37（#1729。本家では全ウィンドウの巻き上げ）
+ALLOWED_BEYOND_LIMIT = {"general_tool": frozenset({48, 51}), "simple_tool": frozenset({37}), "dialog_tool": frozenset({36, 37, 38, 39, 40})}
 
 
 def over_limit(kind, num):

@@ -151,7 +151,7 @@ pak に 1 組の絵を、アドオンで差し替えられるかは確かめて�
 | `RibiArrow` | 通れる向き（北 1・東 2・南 4・西 8 の和） | 道路の上の矢印（下の図の後の説明） |
 | `PowerSource`・`PowerDest` | 0 止まっている・1 動いている | 変電所の絵（[送電線と変電所](./power.md)） |
 
-- `RibiArrow` の矢印は道路にだけ出ます（線路などには出ません）。出るのは、表示の設定の「交通設定」で `show connected directions` を入れたときと、道路を引く途中の下書きです。
+- `RibiArrow` の矢印は道路にだけ出ます（線路などには出ません）。出るのは、表示の設定の「交通設定」で `show connected directions` を入れたときと、道路を引く途中の下書きです。OTRP では、キー `o` でも切り替わります。`show directions only for oneway roads` を入れると、矢印は一方通行の道路にだけ出ます。
 - `PowerDest` が 4 枚以上のときは、`PowerSource`・`PowerDest` のどちらも、雪の所で 2・3 番を使います。両方を 4 枚にしてください。
 
 `Construction` の番号です。pak256 は 10 枚です。

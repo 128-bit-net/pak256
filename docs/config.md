@@ -146,7 +146,7 @@ pak256 の道路の名前（`pak256_road_city`・`pak256_road_cobble`・`pak256_
 船のツールバー（`toolbar[9]`。#154）は、水の道（`ways(3,0)`。`pak256_canal`）、運河の撤去（`general_tool[17]` の道の種類 3）、車庫（`buildings(33,3)`）、桟橋（`buildings(11,3)`。本体の `dock`）、岸壁（`buildings(36,3)`。本体の `flat_dock`）、運河の船着き場（`buildings(34,3)`）の順。
 
 - アイコンの番号は pak128 の並びのまま。GUI のアイコンは `objects/gui/` にあり（[gui.md](gui.md)）、この並びで描いてある。番号を足す・変えたら、`draw_gui.py` を流し直す（使う番号を `menuconf.tab` から読む）。OTRP の一覧の窓（`dialog_tool` 37〜40）も、一覧の段（`toolbar[13]`）が使うので同じに描く（下の「ツールの番号」の例外。`tools/test_gui.py` の `test_otrp_dialog_icons_in_toolbar` が、4 つとも `toolbar[13]` にあることを検査する）。ツールバーの行で書いた番号は BarTools の番号、道具の行の番号は種類ごとの表の番号。
-- 番号と道具の対応は、番号が同じ範囲だけを使う（例外は `general_tool` の 48・51 と `dialog_tool` の 36〜40。下の「ツールの番号」）。
+- 番号と道具の対応は、番号が同じ範囲だけを使う（例外は `general_tool` の 48・51、`simple_tool` の 37、`dialog_tool` の 36〜40。下の「ツールの番号」）。
 - 線路の道具（`toolbar[4]`。#46）と道路の道具（`toolbar[3]`）は、種類ごとの絞り込み（`ways(2,0)`・`ways(1,0)`、`buildings(33,2)` など）なので、`infra/` の線路・道路・橋・トンネル・車庫（線路は架線も）と、pak256 の停留所・駅がそのまま並ぶ。道路の段には、道路の信号機と標識（`signs(1)`。[signals.md](signals.md)）を置く。架線の物が無いので、架線の道具は置かない。線路の段には、信号（`signs(2)`。pak256 の信号と標識。[signals.md](signals.md)）と、信号の撤去（`general_tool[46]`。アイコンはバーの 47 番。#73）も入れた。信号の撤去の番号 46 は、本家 125.0.1 と OTRP で同じ範囲（0〜47）にある（`TOOL_REMOVE_SIGNAL`。本家のタグ `125.0.1` の `simmenu.h` の列挙の順）。
 - **狭軌の道具**（`toolbar[6]`。#633。路面電車の次。アイコンはバーの 59 番）は `ways(8,0)`・`ways(8,1)`・`bridges(8)`・`tunnels(8)`・架線（`wayobjs(8)`。#1546）・`signs(8)`・軌道の撤去（`general_tool[17]`。アイコンはバーの 58 番）・架線の撤去（`general_tool[33]` の道の種類 8）・信号の撤去（`general_tool[46]`）・`buildings(33,8)`（車庫）・`buildings(34,8)`（駅）・`buildings(35,8)`（拡張）。物が無い間は並ばない行を、段 1 で先に全部入れた（段 2 以降で `menuconf.tab` を直さずに済ませるため）。名前は `NARROWGAUGETOOLS`。
 - **広軌の道具**（`toolbar[7]`。#654。狭軌の次。アイコンはバーの 61 番。本体の waytype は `maglev` で、リニアでなく広軌として使う）は `ways(6,0)`・`ways(6,1)`・`bridges(6)`・`tunnels(6)`・架線（`wayobjs(6)`。#1546）・`signs(6)`・軌道の撤去（`general_tool[17]`。アイコンはバーの 60 番）・架線の撤去（`general_tool[33]` の道の種類 6）・信号の撤去（`general_tool[46]`）・`buildings(33,6)`（車庫）・`buildings(34,6)`（駅）・`buildings(35,6)`（拡張）。狭軌と同じく、物が無い間は並ばない行を先に全部入れた。名前は `MAGLEVTOOLS`（ja「広軌ツール」。#367 が上書き済み）。広軌を足したときに、特殊・編集・一覧の段を 1 つずつ繰り下げた（特殊 `toolbar[11]`・編集 `toolbar[12]`・一覧 `toolbar[13]`）。
@@ -172,12 +172,12 @@ pak128 の `menuconf.tab` と本体の道具の一覧を比べ、番号が本家
 
 ### ツールの番号（本家 125.0.1 と OTRP の違い）
 
-`general_tool[N]`・`simple_tool[N]`・`dialog_tool[N]` の N は、本体の `simmenu.h` の列挙の番号。本家（125.0.1）と OTRP（OTRP-KUTAv6）で、後ろのほうの番号が違う（2026-11-25、[#18](https://github.com/128-bit-net/pak256/issues/18)）。pak256 は両方を対象にする（[concept.md](concept.md) の F）ので、**番号が違う範囲は `menuconf.tab` に入れない**（どちらかに合わせると、もう一方で別の道具になる）。**例外は `general_tool` の 48・51 と `dialog_tool` の 36〜40 だけ**（下の「例外」）。
+`general_tool[N]`・`simple_tool[N]`・`dialog_tool[N]` の N は、本体の `simmenu.h` の列挙の番号。本家（125.0.1）と OTRP（OTRP-KUTAv6）で、後ろのほうの番号が違う（2026-11-25、[#18](https://github.com/128-bit-net/pak256/issues/18)）。pak256 は両方を対象にする（[concept.md](concept.md) の F）ので、**番号が違う範囲は `menuconf.tab` に入れない**（どちらかに合わせると、もう一方で別の道具になる）。**例外は `general_tool` の 48・51、`simple_tool` の 37、`dialog_tool` の 36〜40 だけ**（下の「例外」）。
 
 | 種類 | 同じ番号（使ってよい） | 違う番号（入れない） | 本家 125.0.1 | OTRP |
 |---|---|---|---|---|
 | `general_tool` | 0〜47（と、例外の 48・51） | 48〜 | 48 ピペット・49 持ち主の設定（計 50） | 48 停留所の撤去・49 待ち貨物の消去・50 建物の所属の街の変更・51 ピペット… 58 市庁舎の移動まで（計 59。2026-12-17 に OTRP-KUTAv6 の `simmenu.h` で数え直した） |
-| `simple_tool` | 0〜35 | 36〜 | 36 地図の移動・37 全ウィンドウの巻き上げ・38 色変え・39 工場の在庫表示・40 操作の切り替え… 45 停留所の権限（計 46） | 36 道路標識の変更・37 ribi の表示・38 通知の切り替え・39 地図の移動・40 全ウィンドウの巻き上げ… 55（計 56） |
+| `simple_tool` | 0〜35（と、例外の 37） | 36〜 | 36 地図の移動・37 全ウィンドウの巻き上げ・38 色変え・39 工場の在庫表示・40 操作の切り替え… 45 停留所の権限（計 46） | 36 道路標識の変更・37 ribi の表示・38 通知の切り替え・39 地図の移動・40 全ウィンドウの巻き上げ… 55（計 56） |
 | `dialog_tool` | 0〜35（と、例外の 36〜40） | 36〜 | 36 チャット・37 ランキング・38 道の建設窓（計 39） | 36 経路探索・37 道の編集…（計 41） |
 
 - 出典: 本家は GitHub の `simutrans/simutrans` のタグ `125.0.1` の src/simutrans/tool/simmenu.h、OTRP は `128na/simutrans` の `OTRP-KUTAv6` の `simmenu.h`。列挙の番号を機械で比べた。aburch のミラーには 125.0.1 のタグが無い（master は 124.5.1 の開発版で、道具の列挙は 125.0.1 と同じ）。
@@ -188,6 +188,9 @@ pak128 の `menuconf.tab` と本体の道具の一覧を比べ、番号が本家
   - `general_tool[48]`: 本家ではピペット。停留所を消すの絵のボタンと `q` で、ピペットが動く。
   - `general_tool[51]`: 本家では番号の外（本家は 50 個）。定義の行は黙って読まれず、ツールバーの行はログに警告が出て飛ばされる（空きは残らない）。
   - `dialog_tool[36]`: 本家ではチャット。1 人で遊んで知らせが無い間は出ない。ネットワークゲームでは経路探索の絵のボタンでチャットが開く。
+- 例外（2026-12-31 のユーザーの「onewayの進行方向矢印の表示切替をするショートカットはどれだっけ？」から起きた [#1729](https://github.com/128-bit-net/pak256/issues/1729)。進捗管理の割り当て）: 通れる向きの矢印の表示（`simple_tool[37]`。キー `o`。pak128 と同じ）を、キーだけで入れる（ボタンは無い）。本家 125.0.1 の 37 は全ウィンドウの巻き上げで、本家では `o` で窓が巻き上がる（ソースを読んだだけで、実機では動かしていない）。番号は本家にもあるので、読み込みの警告は出ない。
+  - ツールバーにボタンを置くときの注意: 本体の既定（`reselect_closes_tool = 1`）では、選ばれている状態（矢印が出ている間）のボタンをもう一度押すと、道具が呼ばれず調査の道具に戻り、矢印は消えない（`gui/tool_selector.cc` の `infowin_event`。2027-01-01 に OTRP v64_3_1 で確かめた。`reselect_closes_tool = 0` では消えた）。キー `o` は道具を直に呼ぶので切り替わる（コードの読み。キーは送っていない）。
+  - 日本語の表示でも、交通設定の `show connected directions`・`show directions only for oneway roads` は英語のまま出る（2027-01-01、pak_dev の v64_3_1）。
 - 検査: `tools/lint_config.py` が、違う範囲の番号が `menuconf.tab` に出るとエラーにする（`TOOL_ID_LIMITS`。例外の番号は `ALLOWED_BEYOND_LIMIT`）。本体のバージョンが変わったら、この表と `TOOL_ID_LIMITS` を見直す。
 - どうしても入れたい道具が出たら、pak を本家用・OTRP 用に分けて同梱するかを別に決める。
 
