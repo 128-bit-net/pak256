@@ -846,7 +846,7 @@ class VehicleDrawTest(unittest.TestCase):
 
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
-        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p and os.sep + "cargo_drone_heavy" + os.sep not in p and os.sep + "airship" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）
+        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p and os.sep + "cargo_drone_heavy" + os.sep not in p and os.sep + "airship" + os.sep not in p and os.sep + "balloon" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）。飛行船と気球は lta_post.main
         self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL) + len(SHIPS))
         ships = {s["stem"]: s for s in ship_module().VEHICLES}
         for i, path in enumerate(scripts):
@@ -1061,7 +1061,7 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
-AIR = tuple(s for s in blender_stems("air") if s not in ("helicopter", "cargo_drone", "cargo_drone_heavy", "airship"))  # Blender で描く飛行機（ヘリは HelicopterTest、ドローンは CargoDroneTest、飛行船は AirshipTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
+AIR = tuple(s for s in blender_stems("air") if s not in ("helicopter", "cargo_drone", "cargo_drone_heavy", "airship", "balloon"))  # Blender で描く飛行機（ヘリは HelicopterTest、ドローンは CargoDroneTest、飛行船は AirshipTest、気球は BalloonTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
 AIR_DIR = os.path.join(ROOT, "objects", "vehicle", "air")
 AIR_LARGE = ("airliner_a350", "airliner_large")  # 1024 のセル（原点 (512, 576)）。ほかは 512
 
@@ -1218,6 +1218,22 @@ class AirshipTest(unittest.TestCase):
         for cell in cells:  # どの向きも絵があり、8 向きは別の絵
             self.assertIsNotNone(cell.getchannel("A").getbbox())
         self.assertEqual(len({cell.tobytes() for cell in cells}), 8)
+
+
+class BalloonTest(unittest.TestCase):
+    """熱気球（#1714）の絵と表。球の直径は表を作る値と同じで、シートは 1 行に 8 向き。"""
+
+    def test_model_diameter_matches_the_table_and_sheet_has_eight_directions(self):
+        spec = importlib.util.spec_from_file_location("draw_aircraft_for_balloon_test", os.path.join(AIR_DIR, "draw_aircraft.py"))
+        da = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(da)
+        folder = os.path.join(AIR_DIR, da.BALLOON["dir"])
+        tree = read_tree("balloon.py", os.path.join(folder, "blender"))
+        self.assertAlmostEqual(assigned(tree, "D"), da.BALLOON["real_length_m"])
+        with Image.open(os.path.join(folder, "balloon.png")) as im:
+            self.assertEqual(im.size, (512 * 8, 512))
+            for d in range(8):  # どの向きも絵がある
+                self.assertIsNotNone(im.crop((512 * d, 0, 512 * (d + 1), 512)).convert("RGBA").getchannel("A").getbbox())
 
 
 class CargoDroneTest(unittest.TestCase):
