@@ -71,22 +71,28 @@ TUNNELS = [f"infra/{folder}/pak256_{name}_tunnel/pak256_{name}_tunnel.png"
 CELL = 512  # 坑口のシートの 1 マス。0 行目の 2〜5 列目が、夏の 1 マスの口の奥の絵（backimage[n・s・e・w][0]）
 
 
-def soil_fraction(image, column):
-    """マスの中の透明でない画素のうち、土の色（赤が青より 28 以上高い明るさ中くらいの茶色）の割合"""
+def soil_fraction(image, column, grass=False):
+    """マスの中の透明でない画素のうち、土の色（赤が青より 28 以上高い明るさ中くらいの茶色）の割合。grass なら、黄緑の草の色（#1615。緑も青より
+    28 以上高く、赤が緑より 24 を超えて低くない）も数える"""
     cell = image.crop((column * CELL, 0, (column + 1) * CELL, CELL)).convert("RGB")
     colors = [(count, color) for count, color in cell.getcolors(CELL * CELL) if color != CLEAR]
-    soil = sum(count for count, (r, g, b) in colors if r - b >= 28 and 90 <= r <= 200 and r >= g > b)
+    soil = sum(count for count, (r, g, b) in colors if r - b >= 28 and 90 <= r <= 200 and r >= g > b or grass and g - b >= 28 and g - r <= 24 and 80 <= g <= 180)
     return soil / sum(count for count, _ in colors)
 
 
 class TunnelSoilTest(unittest.TestCase):
-    def test_summer_roof_has_soil(self):
-        """坑口の上の面の土（#1027）。コンクリートの屋根のままだと、割合は 0.01 未満。"""
+    def test_summer_roof_is_soil_or_concrete(self):
+        """坑口の上の面は、草地（way.json の mound が grass）なら草と土（#1027・#1615）、コンクリートの覆いなら土の色はほぼ無い（#1615。線路・広軌の正面の石積みの壁の黄土色が、0.09 ほど数えられる）。"""
+        specs = ami_way.specs()
         for sheet in TUNNELS:
+            cover = ami_way.load_spec(specs[os.path.splitext(os.path.basename(sheet))[0]])["mound"]
             with Image.open(os.path.join(ROOT, sheet)) as image:
                 for column in range(2, 6):
                     with self.subTest(sheet=sheet, column=column):
-                        self.assertGreater(soil_fraction(image, column), 0.3)
+                        check = self.assertGreater if cover == "grass" else self.assertLess
+                        check(soil_fraction(image, column, cover == "grass"), 0.3 if cover == "grass" else 0.15)
+                        if cover == "grass":  # 茶色の土に戻っていない（黄緑の草。#1615）
+                            self.assertGreater(soil_fraction(image, column, True) - soil_fraction(image, column), 0.3)
 
     def test_look_is_a_tool_file(self):
         """坑口の見た目の部品が変わったら描き直す。"""

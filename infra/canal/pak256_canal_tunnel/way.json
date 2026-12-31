@@ -2,7 +2,7 @@
   "kind": "canal_tunnel",
   "base": "ami_monorail_straddle_tunnel",
   "look": "stone",
-  "mound": true,
+  "mound": "grass",
   "dat": {
     "intro_year": 1900,
     "waytype": "water",

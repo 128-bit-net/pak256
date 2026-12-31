@@ -161,7 +161,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `run_tests.py`・`test_run_tests.py` | `tools/test_*.py` を、ファイルごとの別のプロセスで並べて流す（`--jobs`。既定は CPU の数。`--shard i/n` はファイルを n 組に分けた i 組目だけ。CI の `test` ジョブが使う。`--docs` は文書を読む検査だけ）と、その検査 |
 | `pick_tests.py`・`pick_tests_reads.json`・`test_pick_tests.py` | 変えたファイルから、push の前に流すテストと文書の検査を選んで並べて流す道具と、テストごとの読むファイルの表（`--record` で作り直す）と、その検査（下の「手元で流すテスト」。#1501） |
 | `ci/docs_only.py`・`test_docs_only.py` | CI の `changes` のジョブが、変更が文書だけかを決める道具と、その検査（`site.yml` の paths も見る） |
-| `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` を記録する部品（`run_tests.py` と CI の `redraw` が使う） |
+| `ci/doc_trace/sitecustomize.py` | 検査と描き直しが開いた `.md` と、検査が書こうとしたリポジトリの中のファイルを記録する部品（`run_tests.py` と CI の `redraw` が使う） |
 | `ci/read_trace/sitecustomize.py` | 検査が開いた全部のファイルを記録する部品（`pick_tests.py --record` が使う） |
 | `ci/setup_makeobj.sh` | CI の Linux に makeobj を用意する。まず gh で本家の配布物を取り、取れなければ `ci.env` の `MAKEOBJ_FALLBACK_URL` から curl で取る（下の「クラウドの Claude Code」）。どちらも取れなければ理由を出して 0 以外で終わる |
 | `ci/setup_otrp.sh` | CI の Linux に、画面なしで動かす OTRP の公開版の実行ファイルを用意する（タグと zip の SHA-256 は `ci.env`。下の「本体に読ませる確かめ」） |
@@ -447,7 +447,7 @@ python -X utf8 tools/build.py
   - 縁石のある道路（地上の街の道路）の路側線と角: `profile` の `edge_line: false` で路側線を外し、`dims` の `road.edge_curb_corner_r`（4.2m = タイルの半幅 - 縁石の外の端）で T 字・十字などの角を丸める（AMI [#552](https://github.com/128na/simutrans-addon-dev/issues/552)）。`dims` の `road.edge_line` の 8.9m（縁石の下）は、AMI が路側線の位置から決める雪の帯などにも使う。
   - トンネルの口の奥と手前: AMI の `tunnel_sheet` の `clearance`・`slope_cut=True`。奥の絵（`backimage`）は口の全体、手前の絵（`frontimage`）は車両の手前に描く所で、車両の通る空間（車庫の入口の寸法。線路 4.0×7.6、モノレール 3.0×7.0。道路だけは車庫の 7.5 より広い 8.8×5.8。運河のトンネルは車庫の 6.0 でなく水面と同じ 9.5×8.0）を基準に分け、躯体は坂の面で切る。開口が手前を向く口（`backimage[w]`・`[n]`）の奥の絵には、道の直線の絵をタイルの境をはさむ内外を各 x で 1 画素ずつ写す（`extend_mouths`。運河の口だけは、水面でない画素を境の外の 1 行にだけ写す。拡大表示で本体の切り抜きが境の画素を抜き、点線になるのを覆う。[#431 の記録](records/2026-12-10_portal-dots.md)）。線路とモノレールの口の躯体の幅は AMI と同じタイルいっぱいにする（`dims.json` に `tunnel.hood_half` を書かない。細くすると出入りする車体がはみ出す）。雪の絵の行の描き方は、下の差し替えの一覧の「トンネルの口の雪」。
   - 高架の橋脚の頭の梁と両端への寄せ: `dims` の `pier.cap_across`・`cap_d`・`cap_end_d`・`end_inset`（線路は 10.8・1.2・0.5、道路は 22.2・1.2・0.5。梁の厚み `cap_d`（柱の所）・`cap_end_d`（端）は線路と道路で同じ値（[#435](https://github.com/128-bit-net/pak256/issues/435)、判断 200）。梁の幅は桁の幅（床の半幅 − 内寄せ）の 2 倍にそろえる（[#434](https://github.com/128-bit-net/pak256/issues/434)）、`end_inset` はどちらも 0）。梁の幅と厚みは、`dims.json`・`way.json` の写し・[規格の表](../site/spec/elevated.md)が合っていることを `tools/test_pier_cap_dims.py` が検査する。
-  - アイコンとカーソル: 描いた後に AMI の `icons.py` を、設定 `tools/icons_config.json`（環境変数 `ICONS_CONFIG`。中身は [GUI の絵](../site/spec/gui.md) の「道のアイコンとカーソルの中身」）で呼ぶ。物ごとに描画の作業フォルダの写しに書いてから置く。描画と加工の最後に、アイコンのセルは `tools/way_icons.py` が 48px の物に描き直す（AMI の 32px の物は本体が拡大してぼやける。[#553](https://github.com/128-bit-net/pak256/issues/553)。カーソルは AMI の物。道具だけを直したときは `python -X utf8 tools/way_icons.py` で、Blender なしで描き直せる。ただし `way_icons.py` は描き終えた印が見るので、次の `ami_way.py render` は全部を描き直す）。トンネルは中の道、架線は下に敷く道の絵を読むので、それらを先に描く。高架の橋脚は、アイコンとカーソルの後に道の絵の下に重ねる（`compose_piers`。AMI のアイコンとカーソルは道だけ。pak256 の 48px のアイコンは、この後に橋脚ごと描く）。直線と坂は梁の無い柱を、線の向きの両端（`pier.end_inset` が 0）に床の端寄りの 2 本ずつ、ほかは梁の付いた中央の 1 本（[#480](https://github.com/128-bit-net/pak256/issues/480)）。中央の柱の梁の端が、柱の足元につながらず床の下に浮いて残る画素は消す（`ami_way_hooks.floating_pier`）。道路と線路の高架は、直線の角の先が曲がりの外に出っ張るので、直線の後ろの絵だけを切る（`ami_way_hooks.corner_tips`。曲がりの代わりに来うる絵が全部覆う画素だけ。手前の絵まで切ると、直線の並びの継ぎ目に線が 1 本増える。[#1300](https://github.com/128-bit-net/pak256/issues/1300)）。柱の下端は地面の高さで止め、線路は床を `drop` 下げる分だけ柱の上端を下げる（基準面ごと下げると手前へずれて下が欠ける）。両端の柱は、隣のタイルの柱との間に 1px の筋が出ないよう、奥の向きにずらして 2 回貼る（`ami_way_hooks.leg_unders`。[#499](https://github.com/128-bit-net/pak256/issues/499)）。踏切には作らない（描画が書く絵のまま）。
+  - アイコンとカーソル: 描いた後（土の道・コンクリートの道・石畳の道と石の路面軌道は、路面の色ぞろえと粒を先にかける。後だとカーソルは古い路面の写しのまま残り、灰色そろえが速さの札まで灰色にする。[#1681](https://github.com/128-bit-net/pak256/issues/1681)）に AMI の `icons.py` を、設定 `tools/icons_config.json`（環境変数 `ICONS_CONFIG`。中身は [GUI の絵](../site/spec/gui.md) の「道のアイコンとカーソルの中身」）で呼ぶ。物ごとに描画の作業フォルダの写しに書いてから置く。描画と加工の最後に、アイコンのセルは `tools/way_icons.py` が 48px の物に描き直す（AMI の 32px の物は本体が拡大してぼやける。[#553](https://github.com/128-bit-net/pak256/issues/553)。カーソルは AMI の物。道具だけを直したときは `python -X utf8 tools/way_icons.py` で、Blender なしで描き直せる。ただし `way_icons.py` は描き終えた印が見るので、次の `ami_way.py render` は全部を描き直す）。トンネルは中の道、架線は下に敷く道の絵を読むので、それらを先に描く。高架の橋脚は、アイコンとカーソルの後に道の絵の下に重ねる（`compose_piers`。AMI のアイコンとカーソルは道だけ。pak256 の 48px のアイコンは、この後に橋脚ごと描く）。直線と坂は梁の無い柱を、線の向きの両端（`pier.end_inset` が 0）に床の端寄りの 2 本ずつ、ほかは梁の付いた中央の 1 本（[#480](https://github.com/128-bit-net/pak256/issues/480)）。中央の柱の梁の端が、柱の足元につながらず床の下に浮いて残る画素は消す（`ami_way_hooks.floating_pier`）。道路と線路の高架は、直線の角の先が曲がりの外に出っ張るので、直線の後ろの絵だけを切る（`ami_way_hooks.corner_tips`。曲がりの代わりに来うる絵が全部覆う画素だけ。手前の絵まで切ると、直線の並びの継ぎ目に線が 1 本増える。[#1300](https://github.com/128-bit-net/pak256/issues/1300)）。柱の下端は地面の高さで止め、線路は床を `drop` 下げる分だけ柱の上端を下げる（基準面ごと下げると手前へずれて下が欠ける）。両端の柱は、隣のタイルの柱との間に 1px の筋が出ないよう、奥の向きにずらして 2 回貼る（`ami_way_hooks.leg_unders`。[#499](https://github.com/128-bit-net/pak256/issues/499)）。踏切には作らない（描画が書く絵のまま）。
   - 高架のモノレールの門の雪: 梁の上は AMI が描く。桁受けと基礎の上は `ami_way_concrete.snowed`（下の「モノレールの桁と門」）。
 - **AMI の中の差し替え**: 寸法の口（`dims`）や描き分けで足りない所は、`tools/ami_way_blender.py`・`ami_way.py` の中で AMI の表や関数を差し替える（AMI のファイルは直さない。「差し替え:」の注記を付ける）。pak256 だけに要る差し替えは pak256 に置いたままにし、AMI に口は足してもらわない（[記録](records/2026-12-09_ami-hooks.md)）。今の差し替えは次のとおり。
   - 運河のトンネルの口: AMI のモノレールの坑口の部品を使い、路面を水面の材質にして、奥を暗くする（護岸と笠石は描かない。`ami_way_canal_tunnel.py`。#1222）。部品の全部に当たらなければ描くときに止まる。
@@ -492,9 +492,11 @@ python -X utf8 tools/build.py
   - 道路・軌道・運河の質感（`road`・`road_elevated`・`road_bridge`・`road_tunnel`・`tram`・`canal`。[#988](https://github.com/128-bit-net/pak256/issues/988)、[記録](records/2026-12-23_road-canal-redraw.md)）: `look` を書いた物だけ、形（舗装の幅・縁石・白線・レール・水面・笠石・岸）は AMI の部品のまま、材質を `ami_way_surface` の物に替える（道路は `ROADS` の `patched`（街の道路）・`smooth`（街どうしの道路と、橋・高架・坑口の床）と、石畳の `SETTS` の `setts`（舗装の代わりに、道に直角の列の角石を描く。色は `pave` でなく `ami_way_hooks.level_setts` でそろえる。[#1408](https://github.com/128-bit-net/pak256/issues/1408)）、コンクリートの道の `MIDS` の `concrete`（版と目地を平面の絵で描く。縁石と白線は無い。描いた後の `ami_way_hooks.level_concrete` が、石畳と同じ色ぞろえの後に骨材の粒・細いひび・目地の縁の欠け・小さな穴を足す。[#1530](https://github.com/128-bit-net/pak256/issues/1530)・[#1616](https://github.com/128-bit-net/pak256/issues/1616)）、土の道の `DIRTS` の `dirt`（路面の床だけを残し、歩道・縁石・線は外す。縁は不ぞろいに抜いて地面を見せる。灰色はそろえず、描いた後の `ami_way_hooks.level_dirt` が土の粒と小石を足す。路面の絵の明るい小石は、升ごとに並ぶ筋にならないよう薄くする。[#1616](https://github.com/128-bit-net/pak256/issues/1616)）、軌道は `TRAMS` の `setts`（レールの外が敷石）と `cobble`（レールの間も石畳の道と同じ石。#1464）、運河は `CANALS` の `stone`）。`look` を省くと AMI の材質のまま。舗装の地（`asphalt`）は土の道を除くどの道も同じ物を使うので、境で色が変わらない。模様は升を真上から見た平面の絵で、升の 1 辺を周期にするので、隣の升と切れない。道路と軌道は、描いた後に `ami_way_hooks.level_pavement` で灰色をそろえる（土の道・石畳の道と軌道・コンクリートの道を除く。床は、部品のマスクの外の、舗装の明るさの画素だけ）。検査は `tools/test_way_surface.py`。踏切は道の絵を写すので、道を描き直したら踏切も描き直す（`road_below` の踏切は写さないので要らない）。
   - モノレールのトンネルの坑口の部品（#942）: AMI の躯体に笠石・口の縁・水抜きの穴を足し、材質を替える（`ami_way_portal.monorail`。部品は `dress`。呼ぶのは `ami_way_blender.tunnel_portal`）。穴の半幅と高さ・躯体の大きさ・色を引数で受け取り、線路や道路の坑口でも使える。穴の大きさと車両の通る空間は変えない。4 つの向き × 夏・雪に当たらなければ描くときに止まる。
   - 坑口の見た目（次の項目で塗り替える前の箱。[#1027](https://github.com/128-bit-net/pak256/issues/1027)）: 上の面に土の板をかぶせて小石と枯れ草を置き、縁の笠石は見せる。線路（標準軌・狭軌・広軌）は両端の壁と側面が切石積みで、口の上の梁・口の縁・笠石はコンクリート。道路とモノレールは全部コンクリートで、側面に水の跡（`ami_way_portal_look.blend`）。雪の絵は、土の代わりに雪の地面と同じ色の雪の板。雪の絵の笠石の内側の面は、日陰だと割れ目のような暗い線に見えるので、光の当たり方で変わらない雪の影の色で塗る（`SNOW_SIDE`・`snow_side`）。面の色を変えるだけでは笠石の影が 1 画素の線で残るので、きわの雪も笠石の高さ近くまで寄せる（`earth` の `drift`）。模様は升の座標で置き、隣の升の続きも場面に置くので、並んだ坑口の境で切れない。並べると同じ絵がくり返すので、目立つ大きさのむら・草の群れ・石は置かない。この段では絵の輪郭は変えない（足す物の高さを `_room` で抑える）。
-  - 坑口の上は坂に沿う土（`way.json` の `"mound": true`。6 つのトンネル全部。[#1353](https://github.com/128-bit-net/pak256/issues/1353)）: 上の「坑口の見た目」で描いた箱の、上の面・側面・壁の上の端を、真ん中が 2 段で両端が下がる低い壁と、坂へ続く土（雪の行は雪）に塗り替える（`ami_way_mound.py`。素材の壁の色と座標は `ami_way_mound_parts.py` が Blender で描く）。裾は不ぞろいに抜いて、本体が描く坂の地面を見せる。新しく塗るのは今の外形の内側だけで、口の中・道・壁の下の方は描いた画素のまま、本体が車両を隠すのに要る画素は必ず塗る。
+  - 坑口の上は、草の盛りかコンクリートの覆い（`way.json` の `"mound"` が `"grass"` か `"concrete"`。7 つのトンネル全部。[#1353](https://github.com/128-bit-net/pak256/issues/1353)・[#1615](https://github.com/128-bit-net/pak256/issues/1615)）: 上の「坑口の見た目」で描いた箱の、上の面・側面・壁の上の端を塗り替える（`ami_way_mound.py`。素材の壁の色と座標は `ami_way_mound_parts.py` が Blender で描く）。草地は低規格の狭軌・運河（60km/h）、コンクリートは道路・広軌・モノレール・線路・高速の線路（120km/h から）。上の面は正面の壁の上の縁の高さのまま奥へ続け、口より低くへこんで見えないようにする（前の土の盛りは手前を向く口で沈んでいた）。草の盛りは坂の上の端の角まで埋める（角を残すと、別の種類の口を隣に置いたとき、暗い坂の地面が三角に残る。[#1615](https://github.com/128-bit-net/pak256/issues/1615)）。新しく塗るのは今の外形の内側だけで、口の中・道・壁の下の方は描いた画素のまま、本体が車両を隠すのに要る画素は必ず塗る。
+  - 草地: 正面の壁の袖の高さまで満たした盛りに、くすんだ黄緑の草を塗る（`Paint`）。裾は不ぞろいに抜いて、本体が描く坂の地面を見せる。雪でない絵は全部の気候で 1 枚なので、濃い緑にはしない（前に緑を増やしたら砂漠と岩で緑の塊になった。[#1027](https://github.com/128-bit-net/pak256/issues/1027)・[#1353](https://github.com/128-bit-net/pak256/issues/1353)）。[#1615](https://github.com/128-bit-net/pak256/issues/1615) では温帯でのなじみを先にして、砂漠と岩では草を植えた盛りに見えることを受け入れた（[記録](records/2026-12-30_tunnel-top.md)）。雪の絵は雪。
+  - コンクリート: 平らな覆い板・明るい笠石・換気口の格子・まっすぐな擁壁（`Slab`・`Concrete`）。穴の狭い口（線路など）も、道路の口と同じ幅にする（`Slab.around`。袖が長く下がると両脇が大きな斜面になる）。上の面の両肩は、奥へまっすぐ戻して坂の上の端の角でぴったり合わせる（`Slab.top`。面取りを奥まで続けると、雪で坂の地面が三角に食い込んで見える）。
 
-    手前を向く口（n・w。画面の東と南の口）では、口の升にいる車両の後ろ側が坂の面の上に描かれる（本体は坂の上の端の線で切る）。この向きは、盛り上げを坂の上の端まで続く斜面にし、車両の空間（口の面から奥へ 16 単位 = 42m まで）が出る画素を手前の絵に必ず入れる（`hidden`。覆う幅は `Shape.half` が口の穴と車両の幅から決める。[#1420](https://github.com/128-bit-net/pak256/issues/1420)）。奥を向く口（s・e）は盛りのまま。道のある升は、道が北か西へつながると本体が地面をその辺の線で切り抜くので、外へ出る三角（地面が描かれない所）も抜かない。
+    手前を向く口（n・w。画面の東と南の口）では、口の升にいる車両の後ろ側が坂の面の上に描かれる（本体は坂の上の端の線で切る）。この向きは、土か覆いを坂の上の端の近くまで続け、車両の空間（口の面から奥へ 16 単位 = 42m まで）が出る画素を手前の絵に必ず入れる（`hidden`。[#1420](https://github.com/128-bit-net/pak256/issues/1420)）。奥を向く口（s・e）も同じ形。道のある升は、道が北か西へつながると本体が地面をその辺の線で切り抜くので、外へ出る三角（地面が描かれない所）も抜かない。
   - 奥を向く口（西・北）から出てくる車両（[#1041](https://github.com/128-bit-net/pak256/issues/1041)、[記録](records/2026-12-24_tunnel-mouth-trains.md)）: 口の下の縁の下に車体の細い線が、坂の面の外に車体の端が出る（レールカーではほぼ通過のたび。線路・広軌・モノレール・狭軌・道路で出て、道路の細い線は北の口だけ）。線路の西の口では v0.17.0 の pak でも短い尾が出る。直さない。手前の絵を下げる案は壁が地面より下へはみ出し、坂の外まで広げて地面の模様で覆う案は地面が気候と雪で変わって合わないと見たため（後の案の絵は作っていない）。
     - 車両がまるごと山の上に描かれるのは、本体の簡易描画（早送り中・FPS が落ちたとき）が口の升の車両を切り取らないため。pak の絵のせいではなく、本体も対応は要らない（[128na/simutrans#47](https://github.com/128na/simutrans/issues/47)）。見た目の確かめの撮り方は [game-check.md](game-check.md) の「簡易描画」。
     - はみ出しは出てくるときに出る。止めた画面を 1 枚撮るだけで確かめると見逃す（一時停止した直後には出ず、画面を遠くへ動かして戻すと出る起動がある）。走らせたままのコマ送りと、止めて画面を動かして戻す撮り方の両方で、何回も確かめる。
@@ -551,6 +553,22 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 - 橋の `backimage2`・`backpillar2` は足さない（本体が 2 段以上でも `backimage` を使う。[記録](records/2026-12-09_bridge-deck.md)）。
 - 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は、AMI の dat にあれば外さずそのまま組む（道路の `ami_road_trunk` 系は #425 で外さなくした。橋・トンネルの dat には無い）。
 - 壁・基盤の way-object は扱わない。踏切にアイコンは無く、跳ね橋の形は AMI のまま（遮断機は無い）。
+
+### 斜めの道が付く丁字路の絵
+
+斜めの道（曲がりを交互に並べた道）が丁字路の枝に付くと、丁字路の升は、いつもの丁字の絵（`image[nse]` など）でなく、**切り替わりの絵**（`image[nse1]`・`image[nse2]` など。雪は `[1]`）で描かれる。斜めの道に限らず、枝の隣の升が曲がりなら同じになる。本体の自動の選び方で、道・線路などの種類を問わない。
+
+| 丁字の形（枝の向き） | 枝の隣の曲がりが向かう先 → 絵 |
+|---|---|
+| `nse`（東） | 北 → `nse2`、南 → `nse1` |
+| `new`（北） | 東 → `new2`、西 → `new1` |
+| `nsw`（西） | 南 → `nsw2`、北 → `nsw1` |
+| `sew`（南） | 西 → `sew2`、東 → `sew1` |
+
+- 枝の隣の升がまっすぐなら `image[nse]` など。切り替わりの絵を持たない dat（`image[new2][0]` などが無い）でも `image[nse]` などで描かれる。
+- 枝の隣の曲がりの升は、その先も斜めに続けば斜めの絵（`diagonal[..]`）になる。丁字の升と斜めの絵の境目でつながっているかも見る。
+- 丁字の升そのものは曲がりでないので、`diagonal[..]` の絵にはならない。
+- 確かめた所（2026-12-31、本体 [`OTRP-KUTAv6` の `5826c458`](https://github.com/128na/simutrans/tree/5826c4586e870deebcf21ed4be9f54726f7984af) のソース。ゲームでは見ていない）: `boden/wege/weg.cc` の `weg_t::select_switch_image`（枝の隣の升を見る）と `weg_t::calc_diagonal`、`descriptor/writer/way_writer.cc` の `ribi_codes`（dat のキーの並び）。
 
 ## 配布の zip と CI
 
@@ -648,6 +666,7 @@ python -X utf8 tools/pick_tests.py
 - 表は、テストが実際に開いたファイルの記録。テストを足した・読むファイルを広げたときは、`python -X utf8 tools/pick_tests.py --record` で作り直してコミットする（全部のテストを流すので数分かかる）。作り直す前でも、表に無いテストは中身の文字列で選ぶ。
 - 絵・表・描くスクリプトを変えると、広く読むテスト（`test_redraw_select.py`・`test_stations.py` など）も選ばれて、数分かかる。
 - 1 つだけ流すときは `python -X utf8 -m unittest discover -s tools -p "test_<名前>.py"`。
+- テストは、git が追跡しているファイルに書かない。書く先は一時フォルダにする（描くスクリプトは `--out`）か、保存を偽物にする。`Image.save` などは開いた時に中身を空にするので、並べて流す別のテストがその間に読むと `UnidentifiedImageError` などで落ちる。書き終わると中身が同じに戻り、git の差分には出ない（[#1672](https://github.com/128-bit-net/pak256/issues/1672)）。`run_tests.py` と `pick_tests.py` は、書いたテストを失敗にする（`git`・`makeobj` など Python の外で書く物は見つけられない）。
 - 同じ作業ツリーで pak を組む処理（`build.py` を流す道具）どうしは待つ。`build.py` が `build/build.lock` に OS のファイルの鍵をかけ、待つときは組んでいるプロセスの PID と始めた時刻を 1 行出す。15 分たっても取れなければ失敗にする。別の作業ツリーは待たない（[#1619](https://github.com/128-bit-net/pak256/issues/1619)）。
 - 鍵で防ぐのは組む処理どうしだけ。撮影や検査が `build/pak` を読んでいる間（撮影を任せている間も）は、同じ作業ツリーで組み直さない。
 
@@ -785,7 +804,8 @@ python -X utf8 tools/page_shot.py --out work/x.png http://localhost:4391/pak256/
 
 - ページは `/` で始まる道筋（サイトの `/pak256` の後ろ）か、`http://` の URL。道筋のときは `--port` が要る。Git Bash では、出力先を `C:/…` の形にし、頁は URL の全体で渡す（`/c/…` の出力先や `/` で始まる引数は、別のパスに化けることがある。道筋で渡すなら `MSYS_NO_PATHCONV=1` を前に付ける）。
 - 出力は `--out`（1 ページ）か `--out-dir`（ファイル名は道筋から。`/spec/tree.html` は `spec-tree.png`）。幅の既定は 1280。
-- 画像を全部読み込ませてから（遅延読み込みの画像も）、高さを測って撮る。読み込めなかった画像があれば、その URL を出して、そのページは撮らずに失敗にする（終了コード 1。撮れたページの PNG は残る）。ページが HTTP 4xx・5xx を返したとき（ページ名の打ち間違い）と、高さが 16000px を超えるページも失敗にする。
+- 画像を全部読み込ませてから（遅延読み込みの画像も）、高さを測って撮る。読み込めなかった画像があれば、その URL を出して、そのページは撮らずに失敗にする（終了コード 1。撮れたページの PNG は残る）。ページが HTTP 4xx・5xx を返したとき（ページ名の打ち間違い）も失敗にする。
+- 高さが 16000px を超えるページは、上から分けて `<名前>.part1.png`・`<名前>.part2.png` … に撮る（高さが 96000px を超えるページは失敗にする）。
 - Edge は `--user-data-dir` を一時のフォルダにして起動し、終わったら起動した PID を木ごと閉じて一時のフォルダを消す。Edge の場所は `C:\Program Files (x86)\Microsoft\Edge\Application\` か `C:\Program Files\Microsoft\Edge\Application\`、違う所なら環境変数 `PAK256_EDGE`。
 - `vitepress preview` の止め方は、`Get-NetTCPConnection -LocalPort <ポート> -State Listen` の `OwningProcess` で PID を引き、自分の worktree の物か確かめてから `Stop-Process -Id <PID>`。
 - 検査は `tools/test_page_shot.py`（ブラウザは起動しない。URL・出力名・画像と HTTP の状態と高さの判定・1 ページの失敗で残りを止めないこと・失敗しても Edge を閉じて一時のフォルダを消すこと・WebSocket の組み立て。画像を読み込ませる JavaScript は実機の確かめだけ）。

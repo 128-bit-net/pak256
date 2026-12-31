@@ -2,7 +2,7 @@
   "kind": "monorail_tunnel",
   "base": "ami_monorail_straddle_tunnel",
   "weathering": {"beam": 0.85},
-  "mound": true,
+  "mound": "concrete",
   "dat": {
     "intro_year": 1930,
     "topspeed": 150,

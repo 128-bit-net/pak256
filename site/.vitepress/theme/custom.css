@@ -20,8 +20,59 @@
   border-radius: 3px;
 }
 
-/* 幅 960〜1279px では、ヘッダの項目が右にはみ出して切れるので詰める（#1584）。 */
-@media (min-width: 960px) and (max-width: 1279px) {
+/* 既知の問題の頁（known-issues.md）の表。版の列は折り返さず、携帯の幅では 1 件を縦に並べる。 */
+.known-issues .vp-doc table {
+  display: table;
+  width: 100%;
+}
+.known-issues .vp-doc th:first-child,
+.known-issues .vp-doc td:first-child {
+  word-break: normal;
+}
+@media (min-width: 640px) {
+  .known-issues .vp-doc th:nth-child(n + 3),
+  .known-issues .vp-doc td:nth-child(n + 3) {
+    white-space: nowrap;
+  }
+  .known-issues .vp-doc th:nth-child(2),
+  .known-issues .vp-doc td:nth-child(2) {
+    min-width: 9em;
+  }
+  /* 直った物の表は 2 列目も版 */
+  .known-issues .vp-doc .fixed td:nth-child(2),
+  .known-issues .vp-doc .fixed th:nth-child(2) {
+    min-width: 0;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 639px) {
+  .known-issues .vp-doc thead {
+    display: none;
+  }
+  .known-issues .vp-doc table,
+  .known-issues .vp-doc tbody,
+  .known-issues .vp-doc tr,
+  .known-issues .vp-doc td {
+    display: block;
+  }
+  .known-issues .vp-doc tr {
+    padding: 6px 0;
+    border-top: 1px solid var(--vp-c-divider);
+  }
+  .known-issues .vp-doc td {
+    padding: 2px 4px;
+    border: none;
+  }
+  .known-issues .vp-doc td:nth-child(2)::before { content: "避け方: "; font-weight: 600; }
+  .known-issues .vp-doc td:nth-child(3)::before { content: "出た版: "; font-weight: 600; }
+  .known-issues .vp-doc td:nth-child(4)::before { content: "最後に確かめた版: "; font-weight: 600; }
+  .known-issues .vp-doc .fixed td:nth-child(2)::before { content: "出た版: "; }
+  .known-issues .vp-doc .fixed td:nth-child(3)::before { content: "直った版: "; }
+}
+
+/* 幅 960〜1439px では、ヘッダの項目が右にはみ出して切れるので詰める（#1584・#1539）。
+   1280〜1439px は、左の目次がある頁の分が足りない。 */
+@media (min-width: 960px) and (max-width: 1439px) {
   .VPNavBarMenuLink {
     padding: 0 6px !important;
     font-size: 13px !important;
@@ -30,7 +81,7 @@
     display: none;
   }
 }
-@media (min-width: 960px) and (max-width: 1023px) {
+@media (min-width: 960px) and (max-width: 1087px) {
   .VPNavBarMenuLink {
     padding: 0 4px !important;
     font-size: 12px !important;
@@ -60,5 +111,21 @@
     word-break: normal;
     min-width: 8.5em;
     max-width: 8.5em;
+  }
+}
+
+/* 幅 768〜959px は、ヘッダの項目が右にはみ出すので、携帯と同じ畳んだメニューにする（#1539）。 */
+@media (min-width: 768px) and (max-width: 959px) {
+  .VPNavBarMenu,
+  .VPNavBarAppearance,
+  .VPNavBarSocialLinks,
+  .VPNavBarExtra {
+    display: none !important;
+  }
+  .VPNavBarHamburger {
+    display: flex !important;
+  }
+  .VPNavScreen {
+    display: block !important;
   }
 }
