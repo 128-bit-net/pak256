@@ -595,10 +595,11 @@ class LifecycleTest(Base):
         with mock.patch.object(game.subprocess, "run", no_taskkill):
             with g:
                 proc = g.proc
-                real_wait, real_kill = proc.wait, proc.kill
+                real_wait = proc.wait
                 proc.wait = lambda timeout=None: real_wait(timeout=0.2)
                 proc.kill = mock.Mock(side_effect=PermissionError("denied"))
-        self.addCleanup(lambda: (real_kill(), real_wait(timeout=10)))
+        # kill() で止めると、終わる途中のプロセスには断られて returncode だけが決まり、wait() が終わりを待たずに戻る（#1683）
+        self.addCleanup(lambda: (real_run(["taskkill", "/PID", str(proc.pid), "/F"], capture_output=True), real_wait(timeout=10)))
         self.assertIsNone(g.job)  # 片付けまで進んだ
         self.assertTrue(g.left_over)  # 残ったことを知らせ、作業フォルダは消さない
         self.assertTrue(os.path.isdir(self.work))
