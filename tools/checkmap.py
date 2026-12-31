@@ -10,8 +10,9 @@
     python -X utf8 tools/checkmap.py --check-zip --env <検証環境> --port <ポート> --version v0.20.0 --pak <版の pak>
                                                                              … 添付する zip に手元のパスや名前が無く、ゲームで開けるか
     python -X utf8 tools/checkmap.py --env <検証環境> --port <ポート> --version v0.20.0 --reuse [保存データ] --drive left --shots 48 c3
-    python -X utf8 tools/checkmap.py --env <検証環境> --port <ポート> --version v0.20.0 --reuse --night --names pak256_canal_tunnel
                                                                              … 地図を作り直さず、出力を残して、保存データから撮る
+    python -X utf8 tools/checkmap.py --env <検証環境> --port <ポート> --version v0.20.0 --reuse --night --names pak256_canal_tunnel
+                                                                             … 保存データから、物を名前で選んで撮る
 
 出力は work/checkmap/<版>/。置けなかった物が 1 件でもあれば終了コード 1。
 """
