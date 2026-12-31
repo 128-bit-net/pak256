@@ -5,19 +5,24 @@
 床・レール・枕木の画素と dat の値が今の橋と同じで（標準軌だけは速さと値段が低速の橋の値。#1645）、
 今の橋の青い鋼が残らないことを見る。雪の脚だけは新しいセル（行 10）に持つ。
 """
+import json
 import os
 import re
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+sys.path.insert(0, os.path.join(ROOT, "objects", "bridge", "trestle", "blender"))
 import ami_way_hooks  # noqa: E402
+import render_trestle  # noqa: E402
 import way_icons  # noqa: E402
 
 CLEAR = (231, 255, 255)
@@ -90,6 +95,30 @@ class TrestleTest(unittest.TestCase):
             self.assertEqual((len(changed), changed[:5]), (0, []), f"{new}: 今の橋の床・レールの画素が変わった")
             self.assertEqual((len(left), left[:5]), (0, []), f"{new}: 青い鋼が残る")
             self.assertLess(cleared, 200, f"{new}: 端の手前の壁が消えすぎ")  # 消えるのは桁の端の下の数 px ずつ
+
+    def test_source_bridge_has_no_company_color(self):
+        """鉄橋の元の仮の橋は、会社の色を付けない（company_color: false）。狭軌は床の灰色をそろえる地上の線路を ground で指す（#1709）。"""
+        for key, name, ground in (("rail", "pak256_rail_light_bridge", None),
+                                  ("narrow", "pak256_narrow_rail_plain_bridge", "pak256_narrow_rail")):
+            source, light = render_trestle.THINGS[key][0], render_trestle.LIGHT.get(key)
+            written = {}
+
+            def run(cmd, **kw):
+                folder = os.path.join(root, os.path.dirname(source), cmd[cmd.index("render") + 1])
+                with open(os.path.join(folder, "way.json"), encoding="utf-8") as f:
+                    written.update(json.load(f), name=os.path.basename(folder))
+                with open(os.path.join(folder, written["name"] + ".png"), "wb") as f:
+                    f.write(b"sheet")
+
+            with tempfile.TemporaryDirectory() as root, mock.patch.object(render_trestle, "ROOT", root), \
+                    mock.patch.object(render_trestle.subprocess, "run", run):
+                for thing in filter(None, (source, light)):
+                    os.makedirs(os.path.join(root, thing))
+                    shutil.copy(os.path.join(ROOT, thing, "way.json"), os.path.join(root, thing))
+                render_trestle.draw_source(key, root)
+                with self.subTest(key):
+                    self.assertEqual((written["name"], written["company_color"], written.get("ground")), (name, False, ground))
+                    self.assertTrue(os.path.isfile(render_trestle.source_sheet(key, root)))
 
     def test_rail_deck_joins_the_light_rail(self):
         """標準軌の平らな床の線路（道床・まくらぎ・レール）は、低速の線路の地面の絵と同じ画素が多い。今の線路の絵とは違う。"""
