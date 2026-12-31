@@ -265,9 +265,11 @@ def demo_citycar():
 
 
 def run_test(name):
-    _, ok, _, _, _, out, docs = run_tests.run_module(name)
+    _, ok, _, _, _, out, docs, writes = run_tests.run_module(name)
     if docs and not run_tests.reads_docs(name):  # run_tests.py と同じく、CI で落ちる
         return False, out + f"文書を開いたのに run_tests.py --docs で流す物に入らない（{', '.join(docs)}）\n"
+    if writes:
+        return False, out + f"{run_tests.WROTE}（{', '.join(writes)}）\n"
     return ok, out
 
 
@@ -279,7 +281,7 @@ def record(jobs):
     names = sorted(test_names(), key=lambda n: -run_tests.WEIGHTS.get(n, 1))
     table, failed = {}, []
     with ThreadPoolExecutor(jobs) as pool:
-        for name, ok, _, _, seconds, out, seen in pool.map(run_tests.run_module, names):
+        for name, ok, _, _, seconds, out, seen, _ in pool.map(run_tests.run_module, names):
             print(f"  {name} {'ok' if ok else '失敗'} {seconds:.1f} 秒", flush=True)
             if not ok and name not in USES_TABLE:  # 表を見る検査は、作り直す前の表で落ちてよい
                 failed.append(name)
