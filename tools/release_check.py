@@ -797,8 +797,9 @@ def main(argv=None):
         own = os.path.normcase(os.path.realpath(work.path("saves")))
         if os.path.normcase(os.path.realpath(work.prev_saves)) == own:
             sys.exit("[release_check] --prev-saves に、この作業フォルダの saves/ は渡せない（prev-* の段が書き換える）")
+        # 段を流す子のプロセスには --only が渡らないので、自分の段だけを見る
         lacking = [work.load_save(s) for s in SCENES
-                   if any(step.startswith("load-") and step.endswith("-" + s) for step in chosen)
+                   if any(step.startswith("load-") and step.endswith("-" + s) for step in ([args.step] if args.step else chosen))
                    and not os.path.isfile(work.load_save(s))]
         if lacking:
             sys.exit(f"[release_check] --prev-saves に保存データが無い: {', '.join(lacking)}")

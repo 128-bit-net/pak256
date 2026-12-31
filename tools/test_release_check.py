@@ -255,6 +255,14 @@ class PrevSavesTest(Base):
         self.assertIn("--prev-saves）: prev_land.sve SHA-256 " + rc.sha(self.work.load_save("land"))[:12],
                       rc.summary_text(self.work)[0])
 
+    def test_child_needs_only_the_save_of_its_own_step(self):
+        """段を流す子は --only を受けない。渡した中に自分の場面の保存があれば流せる（#1719 のゲームの確かめで止まった）。"""
+        argv = ["--env", os.path.dirname(self.exe), "--new", self.zips["new"], "--prev", self.zips["prev"],
+                "--work", self.work.root, "--port", "47800", "--prev-saves", self.given, "--step", "load-new-land"]
+        with mock.patch.object(rc, "run_step") as run_step:
+            rc.main(argv)
+        self.assertEqual(run_step.call_args.args[1], "load-new-land")
+
     def test_children_get_the_folder_and_bad_folders_stop(self):
         base = ["--env", os.path.dirname(self.exe), "--new", self.zips["new"], "--prev", self.zips["prev"],
                 "--work", self.work.root, "--port", "47800"]
