@@ -6,7 +6,7 @@ waytype: air
 single_way: 1
 no_foreground: 1
 offset_left: 0
-intro_year: 1900
+intro_year: 1930
 cost: 500
 maintenance: 500
 icon: "> oneway_sign.1.0"

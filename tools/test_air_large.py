@@ -324,9 +324,9 @@ STANDS = ("air_stop_large", "air_stop_large_busy")   # 大型の駐機場と、�
 
 class LargeStopTest(unittest.TestCase):
     def test_busy_stand_has_the_same_values(self):
-        """部品入りは、名前・登場年 1950・コメント・絵の参照のほか、大型の駐機場と同じ（#1258）。"""
+        """部品入りは、名前・コメント・絵の参照のほか、大型の駐機場と同じ（登場はどちらも 1960 年。#1258・#1646）。"""
         base, busy = (yaml.safe_load(read(path_of(k, ".yaml"))) for k in STANDS)
-        self.assertEqual((base["intro_year"], busy["intro_year"], busy["name"]), (1900, 1950, "pak256_airport_large_busy"))
+        self.assertEqual((base["intro_year"], busy["intro_year"], busy["name"]), (1960, 1960, "pak256_airport_large_busy"))
         skip = {"name", "intro_year", "icon", "cursor", "backimage"}
         self.assertEqual({k: v for k, v in busy.items() if k not in skip}, {k: v for k, v in base.items() if k not in skip})
 

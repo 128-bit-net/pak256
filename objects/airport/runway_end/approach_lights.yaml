@@ -8,7 +8,7 @@ waytype: air
 level: 1
 needs_ground: 1
 noinfo: 1
-intro_year: 1900
+intro_year: 1930
 dims: 1,4,4
 icon: "> approach_lights.4.0"
 cursor: approach_lights_cursor.0.0,0,-16

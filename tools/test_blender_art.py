@@ -408,7 +408,8 @@ class ModelContractTest(unittest.TestCase):
               "apartment_tile.py", "apartment_gable.py", "store_terrace.py", "store_round.py", "office_stone.py", "office_brick.py",
               "house_bungalow.py", "house_dormer.py", "house_garage.py", "house_split_roof.py", "house_flat_roof.py", "house_solar.py",
               "shop_roadside.py", "shop_convenience.py", "workshop_vault.py",
-              "house_porch.py", "house_annex.py", "house_veranda.py", "house_hip.py")
+              "house_porch.py", "house_annex.py", "house_veranda.py", "house_hip.py",
+              "workshop_prewar.py", "warehouse_prewar.py", "factory_prewar.py")
 
     def test_models_declare_variants_and_build(self):
         for name in self.MODELS:

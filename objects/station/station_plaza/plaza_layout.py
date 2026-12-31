@@ -24,7 +24,7 @@ PLAZAS = {
     "station_plaza": dict(pattern=False, item=None, lit=False, note="駅前広場の舗装（無地）"),
     "station_plaza_pattern": dict(pattern=True, item=None, lit=False, note="駅前広場の舗装（濃い平板の帯の格子の模様入り）"),
     "station_plaza_flowerbed": dict(pattern=False, item="flowerbed", lit=True, note="駅前広場の舗装の上の花壇とベンチ。足元灯つき"),
-    "station_plaza_lamp": dict(pattern=False, item="lamp", lit=True, note="駅前広場の舗装と街灯。夜は足元が明るい"),
+    "station_plaza_lamp": dict(pattern=False, item="lamp", lit=True, intro_year=1950, note="駅前広場の舗装と街灯。夜は足元が明るい"),
     "station_plaza_planter": dict(pattern=False, item="planter", lit=True, note="駅前広場の舗装と、低い木のある植え込み。足元灯つき"),
     "station_plaza_benches": dict(pattern=False, item="benches", lit=True, note="駅前広場の舗装と、背もたれのあるベンチの列。足元灯つき"),
 }

@@ -159,7 +159,8 @@ ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "to
             "office_campanile", "office_slant",
             "house_porch", "house_annex", "house_veranda",   # 戦前の仲間は角地の踏み石だけが道に届く。寄棟は角の 1 点で接するので見ない（#1475）
             "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
-            "shop_roadside", "shop_convenience", "workshop_vault", "farmhouse", "barn")
+            "shop_roadside", "shop_convenience", "workshop_vault", "farmhouse", "barn",
+            "workshop_prewar", "warehouse_prewar", "factory_prewar")
 # 道の側が画面の奥を向く配置では、舗装が下の辺に届かない物: {名前: 届くはずの配置}。高い事務所（#1052）と年代の 9 種（#1045・#1046）の正面の舗装は、0（左下）・1（右下）・4（下の角）で見える
 ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_slant",
                                                  "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof",
@@ -167,6 +168,7 @@ ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_sla
 ROADSIDE_LAYOUTS.update({name: (0, 1) for name in ("shop", "office", "office_brick", "office_stone", "store", "store_round", "store_terrace")})   # 2・3 は道が画面の奥（#1418・#1432）
 ROADSIDE_LAYOUTS.update({name: (0, 1) for name in ("farmhouse", "barn")})   # 2・3 は入口の土の道が画面の奥（#1488）
 ROADSIDE_LAYOUTS.update({name: (4, 5, 7) for name in ("house_porch", "house_annex", "house_veranda")})
+ROADSIDE_LAYOUTS["workshop_prewar"] = (0, 1, 4, 5, 7)
 ROADSIDE_LAYOUTS["house_wide"] = (0, 1, 4, 5, 7)   # 2・3・6 は道が画面の奥
 ROADSIDE_LAYOUTS["workshop"] = (0, 1, 4, 5, 7)     # 角の 5・7 は道が片側だけ下の辺に来る
 
@@ -245,6 +247,10 @@ LIGHT_PIXELS = {
     "shop_roadside": ((202, 202), (167, 165), (52, 52), (42, 42), (180, 180), (60, 60), (53, 53), (37, 37)),
     "shop_convenience": ((272, 272), (248, 248), (77, 77), (54, 54), (316, 316), (72, 72), (83, 83), (115, 115)),
     "workshop_vault": ((99, 99), (86, 86), (24, 24), (47, 47), (140, 140), (79, 79), (28, 28), (86, 86)),
+    # 戦前の工業の 3 物（#1696）。夏と冬は同じ数
+    "factory_prewar": ((77, 77), (126, 126), (226, 226), (175, 175)),
+    "warehouse_prewar": ((42, 42), (60, 60), (68, 68), (56, 56)),
+    "workshop_prewar": ((41, 41), (58, 58), (43, 43), (36, 36), (79, 79), (110, 110), (93, 93), (59, 59)),
     # 手で置く古い農家と納屋（#1488）
     "farmhouse": ((72, 71), (83, 75), (77, 77), (67, 67)),
     "barn": ((10, 10), (10, 10), (11, 11), (10, 10)),
@@ -327,8 +333,10 @@ ERAS = {
     "pak256_store_terrace": ("com", 2, 100, 1950, None), "pak256_store_round": ("com", 3, 100, 1960, None),
     "pak256_office_stone": ("com", 3, 100, 1900, 1960), "pak256_office_brick": ("com", 4, 100, 1900, 1980),
     "pak256_office": ("com", 4, 100, 1950, None),
-    "pak256_office_campanile": ("com", 4, 100, 1900, None), "pak256_office_slant": ("com", 4, 100, 1970, None), "pak256_workshop": ("ind", 1, 100, 1900, None),
-    "pak256_warehouse": ("ind", 2, 100, 1900, None), "pak256_factory": ("ind", 4, 100, 1900, None),
+    "pak256_office_campanile": ("com", 4, 100, 1900, None), "pak256_office_slant": ("com", 4, 100, 1970, None), "pak256_workshop": ("ind", 1, 100, 1950, None),
+    "pak256_warehouse": ("ind", 2, 100, 1950, None), "pak256_factory": ("ind", 4, 100, 1950, None),
+    "pak256_workshop_prewar": ("ind", 1, 100, 1900, 1950), "pak256_warehouse_prewar": ("ind", 2, 100, 1900, 1950),
+    "pak256_factory_prewar": ("ind", 4, 100, 1900, 1950),
     "pak256_house_porch": ("res", 1, 100, 1900, 1950), "pak256_house_annex": ("res", 1, 100, 1900, 1950),
     "pak256_house_veranda": ("res", 1, 100, 1900, 1950), "pak256_house_hip": ("res", 1, 100, 1900, 1950),
     "pak256_house_bungalow": ("res", 1, 100, 1950, None), "pak256_house_dormer": ("res", 1, 100, 1950, None),
@@ -425,7 +433,7 @@ class TownBuildingSeasonTest(unittest.TestCase):
         got = {os.path.splitext(os.path.basename(p))[0]: d.get("height_clearance") for p, d in buildings() if layout_count(d["backimage"]) == 8}
         new = ("office_campanile", "office_slant", "house_bungalow", "house_dormer", "house_garage", "house_split_roof",
                "house_flat_roof", "house_solar", "shop_roadside", "shop_convenience", "workshop_vault",
-               "house_porch", "house_annex", "house_veranda", "house_hip")
+               "house_porch", "house_annex", "house_veranda", "house_hip", "workshop_prewar")
         self.assertEqual(got, {"apartment": 2, "apartment_gable": 2, "apartment_tile": 2, "house_small": 0, "row_house": 0, "workshop": 0, "house_wide": 0, **dict.fromkeys(new)})
 
     def test_season_indices_and_sheets(self):

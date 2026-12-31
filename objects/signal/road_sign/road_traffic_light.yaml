@@ -5,7 +5,7 @@ name: pak256_road_traffic_light
 copyright: pak256.LongScale チーム
 waytype: road
 offset_left: 13
-intro_year: 1900
+intro_year: 1920
 cost: 500
 maintenance: 500
 icon: "> road_traffic_light.4.0"

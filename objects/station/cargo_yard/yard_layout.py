@@ -15,7 +15,7 @@ YARDS = {
     "cargo_yard": dict(item=None, intro_year=1900, lit=False, note="港の荷さばき場の舗装（無地）"),
     "cargo_yard_containers": dict(item="containers", intro_year=1957, lit=False, note="港の荷さばき場のコンテナ置き場"),
     "cargo_yard_goods": dict(item="goods", intro_year=1900, lit=False, note="港の荷さばき場の野積み（木箱・袋・樽）"),
-    "cargo_yard_lamp": dict(item="lamp", intro_year=1900, lit=True, note="港の荷さばき場の舗装と灯（1 升に 1 本。夜は足元が明るい）"),
+    "cargo_yard_lamp": dict(item="lamp", intro_year=1950, lit=True, note="港の荷さばき場の舗装と灯（1 升に 1 本。夜は足元が明るい）"),
     "cargo_yard_containers_low": dict(item="containers_low", intro_year=1957, lit=False, note="港の荷さばき場のコンテナ置き場（低い積み。向きをそろえた列と通路）"),
     "cargo_yard_tanks": dict(item="tanks", intro_year=1900, lit=False, note="港の荷さばき場のタンク置き場（小〜中の円筒 2〜3 基）"),
     "cargo_yard_bulk": dict(item="bulk", intro_year=1900, lit=False, note="港の荷さばき場のばら積みの山（石炭と、砂か鉱石）"),

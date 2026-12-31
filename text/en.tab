@@ -129,12 +129,18 @@ pak256_office_slant
 Slant-Roof Office
 pak256_workshop
 Workshop
+pak256_workshop_prewar
+Workshop (Tiled Roof)
 pak256_workshop_vault
 Vaulted Workshop
 pak256_warehouse
 Warehouse
+pak256_warehouse_prewar
+Warehouse (Brick)
 pak256_factory
 Factory
+pak256_factory_prewar
+Factory (Wooden Doors)
 pak256_hq_1
 Headquarters (Stage 1)
 pak256_hq_2
