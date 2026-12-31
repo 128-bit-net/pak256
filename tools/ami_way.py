@@ -819,7 +819,7 @@ def render(ami, env, blender, name, found):
         level = ami_way_hooks.road_level(spec["kind"], spec["look"]) if spec["kind"] in ("road", "tram") and "look" in spec else None
         # 土・コンクリート・石畳の路面はアイコンより前に加工する。後だと、カーソルは粒の無い写しのまま残り（#1616）、
         # 灰色そろえが速さの札まで灰色にする（#1681）
-        level_first = level in (ami_way_hooks.level_dirt, ami_way_hooks.level_concrete, ami_way_hooks.level_setts)
+        level_first = level not in (None, ami_way_hooks.pave)
         if level_first:
             level_sheet(stage, level=level)
         if icons:
