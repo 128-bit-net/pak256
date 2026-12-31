@@ -1039,7 +1039,13 @@ def crossing(name):
     override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})
     override(R.crossing_sheet, {"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)})
     override(R.crossing_sheet, {"_M_RAIL_HEAD": lambda v: ami_way_rail.rail_colors(rail)[0]})
-    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"], lined).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
+    below_half = None
+    if SPEC.get("road_below"):  # 下の道の絵を見せる踏切（#1638）。踏板は、下の線路の道床の裾まで
+        if "look" not in SPEC:
+            raise SystemExit("[ami_way] road_below は look のある踏切だけ")
+        rail_json = os.path.normpath(os.path.join(os.path.dirname(HERE_SPEC), SPEC["ways"][1], "way.json"))
+        below_half = ami_way_hooks.dims_of(rail, rail_json)["rail.ballast_bottom_half"] / UNIT_M
+    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"], lined, below_half).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
     check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])
     datum = R.Datum(rail["drop"], 0)
 
