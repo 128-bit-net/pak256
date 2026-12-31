@@ -1,7 +1,7 @@
 """左側通行で遊ぶ人向けの、腕木式の信号の差し替え pak を組んで zip にする（docs/layout.md の「左側通行の差し替え pak」。#1553）。MIT License。
 
-pak256 の腕木式の信号の絵は右側通行に合わせてあり、信号を左に立てる地図（signals_on_left）では腕が線路の側へ出る。
-腕を反対へ出した絵（left_traffic/rail_semaphore/。objects/signal/blender/render_signals.py が描く）を、今の信号と同じ名前で組み、
+pak256 の腕木式の信号（線路・狭軌・広軌）の絵は右側通行に合わせてあり、信号を左に立てる地図（signals_on_left）では腕が線路の側へ出る。
+腕を反対へ出した絵（left_traffic/<物のフォルダ>/。objects/signal/blender/render_signals.py が描く）を、今の信号と同じ名前で組み、
 `addons/pak256/` に置く形の zip にする。表は、今の信号の表と同じ物（rail_signal/draw_signal.py）から組むときに作るので、値はずれない。
 配布の zip（tools/package.py）には入れない。
 
@@ -26,7 +26,7 @@ import package  # noqa: E402
 import signal_layout  # noqa: E402
 import source_zip  # noqa: E402
 
-ART = os.path.join(ROOT, "left_traffic", "rail_semaphore")   # 左用の絵
+ART = os.path.join(ROOT, "left_traffic")   # 左用の絵（物のフォルダごと）
 WORK = os.path.join(ROOT, "build", "left_traffic")
 DIST = os.path.join(ROOT, "dist", "left_traffic")   # dist/ の直下に置かない（CI の artifact pak256-zip は dist/*.zip）
 NAME = "pak256_left_traffic_signals"   # pak のファイル名（拡張子なし）
@@ -36,6 +36,10 @@ README_TEMPLATE = os.path.join(HERE, "left_traffic_readme.txt")
 SPECS = tuple(s for s in signal_layout.SIGNALS if s["shape"] == "arm")   # 差し替える物（腕木式の全部）
 
 
+def art_path(spec):
+    return os.path.join(ART, spec["folder"], f"{spec['key']}.png")
+
+
 def stage(work=WORK):
     """左用の絵と表から作った dat を work/dat/ に置き、そのフォルダを返す。"""
     dst = os.path.join(work, "dat")
@@ -43,7 +47,7 @@ def stage(work=WORK):
     os.makedirs(dst)
     for spec in SPECS:
         key = spec["key"]
-        png = os.path.join(ART, f"{key}.png")
+        png = art_path(spec)
         shutil.copyfile(png, os.path.join(dst, f"{key}.png"))
         table = os.path.join(dst, f"{key}.yaml")
         with open(table, "w", encoding="utf-8", newline="\n") as f:
