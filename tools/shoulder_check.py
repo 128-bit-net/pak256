@@ -17,7 +17,7 @@ import shoulder_scenes as ss  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = os.path.join(ROOT, "tool", "large_shoulder", "tool.nut")
-SPAN = 14  # 場面が入る升の四方
+SPAN = 18  # 場面が入る升の四方（中心から -9〜8。一番広い場面は斜め）
 COST = {"runway_shoulder": 200, "taxiway_shoulder": 100}  # 1 升の建設費（クレジット）
 STEPS = ((1, 0, -1), (2, 1, 0), (4, 0, 1), (8, -1, 0))  # 向きの 1 ビットと、その隣の升
 
@@ -68,6 +68,16 @@ def spent(g):
     return int(float(g.sq("local s = 0; foreach (v in player_x(0).get_construction()) s += v; return s")))
 
 
+def frame(sc, cx, cy):
+    """場面の全体（路肩を含む）が画面に入る撮り方。戻りは (中心の x, y, 拡大の番号)。"""
+    xs = [v for c in sc["core"] for v in (c[1], c[3])]
+    ys = [v for c in sc["core"] for v in (c[2], c[4])]
+    # 斜めの見下ろしでは、横の幅は (x の升数 + y の升数) × 128、高さはその半分（等倍）
+    tiles = max(xs) - min(xs) + max(ys) - min(ys) + 6
+    zoom = next((z for z, r in ((3, 1.0), (4, 0.75)) if tiles * 128 * r < 1500), 5)
+    return cx + (min(xs) + max(xs)) // 2, cy + (min(ys) + max(ys)) // 2, zoom
+
+
 def check(g, head, name, kind, n, start, shot_dir, fails):
     sc = ss.scene(kind, n)
     ox, oy = find_origin(g, start)
@@ -87,7 +97,7 @@ def check(g, head, name, kind, n, start, shot_dir, fails):
     print(f"[{name}] 原点 {ox},{oy} 1 回目: {r1!r} 費用 {c0 - c1}", flush=True)
     if shot_dir:
         g.settle(3)
-        g.capture_at(os.path.join(shot_dir, f"{name}.png"), cx, cy)
+        g.capture_at(os.path.join(shot_dir, f"{name}.png"), *frame(sc, cx, cy))
     last = sc["core"][-1]
     r2 = run_tool(g, head, cx + last[3], cy + last[4], 0)
     c2 = spent(g)
@@ -281,9 +291,7 @@ def check_rotate(g, head, start, shot_dir, fails):
         sc = ss.scene(kind, n)
         lay(g, ox, oy, sc["core"])
         cx, cy = ox + SPAN // 2, oy + SPAN // 2
-        xs = [v for c in sc["core"] for v in (c[1], c[3])]
-        ys = [v for c in sc["core"] for v in (c[2], c[4])]
-        mid = (cx + (min(xs) + max(xs)) // 2, cy + (min(ys) + max(ys)) // 2)
+        mid = frame(sc, cx, cy)
         scenes.append((name, kind, n, ox, oy, (cx + sc["core"][0][1], cy + sc["core"][0][2]), mid))
         run_tool(g, head, *scenes[-1][5], 0)
 
