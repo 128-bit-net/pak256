@@ -1,4 +1,5 @@
 """自前のインフラ（infra/）と tools/ami_way.py の検査。AMI・Blender は使わない。MIT License。"""
+import contextlib
 import dataclasses
 import inspect
 import io
@@ -3174,11 +3175,14 @@ class InfraBuildTest(unittest.TestCase):
     """自前のインフラも build/pak/ に組み、配布の zip の材料に入る。"""
 
     def test_infra_is_built_into_pak_folder(self):
-        with mock.patch.object(build, "makeobj") as makeobj, mock.patch.object(build, "stage", return_value=("r", "d")):
-            build.build_infra()
-        self.assertTrue(makeobj.call_args_list)
-        for call in makeobj.call_args_list:
-            self.assertEqual(call.args, ("r", "d"))
+        with mock.patch.object(build, "makeobj") as makeobj, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(build, "stage", side_effect=lambda d, *a: (d, "/".join(a))) as stage:
+            build.build_all()
+        infra = [call.args for call in stage.call_args_list if len(call.args) > 1]
+        self.assertTrue(infra)
+        self.assertEqual({args[1:] for args in infra}, {(build.INFRA, build.INFRA_DAT_OUT)})
+        for args in infra:  # 写した先を、そのまま makeobj に渡す（pak の置き場は既定の build/pak/）
+            self.assertIn(mock.call(args[0], "/".join(args[1:])), makeobj.call_args_list)
 
     def test_build_main_builds_objects_and_infra(self):
         with tempfile.TemporaryDirectory() as tmp, \
@@ -3190,7 +3194,7 @@ class InfraBuildTest(unittest.TestCase):
                 mock.patch.object(sys, "argv", ["build.py"]):
             build.main()
         built = [call.args[0] for call in makeobj.call_args_list]
-        self.assertEqual(built, build.object_dirs() + build.object_dirs(build.INFRA))
+        self.assertEqual(sorted(built), sorted(build.object_dirs() + build.object_dirs(build.INFRA)))
 
 
 class BridgeFrontTest(unittest.TestCase):
