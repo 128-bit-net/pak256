@@ -11,6 +11,8 @@ pak256_heliport_single
 ヘリポートの乗り場
 pak256_runway_large
 大型の滑走路
+pak256_runway_large_crossing
+大型の滑走路の交差の中央
 pak256_runway_shoulder_ew_n
 滑走路の路肩（東西の滑走路の北側）
 pak256_runway_shoulder_ew_s
@@ -19,6 +21,8 @@ pak256_runway_shoulder_ns_w
 滑走路の路肩（南北の滑走路の西側）
 pak256_runway_shoulder_ns_e
 滑走路の路肩（南北の滑走路の東側）
+pak256_runway_shoulder_corner
+大型の滑走路の交差の隅の路肩
 pak256_taxiway_large
 大型の誘導路
 pak256_taxiway_shoulder_nw
@@ -125,12 +129,18 @@ pak256_office_slant
 斜め屋根のオフィス
 pak256_workshop
 町工場
+pak256_workshop_prewar
+町工場（瓦屋根）
 pak256_workshop_vault
 かまぼこ屋根の町工場
 pak256_warehouse
 倉庫
+pak256_warehouse_prewar
+倉庫（れんが）
 pak256_factory
 工場
+pak256_factory_prewar
+工場（木の大戸）
 pak256_hq_1
 本社（1 段目）
 pak256_hq_2

@@ -11,6 +11,8 @@ pak256_heliport_single
 Heliport Stop
 pak256_runway_large
 Large Runway
+pak256_runway_large_crossing
+Large Runway Crossing (center)
 pak256_runway_shoulder_ew_n
 Runway Shoulder (north side of E-W runway)
 pak256_runway_shoulder_ew_s
@@ -19,6 +21,8 @@ pak256_runway_shoulder_ns_w
 Runway Shoulder (west side of N-S runway)
 pak256_runway_shoulder_ns_e
 Runway Shoulder (east side of N-S runway)
+pak256_runway_shoulder_corner
+Large Runway Crossing Shoulder (corner)
 pak256_taxiway_large
 Large Taxiway
 pak256_taxiway_shoulder_nw
@@ -125,12 +129,18 @@ pak256_office_slant
 Slant-Roof Office
 pak256_workshop
 Workshop
+pak256_workshop_prewar
+Workshop (Tiled Roof)
 pak256_workshop_vault
 Vaulted Workshop
 pak256_warehouse
 Warehouse
+pak256_warehouse_prewar
+Warehouse (Brick)
 pak256_factory
 Factory
+pak256_factory_prewar
+Factory (Wooden Doors)
 pak256_hq_1
 Headquarters (Stage 1)
 pak256_hq_2

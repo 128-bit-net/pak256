@@ -40,7 +40,7 @@ def panel_tunnel(o, kind):
     bore = o["rail_bore" if kind == "rail" else "road_bore"]
     hw, hh = bore
     face = c.TILE_M / 2
-    shape = m.Shape.around(hw / M, 0, 0)
+    shape = (m.Slab if kind == "rail" else m.Shape).around(hw / M, 0, 0)  # 線路の口の覆いは道路と同じ幅（#1615）
     wing, end = shape.wing * M, shape.wing_end * c.DECK
     p = c.Panel(("線路" if kind == "rail" else "道路") + "のトンネルの口（正面）")
     p.ground()
