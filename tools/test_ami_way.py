@@ -367,7 +367,8 @@ class CommittedTest(unittest.TestCase):
 
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
-            if spec.get("kind") not in ami_way.CROSSING_KINDS or spec["kind"] == "rail_crossing":  # rail_crossing は道路の下地を写さない
+            # rail_crossing と road_below の踏切（#1638）は道路の下地を写さない
+            if spec.get("kind") not in ami_way.CROSSING_KINDS or spec["kind"] == "rail_crossing" or spec.get("road_below"):
                 continue
             folders = {n + ".png": d for n, d, _ in ami_way.way_files(path, spec)}
             with open(os.path.join(os.path.dirname(path), name + ".road_cells.txt"), encoding="utf-8") as f:
@@ -1728,7 +1729,9 @@ class HooksTest(unittest.TestCase):
             text = f.read()
         for line in ('"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)}', 'check = trim_deck(',
                      # 白線の無いコンクリートの道には停止線を引かない（#1555）
-                     'lined = ami_way_hooks.road_lined(way.get("look"))', 'SPEC["look"], lined).install()', '        check()\n',
+                     'lined = ami_way_hooks.road_lined(way.get("look"))', 'SPEC["look"], lined, below_half).install()', '        check()\n',
+                     # 下の道を見せる踏切は、道床の裾まで踏板を広げる（#1638）
+                     '["rail.ballast_bottom_half"] / UNIT_M',
                      'if set(done) != {0, 1}:', 'return crossing(name)', 'return canal_crossing(name)',
                      'v.co.z = max(v.co.z, top - PANEL_SKIN)', 'if len(flat) != len(done):', 'if 0.0 in shifted:', 'PANEL_SKIN = 0.0005 ',
                      'v.co[axis] = max(lo, min(hi, v.co[axis]))',
@@ -1775,16 +1778,19 @@ class HooksTest(unittest.TestCase):
         self.assertIn("waytype[1]=maglev_track", lines("pak256_crossing_wide_canal"))
         for name in ("pak256_crossing_wide_road_city", "pak256_crossing_wide_road_inter", "pak256_crossing_wide_road_concrete", "pak256_crossing_wide_rail"):
             self.assertIn("waytype[1]=maglev_track", lines(name))
+        # 狭軌 × 広軌は、番号の小さい広軌が下（waytype[0]）（#1639）
+        self.assertIn("waytype[0]=maglev_track", lines("pak256_crossing_narrow_wide"))
+        self.assertIn("waytype[1]=narrowgauge_track", lines("pak256_crossing_narrow_wide"))
 
     def test_rail_crossing_takes_the_under_rail_dims(self):
-        """狭軌 × 標準軌の交差は、下の標準軌（ways[0]）のレールの寸法で描く。寸法は後の道が勝つので、順を逆にして重ねる。"""
+        """線路どうしの交差は、下の道（ways[0]）のレールの寸法で描く。寸法は後の道が勝つので、順を逆にして重ねる。"""
         with tempfile.TemporaryDirectory() as tmp:
             for n, v in (("a", 0.7), ("b", 0.25)):
                 os.makedirs(os.path.join(tmp, "x", n))
                 with open(os.path.join(tmp, "x", n, "way.json"), "w", encoding="utf-8") as f:
                     json.dump({"dims": {"rail.in": v}}, f)
             ami_way.ami_way_hooks.pass_dims({"kind": "rail_crossing", "ways": ["a", "b"]}, os.path.join(tmp, "x", "way.json"), tmp, {})
-            # a が先（下の標準軌）。b を先に重ね、a が勝つ
+            # a が先（下の道）。b を先に重ね、a が勝つ
             with open(os.path.join(tmp, "dims.json"), encoding="utf-8") as f:
                 self.assertEqual(json.load(f), {"rail.in": 0.7})
 
@@ -1920,6 +1926,13 @@ class HooksTest(unittest.TestCase):
         # 差し替えの本体（当たっても透明にしなければ、描き直すまでシートの検査に出ない）
         for line in ("                pixels[..., 3] = 0\n", '    override(func, {"_road_cell": water_off})\n'):
             self.assertIn(line, text)
+
+    def test_drawbridge_deck_hook_is_wired(self):
+        """道路の跳ね橋で、床を専用の物に差し替えて、当たったことを確かめる（#1657。描き直すまでシートの検査には出ない）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            lines = [line.strip() for line in f.read().splitlines()]
+        self.assertEqual(sum(line.startswith("check_deck = ami_way_crossing.deck_cells(R.canal_crossing_sheet)") for line in lines), 1)
+        self.assertEqual(lines.count("check_deck()"), 1)
 
     def test_drawbridges_leave_the_water_to_the_way_below(self):
         """コミットした跳ね橋のシート: 踏切は水の way の種類だけで選ばれ川にも出るので、下地に水を持たない（#496）。"""

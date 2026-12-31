@@ -185,7 +185,7 @@ def pass_dims(spec, spec_path, out, env):
     dims = {}
     ways = spec.get("ways", ())
     if spec.get("kind") == "rail_crossing":
-        ways = ways[::-1]  # 描くのは下の標準軌（ways[0]）のレールだけ。同じキーは標準軌の値が勝つよう、狭軌を先に重ねる
+        ways = ways[::-1]  # 描くのは下の道（ways[0]）のレールだけ。同じキーは下の道の値が勝つよう、上の道を先に重ねる
     for rel in ways:  # 踏切は、交わる 2 つの道の寸法に自分の dims を重ねる
         way_path = os.path.join(os.path.dirname(spec_path), rel, "way.json")
         with open(way_path, encoding="utf-8") as f:
@@ -1098,3 +1098,49 @@ def drop_slivers(rgba, mine, limit, dark):
     out = rgba.copy()
     out[hit] = 0
     return out, int(hit.sum())
+
+
+# 床の縁石の東西の帯を下げる計算（#1589）。メッシュは頂点の座標の列と、面（頂点の番号の列）の列で渡す。Blender を使わないので検査で読める
+CURB_FLAT_H = 0.004  # 下げた帯の高さ（約 1cm。下の板とぴったり同じ面にはしない）。画面では縁石の色が出ない
+CURB_CUT = 0.04  # 分岐の角を切る位置（ns の帯の面からの距離。約 0.1m、画面で 2px 以下）
+
+
+def curb_long_faces(verts, faces, axis):
+    """法線が axis の向きで（±45 度の道の面は除く）、もう片方の向きに 1.0 より長い縦の面の番号。"""
+    out = []
+    for n, face in enumerate(faces):
+        pts = [verts[i] for i in face]
+        normal = [0.0, 0.0, 0.0]  # Newell の方法。向きの表裏は見ないので長さだけそろえる
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            for k in range(3):
+                u, v = (k + 1) % 3, (k + 2) % 3
+                normal[k] += (a[u] - b[u]) * (a[v] + b[v])
+        size = sum(c * c for c in normal) ** 0.5
+        span = [p[1 - axis] for p in pts]
+        if size and abs(normal[axis]) / size > 0.9 and max(span) - min(span) > 1.0:
+            out.append(n)
+    return out
+
+
+def curb_cuts(verts, faces):
+    """分岐の角を切る x の位置。ns の帯の外側だけ（帯の中で切ると、まっすぐ通る ew の帯にその頂点が高いまま残り、点になる）。"""
+    if not curb_long_faces(verts, faces, 1):
+        return []
+    xs = [verts[faces[n][0]][0] for n in curb_long_faces(verts, faces, 0)]
+    out = []
+    for band in ([x for x in xs if x > 0], [x for x in xs if x < 0]):
+        if band:
+            out += [min(band) - CURB_CUT, max(band) + CURB_CUT]
+    return out
+
+
+def curb_lowered(verts, faces):
+    """（下げる頂点の番号 → 新しい高さ, 下げた長い面の数）。ew の長い面の上の頂点を下げる。curb_cuts で切った後に呼ぶ（長い面に ns の帯の頂点が入らない）。"""
+    at = lambda p: (round(p[0], 3), round(p[1], 3))
+    along = curb_long_faces(verts, faces, 1)
+    flat = {at(verts[i]) for n in along for i in faces[n]}
+    low = {}
+    for p in verts:
+        low[at(p)] = min(p[2], low.get(at(p), p[2]))
+    new = {i: low[at(p)] + CURB_FLAT_H for i, p in enumerate(verts) if at(p) in flat and p[2] > low[at(p)] + CURB_FLAT_H}
+    return new, len(along)
