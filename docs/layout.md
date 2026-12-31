@@ -612,7 +612,7 @@ python -X utf8 tools/left_traffic.py <版の名前>
 
 - **直に読む**: 途中で切れた pak、参照先の無い参照、種類と名前の同じ物。
 - **本体に読ませる**（`--sim`・`--data`。Linux だけ）: `demo.sve` を読み込むシナリオを流し、終わりの行まで進むこと、誤りの行（`ERROR`・`FATAL ERROR`・スクリプトの誤り・`is overlaid` など）、pak から数えた名前が本体で全部引けることを見る。名前を引けない種類（街の車・歩行者・地面の物・踏切・煙・地面や道具の絵）は、直に読む方と誤りの行だけで見る。
-- 本体は `ci.env` の `OTRP_TAG` の公開版の Linux 版（zip を SHA-256 で確かめる。`tools/ci/setup_otrp.sh`）と、そのコミット（`OTRP_COMMIT`）の `simutrans/` のフォルダ。画面と音は SDL の `dummy` にする。実行に要る `libsdl2-2.0-0`・`libminiupnpc17` は、runner の ubuntu-24.04 の apt から入れる（版は固定しない）。ソースからは組まない。版を上げるときは 3 つを一緒に変える（`tools/game.py` の `EXE` とそろえる）。`ubuntu-24.04` で組まれた物なので、`build` ジョブの runner もこの版に固定する。
+- 本体は `ci.env` の `OTRP_TAG` の公開版の Linux 版（zip を SHA-256 で確かめる。`tools/ci/setup_otrp.sh`）と、そのコミット（`OTRP_COMMIT`）の `simutrans/` のフォルダ。画面と音は SDL の `dummy` にする。実行に要る `libsdl2-2.0-0`・`libminiupnpc17` は、runner の ubuntu-24.04 の apt から入れる（版は固定しない）。ソースからは組まない。版を上げるときは 3 つを一緒に変える（`tools/game.py` の `EXE` とそろえる）。`ubuntu-24.04` で組まれた物なので、`build` ジョブの runner もこの版に固定する。プレリリースの版は、配布物が差し替わる・消えることがある。そのときは SHA-256 の不一致か取得の失敗で `setup_otrp.sh` が止まり、CI は落ちる（2026-12-30、`curl` を偽物に差し替えて、中身の違う zip で終了コードが 0 でないことを確かめた。#1568）。
 - 本体の動き（OTRP v64_3、2026-12-29 に壊した pak で確かめた。[記録](records/2026-12-29_load-check.md)）:
   - **必須でない参照の切れは、何も出ない**（連結の相手などが黙って空になる）。直に読む方だけが見つける。
   - 必須の参照の切れは `FATAL ERROR` を出して、終わらずに残る。道具はこの行を見たら止める。
@@ -793,7 +793,7 @@ OTRP の fork の `simmain.cc` を読み、v64 で起動して確かめた（202
 
 ### 作り方
 
-1. OTRP v64_3 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
+1. OTRP v64_3_1 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
 2. 後で消すつもりの物（仮の停留所・駅・見本の物）を置かない。pak から消すと、地図のその物が欠ける。
 3. 建てた直後の建物は、ゲームを進めて建設中の絵が終わってから保存する。
 4. 映したい場所に画面を合わせ、保存の前に `debug.set_game_speed(1)` で等速に戻して、画面の右下が `T=1.00` であることを確かめる（`set_game_speed(0)` は止まらずに 1/16 になり、速さは保存データに入る。#1581）。
