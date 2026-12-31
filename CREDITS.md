@@ -13,7 +13,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/airport/runway_large`・`objects/airport/runway_shoulder`・`objects/airport/taxiway_large`・`objects/airport/taxiway_shoulder`・`objects/airport/taxiway_shoulder_outer`・`objects/airport/runway_end`・`objects/airport/apron`・`objects/airport/air_stop_large`・`objects/airport/air_stop_large_busy`（部品入り）・`objects/airport/hangar_3x3`（大型の滑走路・誘導路・路肩、滑走路の端の飾り、大型の駐機場と 3×3 の格納庫。値は今の滑走路・誘導路に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport_large.py`・`blender/` は MIT） |
 | `objects/airport/terminal`（空港のターミナルの本館・ウイング・両側の搭乗棟。絵は Blender で、`blender/`・`terminal_layout.py`・`draw_terminal.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/airport/oneway_sign`（誘導路の一方通行の標識。路面の矢印） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_airport_sign.py` は MIT） |
-| `objects/city/town_buildings`（役場・住宅・商業・工業 37 種。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_buildings.py` は MIT） |
+| `objects/city/town_buildings`（役場・住宅・商業・工業 39 種。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_buildings.py` は MIT） |
 | `objects/city/headquarters`（本社 3 段。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_headquarters.py` は MIT） |
 | `objects/city/attraction`（競技場。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_attraction.py` は MIT） |
 | `objects/city/large_buildings`（2×2 升の百貨店と高層の事務所。絵は Blender で描いた物で、`blender/` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_large_buildings.py` は MIT） |
