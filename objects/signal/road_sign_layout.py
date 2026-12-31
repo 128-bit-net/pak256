@@ -85,7 +85,7 @@ def diagonal_pos(index):
 
 # name・キー・値（pak128 の同じ役の物の写し）・登場年
 SIGNS = (
-    {"key": "road_traffic_light", "kind": "light", "title": "道路の信号機", "cost": 500, "keys": (), "intro": 1900, "bg": (92, 92, 104)},
+    {"key": "road_traffic_light", "kind": "light", "title": "道路の信号機", "cost": 500, "keys": (), "intro": 1920, "bg": (92, 92, 104)},
     {"key": "road_oneway", "kind": "oneway", "title": "一方通行の標識", "cost": 500, "keys": ("single_way",), "intro": 1900, "bg": (70, 92, 150)},
     {"key": "road_choose", "kind": "choose", "title": "停留所の選択の標識", "cost": 1500, "keys": ("free_route",), "intro": 1900, "bg": (86, 128, 96)},
     {"key": "road_end_of_choose", "kind": "end_of_choose", "title": "選択の終わりの標識", "cost": 1500, "keys": ("end_of_choose",), "intro": 1900, "bg": (112, 112, 112)},

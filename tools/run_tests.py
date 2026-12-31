@@ -114,13 +114,23 @@ def tracked():
     return frozenset(out.decode("utf-8").split("\0"))
 
 
+def python_path(inherited):
+    """子の PYTHONPATH。記録の置き場は TRACE_DIR の 1 つだけにする。
+
+    pick_tests.py --record の中の検査が run_module を呼ぶと read_trace を引き継ぎ、開いた全部のファイルが「開いた .md」に混じる（#1718）。
+    """
+    traces = {os.path.normcase(os.path.join(HERE, "ci", n)) for n in ("doc_trace", "read_trace")}
+    rest = [p for p in inherited.split(os.pathsep) if p and os.path.normcase(os.path.abspath(p)) not in traces]
+    return os.pathsep.join([TRACE_DIR, *rest])
+
+
 def run_module(name, folder=HERE, timeout=TIMEOUT):
     """1 ファイルを流して (名前, 成功したか, 検査の数, 飛ばした数, 秒, 出力, 開いた .md, 書いた追跡中のファイル) を返す。"""
     cmd = [sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", folder, "-p", name]
     start = time.monotonic()
     with tempfile.TemporaryDirectory() as tmp:
         log, written = os.path.join(tmp, "docs.txt"), os.path.join(tmp, "writes.txt")
-        path = os.pathsep.join(p for p in (TRACE_DIR, os.environ.get("PYTHONPATH")) if p)
+        path = python_path(os.environ.get("PYTHONPATH", ""))
         env = dict(os.environ, PYTHONPATH=path, PAK256_DOC_TRACE=log, PAK256_WRITE_TRACE=written)
         try:
             r = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)

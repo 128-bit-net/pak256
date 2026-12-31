@@ -35,7 +35,7 @@ def table(key):
         "enables_pax: 1",
         "enables_post: 1",
         f"level: {D.LEVEL}",
-        "intro_year: 1900",
+        f"intro_year: {D.PLAZAS[key].get('intro_year', 1900)}",
         "needs_ground: 1",
         "noinfo: 1",
         f"dims: 1,1,{D.LAYOUTS}",

@@ -110,26 +110,27 @@ SIGNALS = (
     _spec("rail_semaphore", "rail_semaphore_longblocksignal", "long", RAIL, ARM, "線路の長閉塞信号（腕木式）"),
     _spec("rail_semaphore", "rail_semaphore_choosesignal", "choose", RAIL, ARM, "線路の選択信号（腕木式）"),
     _spec("tram_signal", "tram_signal", "block", TRAM, {**LIGHT, "intro": 1900}, "路面電車の閉塞信号"),
-    _spec("monorail_signal", "monorail_signal", "block", MONORAIL, {**LIGHT, "intro": 1900}, "モノレールの閉塞信号"),
+    _spec("monorail_signal", "monorail_signal", "block", MONORAIL, {**LIGHT, "intro": 1930}, "モノレールの閉塞信号"),
     _spec("narrow_signal", "narrow_signal", "block", NARROW, {**LIGHT, "intro": 1900}, "狭軌の閉塞信号"),
     _spec("wide_signal", "wide_signal", "block", WIDE, {**LIGHT, "intro": 1900}, "広軌の閉塞信号"),
 )
 
 
 def _other_tracks():
-    """モノレール・狭軌・広軌の閉塞以外の信号と標識、4 つの軌道の一方通行の標識（#1279）。どれも 1900 年からで引退しない。"""
+    """モノレール・狭軌・広軌の閉塞以外の信号と標識、4 つの軌道の一方通行の標識（#1279）。モノレールは 1930 年から（#1646）、ほかは 1900 年から。引退しない。"""
     out = []
     for prefix, place, label in (("monorail", MONORAIL, "モノレール"), ("narrow", NARROW, "狭軌"), ("wide", WIDE, "広軌")):
-        light = {**LIGHT, "intro": 1900}
+        year = 1930 if prefix == "monorail" else 1900
+        light = {**LIGHT, "intro": year}
         for suffix, kind, ja in (("presignal", "pre", "先行信号"), ("prioritysignal", "priority", "優先信号"),
                                  ("longblocksignal", "long", "長閉塞信号"), ("choosesignal", "choose", "選択信号")):
             out.append(_spec(f"{prefix}_signal", f"{prefix}_{suffix}", kind, place, light, f"{label}の{ja}"))
         out.append(_spec(f"{prefix}_signal", f"{prefix}_end_of_choose", "end", place,
-                         {"shape": "board", "intro": 1900, "retire": None}, f"{label}の選択の終わりの標識"))
+                         {"shape": "board", "intro": year, "retire": None}, f"{label}の選択の終わりの標識"))
     for prefix, folder, place, label in (("rail", "rail_signal", RAIL, "線路"), ("monorail", "monorail_signal", MONORAIL, "モノレール"),
                                          ("narrow", "narrow_signal", NARROW, "狭軌"), ("wide", "wide_signal", WIDE, "広軌")):
         out.append(_spec(folder, f"{prefix}_oneway", "oneway", place,
-                         {"shape": "oneway", "intro": 1900, "retire": None}, f"{label}の一方通行の標識"))
+                         {"shape": "oneway", "intro": 1930 if prefix == "monorail" else 1900, "retire": None}, f"{label}の一方通行の標識"))
     return tuple(out)
 
 

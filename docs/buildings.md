@@ -1,6 +1,6 @@
 # 街の建物の描き方（役場・住宅・商業・工業・本社）
 
-役場 1 種・住宅 4 種（[#8](https://github.com/128-bit-net/pak256/issues/8)）と、商業 3 種・工業 3 種・全部の冬の絵（[#103](https://github.com/128-bit-net/pak256/issues/103)）の決め事（`objects/city/town_buildings/`。[#1025](https://github.com/128-bit-net/pak256/issues/1025) で 6 種を足して 17 種、[#1052](https://github.com/128-bit-net/pak256/issues/1052) で 1×1 の高い事務所 2 種を足して 19 種、[#1045](https://github.com/128-bit-net/pak256/issues/1045)・[#1046](https://github.com/128-bit-net/pak256/issues/1046) で戸建て 6・商店 2・町工場 1 を足して 28 種、[#1488](https://github.com/128-bit-net/pak256/issues/1488) で手で置く古い農家と納屋を足して 30 種、[#1475](https://github.com/128-bit-net/pak256/issues/1475) で戦前の戸建て 4 を足して 34 種。2×2 の百貨店と高層の事務所 6 種は `objects/city/large_buildings/`）。絵は Blender で描いた物（下の「絵の形」。最初は箱と屋根を数式で描いた PIL の仮の絵で、#681・#691 で差し替えた）。pak128・pak128.Japan の絵は使っていない。ゲームでの確かめは [記録 #8](records/2026-11-25_town-buildings.md)・[記録 #103](records/2026-11-26_town-commerce.md)。
+役場 1 種・住宅 4 種（[#8](https://github.com/128-bit-net/pak256/issues/8)）と、商業 3 種・工業 3 種・全部の冬の絵（[#103](https://github.com/128-bit-net/pak256/issues/103)）の決め事（`objects/city/town_buildings/`。[#1025](https://github.com/128-bit-net/pak256/issues/1025) で 6 種を足して 17 種、[#1052](https://github.com/128-bit-net/pak256/issues/1052) で 1×1 の高い事務所 2 種を足して 19 種、[#1045](https://github.com/128-bit-net/pak256/issues/1045)・[#1046](https://github.com/128-bit-net/pak256/issues/1046) で戸建て 6・商店 2・町工場 1 を足して 28 種、[#1488](https://github.com/128-bit-net/pak256/issues/1488) で手で置く古い農家と納屋を足して 30 種、[#1475](https://github.com/128-bit-net/pak256/issues/1475) で戦前の戸建て 4 を足して 34 種、[#1652](https://github.com/128-bit-net/pak256/issues/1652) で役場の段 2・3 を足して 36 種、[#1696](https://github.com/128-bit-net/pak256/issues/1696) で戦前の工業 3 を足して 39 種。2×2 の百貨店と高層の事務所 6 種は `objects/city/large_buildings/`）。絵は Blender で描いた物（下の「絵の形」。最初は箱と屋根を数式で描いた PIL の仮の絵で、#681・#691 で差し替えた）。pak128・pak128.Japan の絵は使っていない。ゲームでの確かめは [記録 #8](records/2026-11-25_town-buildings.md)・[記録 #103](records/2026-11-26_town-commerce.md)。
 
 ## 本体が街を作るのに要る建物（OTRP の fork のコードで確かめた）
 
@@ -27,13 +27,13 @@
 - 戸建て（`house_small`・`house_wide` と戦前の 4 種・年代の 6 種）
 - 長屋と集合住宅の 3 種
 - 1×1 の高い事務所 2 種（`office_campanile`・`office_slant`）
-- 年代の商店 2 種と町工場
+- 年代の商店 2 種と町工場（戦前の姿の `workshop_prewar` も）
 
 向きが 4 つ（道を向く 4 通りで、角の形を持たない。[#1418](https://github.com/128-bit-net/pak256/issues/1418)・[#1432](https://github.com/128-bit-net/pak256/issues/1432)）の物:
 
 - 商店（`shop`）と事務所 3 種（`office`・`office_brick`・`office_stone`）
 - 量販店 3 種（`store`・`store_round`・`store_terrace`）
-- 工場・倉庫・市役所（`factory`・`warehouse`・`townhall`）
+- 工場・倉庫・市役所（`factory`・`warehouse`・`townhall`。戦前の姿の `factory_prewar`・`warehouse_prewar` も）
 - 手で置く古い農家と納屋（`farmhouse`・`barn`。下の「手で置く古い農家と納屋」）
 
 敷地の大きい物の向きは、それぞれの節。
@@ -56,9 +56,12 @@
 | `pak256_office` | `com` | 4 | 1950〜 | オフィスビル。7 階建て、青灰色のガラスの壁、屋上に機械室 | 16m × 14m | 23m（機械室まで 25m） |
 | `pak256_office_stone` | `com` | 3 | 1900〜1959 | 石張り。7 階建て、銅の腰折れ屋根と角のドーム | 17m × 14m | 24.2m（ドームの先 28.4m） |
 | `pak256_office_brick` | `com` | 4 | 1900〜1979 | 赤れんが。手前 5 階・奥の塔屋 7 階の段違い、屋上に水槽 | 16m × 15m | 24.2m（水槽の先 27.7m） |
-| `pak256_workshop` | `ind` | 1 | 1900〜 | 町工場。平屋、波板の切妻、搬入口 | 13m × 10m | 棟 6.1m |
-| `pak256_warehouse` | `ind` | 2 | 1900〜 | 倉庫。青緑の壁、巻き上げ戸 3 つ、浅い切妻 | 22m × 14m | 棟 9.8m |
-| `pak256_factory` | `ind` | 4 | 1900〜 | 工場。煉瓦の壁、のこぎり屋根 4 連、煉瓦の煙突 | 22m × 16m | 屋根 11m、煙突 19m |
+| `pak256_workshop` | `ind` | 1 | 1950〜 | 町工場。平屋、波板の切妻、搬入口 | 13m × 10m | 棟 6.1m |
+| `pak256_warehouse` | `ind` | 2 | 1950〜 | 倉庫。青緑の壁、巻き上げ戸 3 つ、浅い切妻 | 22m × 14m | 棟 9.8m |
+| `pak256_factory` | `ind` | 4 | 1950〜 | 工場。煉瓦の壁、のこぎり屋根 4 連、煉瓦の煙突 | 22m × 16m | 屋根 11m、煙突 19m |
+| `pak256_workshop_prewar` | `ind` | 1 | 1900〜1949 | 町工場の戦前の姿。漆喰と木の柱、赤茶の瓦屋根と越屋根、木の引き戸、れんがの小煙突、薪と材木（[#1696](https://github.com/128-bit-net/pak256/issues/1696)） | 13m × 10m | 棟 6.1m |
+| `pak256_warehouse_prewar` | `ind` | 2 | 1900〜1949 | 倉庫の戦前の姿。焦げ茶のれんがに白い隅石と帯、木の引き戸 3 つ、荷の口と滑車、石の荷受け台 | 22m × 14m | 棟 9.8m |
+| `pak256_factory_prewar` | `ind` | 4 | 1900〜1949 | 工場の戦前の姿。今の工場の体に、観音開きの木の大戸、荷の口と滑車、れんがの煙突、樽と荷車 | 22m × 16m | 屋根 11m、煙突 19m |
 | `pak256_house_porch` | `res` | 1 | 1900〜1949 | 青灰の壁に焦げ茶の屋根。表の幅いっぱいのポーチと屋根窓、妻の外の煙突 | 9m × 7m | 棟 8.6m |
 | `pak256_house_annex` | `res` | 1 | 1900〜1949 | 黄土の壁に灰緑の屋根。妻が表の主屋に、板張りの平屋の下屋 | 10m × 8m | 棟 8.6m |
 | `pak256_house_veranda` | `res` | 1 | 1900〜1949 | 薄い灰緑の壁に暗い橙の屋根。妻の張り出しと 2 層のベランダ | 12m × 9m | 棟 9m |
@@ -135,7 +138,7 @@
 
 | 時代 | 年 | 街の姿 |
 |---|---|---|
-| Ⅰ 戦前 | 1930〜1949 | 瓦の戸建てと長屋。中心は石と赤れんが |
+| Ⅰ 戦前 | 1930〜1949 | 瓦の戸建てと長屋。中心は石と赤れんが。工業は木の戸と滑車の工場・倉庫・町工場 |
 | Ⅱ 戦後 | 1950〜1979 | 切妻の集合住宅、屋上テラスの雑居ビル、円い塔の量販店（1960 年から）、ガラスのオフィス |
 | Ⅲ 近年 | 1980〜2009 | タイルのマンション |
 | Ⅳ 現代 | 2010〜2040 | 今の形の戸建て 2 種（陸屋根・太陽光パネル。#1045）。集合住宅と長屋は入れ替えない |
@@ -160,6 +163,10 @@
 ### 後から登場する戸建て（#1045）
 
 街が育ちきった後に登場した戸建ては、空きが無いとほとんど建たない。1990 年から育てて 2020 年まで続けた 8 都市では 2010 年の 2 種が 0 棟、2015 年から育てた街では 221 棟ずつだった（2026-12-24 に各 1 回、`tools/town_mix.py` の育て方で数えた。OTRP）。`res` 1 の棟数は 2005 年から 2020 年の間で変わらず、建て替えは上の段に向かうので、同じ段の新しい戸建てに置き換わらない見込み（本体のコードでは確かめていない）。
+
+### 戦前の工業の建物（#1696）
+
+町工場・倉庫・工場は、今の姿（波板・巻き上げ戸・換気の機械・配電の箱）が 1900 年の街で浮くので、停留所と同じ分け方（[stations.md](stations.md)）にした。1949 年までは戦前の姿（`…_prewar`）、1950 年からは今の姿を建てる。どの年も `ind` の段ごとの種類の数は前と同じ。前の版の地図に建っている建物はそのまま残る。数えた値と画面は[記録](records/2026-12-31_industry-prewar.md)。
 
 ### 戦前の戸建ての仲間（#1475）
 
@@ -293,7 +300,7 @@
 
 ### 作り方と道具
 
-8 向きを持つのは戸建て（`house_small`・`house_wide`・戦前の 4 種と年代の 6 種）・長屋（`row_house`）・集合住宅の 3 種（`apartment`・`apartment_gable`・`apartment_tile`）・高い事務所 2 種（`office_campanile`・`office_slant`。屋根が 256px のセルに入らないので 512px）・年代の商店・町工場の 2 種（`workshop_vault`・`workshop`）。建物を足すときは、これらを手本にする。4 向きの物（`dims: 1,1,4`。角の形を持たない。`render_buildings.py` の `FOUR`。上の一覧）。パスは `objects/city/town_buildings/` から書く。
+8 向きを持つのは戸建て（`house_small`・`house_wide`・戦前の 4 種と年代の 6 種）・長屋（`row_house`）・集合住宅の 3 種（`apartment`・`apartment_gable`・`apartment_tile`）・高い事務所 2 種（`office_campanile`・`office_slant`。屋根が 256px のセルに入らないので 512px）・年代の商店・町工場の 3 種（`workshop_vault`・`workshop`・`workshop_prewar`）。建物を足すときは、これらを手本にする。4 向きの物（`dims: 1,1,4`。角の形を持たない。`render_buildings.py` の `FOUR`。上の一覧）。パスは `objects/city/town_buildings/` から書く。
 
 `row_house` と `apartment_tile` は、番号 4〜7（角の土地の L 字の形）の壁の色が番号 0〜3 と違う（長屋は薄い灰緑、集合住宅は生成りのタイル。同じ絵の並びを別の棟に見せる。#1120）。地図を回しても番号は 0〜3 の中と 4〜7 の中だけで動くので色は変わらないが、建物を回転の道具で手で回すと番号がまたいで色が変わる（本体 `obj/gebaeude.cc` の `rotate_layout`、`simtool.cc` の回転の処理）。
 
@@ -359,9 +366,9 @@
 
 ## 影と敷地
 
-街の建物 34 種は、back の行（夏・冬）の建物の後ろに、影と敷地を重ねてある（[#1010](https://github.com/128-bit-net/pak256/issues/1010)。経緯と画面は[記録](records/2026-12-23_town-tree-ground.md)）。影の決まり（色・濃さの上限・升の端での消し方）は [blender-art.md](blender-art.md) の「地面の影」。
+街の建物 39 種は、back の行（夏・冬）の建物の後ろに、影と敷地を重ねてある（[#1010](https://github.com/128-bit-net/pak256/issues/1010)。経緯と画面は[記録](records/2026-12-23_town-tree-ground.md)）。影の決まり（色・濃さの上限・升の端での消し方）は [blender-art.md](blender-art.md) の「地面の影」。
 
-- 敷地のモデルは `objects/city/town_buildings/blender/ground.py`（建物ごとの関数。年代の 9 種は `site_house_era.py`・`site_shop_era.py`、戦前の戸建て 4 種は `site_house_prewar.py`）、部品は同じフォルダの `parts_ground.py`。`render_buildings.py` が建物と別に描いて重ねるので、建物と夜の灯りの画素は変わらない。敷地だけを直すときは `render_buildings.py <名前> --ground-only`（建物は `build/blender/town_buildings/<名前>/building.png` を使う）。
+- 敷地のモデルは `objects/city/town_buildings/blender/ground.py`（建物ごとの関数。年代の 9 種は `site_house_era.py`・`site_shop_era.py`、戦前の戸建て 4 種は `site_house_prewar.py`、戦前の工業の 3 物は `site_works_prewar.py`）、部品は同じフォルダの `parts_ground.py`。`render_buildings.py` が建物と別に描いて重ねるので、建物と夜の灯りの画素は変わらない。敷地だけを直すときは `render_buildings.py <名前> --ground-only`（建物は `build/blender/town_buildings/<名前>/building.png` を使う）。
 - 敷地の物は、升の端から 0.9m 内側（±12.3m）まで。玄関・搬入口から道への道だけ、升の端（±13.2m）まで伸ばす。升の外へは出さない（隣の道・線路・建物に重なる）。端まで伸ばした所は、下の辺の画素を全部塗る（歩道との間に芝の点線を残さない。`render_buildings.py` が `shadow.fill_edge` で埋める）。それ以外の、縁石の外の芝の帯は残す。
 - 建物の画素が必ず手前に来る。建物の正面のすぐ前に高い物を置くと、建物で切れて見える。正面の 2m 先で高さ 0.85m まで。木は建物の脇に置く。
 - 戸建てと長屋の踏み石は、正面が道の形（番号 0〜3）では玄関の前だけにする。升の端まで伸ばすと、並んだときに同じ線がくり返す（[#1475](https://github.com/128-bit-net/pak256/issues/1475)）。
@@ -391,6 +398,7 @@
 | 町工場 | 搬入口の前だけコンクリートの土間、残りは砂利。重ねたパレット |
 | 倉庫 | 巻き上げ戸の前いっぱいの荷捌き場と白線。植え込みは置かない |
 | 工場 | 搬入口の前の構内のコンクリートと、窓の前の緑地の帯 |
+| 戦前の町工場・倉庫・工場 | 土と石の色の構内と薄い轍。白線と荷のパレットは置かない（工場の窓の前の緑地は残す） |
 | 戦後の平屋 | 敷石の道、菜園の畝、物干し、裏の生け垣 |
 | 1.5 階の家 | 白い柵で囲んだ前庭、花壇、まっすぐな道 |
 | 車庫のある家 | 車庫の前の広いコンクリートの道、玄関への敷石、刈り込み |
@@ -402,7 +410,7 @@
 | かまぼこ屋根の町工場 | 搬入口の前のコンクリート、砂利、鋼管の山、ドラム缶、木箱 |
 | 古い農家・納屋 | 土の庭と、升の端まで伸びる轍の道（門の柱つき）。柵。敷地は `blender/site_old.py`、農家の菜園と木・納屋の干し草と荷車は `farmhouse.py`・`barn.py` |
 
-`tools/test_town_buildings.py` が、影が升からはみ出さないこと、敷地が下の辺から出ないこと、敷地があること、入口の舗装（土の道）のある 28 種（`ROADSIDE`。道が画面の奥になる向きを見ない物は `ROADSIDE_LAYOUTS`）が道の側の下の辺まで届くこと、影の濃さの上限、夜の灯りの画素の数（`LIGHT_PIXELS`。灯りを変えたら直す）を確かめる。奥の 2 辺のはみ出しは、建物の画素と区別できないので検査していない。
+`tools/test_town_buildings.py` が、影が升からはみ出さないこと、敷地が下の辺から出ないこと、敷地があること、入口の舗装（土の道）のある 36 種（`ROADSIDE`。道が画面の奥になる向きを見ない物は `ROADSIDE_LAYOUTS`）が道の側の下の辺まで届くこと、影の濃さの上限、夜の灯りの画素の数（`LIGHT_PIXELS`。灯りを変えたら直す）を確かめる。奥の 2 辺のはみ出しは、建物の画素と区別できないので検査していない。
 
 ## 役場の建て替え
 

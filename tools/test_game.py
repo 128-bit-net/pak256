@@ -27,6 +27,8 @@ def put(path, text="x"):
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        # tearDown で消すと、テストの addCleanup（プロセスを止めて待つ）より先になり、開いている game.log を消せない（#1683）
+        self.addCleanup(self.tmp.cleanup)
         t = self.tmp.name
         self.root = os.path.join(t, "root")
         self.build = os.path.join(self.root, "build")
@@ -46,9 +48,6 @@ class Base(unittest.TestCase):
         put(os.path.join(self.env, "save", "map.sve"))
         put(os.path.join(self.env, "save", "other.sve"))
         self.work = os.path.join(t, "work")
-
-    def tearDown(self):
-        self.tmp.cleanup()
 
     def prepare(self, **kw):
         return game.prepare_workdir(self.env, self.work, "map", root=self.root, build=self.build, **kw)
@@ -596,10 +595,11 @@ class LifecycleTest(Base):
         with mock.patch.object(game.subprocess, "run", no_taskkill):
             with g:
                 proc = g.proc
-                real_wait, real_kill = proc.wait, proc.kill
+                real_wait = proc.wait
                 proc.wait = lambda timeout=None: real_wait(timeout=0.2)
                 proc.kill = mock.Mock(side_effect=PermissionError("denied"))
-        self.addCleanup(lambda: (real_kill(), real_wait(timeout=10)))
+        # kill() で止めると、終わる途中のプロセスには断られて returncode だけが決まり、wait() が終わりを待たずに戻る（#1683）
+        self.addCleanup(lambda: (real_run(["taskkill", "/PID", str(proc.pid), "/F"], capture_output=True), real_wait(timeout=10)))
         self.assertIsNone(g.job)  # 片付けまで進んだ
         self.assertTrue(g.left_over)  # 残ったことを知らせ、作業フォルダは消さない
         self.assertTrue(os.path.isdir(self.work))
