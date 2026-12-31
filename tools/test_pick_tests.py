@@ -77,7 +77,7 @@ class FailedCaseTest(unittest.TestCase):
         with open(os.path.join(P.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
             job = re.search(r"(?ms)^  build:\n(.*?)^  \w+:\n", f.read())[1]
         job = re.sub(r"(?m)^\s*#.*$", "", job)
-        found = set(re.findall(r"\btools/([\w/]+\.py)\b", job))
+        found = set(re.findall(r"\btools/([\w/-]+\.py)\b", job))
         here = {"build.py"} | {c[0] for chain in P.PAK_CHECKS for c in chain}
         self.assertEqual(found, here | set(ELSEWHERE))
         self.assertEqual(here & set(ELSEWHERE), set())
