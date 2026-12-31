@@ -159,6 +159,11 @@ def load_thing(name, found):
     return sheet, read_dat(os.path.join(folder, name + ".dat"))
 
 
+def painted(tile):
+    """絵に会社の色（色1）の画素があるか。高架と橋の桁の側面（#1709）のアイコンにも、会社の色を置き直す。"""
+    return any(c[:3] in playercolor.PC1 and c[3] for _, c in tile.getcolors(tile.width * tile.height))
+
+
 def picture(sheet, dat, corners, found):
     """アイコンの道の絵。トンネルは中の道の絵、架線は敷く先の道の上に重ね、車庫はタイル 1 枚の全体。"""
     if dat.get("obj") == "tunnel":
@@ -175,7 +180,7 @@ def picture(sheet, dat, corners, found):
         base = repeated(layer(*load_thing(corners["under"], found)))
         base.alpha_composite(big)
         return fit(base, CATENARY_REGION, (CELL, CELL // 2 + ANCHOR - CATENARY_UP), company=True)
-    return fit(big, REGION, deck_center(dat))
+    return fit(big, REGION, deck_center(dat), company=painted(big))
 
 
 def gradient(c0, c1):
@@ -241,7 +246,8 @@ def make_icon(name, sheet, dat, found):
     px = out.load()
     for y in range(ICON):
         for x in range(ICON):
-            company = dat.get("obj") in ("building", "way-object") and px[x, y] in playercolor.PALETTE and px[x, y] == pic.getpixel((x, y))[:3]
+            # 道と橋は、置き直した会社の色（色1）を持つ物だけ。色1 の無い絵は picture が置き直さないので、残らない
+            company = dat.get("obj") in ("building", "way-object", "way", "bridge") and px[x, y] in playercolor.PALETTE and px[x, y] == pic.getpixel((x, y))[:3]
             if px[x, y] != CLEAR and not company:
                 px[x, y] = shape.rgba(*px[x, y])[:3]
     return out
