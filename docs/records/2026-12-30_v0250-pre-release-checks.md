@@ -90,3 +90,12 @@
 - v0.24.0 の保存データ 3 本（陸・船・貨物）を読んで動き、足りない物の窓は出ない。初期の画面も出る。ログの違いは、v64_3_1 の回と比べて `delta_t ... out of bounds` が船と貨物で 1 行ずつ増えただけ。
 - 景観ツールの欄から、畑 2・茂み 4・岩 3 の 9 種を画面の操作で置けた。続けて押した回では、茂みの 1 つ目のボタンの場所に直前の建物がもう 1 軒置かれた（そのボタンだけを押すと茂みが置ける）。同じ連続の操作を v64_3 で比べる回は途中で止めたので、版の違いかは確かめていない。
 
+
+## 描き直しの検査の夜の回（2026-12-31）
+
+`tools/redraw_check.py` を組ごとに流した（手元の GPU）。
+
+- main の 964003df を含むこのブランチで 14 組（`--infra` と Blender の 13 組）。差は `--infra` の橋の PNG 5 枚だけで、画素は同じでバイトだけが違う。ほかは差も失敗も無い。
+- タグの候補の 5c447e05 で 15 組（`render_trestle`・`render_tram_stop`・`render_airport`・`render_bus_stop`・`render_truck_stop`・`render_seawall`・`render_houses`・超高速の電車 3・荷馬車と郵便の車両 5）。差も失敗も無い。
+- 5c447e05 で、964003df の後に絵の元が変わった `--infra --changed` の 2 個（`pak256_road_cobble`・`pak256_tram_track_cobble`）。差は無い。
+- 確かめていない: Blender の描く組はこの 2 回で流していない物がある（`redraw_check.py --blender` は 181 本）。5c447e05 の後に main に入る物。
