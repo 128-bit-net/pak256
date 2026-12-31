@@ -1,0 +1,240 @@
+"""大型の路肩の道具（tool/large_shoulder。#1632）を、ゲームで場面ごとに流して確かめる（MIT）。
+
+    python -X utf8 tools/shoulder_check.py --env <検証環境> --port 47800 straight-0 bend-0
+
+場面の名前は shoulder_scenes.all_scenes()（省くと全部）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
+shoulder_scenes の表と比べ、費用を読み、Ctrl で外して路肩が残らないこと、誘導路と滑走路のつながりが変わらないことを確かめる。
+--shot <フォルダ> を付けると、場面ごとに敷いた後の画面を撮る。
+"""
+import argparse
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import game  # noqa: E402
+import shoulder_scenes as ss  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOOL = os.path.join(ROOT, "tool", "large_shoulder", "tool.nut")
+SPAN = 14  # 場面が入る升の四方
+COST = {"runway_shoulder": 200, "taxiway_shoulder": 100}  # 1 升の建設費（クレジット）
+STEPS = ((1, 0, -1), (2, 1, 0), (4, 0, 1), (8, -1, 0))  # 向きの 1 ビットと、その隣の升
+
+
+def find_origin(g, start):
+    """地面が平らで何も無い SPAN 四方を、(start, start) から東へ探す。"""
+    code = (f"for(local ox={start}; ox<480; ox+={SPAN}) for(local oy=40; oy<470; oy+={SPAN}) {{ local ok=true; "
+            f"for(local x=ox; x<ox+{SPAN} && ok; x++) for(local y=oy; y<oy+{SPAN} && ok; y++) {{ "
+            "local t=square_x(x,y).get_ground_tile(); "
+            "if (t.z!=0 || t.get_slope()!=0 || t.is_water() || t.has_ways() || t.find_object(mo_building)!=null) ok=false } "
+            "if (ok) return ox+\",\"+oy } return \"none\"")
+    r = g.sq(code, timeout=60)
+    if r == "none":
+        raise RuntimeError("空き地が無い")
+    return tuple(map(int, r.split(",")))
+
+
+def dump(g, ox, oy):
+    """場面の四方の飛行機の道を {(x, y): (名前, 向き)}（x・y は場面の中の座標）で返す。"""
+    r = g.sq(f"local s=\"\"; for(local x={ox}; x<{ox + SPAN}; x++) for(local y={oy}; y<{oy + SPAN}; y++) {{ "
+             "local t=square_x(x,y).get_ground_tile(), w=t.get_way(wt_air); "
+             "if (w) s+=x+\",\"+y+\",\"+w.get_desc().get_name()+\",\"+w.get_dirs()+\",\"+(t.has_two_ways()?1:0)+\";\" } return s", timeout=60)
+    out = {}
+    for item in r.split(";"):
+        if not item:
+            continue
+        x, y, name, dirs, two = item.split(",")
+        out[(int(x) - ox - SPAN // 2, int(y) - oy - SPAN // 2)] = (name, int(dirs), int(two))
+    return out
+
+
+def lay(g, ox, oy, core):
+    cx, cy = ox + SPAN // 2, oy + SPAN // 2
+    for way, x1, y1, x2, y2 in core:
+        r = g.sq(f"return command_x(tool_build_way).work(player_x(0), coord3d({cx + x1},{cy + y1},0), "
+                 f"coord3d({cx + x2},{cy + y2},0), \"{way}\")")
+        if r != "None":
+            raise RuntimeError(f"core を敷けない {way} {x1},{y1}-{x2},{y2}: {r}")
+
+
+def run_tool(g, head, x, y, keys):
+    r = g.sq(head + f"\nreturn work(player_x(0), coord3d({x},{y},0), {keys})", timeout=120)
+    return r
+
+
+def spent(g):
+    # 月が替わると今月の値は次の欄へ移るので、全部の欄の和で読む
+    return int(float(g.sq("local s = 0; foreach (v in player_x(0).get_construction()) s += v; return s")))
+
+
+def check(g, head, name, kind, n, start, shot_dir, fails):
+    sc = ss.scene(kind, n)
+    ox, oy = find_origin(g, start)
+    lay(g, ox, oy, sc["core"])
+    cx, cy = ox + SPAN // 2, oy + SPAN // 2
+    before = dump(g, ox, oy)
+    way, x1, y1 = sc["core"][0][0], sc["core"][0][1], sc["core"][0][2]
+
+    def bad(msg):
+        fails.append(f"{name}: {msg}")
+        print(f"  NG {msg}", flush=True)
+
+    c0 = spent(g)
+    r1 = run_tool(g, head, cx + x1, cy + y1, 0)
+    c1 = spent(g)
+    first = dump(g, ox, oy)
+    print(f"[{name}] 原点 {ox},{oy} 1 回目: {r1!r} 費用 {c0 - c1}", flush=True)
+    if shot_dir:
+        g.settle(3)
+        g.capture_at(os.path.join(shot_dir, f"{name}.png"), cx, cy)
+    last = sc["core"][-1]
+    r2 = run_tool(g, head, cx + last[3], cy + last[4], 0)
+    c2 = spent(g)
+    second = dump(g, ox, oy)
+    if second != first:
+        bad("2 回目で形が変わる: " + str({k: (first.get(k), second.get(k)) for k in set(first) | set(second) if first.get(k) != second.get(k)}))
+    if c2 != c1:
+        bad(f"2 回目で費用がかかる: {c1 - c2} / {r2!r}")
+    for k, (nm, dirs, two) in first.items():
+        if two:
+            bad(f"{k} に道が 2 本")
+        if k in before and before[k][:2] != (nm, dirs):
+            bad(f"誘導路・滑走路が変わった {k}: {before[k]} -> {(nm, dirs)}")
+    if sc["expect"] is not None:
+        shoulders = {k: v for k, v in first.items() if k not in before}
+        for k, (names, dirs) in sc["expect"].items():
+            got = shoulders.get(k)
+            if got is None:
+                bad(f"{k} に路肩が無い（{sorted(names)} {dirs}）")
+            elif got[0] not in names or got[1] != dirs:
+                bad(f"{k} が違う: {got[:2]}（表は {sorted(names)} {dirs}）")
+        for k, v in shoulders.items():
+            if k not in sc["expect"]:
+                bad(f"表に無い路肩 {k}: {v[:2]}")
+        want = sum(COST["runway_shoulder" if any("runway" in n for n in names) else "taxiway_shoulder"]
+                   for names, _ in sc["expect"].values())
+        # 誘導路の内の隅は 2 列のそれぞれが引く。2 列の物が違うと、手で敷くのと同じく 2 回分かかる
+        for (x, y), (names, dirs) in sc["expect"].items():
+            if len(names) == 2:
+                sides = [sc["expect"][(x + dx, y + dy)][0] for d, dx, dy in STEPS if dirs & d and (x + dx, y + dy) in sc["expect"]]
+                want += COST["taxiway_shoulder"] * (len(set().union(*sides)) > 1)
+        if c0 - c1 != want:
+            bad(f"費用 {c0 - c1}（手で敷くと {want}）")
+    r3 = run_tool(g, head, cx + x1, cy + y1, 2)
+    after = dump(g, ox, oy)
+    if after != before:
+        bad(f"Ctrl の後が敷く前と違う（{r3!r}）: " + str({k: (before.get(k), after.get(k)) for k in set(before) | set(after) if before.get(k) != after.get(k)}))
+    return ox
+
+
+# ほかの物の脇。東西の大型の誘導路の脇の升に、道路・建物・坂・ほかの会社の路肩を置く（座標は場面の中心から）
+SIDE = [(x, y) for x in range(-5, 6) for y in (-1, 1)]
+ROAD = ((-4, -1), (-4, -3))
+THEIRS = ((-2, 1), (-1, 1))
+HOUSE = (1, -1)
+RAISE = (4, -1)  # この点を上げると、(3,-1)・(4,-1) とその北が坂になる
+BLOCKED = {(-4, -1), (-2, 1), (-1, 1), (1, -1), (3, -1), (4, -1)}
+ALONE = {(-5, -1), (2, -1), (5, -1)}  # 両隣が敷けない 1 升
+
+
+def objects(g, cx, cy):
+    """路肩のほかに見る物。脇の升の建物・坂と、道路の向き・持ち主。"""
+    return g.sq(f"local s=\"\"; for(local x={cx - 6}; x<={cx + 6}; x++) for(local y={cy - 3}; y<={cy + 3}; y++) {{ "
+                "local t=square_x(x,y).get_ground_tile(), r=t.get_way(wt_road); "
+                "s+=t.z+\"/\"+t.get_slope()+(t.find_object(mo_building)!=null?\"B\":\"\")+(r?\"R\"+r.get_dirs():\"\")+\" \" } return s", timeout=60)
+
+
+def check_obstacle(g, head, start, shot_dir, fails):
+    ox, oy = find_origin(g, start)
+    cx, cy = ox + SPAN // 2, oy + SPAN // 2
+
+    def at(p):
+        return f"coord3d({cx + p[0]},{cy + p[1]},0)"
+
+    def bad(msg):
+        fails.append(f"obstacle: {msg}")
+        print(f"  NG {msg}", flush=True)
+
+    def build(player, way, a, b):
+        r = g.sq(f"return command_x(tool_build_way).work(player_x({player}), {at(a)}, {at(b)}, \"{way}\")", player_nr=player)
+        if r != "None":
+            raise RuntimeError(f"敷けない {way} {a}-{b}: {r}")
+
+    road = g.sq("foreach (w in way_desc_x.get_available_ways(wt_road, st_flat)) return w.get_name()")
+    lay(g, ox, oy, [("pak256_taxiway_large", -5, 0, 5, 0)])
+    build(0, road, *ROAD)
+    build(1, "pak256_taxiway_shoulder_se", *THEIRS)
+    # 建物を置くには街が要る（街の中心は場面の外）
+    r = g.sq(f"return command_x(tool_add_city).work(player_x(1), {at((0, 12))})", player_nr=1)
+    if r not in ("", "None"):
+        raise RuntimeError(f"街を置けない: {r}")
+    r = g.sq(f"return command_x(tool_build_house).work(player_x(1), {at(HOUSE)}, \"00pak256_apartment\")", player_nr=1)
+    if r not in ("", "None"):
+        raise RuntimeError(f"建物を置けない: {r}")
+    r = g.sq(f"return command_x.grid_raise(player_x(1), {at(RAISE)})", player_nr=1)
+    if r != "None":
+        raise RuntimeError(f"地面を上げられない: {r}")
+    before, things = dump(g, ox, oy), objects(g, cx, cy)
+    if things.count("B") != 1:
+        raise RuntimeError("建物が場面に無い: " + things)
+    msg = run_tool(g, head, cx, cy, 0)
+    first = dump(g, ox, oy)
+    print(f"[obstacle] 原点 {ox},{oy}: {msg!r}", flush=True)
+    if shot_dir:
+        g.settle(3)
+        g.capture_at(os.path.join(shot_dir, "obstacle.png"), cx, cy)
+    if objects(g, cx, cy) != things:
+        bad("道路・建物・坂が変わった")
+    for k, v in before.items():
+        if first.get(k) != v:
+            bad(f"元の道が変わった {k}: {v} -> {first.get(k)}")
+    laid = {k for k in first if k not in before}
+    want = set(SIDE) - BLOCKED - ALONE
+    if laid != want:
+        bad(f"敷いた升が違う: 足りない {sorted(want - laid)} 余分 {sorted(laid - want)}")
+    for k in laid:
+        _, dirs, two = first[k]
+        for d, dx, dy in STEPS:
+            if dirs & d and (k[0] + dx, k[1] + dy) not in want:
+                bad(f"{k} が敷かない升へつながる（向き {dirs}）")
+        if two:
+            bad(f"{k} に道が 2 本")
+    left = len(BLOCKED) + len(ALONE)
+    if f"Skipped {left}, failed 0" not in msg:
+        bad(f"知らせの数が違う（{left} 升のはず）: {msg!r}")
+    run_tool(g, head, cx, cy, 2)
+    if dump(g, ox, oy) != before:
+        bad("Ctrl の後が敷く前と違う")
+    if objects(g, cx, cy) != things:
+        bad("Ctrl で道路・建物・坂が変わった")
+    return ox
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--env", default=os.environ.get("PAK256_GAME_ENV"))
+    ap.add_argument("--save", default="flat_1024_left_3")
+    ap.add_argument("--port", type=int, default=47800)
+    ap.add_argument("--shot", help="場面ごとの画面を撮るフォルダ")
+    ap.add_argument("--drive", default="right", choices=["right", "left"])
+    ap.add_argument("scenes", nargs="*")
+    args = ap.parse_args()
+    head = open(TOOL, encoding="utf-8").read()
+    want = [s for s in ss.all_scenes() + [("obstacle", None, 0)] if not args.scenes or s[0] in args.scenes]
+    shot = args.shot and game.host_path(args.shot)
+    if shot:
+        os.makedirs(shot, exist_ok=True)
+    fails, start = [], 40
+    with game.Game(args.env, args.save, args.port, drive=args.drive) as g:
+        for name, kind, n in want:
+            if kind is None:
+                start = check_obstacle(g, head, start, shot, fails) + SPAN
+            else:
+                start = check(g, head, name, kind, n, start, shot, fails) + SPAN
+    print(f"[shoulder_check] 場面 {len(want)}、失敗 {len(fails)}")
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()

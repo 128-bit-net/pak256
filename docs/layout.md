@@ -123,6 +123,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `build.py` | 物を dat にして pak に組む（下の「組み方」） |
 | `layouts.py`・`test_layouts.py` | 建物と産業の向きの数を数える道具と、[directions.md](directions.md) の表と合うことの検査（#1418） |
 | `datgen.py` | 表（YAML）から dat を作る。`build.py` が使う。1 ファイルだけ試すときは `python -X utf8 tools/datgen.py <表>` |
+| `shoulder_check.py`・`shoulder_scenes.py` | 大型の路肩の道具（`tool/large_shoulder/`。[airport.md](airport.md)）を、ゲームで場面ごとに流して、手で書いた形の表・費用・Ctrl で外すこと・ほかの物の脇を確かめる道具（#1632） |
 | `install_local.py` | 組んだ pak か配布の zip を、テストプレイのフォルダの `pak256/` に入れる（[game-check.md](game-check.md)） |
 | `pakimage.py` | 組んだ pak の画像をゲームを起動せずに取り出して見る（[game-check.md](game-check.md) の「pak の中の画像を見る」）。Pillow が要る |
 | `test_pakimage.py` | `pakimage.py` の検査（pak の読み方。makeobj があれば、組んで取り出した画素が元の PNG と合うことも） |
