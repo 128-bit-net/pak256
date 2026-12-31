@@ -65,6 +65,19 @@ pak256.LongScale では v0.22.0 から入っています。
 | 送電線のトンネル | `obj=tunnel`、`waytype=power` | `way` に地下の道を指定する。口は 2 段の坂だけにできる |
 | 変電所 | `obj=misc` の `PowerSource`・`PowerDest` | 0 止まっている・1 動いている。`PowerDest` が 4 枚以上のとき、雪の所で 2・3 番を使う（`PowerSource` も 4 枚にする） |
 
+送電線の dat は、[線路の例](./rail.md#dat) の `waytype` を `power` に替えて、次の 4 行を足した形です。組み方は [組み方とゲームでの確かめ方](./dat.md#組み方) です。
+
+```
+diagonal[nw]=track.1.5
+diagonal[sw]=track.2.2
+diagonal[ne]=track.1.5
+diagonal[se]=track.2.2
+```
+
+`diagonal` が無いと、直線の 1 升おきに電線が消えます。右辺は、南北（`nw`・`ne`）と東西（`sw`・`se`）の直線の絵です。
+
+<!-- 確かめた場所: 線路の例の waytype を power に替えて diagonal 4 行を足した dat を makeobj 60.12 で組み（警告なし）、OTRP v64_3 で送電線が途切れずに出ることを見た。使われる向きは本体の obj/leitung2.cc の calc_image（2026-12-30、#1595） -->
+
 送電線の絵の使われ方は、ふつうの道と違います。
 
 - 直線の区間のうち、タイルの座標の和が奇数の所は、`Diagonal` の `nw`（南北の向き）と `sw`（東西の向き）の絵になります。

@@ -1,4 +1,6 @@
 /work/
+# render_trestle.py が描く間だけ作る仮の橋（#1645）
+infra/rail/pak256_rail_light_bridge/
 __pycache__/
 /build/
 .claude/worktrees/

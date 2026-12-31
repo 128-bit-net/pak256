@@ -97,6 +97,7 @@ def expected_files(root):
         files.update(found)
     for name in ("LICENSE.md", "CREDITS.md"):
         files[TOP + name] = os.path.join(root, name)
+    files[TOP + "compat.tab"] = os.path.join(root, "compat.tab")
     files[TOP + "demo.sve"] = os.path.join(root, "demo", "demo.sve")
     return files
 

@@ -16,6 +16,7 @@ pak256 の標準軌の線路は、次の **3 種** です。どれも**車両と
 2. 線路の寸法は [断面](#断面) に合わせます。
 3. 架線の柱と線の高さは [架線](#架線) に合わせます。
 4. 踏切は [踏切](#踏切) の表の組と速さで作ります。
+5. dat を書きます（[dat の例](#dat)）。組んでゲームで確かめる手順は [組み方とゲームでの確かめ方](./dat.md#組み方) です。
 
 <!-- 確かめた場所: 比べた 3 つの案と見本は docs/records/2026-12-03_rail-spec.md（#325）。v0.9.0 は #335 の差し替え（コミット 84e2f4e）を含む最初の版（2026-12-22） -->
 
@@ -344,6 +345,100 @@ v0.25.0 から（v0.24.0 までの版にはありません）、狭軌と広軌�
 - 電気の線路の車両を架線の下で走らせること（元の記述は「pak256 に電気の線路の車両がありません」）。
 - 本家の Simutrans（OTRP のコードだけ読んだ）。
 -->
+
+## dat の例 {#dat}
+
+線路を 1 種だけ足す、いちばん小さい例です。`example_track.dat` と `track.png` を同じフォルダに置き、[組み方とゲームでの確かめ方](./dat.md#組み方) のとおりに組みます。
+
+### 画像の並び
+
+`track.png` は **2048×1024px** の PNG です。256px のセルを、横に 8 個・縦に 4 個並べます。セルの中の位置は [タイルとセル](./tile-and-cell.md) を見てください。
+
+![線路の例の PNG の並び。8 列 × 4 行の枠に、道具の絵・カーソル・線路がつながる辺・坂の高い側を描いた図](/spec/way-sheet.png)
+
+<a href="/pak256/spec/way-sheet.png" target="_blank">図を大きく開く</a>
+
+- 行 1・2 は `image[…]` の絵です。文字は線路がつながる辺で、`n` は右上、`e` は右下、`s` は左下、`w` は左上の辺です。`-` はどこにもつながらない切れ端です。
+- 行 3 は坂の絵です。平らな線路の絵の、高い側の辺を `imageup` は 32px（1 段）、`imageup2` は 64px（2 段）持ち上げた形に描きます。番号で、高い側の辺が決まります。
+
+| 番号 | 高い側の辺 |
+|---|---|
+| `[3]` | 左下（`s`） |
+| `[6]` | 右下（`e`） |
+| `[9]` | 左上（`w`） |
+| `[12]` | 右上（`n`） |
+
+- 道具の絵は、セルの左上の 48×48px に描きます（[GUI の絵](./gui.md)）。
+- カーソルは、道具を選んでいるときに地図に出る絵です。直線の絵を 16px 上にずらして描きます。
+
+### dat
+
+```
+obj=way
+name=example_track
+copyright=あなたの名前
+waytype=track
+system_type=0
+intro_year=1900
+cost=12000
+maintenance=270
+topspeed=80
+icon=> track.0.0
+cursor=track.0.1
+image[-]=track.1.0
+image[n]=track.1.1
+image[e]=track.1.2
+image[ne]=track.1.3
+image[s]=track.1.4
+image[ns]=track.1.5
+image[se]=track.1.6
+image[nse]=track.1.7
+image[w]=track.2.0
+image[nw]=track.2.1
+image[ew]=track.2.2
+image[new]=track.2.3
+image[sw]=track.2.4
+image[nsw]=track.2.5
+image[sew]=track.2.6
+image[nsew]=track.2.7
+imageup[3]=track.3.0
+imageup[6]=track.3.1
+imageup[9]=track.3.2
+imageup[12]=track.3.3
+imageup2[3]=track.3.4
+imageup2[6]=track.3.5
+imageup2[9]=track.3.6
+imageup2[12]=track.3.7
+```
+
+- `cost` と `maintenance` は、画面の金額そのままではありません（[値の読み方](./values.md#reading)）。上の値は pak256 の低速の線路と同じです。
+- `name` は、ほかの物と重ならない名前に替えてください（[dat の共通のキー](./dat.md)）。
+
+### 足せる絵
+
+次の絵は、上の例に足せます。下の行の番号は、上の PNG の下に行を足して描くときの置き方の例です。雪まで足すと、PNG は 2048×2048px です。
+
+- 斜めに続く区間の絵: `diagonal[ne]`・`[se]`・`[sw]`・`[nw]`。例では行 4 の列 0〜3。無ければ曲がりの絵が出ます。
+- 車両より手前に描く部分: `frontimage[…]`（`[…]` は `image` と同じ文字）。例では行 4 の列 4。
+- 雪の絵: すべての絵のキーの後ろに、夏は `[0]`、雪は `[1]` を付けます。例では行 5〜7 に、行 1〜3 と同じ順で描きます。斜めと手前の雪の絵を別に描かないときは、`[1]` にも夏と同じセルを指します。
+
+斜めと手前の絵は、次の形で足します。
+
+```
+diagonal[ne]=track.4.0
+frontimage[ns]=track.4.4
+```
+
+雪の絵も足すときは、`image`・`imageup`・`imageup2`・`diagonal`・`frontimage` の全部のキーに `[0]` と `[1]` を付けます。付けたキーと付けないキーを混ぜると、片方の絵が読まれません。
+
+```
+image[ns][0]=track.1.5
+image[ns][1]=track.5.5
+diagonal[ne][0]=track.4.0
+diagonal[ne][1]=track.4.0
+```
+
+<!-- 確かめた場所: この dat と仮の絵を makeobj 60.12 で組み（警告なし）、OTRP v64_3 で直線・曲がり・分かれ道・行き止まり・1 段と 2 段の坂（4 方向）に敷いた（2026-12-30、#1595）。キーの読み方は本体の descriptor/writer/way_writer.cc、坂の番号の向きは descriptor/way_desc.h の get_slope_image_id。「足せる絵」は、斜め・手前・雪を全部足した dat を組んで、OTRP v64_3 で斜めの区間・手前の絵・雪の台地の絵が出ることを見た -->
 
 ## 変更履歴
 
