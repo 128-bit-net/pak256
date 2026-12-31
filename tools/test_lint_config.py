@@ -97,6 +97,11 @@ class LintConfigTest(unittest.TestCase):
             errors = lint_config.check_menuconf([(1, f"simple_tool[{n}] = ,o"), (2, "toolbar[0][0]=-")])
             self.assertEqual(not any("番号が違う" in e for e in errors), ok, (n, errors))
 
+    def test_ribi_arrow_key_is_defined(self):
+        # 通れる向きの矢印のキー o は、道具の行だけで割り当てている（ボタンが無い。#1729）
+        lines = [line.strip() for _, line in lint_config.read_lines(os.path.join(CONFIG, "menuconf.tab"))]
+        self.assertIn("simple_tool[37] = ,o", lines)
+
     def test_general_tool_allowed_numbers(self):
         # 停留所の撤去 48・ピペット 51 だけ通り、ほかの 48 以降は失敗する（#1219）
         self.assertEqual(sorted(lint_config.ALLOWED_BEYOND_LIMIT["general_tool"]), [48, 51])
