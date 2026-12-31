@@ -602,7 +602,7 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 - CI の makeobj は本家 125.0 の Linux 版で、版は手元の Windows 版と同じ 60.12（CI のログの「Makeobj version」。2026-11-26 に確かめた）。Release の pak も CI のこの makeobj で組まれる。
 - makeobj は本家（`simutrans/simutrans`）のリリースの Linux 版（`ci.env` の `MAKEOBJ_TAG`）。道具の版は `ci.env` に置き、workflow に直に書かない。
 - 版の上げ忘れは `.github/dependabot.yml` が月に 1 回、依存の種類（actions・`tools/requirements.txt`・`site/`）ごとに 1 本の PR で知らせる。**`ci.env` の版（`MAKEOBJ_TAG`・`PYTHON_VERSION`・`DOCS_LINT_REF`・`NODE_VERSION`・`OTRP_TAG`）は Dependabot が見ない。** 版を出す前の確かめ（[game-check.md](game-check.md) の「保存データの互換の確かめ」）を受け持つ人（担当の issue の作業者）が、そのときに 5 つの新しい版とサポートの期限を見て、結果を確かめの記録に書く。上げるなら別の PR にする（makeobj は手元の Windows 版と版をそろえる。`MAKEOBJ_TAG` を上げたら `MAKEOBJ_FALLBACK_URL` も同じ版に合わせる。`DOCS_LINT_REF` は [../CONTRIBUTING.md](../CONTRIBUTING.md) の版もそろえる）。
-- `v*` のタグを打つと、同じ zip と、下の「makeobj だけで組む zip」「左側通行の差し替え pak」の zip を添えた Release を **下書き** で作る（添付は 3 つ）。説明は手で書いて公開する。タグに `-` を含むもの（`v0.0.0-test` など）はプレリリースにする。
+- `v*` のタグを打つと、同じ zip と、下の「makeobj だけで組む zip」「左側通行の差し替え pak」の zip を添えた Release を **下書き** で作る（添付は 3 つ）。説明は手で書いて公開する。下書きはいつもプレリリースで作り、正式版にするときだけ手で切り替える。
 
 ### makeobj だけで組む zip
 

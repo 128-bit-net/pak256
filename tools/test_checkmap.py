@@ -589,6 +589,48 @@ class ReuseTest(unittest.TestCase):
         self.assertTrue(os.path.isfile(inside))
 
 
+class NameShotTest(unittest.TestCase):
+    """--names（#1719）。物の名前で選んで、温暖と雪の側を撮る。"""
+
+    def rows(self):
+        return [dict(item=dict(name="a", obj="tunnel"), key="changed", call="c", x=0, y=0, w=4, h=4),
+                dict(item=dict(name="a", obj="tunnel"), key="track:tunnel", call="c", x=20, y=30, w=4, h=4),
+                dict(item=dict(name="v", obj="vehicle"), key="track:vehicle", call="c", x=40, y=30, w=4, h=4),
+                dict(item=dict(name="none", obj="tree"), key="tree", call=None, x=60, y=30, w=4, h=4)]
+
+    def test_name_rows_skips_the_changed_copy(self):
+        self.assertEqual([r["x"] for r in checkmap.name_rows(self.rows(), ["a"])["a"]], [20])
+
+    def test_unknown_or_unplaceable_names_fail(self):
+        for n in ("b", "none"):
+            with self.subTest(n=n), self.assertRaisesRegex(ValueError, n):
+                checkmap.name_rows(self.rows(), [n])
+
+    def test_snow_side_and_old_images(self):
+        shots = []
+
+        class Shooting:
+            def capture_at(self, path, x, y, zoom=3):
+                shots.append((os.path.basename(path), x))
+
+        with tempfile.TemporaryDirectory() as d:
+            for f in ("name_a_2.png", "name_a_b.png"):
+                open(os.path.join(d, f), "w").close()
+            checkmap.name_shots(Shooting(), checkmap.name_rows(self.rows(), ["a", "v"]), d)
+            self.assertEqual(os.listdir(d), ["name_a_b.png"])  # 名前が続く別の物の画像は残す
+        self.assertEqual([n for n, _ in shots], ["name_a.png", "name_a_snow.png", "name_v.png"])
+        self.assertEqual(shots[1][1] - shots[0][1], checkmap.SNOW_DX)
+
+    def test_names_need_reuse(self):
+        argv = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", "test_names",
+                "--names", "pak256_canal_tunnel"]
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(sys, "stderr", new_callable=io.StringIO) as err, \
+                mock.patch.object(checkmap.shutil, "rmtree", side_effect=AssertionError("消している")):
+            with self.assertRaises(SystemExit):
+                checkmap.main()
+        self.assertIn("--names は --reuse", err.getvalue())
+
+
 class CallTest(unittest.TestCase):
     def calls(self, i, items):
         return [c for _, c, _ in checkmap.plan_item(i, items)]

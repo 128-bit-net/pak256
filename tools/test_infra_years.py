@@ -38,5 +38,16 @@ class CatenaryYearTest(unittest.TestCase):
             self.assertLessEqual(wires[way], year, way)
 
 
+class AirportWayYearTest(unittest.TestCase):
+    def test_runway_taxiway_shoulders_and_crossing_share_one_year(self):
+        """滑走路・誘導路と、路肩・交差（中央と隅）の登場年をそろえる（#1646 の取り込みで、交差だけ 1900 年が残りかけた。#1719）。"""
+        years = {value(t, "name"): value(t, "intro_year") for t in read("objects/airport/**/*.yaml")
+                 if value(t, "obj") == "way" and value(t, "name").startswith(("pak256_runway", "pak256_taxiway"))}
+        for n in ("pak256_runway", "pak256_taxiway", "pak256_runway_large_crossing", "pak256_runway_shoulder_corner",
+                  "pak256_runway_shoulder_ns_e", "pak256_taxiway_shoulder_nw"):
+            self.assertIn(n, years)
+        self.assertEqual(len(set(years.values())), 1, years)
+
+
 if __name__ == "__main__":
     unittest.main()

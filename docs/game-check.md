@@ -109,7 +109,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 ## やること・やらないこと
 
 - 検証環境から写すのは、実行ファイル・DLL・`config/`・`font/`・`themes/`・`text/`・`script/`・`music/` と、指定した保存データだけ。**`settings.xml` は写さない**（本体が送信用の記録を持ち、起動のたびに使用状況を外へ送るため）。`pak128` などの絵・`addons/` も写さない。検証環境には書かない。
-- 本体の実行ファイルの名前は `game.EXE`（`sim-WinGDI64-OTRPv64_3_1.exe`）。前の版と比べる・前の版でそろえ続けるときは、環境変数 `PAK256_GAME_EXE` に検証環境の中の別の実行ファイル名を渡す（`release_check.py`・`checkmap.py`・`title_shot.py`・`install_local.py` にも効く。1 つの比べに版を混ぜない）。
+- 本体の実行ファイルの名前は `game.EXE`（`sim-WinGDI64-OTRPv64_3_1.exe`）。前の版と比べる・前の版でそろえ続けるときは、環境変数 `PAK256_GAME_EXE` に検証環境の中の別の実行ファイル名を渡す（名前だけ。パスを渡すと、どの道具も何も流さずに止まる。`release_check.py`・`checkmap.py`・`title_shot.py`・`install_local.py` にも効く。1 つの比べに版を混ぜない）。
 - 手元で組んだ pak（`build/pak/` の物。`--pak` を付けたときはそのフォルダの pak）と `config/`・`text/`・`sound/` を、作業フォルダの `pak/` に入れる（配布の zip の `pak256/` と同じ中身）。
 - `config/simuconf.tab`（本体の物と pak の物の両方）の末尾に `day_night_shift = 0` を足し、昼夜の切り替えを止める。昼まで早送りして撮り直さない。`--night` のときは、代わりに夜を固定する 2 行を先頭に足す（下の「夜の画面」）。
 - 写した保存データの街の道路・街どうしの道路の名前を、pak の `config/simuconf.tab` の指定に書き換える（下の「保存データの道路名」）。
@@ -1001,6 +1001,12 @@ python -X utf8 tools/checkmap.py --plan --version plan
 
 **撮り直すだけなら**、同じ `--version` で `--shots c1 c5` のように `c` の番号だけを渡す。保存データがあれば、置き直さずに撮る（置き方と開き直しの確かめもしない。撮るだけで終了コードは 0）。全 8 区画で約 4 分（送電線の区画を足す前）（2026-12-25、手元の PC）。区画の並びや pak を変えたら、出力のフォルダを消すか `--shots` なしで流して、保存データを作り直す。
 
+**物を名前で選んで撮る**（#1719）: `--reuse` に `--names <物の名前> …`（`index.tsv` の名前の列）を足すと、選んだ物を 1 升ずつ、温暖の側と降雪の側（`_snow`。車両と地面の見本は温暖だけ）に撮る。画像は `shots/name_<名前>.png`（升が複数なら `name_<名前>_<何升目>.png`）で、`--night` を足すと夜にして `shots_night/` に撮る。名札は消す。00 の区画の物も、本来の区画の升を撮る。`--shots` と一緒に渡せる（`--night` のときの `--shots` は `c` の番号だけ）。
+
+```
+python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポート> --version v0.27.0 --prev v0.26.0 --reuse --night --names pak256_canal_tunnel pak256_narrow_rail_tunnel
+```
+
 **夜の灯りを見る**なら、`--night --shots c6 c7` のように `c` の番号に `--night` を足す。保存データを開き直して夜に固定し、画面が暗いことを確かめてから、`shots_night/` に撮る（昼の `shots/` は残る。保存データが無ければ全部を作り直し、昼の画面は撮らない）。前の版と並べるときは、前の版の Release の検証マップの zip の `.sve` を `work/checkmap/<前の版>/` に置き、今の道具に `--version <前の版>` と `--pak <前の版の配布の zip を展開した pak256/>` を足して撮って、同じ名前の画像を左右に並べる（前の版のタグの道具には `--night` が無い。撮る位置は今の並びなので、組み合わせの区画の並びを変えた版との間ではずれる）。
 
 **作り直さずに撮る**（#1579）: `--reuse` を足すと、地図を作り直さず、一覧も保存データも書かず、保存データを開いて `--shots` の区画を撮る（番号を省くと全部）。パスを省くと `work/checkmap/<版>/` の保存データ、渡すとその `.sve`（名前に点を使わない。道具が作り直すフォルダ（`work/checkmap/shoot`・`dat`・`old`、`work/game`）の中の物は受けない）を開く。通行の向きは保存データのままで、`--drive left`（`left-signals` は信号も左、`right`）で切り替える。信号も左の保存データに `--drive left` を渡しても、信号は左のままで、置き場は `shots_left/`。画面は右側通行なら `shots/`、左側通行なら `shots_left/`（`--drive left-signals` は `shots_left_signals/`、夜は `shots_night…/`）に撮り、前の出力は残る。同じ置き場の同じ区画の画面だけは撮り直す。撮る位置は今の dat の並びなので、保存データを作ったときと同じ版・同じ `--prev` で流す。
@@ -1120,7 +1126,7 @@ python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる�
 - **版で消える物**（消える物・名前を変える物）は、`--gone <名前,…>` で渡す（名前は `tools/removed_names.txt` の物。例 `--gone pak256_hangar_large`）。`prev-gone` が前の版の zip で 1 つずつ置いて保存し、`load-*-gone` が前の版と確かめる版で読んで、置いた升に残っている物と、車庫の編成を出せて動くかを出す（置き方は [release_gone.py](../tools/release_gone.py)。絵は `prev_gone_<番号>.png`・`load_<側>_gone_<番号>.png`）。
   - 置ける物: 車庫（水の車庫を除く。格納庫は飛行場に建て、1 機を飛ばしてもう 1 機を予定表を付けて格納庫に入れたままにする）・停留所・道路と線路の道・車両（船を除く）・その他の建物。車庫と車両は、予定表を付けた編成を車庫に入れたまま保存し、読んだ後に `start_convoy` で出す。電気の車両なら道に架線を張り（線路と路面軌道だけ）、貨車・客車など動力の無い車両には、連結できる動力車を先頭に付ける。`load-prev-gone` で車庫の編成が動かなければ、場面の作り損ねとして段が失敗する。予定表の無い編成は出ないので、付けずに「動かない」と判断しない（2026-12-20、v0.16.0 の確かめ）。
   - 置けない物（水の車庫・船・停留所の増築・港・高架や橋やトンネルの道・架線・信号・木など）は、下の「保存データの互換の確かめ」の 1・2 のとおり版ごとに足して記録に残す。名前が前の版に無いと、建物として置こうとして失敗する。連結の条件が 2 両では足りない車両（付随車がさらに要る編成など）も、出せずに段が失敗する。
-- **別の本体（v65 など）で流すときは、`PAK256_GAME_EXE` に検証環境の中の実行ファイルの名前だけを渡す。** パスを渡すと、写し元と写し先が同じになり、全段が起動できない。本体が変わった段は流し直すので、`--work` を別のフォルダにする。前の版の本体が保存した地図を読ませるときは、`--only new,prev` を流した後に、もとの作業フォルダの `saves/prev_*.sve` を新しい作業フォルダの `saves/` に上書きしてから、`--only load,demo,title,summary` を流す（2026-12-31、v0.26.0 の確かめ）。
+- **別の本体（v65 など）で流すときは、`PAK256_GAME_EXE` に検証環境の中の実行ファイルの名前だけを渡す。** パスを渡すと、流す前に止まる。本体が変わった段は流し直すので、`--work` を別のフォルダにする。前の版の本体が保存した地図を読ませるときは、`--prev-saves <もとの作業フォルダ>/saves` を足す。`load-*` はその `prev_<場面>.sve` の写しを読み、元は書き換えない（`gone` の段は、その回に置いた物を読む。`summary.txt` に読んだ保存データの SHA-256 が出る）。
 - 版どうしの運んだ数は比べにしない（下の 6）。0 の編成があるときは、同じ段を `--redo` で流し直してから判断する。
 
 ### 検証マップを Release に添付する
@@ -1159,7 +1165,7 @@ gh api "https://uploads.github.com/repos/128-bit-net/pak256/releases/<release id
 - 下書きを REST で直す（`gh api -X PATCH .../releases/<release id>`）ときは、説明だけを直すときも `-f tag_name=v0.20.0 -f target_commitish=<タグのコミットの SHA>` を毎回付ける。v0.20.0 では、付けずに `draft`・`prerelease`・`body` を送った後で、`tag_name` が `untagged-…` になっていた（送る前は `v0.20.0`。`target_commitish` は `main` だったが、送る前の値は見ていない）。そのまま公開すると別の名前のタグができる。この後の `gh release download`・`upload` は `release not found` になった。
 - 公開の前に、`tag_name` が `v…` のタグ名であることを見る。
 - 公開した後は、添付（配布の zip・makeobj だけで組む zip・左側通行の差し替え pak の zip・検証マップ）の差し替えと追加、タグの打ち直し、同じ版の番号の使い回しはできない（Release は変えられない設定）。説明の直しと、プレリリースから正式版への切り替えはできる。添付 4 つ（`pak256-<版>.zip`・`pak256-<版>-source.zip`・`pak256-<版>-left-traffic.zip`（v0.25.0 から）・`pak256-<版>-checkmap.zip`）・`tag_name`・タグの指すコミット・`prerelease` を、公開の前に見る。
-- CI はタグ名に `-` が無いと正式版の扱いで下書きを作る（[layout.md](layout.md) の「配布の zip と CI」）。プレリリースで出す版は、`prerelease` が `true` であることを確かめる（直すときは `-F prerelease=true`）。
+- CI はいつもプレリリースの下書きを作る（[layout.md](layout.md) の「配布の zip と CI」）。正式版にする版だけ、公開するときに手で切り替える（`-F prerelease=false`）。
 
 ### 既知の問題の頁を更新する
 

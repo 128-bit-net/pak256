@@ -2224,5 +2224,14 @@ class JumpCenterTest(unittest.TestCase):
                 game.jump_center(zoom)
 
 
+class ExeNameTest(unittest.TestCase):
+    def test_path_is_refused(self):
+        for value in (r"C:\x\sim.exe", "env/sim.exe", "..\\sim.exe"):
+            with self.subTest(value=value), self.assertRaisesRegex(SystemExit, "名前だけを渡す"):
+                game.exe_name(value)
+        self.assertEqual(game.exe_name("sim-WinGDI64-OTRPv65.exe"), "sim-WinGDI64-OTRPv65.exe")
+        self.assertEqual(game.exe_name(None), game.exe_name(""))
+
+
 if __name__ == "__main__":
     unittest.main()

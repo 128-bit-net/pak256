@@ -206,6 +206,45 @@ class WorkTest(Base):
         self.assertFalse(os.path.exists(self.work.path("summary.txt")))
 
 
+class PrevSavesTest(Base):
+    """--prev-saves（#1719）。前の版の保存データを引数で渡す。"""
+
+    def setUp(self):
+        super().setUp()
+        self.given = os.path.join(self.tmp.name, "given")
+        put(os.path.join(self.given, "prev_land.sve"), "given land")
+        self.work = rc.Work(self.work.root, self.zips, self.exe, prev_saves=self.given)
+
+    def test_load_reads_the_given_save_and_follows_it(self):
+        self.assertEqual(self.work.load_save("land"), os.path.join(self.given, "prev_land.sve"))
+        self.assertEqual(self.work.load_save("gone"), self.work.save("prev", "gone"))
+        self.assertTrue(self.work.saved("land"))  # prev-land を流していなくても読める
+        self.assertFalse(self.work.saved("ship"))
+        self.work.mark("load-new-land", self.work.inputs("load-new-land"))
+        self.assertTrue(self.work.done("load-new-land"))
+        put(os.path.join(self.given, "prev_land.sve"), "another")
+        self.assertFalse(self.work.done("load-new-land"))
+
+    def test_children_get_the_folder_and_bad_folders_stop(self):
+        base = ["--env", os.path.dirname(self.exe), "--new", self.zips["new"], "--prev", self.zips["prev"],
+                "--work", self.work.root, "--port", "47800"]
+        args = rc.parser().parse_args(base + ["--prev-saves", self.given])
+        self.assertIn("--prev-saves", rc.child_command(args, "load-new-land", 1))
+        for rest, word in ((["--prev-saves", self.work.path("saves"), "--only", "load"], "書き換える"),
+                           (["--prev-saves", self.given, "--only", "load-new-ship"], "prev_ship.sve")):
+            with self.subTest(word=word), mock.patch.object(rc, "run_all", side_effect=AssertionError("流している")), \
+                    mock.patch.object(rc.game, "port_in_use", lambda p: False), self.assertRaisesRegex(SystemExit, word):
+                rc.main(base + rest)
+
+
+class CiReleaseTest(unittest.TestCase):
+    def test_release_draft_is_always_a_prerelease(self):
+        with open(os.path.join(rc.game.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            lines = [ln for ln in f.read().splitlines() if "gh release create" in ln]
+        self.assertEqual(len(lines), 1)
+        self.assertIn(" --draft --prerelease ", lines[0])
+
+
 class RunTest(Base):
     def args(self, redo=False):
         return rc.parser().parse_args(["--env", os.path.dirname(self.exe), "--new", self.zips["new"],
