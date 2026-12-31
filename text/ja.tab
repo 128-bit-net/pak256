@@ -12,7 +12,7 @@ pak256_heliport_single
 pak256_runway_large
 大型の滑走路
 pak256_runway_large_crossing
-大型滑走路の交差の中央
+大型の滑走路の交差の中央
 pak256_runway_shoulder_ew_n
 滑走路の路肩（東西の滑走路の北側）
 pak256_runway_shoulder_ew_s
@@ -22,7 +22,7 @@ pak256_runway_shoulder_ns_w
 pak256_runway_shoulder_ns_e
 滑走路の路肩（南北の滑走路の東側）
 pak256_runway_shoulder_corner
-大型滑走路の交差の隅の路肩
+大型の滑走路の交差の隅の路肩
 pak256_taxiway_large
 大型の誘導路
 pak256_taxiway_shoulder_nw

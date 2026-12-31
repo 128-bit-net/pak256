@@ -76,7 +76,7 @@ INTENTIONAL = [
       for n in ("narrow", "rail", "road_city", "road_inter", "wide")),
     *((f"pak256_crossing_{n}_canal", "front_closedimage", 4, _CANAL) for n in ("narrow", "wide")),
     *((f"pak256_{n}_{e}", "image", 2, _ONE_WAY) for n, es in (
-        ("runway_shoulder", ("ew_n", "ew_s", "ns_e", "ns_w")),
+        ("runway_shoulder", ("corner", "ew_n", "ew_s", "ns_e", "ns_w")),
         ("taxiway_shoulder", ("nw", "outer_nw", "outer_se", "se"))) for e in es),
     *((f"pak256_{n}", "frontimage", 16, _LAYERS) for n in (
         "freight_station", "freight_station_elev", "monorail_station", "narrow_freight_station", "narrow_train_station",

@@ -84,6 +84,12 @@ RCROSS = {
                "-3,1 rN E", "-2,1 rN EW", "-1,1 c* SW", "1,1 c* ES", "2,1 rN EW", "3,1 rN W",
                "-1,-3 rE S", "-1,-2 rE NS", "1,-3 rW S", "1,-2 rW NS", "-1,2 rE NS", "-1,3 rE N", "1,2 rW NS", "1,3 rW N"],
 }
+# 腕が中央から 2 升の十字。隅の隣が滑走路の端の路肩の升になる
+RSHORT = {
+    "core": [(R, -2, 0, 2, 0), (R, 0, -2, 0, 2)],
+    "expect": ["-2,-1 rS E", "-1,-1 c* NW", "1,-1 c* NE", "2,-1 rS W", "-2,1 rN E", "-1,1 c* SW", "1,1 c* ES", "2,1 rN W",
+               "-1,-2 rE S", "1,-2 rW S", "-1,2 rE N", "1,2 rW N"],
+}
 # 滑走路どうしの丁字（北へ分かれる）。本体は丁字を引けないので、十字を引いて南の腕を撤去する
 RTEE = {
     "core": [(R, 0, -3, 0, 3), (R, -3, 0, 3, 0), (REMOVE, 0, 1, 0, 3)],
@@ -93,11 +99,11 @@ RTEE = {
 }
 
 BASE = {"straight": STRAIGHT, "bend": BEND, "tee": TEE, "cross": CROSS, "mouth": MOUTH, "endl": END_L, "endt": END_T, "diag": DIAG,
-        "rcross": RCROSS, "rtee": RTEE}
-ROTATIONS = {"straight": 2, "bend": 4, "tee": 4, "cross": 1, "mouth": 2, "endl": 4, "endt": 4, "diag": 4, "rcross": 1, "rtee": 4}
+        "rcross": RCROSS, "rshort": RSHORT, "rtee": RTEE}
+ROTATIONS = {"straight": 2, "bend": 4, "tee": 4, "cross": 1, "mouth": 2, "endl": 4, "endt": 4, "diag": 4, "rcross": 1, "rshort": 1, "rtee": 4}
 NAMES_JA = {"straight": "まっすぐ", "bend": "曲がり", "tee": "三差路", "cross": "十字", "mouth": "滑走路の口",
             "endl": "滑走路の端の口（直角）", "endt": "滑走路の端の口（通り抜け）", "diag": "斜め",
-            "rcross": "滑走路の十字", "rtee": "滑走路の丁字"}
+            "rcross": "滑走路の十字", "rshort": "短い腕の十字", "rtee": "滑走路の丁字"}
 
 
 def rot_xy(x, y, n):

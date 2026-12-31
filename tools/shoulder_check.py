@@ -2,7 +2,7 @@
 
     python -X utf8 tools/shoulder_check.py --env <検証環境> --port 47800 straight-0 bend-0
 
-場面の名前は shoulder_scenes.all_scenes() と cut・obstacle・air・rotate（省くと全部。rotate は地図を回すので最後。air は 2 分ほど。ほかの場面と同じ地図の 60〜170,100 を使うので 1 つだけで流す）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
+場面の名前は shoulder_scenes.all_scenes() と cut・obstacle・air・rotate（省くと全部。rotate は地図を回すので最後。air は 2 分ほど。ほかの場面と同じ地図の 200〜310,100 を使うので 1 つだけで流す）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
 shoulder_scenes の表と比べ、費用を読み、Ctrl で外して路肩が残らないこと、誘導路と滑走路のつながりが変わらないことを確かめる。
 --shot <フォルダ> を付けると、場面ごとに敷いた後の画面を撮る。
 """
@@ -118,11 +118,11 @@ def check(g, head, name, kind, n, shot_dir, fails):
         if two:
             bad(f"{k} に道が 2 本")
         # 滑走路の十字の中央とその四方は、道具が交差の中央の物に替える
-        same = ss.R if kind == "rcross" and nm == CROSSING else nm
+        same = ss.R if kind in ("rcross", "rshort") and nm == CROSSING else nm
         if k in before and before[k][:2] != (same, dirs):
             bad(f"誘導路・滑走路が変わった {k}: {before[k]} -> {(nm, dirs)}")
     crossing = {k for k, v in first.items() if v[0] == CROSSING}
-    if crossing != ({(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)} if kind == "rcross" else set()):
+    if crossing != ({(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)} if kind in ("rcross", "rshort") else set()):
         bad(f"交差の中央の物の升が違う: {sorted(crossing)}")
     if sc["expect"] is not None:
         shoulders = {k: v for k, v in first.items() if k not in before}

@@ -204,7 +204,7 @@ function plan(cores) {
     local a = along_of(p);
     foreach (d in DS) {
       local e = rot4(d), q = p + DK[d] + DK[e];
-      if ((a & d) != 0 && (a & e) != 0 && q in out && is_bend(out[q].dirs)) out[q].role = "cn";
+      if ((a & d) != 0 && (a & e) != 0 && q in out && is_bend(out[q].dirs)) { out[q].side <- out[q].role; out[q].role = "cn"; }
     }
   }
   local drop = [];
@@ -255,6 +255,23 @@ function blocked(pl, q) {
   return null;
 }
 
+// 升 b に路肩を 1 升だけ置く。置けなかったときは、升 q から引いてから q を撤去する（撤去費が余分にかかる）
+function lay_one(pl, q, b, name) {
+  local tool = command_x(tool_build_way);
+  tool.set_flags(2);
+  local t = cell(b).t, pos = coord3d(t.x, t.y, t.z);
+  // 名前の後は「追い越し,道の旗,高さ,車の位置,斜め,1 升の禁止,高さの固定」。本体は初期の設定で 1 升だけの道を引けないので、禁止を 0 にする
+  tool.work(pl, pos, pos, name + ",0,0,0,0,0,0,0");
+  delete cells[b];
+  if (cell(b).n == name) return;
+  local a = cell(q).t;
+  command_x.build_way(pl, coord3d(a.x, a.y, a.z), pos, way_desc_x(name), false);
+  delete cells[q];
+  remove_way(pl, cell(q));
+  delete cells[q];
+  delete cells[b];
+}
+
 // 滑走路どうしの十字の中央に、交差の中央の物を重ねる（on = false なら滑走路に戻す）。返り値は替えた交差の数。
 // 本体の道具は、Ctrl を押さないと速い道を残すので、中央の物（topspeed が 1 遅い）は Ctrl 付きで引く
 function lay_crossings(pl, cores, on) {
@@ -301,6 +318,11 @@ function work(pl, pos, keys) {
     n += lay_crossings(pl, cores, false);
     return n == 0 ? "外す路肩が無い / No shoulders to remove" : null;
   }
+  // 隅の隣のどちらかが敷けないときは、隅の物にせず、滑走路の路肩のままにする（隅の絵は 2 向きでないと滑走路の反対側に寄る）
+  foreach (q, v in out) {
+    if (v.role != "cn") continue;
+    foreach (d in DS) if ((v.dirs & d) != 0 && blocked(pl, q + DK[d]) != null) v.role = v.side;
+  }
   // 1. 形に合わない自分の路肩を外す
   local stale = [];
   foreach (q in shoulders_around(pl, cores, out)) {
@@ -327,18 +349,13 @@ function work(pl, pos, keys) {
   // 3. 隣どうしを、速い物の順に 1 組ずつ敷く。通る向きを先に、枝を後にする（曲がりへ後から向きを足すと道が 2 本になる）
   local fail = 0;
   foreach (pri in [4, 3, 2, 1]) {
-  // 隅の物を引く前に、まだ道の無い隣の升（腕が 1 升だけの所）には、滑走路の路肩を置いてから隅の升だけを空ける
+  // 隅の物を引く前に、まだ道の無い隣の升（腕が中央から 2 升の所）には、滑走路の路肩を 1 升だけ置く
   if (pri == 3) foreach (q in ks) {
     if (q in skip || out[q].role != "cn") continue;
     foreach (d in DS) {
       local b = q + DK[d];
-      if ((out[q].dirs & d) == 0 || b in skip || !(b in out) || is_shoulder(cell(b).n)) continue;
-      local a = cell(q), c = cell(b);
-      command_x.build_way(pl, coord3d(a.t.x, a.t.y, a.t.z), coord3d(c.t.x, c.t.y, c.t.z), way_desc_x(NAMES[out[b].role].n), false);
-      delete cells[q];
-      remove_way(pl, cell(q));
-      delete cells[q];
-      delete cells[b];
+      if ((out[q].dirs & d) == 0 || b in skip || !(b in out) || NAMES[out[b].role].pri != 4 || is_shoulder(cell(b).n)) continue;
+      lay_one(pl, q, b, NAMES[out[b].role].n);
     }
   }
   foreach (branch in [false, true]) foreach (q in ks) {
@@ -378,6 +395,9 @@ function work(pl, pos, keys) {
   local tee = 0;
   foreach (p in cores) if (is_crossing(p) && along_of(p) != 15 && !cell(p).x) tee++;
   if (tee > 0) msg += "滑走路の丁字 " + tee + " 個は、中央の黄色の線が残る / " + tee + " runway T junctions keep the yellow lines";
+  local plain = 0;
+  foreach (p in cores) if (is_crossing(p) && along_of(p) == 15 && !cell(p).x) plain++;
+  if (plain > 0) msg += (msg == "" ? "" : "\n") + "滑走路の十字 " + plain + " 個は、中央の物を重ねられなかった / " + plain + " runway crossings keep the yellow lines";
   if (info.diag > 0) msg += (msg == "" ? "" : "\n") + "斜めの升 " + info.diag + " 個は路肩を敷かない / " + info.diag + " diagonal tiles left without shoulders";
   local left = nskip + alone + info.lone;
   if (left > 0 || fail > 0) {
