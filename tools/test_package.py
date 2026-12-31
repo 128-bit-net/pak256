@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -134,6 +135,95 @@ class DatOrderTest(unittest.TestCase):
         self.assertFalse(any(a.endswith("/") for a in args[3:]))  # フォルダでなくファイルを渡す
 
 
+class ParallelTest(unittest.TestCase):
+    """並べて組んでも、失敗で止まり、残りを流さず、ログが物ごとに分かれる。"""
+
+    def test_results_keep_order_and_run_side_by_side(self):
+        both = threading.Barrier(2)  # 2 つが同時に流れていなければ、時間切れで失敗する
+
+        def func(n):
+            both.wait(timeout=30)
+            return n * 10
+
+        self.assertEqual(build.run_all(func, [(1,), (2,), (3,), (4,)], 2), [10, 20, 30, 40])
+
+    def test_failure_stops_the_rest(self):
+        for error in (SystemExit("警告"), build.datgen.DatError("表")):
+            ran = []
+
+            def func(n):
+                ran.append(n)
+                if n == 1:
+                    raise error
+                time.sleep(0.02)  # 取り消す前に全部が流れ切らないようにする
+
+            with self.assertRaises(type(error)) as cm:
+                build.run_all(func, [(n,) for n in range(200)], 1)
+            self.assertIs(cm.exception, error)
+            self.assertLess(len(ran), 200)
+
+    def test_failure_waits_for_running_ones(self):
+        """流している makeobj が書き終わる前に戻ると、鍵が先に外れる（#1619）。"""
+        started, finished = threading.Event(), threading.Event()
+
+        def func(n):
+            if n == 0:
+                started.wait(30)
+                raise SystemExit("警告")
+            started.set()
+            time.sleep(0.3)
+            finished.set()
+
+        with self.assertRaises(SystemExit):
+            build.run_all(func, [(0,), (1,)], 2)
+        self.assertTrue(finished.is_set())
+
+    def build_all(self, run, jobs, rels=("a", "b", "c")):
+        """rels の物だけを、makeobj の代わりに run で組む。表示を返す。"""
+        shown = io.StringIO()
+        with mock.patch.multiple(build, object_dirs=mock.Mock(side_effect=[list(rels), []]),
+                                 stage=mock.Mock(side_effect=lambda d: (d, os.path.join(build.DAT_OUT, d))),
+                                 dat_files=mock.Mock(return_value=["a.dat"])), \
+                mock.patch.object(build.subprocess, "run", side_effect=run), contextlib.redirect_stdout(shown):
+            build.build_all(jobs)
+        return shown.getvalue()
+
+    def test_warning_of_one_object_stops_the_build(self):
+        def run(args, **_):
+            bad = "Warning: x\n" if args[2].endswith("b.pak") else ""
+            return subprocess.CompletedProcess(args, 0, "   packing x\n", bad)
+
+        for jobs in (1, 3):
+            with self.assertRaises(SystemExit) as cm:
+                self.build_all(run, jobs)
+            self.assertIn("警告か誤りを出した: b", cm.exception.code)
+
+    def test_log_of_each_object_is_written_at_once(self):
+        """物ごとのログを 1 回で書く（行ごとに書くと、並べたときにほかの物の行が挟まる）。"""
+        done = subprocess.CompletedProcess([], 0, "   packing 1\n   packing 2\n", "")
+        shown = mock.Mock()
+        with mock.patch.object(build.subprocess, "run", return_value=done), \
+                mock.patch.object(build, "dat_files", return_value=["a.dat"]), contextlib.redirect_stdout(shown):
+            build.makeobj("a", os.path.join(build.DAT_OUT, "a"))
+        texts = [call.args[0] for call in shown.write.call_args_list if call.args[0]]
+        self.assertEqual(len(texts), 1)
+        self.assertEqual(texts[0].count("\n"), 3)
+
+    def test_objects_are_built_side_by_side(self):
+        both = threading.Barrier(2)  # makeobj が 2 つ同時に流れていなければ、時間切れで失敗する
+
+        def run(args, **_):
+            both.wait(timeout=30)
+            return subprocess.CompletedProcess(args, 0, "", "")
+
+        self.build_all(run, 2, rels=("a", "b"))
+
+    def test_same_pak_name_stops(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.build_all(mock.Mock(), 2, rels=("road/x", "road.x"))
+        self.assertIn("road.x.pak", cm.exception.code)
+
+
 # 鍵を持ったまま眠る別のプロセス。引数は tools のフォルダと鍵のパス
 HOLD = """
 import os, sys, time
@@ -166,7 +256,7 @@ class BuildLockTest(unittest.TestCase):
         out = {name: os.path.join(self.tmp, name) for name in ("DAT_OUT", "PAK_OUT", "INFRA_DAT_OUT")}
         with mock.patch.multiple(build, LOCK_TIMEOUT=timeout, makeobj=makeobj,
                                  object_dirs=mock.Mock(return_value=["d"]),
-                                 stage=mock.Mock(return_value=("r", "d")), **out), \
+                                 stage=mock.Mock(side_effect=lambda d, *a: (f"r{len(a)}", d)), **out), \
                 mock.patch.object(sys, "argv", ["build.py"]):
             build.main()
 
