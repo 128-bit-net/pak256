@@ -315,7 +315,7 @@ KNOWN_CALLS = {
 INPUTS = {
     # 谷を渡る鉄橋は、今の橋の dat とシートに部材を重ねる（#1445）
     "objects/bridge/trestle/blender/render_trestle.py": ("infra/rail/pak256_rail_bridge/*", "infra/narrow/pak256_narrow_rail_bridge/*", "infra/rail/pak256_rail_light/*",
-                                                           "infra/ami.env", "tools/ami_way*.py"),
+                                                           "infra/narrow/pak256_narrow_rail/*", "infra/ami.env", "tools/ami_way*.py"),
     # 石のアーチの道路橋は、今の道路の橋の dat とシート、床は石畳の道のシートを読む（#1512）
     "objects/bridge/stone_arch/blender/render_stone_arch.py": ("infra/road/pak256_road_bridge/*", "infra/road/pak256_road_cobble/*"),
     # Blender を使わない側: Blender の描くスクリプトが書いた PNG を、組み立てた名前で読む（#1376）

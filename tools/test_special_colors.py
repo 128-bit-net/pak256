@@ -419,6 +419,15 @@ ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
 )})
 
 
+# 高架と鉄道の橋の桁の側面の会社の色1（段 0〜3。#1709）。高架の車止めの灯りなど、上の一覧の色に足す
+for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_bridge", "rail/pak256_rail_fast_elev", "rail/pak256_rail_fast_bridge",
+              "narrow/pak256_narrow_rail_elev", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_elev",
+              "wide/pak256_wide_rail_bridge", "road/pak256_road_elev", "monorail/pak256_monorail_track_elev",
+              "monorail/pak256_monorail_track_bridge"):
+    _path = f"infra/{_name}/{_name.split('/')[1]}.png"
+    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+
+
 def used_colors(img):
     """絵の中の、見える画素の特別な色（透明色は除く）。"""
     img = img.convert("RGBA")
