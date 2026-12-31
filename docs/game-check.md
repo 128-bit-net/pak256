@@ -247,6 +247,8 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **`way_desc_x` などは、無い名前でも `null` にならない。** `is_valid()` で確かめる（AMI で確認、pak256 では未確認。#1055）。
 - **失敗の理由が `Call function failed` としか出ないときは、`try` で包んで返す**: `try { return <式> } catch(e) { return "catch: "+e }`（中で `return` しないと、`work` の戻りの失敗の文字列を捨てる）。道具が置くのを断ったときは、例外でなく `work` の戻りの文字列になることがある（下の街の建物・街の車の節）。`tool_build_roadsign` に pak に無い名前を渡すと例外（`Error during initializing tool`）で、`try` が無いと台本がそこで止まる（2026-12-27、#1309）。
 - **1 升だけの道は、始点と終点が同じ `tool_build_way` では敷けない**（空文字が返る）。2 升敷いて、1 升を `command_x(tool_remove_way).work(pl, c, c, "" + wt_air)` で撤去する（滑走路。2026-12-24、#1076）。
+  - ctrl を押した指定（`local t = command_x(tool_build_way); t.set_flags(2)`）にして、名前の後ろに `",0,0,0,0,0,0,0"`（追い越し・道の旗・高さ・車の位置・斜め・1 升の禁止・高さの固定）を付けると、`t.work(pl, c, c, "<name>,0,0,0,0,0,0,0")` で 1 升だけの滑走路の路肩が敷けた（本体は初期の設定で 1 升の道を禁止している。2026-12-31、OTRP v64_3_1、#1691）。
+- **ctrl の要る敷き方は、1 回ごとに新しい `command_x` を作る。** 同じ `command_x(tool_build_way)` で 2 本目を引くと敷かれなかった（2026-12-31、#1691）。
 - **根のテーブルに置いた変数は、次の `run_squirrel` に残らない**（`Call function failed`）。編成は番号を返して控え、次の呼び出しで `world.get_convoy_list()` から番号で探す（2026-12-24、#1076）。
 - `run_squirrel` に渡す文字列の中に改行を入れない。呼ぶ側で書いた `\n` が本物の改行になって、コンパイルが通らない（`Game.sq` は流す前に止める。2026-11-25、#59）。
 - **文字列と数値の連結はエラーにならない**（#586）。`""+5` は `5` になり、小数・`true`・`null`・`coord`・`coord3d`・配列・テーブル・`player_x(0)` も文字列になる。`-` は文字列に使えない（`arith op - on between …` のエラー）。

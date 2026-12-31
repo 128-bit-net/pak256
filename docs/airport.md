@@ -12,10 +12,12 @@
 | `pak256_hangar` | `building` | `type: depot` | 格納庫 / Hangar | — | — | — | — | 1930 |
 | `pak256_heliport_single` | `building` | `type: stop`・旅客と郵便と貨物・`level` 2 | ヘリポートの乗り場 / Heliport Stop | — | — | — | — | 1968 |
 | `pak256_runway_large` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 大型の滑走路 / Large Runway | 175000 | 3000 | 100 | 20 | 1930 |
+| `pak256_runway_large_crossing` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 大型の滑走路の交差の中央 / Large Runway Crossing (center) | 175000 | 3000 | 99 | 20 | 1930 |
 | `pak256_runway_shoulder_ew_n` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の北側） / Runway Shoulder (north side of E-W runway) | 20000 | 300 | 20 | 20 | 1930 |
 | `pak256_runway_shoulder_ew_s` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（東西の滑走路の南側） / Runway Shoulder (south side of E-W runway) | 20000 | 300 | 20 | 20 | 1930 |
 | `pak256_runway_shoulder_ns_w` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の西側） / Runway Shoulder (west side of N-S runway) | 20000 | 300 | 20 | 20 | 1930 |
 | `pak256_runway_shoulder_ns_e` | `way` | `waytype: air`・`system_type: 0`（路肩） | 滑走路の路肩（南北の滑走路の東側） / Runway Shoulder (east side of N-S runway) | 20000 | 300 | 20 | 20 | 1930 |
+| `pak256_runway_shoulder_corner` | `way` | `waytype: air`・`system_type: 0`（路肩） | 大型の滑走路の交差の隅の路肩 / Large Runway Crossing Shoulder (corner) | 20000 | 300 | 19 | 20 | 1930 |
 | `pak256_taxiway_large` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 大型の誘導路 / Large Taxiway | 30000 | 500 | 25 | 20 | 1930 |
 | `pak256_taxiway_shoulder_nw` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（北側・西側） / Taxiway Shoulder (north or west side) | 10000 | 150 | 10 | 20 | 1930 |
 | `pak256_taxiway_shoulder_se` | `way` | `waytype: air`・`system_type: 0`（路肩） | 誘導路の路肩（南側・東側） / Taxiway Shoulder (south or east side) | 10000 | 150 | 10 | 20 | 1930 |
@@ -97,8 +99,9 @@
   | 舗装の端の余白 | 0.9m |
 
   片側の長さは 1.8（中心の半分）+ 縞 6 本と間 5 つ（19.8m）+ 余白 0.9 = 22.5m。ほかの幅にするときは、この式の和が舗装の半分の幅になるように、本数か余白を変える。
-- `topspeed` は 滑走路 > 誘導路 > 滑走路の路肩 > 誘導路の路肩 > 曲がりの外側の路肩の端（9。路肩の端の升へ引くとき、路肩の升が残るように）の順にしてある。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（ctrl を押さないとき。`bauer/wegbauer.cc` の `build_track`）。下の組み方はこの順に頼る。
+- `topspeed` は 滑走路 > 交差の中央 > 誘導路 > 滑走路の路肩 > 交差の隅の路肩 > 誘導路の路肩 > 曲がりの外側の路肩の端（9。路肩の端の升へ引くとき、路肩の升が残るように）の順にしてある。本体は道を引くとき、引いた先に今の道より速い道があればそのまま残し、つながる向きだけ足す（ctrl を押さないとき。`bauer/wegbauer.cc` の `build_track`）。下の組み方はこの順に頼る。
 - 大型の誘導路の `topspeed` は 25 で、今の誘導路（30）より少し遅い。旅客の AI は空港の誘導路を「`topspeed` が 25 以下で 25 に一番近い `system_type: 0` の飛行機の道」で選ぶ（`player/ai_passenger.cc`・`bauer/wegbauer.cc` の `weg_search`）。30 のままだと路肩（20）が選ばれ、AI の空港が路肩の絵の道になるので、25 にした（判断 368）。AI の空港は、路肩の無い 1 升幅の大型の誘導路になる。
+- 交差の中央の `topspeed` は 99 で、大型の滑走路（100）より少し遅い。旅客の AI は滑走路を「`topspeed` が 250 以下で一番速い滑走路」で選ぶので（同じ `weg_search`）、101 にすると交差の中央の物が選ばれる。99 なら、選ばれる滑走路は今と同じ大型の滑走路（`pak256_runway_large`。同じ 100 の小型の滑走路とは、本体の名前の並び順で決まる）。99 なので、滑走路に重ねるときは ctrl を押しながら引く。
 - 滑走路の端の飾りは付属の建物（`type: extension`）で、置く向き 4 通り（0 = 滑走路が南・1 = 東・2 = 北・3 = 西）。過走帯（約 60m）・赤の末端の灯・進入灯の始めの 3×4 升と、その先に続けて並べる進入灯の 1×4 升の 2 物。進入灯は柱の上に灯を並べた絵（Blender。下の「舗装の絵」）。過走帯の黄色の山形は、滑走路より手前の山形の切れ端（左右の縁に離れた小さな三角）を描かない（[#992](https://github.com/128-bit-net/pak256/issues/992)。`tools/test_pavement.py` が見る）。
 - 置き場は `objects/airport/` の `runway_large`・`runway_shoulder`・`taxiway_large`・`taxiway_shoulder`・`taxiway_shoulder_outer`・`runway_end`。`draw_airport_large.py`（MIT）が書き出す（`python -X utf8 objects/airport/draw_airport_large.py`）。検査は `tools/test_air_large.py`。
 
@@ -113,7 +116,19 @@
 5. 誘導路の曲がりの外側は、曲がりの升の外側が路肩の幅だけ弧に広がる。曲がりの升の両隣（曲がりの升の外側の脇）の 2 升に、**曲がりの外側の路肩の端**を 1 升ずつ引く。引くのは、曲がりへ向かう路肩の端の升から曲がりの升の側へ 1 升で、弧の端が路肩につながる。物は、中央の升に対する脇の側で選ぶ（北側か西側の路肩の続きなら `_outer_nw`、南側か東側なら `_outer_se`）。
 6. 路肩を誘導路の升の上に通さない。通すと誘導路の升に横の向きが足され、路肩と誘導路がつながる。
 
-**まとめて敷く道具**（[#1632](https://github.com/128-bit-net/pak256/issues/1632)。`tool/large_shoulder/`）: 上の組み方の形を、クリック 1 回で敷く。飛行機の道具のツールバーの最後のボタン（`menuconf.tab` の `scripts(airport)`。アイコンは `objects/gui/draw_gui.py`）。本体の「スクリプトツールを読み込む」の一覧にも出る。大型の滑走路か大型の誘導路の中央の升をクリックすると、そこからつながる大型の滑走路・誘導路の両脇に敷く。Ctrl を押しながらクリックすると、同じ範囲の路肩を外す。敷き直しても形は変わらず、費用は手で敷くのと同じ。地図を回したら、もう一度クリックして敷き直す（回した向きに合う物に替わる）。
+滑走路どうしが交わるとき（[#1691](https://github.com/128-bit-net/pak256/issues/1691)。[記録](records/2026-12-31_runway-crossing.md)）:
+
+1. 滑走路を 2 本引く。
+2. 滑走路の路肩を、相手の滑走路の中心から 2 升手前で止める（中心の斜め隣の隅の 4 升を空ける）。
+3. **交差の中央**を、ctrl を押しながら、中央の升の両隣を端にして東西と南北に 1 回ずつ引く（黄色の線が消え、片方の滑走路の破線が中央で抜ける）。
+4. **交差の隅の路肩**を、両隣の路肩の升から隅の升へ引く（隅の 4 升のそれぞれに 2 回）。
+
+- 丁字は、本体が滑走路を丁字に引けないので（`bauer/wegbauer.cc`。交差は十字だけ）、十字を引いてから片腕を撤去した形だけになる。
+- **交差の中央の物は、腕を撤去する前に重ねる。** 撤去した後の丁字の中央には重ねられず、黄色の線が残る。
+- ctrl を押さずに引くと、何も起きない（文は出ず、費用もかからない）。
+- 後から大型の滑走路を引き直すと、中央は大型の滑走路に戻る。まとめて敷く道具でもう一度クリックすると、交差の中央の物になる。
+
+**まとめて敷く道具**（[#1632](https://github.com/128-bit-net/pak256/issues/1632)。`tool/large_shoulder/`）: 上の組み方の形を、クリック 1 回で敷く。飛行機の道具のツールバーの最後のボタン（`menuconf.tab` の `scripts(airport)`。アイコンは `objects/gui/draw_gui.py`）。本体の「スクリプトツールを読み込む」の一覧にも出る。大型の滑走路か大型の誘導路の中央の升をクリックすると、そこからつながる大型の滑走路・誘導路の両脇に敷く。滑走路どうしの十字では、交差の隅の路肩も敷き、交差の中央の物を重ねる（[#1691](https://github.com/128-bit-net/pak256/issues/1691)）。丁字は隅の路肩だけで、中央の黄色の線が残ることを知らせる。前の道具で敷いた隅の路肩は、敷き直すと交差の隅の路肩に替わる。Ctrl を押しながらクリックすると、同じ範囲の路肩を外し、交差の中央は大型の滑走路に戻す。敷き直しても形は変わらず、費用は手で敷くのと同じ（十字は、交差の中央の 5 升の 8,750 クレジットを含む。外すときも同じだけかかる）。地図を回したら、もう一度クリックして敷き直す（回した向きに合う物に替わる）。
 
 - 斜め（曲がりが交互に続く所）の升には敷かない。敷くのはまっすぐな所と、斜めの区間の両端を丸く閉じる外側の端だけで、敷かなかった升の数を知らせる。
 - ほかの道・ほかの会社の物・水・坂や段差・建物の升は変えずに残し、数を知らせる。両隣が敷けずに 1 升だけ残る所も敷かない。停留所・車庫のある路肩は外さない。ほかの会社の滑走路・誘導路をクリックしたときは何もしない。
@@ -184,7 +199,7 @@
 
 大型空港で使う物の道具の絵（ツールバーのアイコン）には、右下に同じ印（暗い四角の札に白い「L」。札は 9×9 画素・記号は 7×7 画素。1/4 に縮めても画素がそろうよう、単位と原点は 4 の倍数）を付け、小さい空港の物と見分ける（[#640](https://github.com/128-bit-net/pak256/issues/640)。最初に #590 で 3×3 の格納庫の車庫に「3×3」の表記を付けたが、誘導路などの部品も見分けたいという指摘で、表記をやめて全部に同じ札を付けた。案 A「L」・B「大」・C「◆」から、ユーザーが A を選んだ。2026-12-18、判断 474）。描くのは `draw_airport_large.py` の `large_mark`。[記録](records/2026-12-18_large-airport-mark.md)。
 
-- 付ける物（17 個）: 大型の滑走路・大型の誘導路・滑走路の路肩 4・誘導路の路肩 2 と外側 2・エプロンとエプロンの線・進入灯・過走帯・大型の駐機場の駅・3×3 の格納庫の建物と車庫（`draw_airport_large.py` の `WAYS`・`BUILDINGS`・`STOPS`・`hangar_3x3`・`hangar_3x3_bay` の全部）。
+- 付ける物（19 個）: 大型の滑走路・滑走路の交差の中央・大型の誘導路・滑走路の路肩 4 と交差の隅・誘導路の路肩 2 と外側 2・エプロンとエプロンの線・進入灯・過走帯・大型の駐機場の駅・3×3 の格納庫の建物と車庫（`draw_airport_large.py` の `WAYS`・`BUILDINGS`・`STOPS`・`hangar_3x3`・`hangar_3x3_bay` の全部）。
 - 付けない物: 小さい空港の物（`draw_airport.py`・`draw_airport_sign.py`。小さい誘導路・滑走路・駅・1 升の格納庫・一方通行の標識）と、撤去の道具。
 
 ### 3×3 の格納庫
