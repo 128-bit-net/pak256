@@ -2,7 +2,7 @@
 
 場面は、大型の誘導路と滑走路を引く線（core）と、引いた後の路肩の升（expect）。座標は場面の中の升で、x が東、y が南。
 expect の 1 つは "x,y 種類 つながる向き"。種類は t = 誘導路の路肩、r = 滑走路の路肩、o = 曲がりの外側の端の後ろに、舗装を寄せる辺
-（N・E・S・W）。内の隅は、北西の物と南東の物の絵が同じなので、辺を * にする（tC のかわりに t*）。向きは NESW の組。
+（N・E・S・W）。滑走路どうしの交差の隅の路肩は c*。内の隅は、北西の物と南東の物の絵が同じなので、辺を * にする（tC のかわりに t*）。向きは NESW の組。
 回した場面は、ここの座標と辺と向きを時計回りに回して作る（rotate）。
 """
 
@@ -10,6 +10,7 @@ SIDE_NAME = {  # 舗装を寄せる辺 → 物の名前
     "t": {"S": "taxiway_shoulder_nw", "E": "taxiway_shoulder_nw", "N": "taxiway_shoulder_se", "W": "taxiway_shoulder_se"},
     "o": {"S": "taxiway_shoulder_outer_nw", "E": "taxiway_shoulder_outer_nw", "N": "taxiway_shoulder_outer_se", "W": "taxiway_shoulder_outer_se"},
     "r": {"S": "runway_shoulder_ew_n", "N": "runway_shoulder_ew_s", "E": "runway_shoulder_ns_w", "W": "runway_shoulder_ns_e"},
+    "c": {"*": "runway_shoulder_corner"},
 }
 BITS = {"N": 1, "E": 2, "S": 4, "W": 8}
 CW = {"N": "E", "E": "S", "S": "W", "W": "N", "*": "*"}
@@ -76,10 +77,33 @@ DIAG = {
                "6,3 tS E", "7,3 tS EW", "8,3 tS W", "5,5 oN E", "6,5 tN EW", "7,5 tN EW", "8,5 tN W"],
 }
 
-BASE = {"straight": STRAIGHT, "bend": BEND, "tee": TEE, "cross": CROSS, "mouth": MOUTH, "endl": END_L, "endt": END_T, "diag": DIAG}
-ROTATIONS = {"straight": 2, "bend": 4, "tee": 4, "cross": 1, "mouth": 2, "endl": 4, "endt": 4, "diag": 4}
+# 滑走路どうしの十字（#1691）。四隅は交差の隅の路肩
+RCROSS = {
+    "core": [(R, -3, 0, 3, 0), (R, 0, -3, 0, 3)],
+    "expect": ["-3,-1 rS E", "-2,-1 rS EW", "-1,-1 c* NW", "1,-1 c* NE", "2,-1 rS EW", "3,-1 rS W",
+               "-3,1 rN E", "-2,1 rN EW", "-1,1 c* SW", "1,1 c* ES", "2,1 rN EW", "3,1 rN W",
+               "-1,-3 rE S", "-1,-2 rE NS", "1,-3 rW S", "1,-2 rW NS", "-1,2 rE NS", "-1,3 rE N", "1,2 rW NS", "1,3 rW N"],
+}
+# 腕が中央から 2 升の十字。隅の隣が滑走路の端の路肩の升になる
+RSHORT = {
+    "core": [(R, -2, 0, 2, 0), (R, 0, -2, 0, 2)],
+    "expect": ["-2,-1 rS E", "-1,-1 c* NW", "1,-1 c* NE", "2,-1 rS W", "-2,1 rN E", "-1,1 c* SW", "1,1 c* ES", "2,1 rN W",
+               "-1,-2 rE S", "1,-2 rW S", "-1,2 rE N", "1,2 rW N"],
+}
+# 滑走路どうしの丁字（北へ分かれる）。本体は丁字を引けないので、十字を引いて南の腕を撤去する
+RTEE = {
+    "core": [(R, 0, -3, 0, 3), (R, -3, 0, 3, 0), (REMOVE, 0, 1, 0, 3)],
+    "expect": ["-3,-1 rS E", "-2,-1 rS EW", "-1,-1 c* NW", "1,-1 c* NE", "2,-1 rS EW", "3,-1 rS W",
+               "-3,1 rN E", "-2,1 rN EW", "-1,1 rN EW", "0,1 rN EW", "1,1 rN EW", "2,1 rN EW", "3,1 rN W",
+               "-1,-3 rE S", "-1,-2 rE NS", "1,-3 rW S", "1,-2 rW NS"],
+}
+
+BASE = {"straight": STRAIGHT, "bend": BEND, "tee": TEE, "cross": CROSS, "mouth": MOUTH, "endl": END_L, "endt": END_T, "diag": DIAG,
+        "rcross": RCROSS, "rshort": RSHORT, "rtee": RTEE}
+ROTATIONS = {"straight": 2, "bend": 4, "tee": 4, "cross": 1, "mouth": 2, "endl": 4, "endt": 4, "diag": 4, "rcross": 1, "rshort": 1, "rtee": 4}
 NAMES_JA = {"straight": "まっすぐ", "bend": "曲がり", "tee": "三差路", "cross": "十字", "mouth": "滑走路の口",
-            "endl": "滑走路の端の口（直角）", "endt": "滑走路の端の口（通り抜け）", "diag": "斜め"}
+            "endl": "滑走路の端の口（直角）", "endt": "滑走路の端の口（通り抜け）", "diag": "斜め",
+            "rcross": "滑走路の十字", "rshort": "短い腕の十字", "rtee": "滑走路の丁字"}
 
 
 def rot_xy(x, y, n):
@@ -107,7 +131,10 @@ def parse(entry, n, view=0):
     x, y = map(int, xy.split(","))
     side = rot_side(kind[1], n + view)
     k = kind[0]
-    names = ({SIDE_NAME[k]["S"], SIDE_NAME[k]["N"]} if side == "*" else {SIDE_NAME[k][side]})
+    if k == "c":
+        names = {SIDE_NAME[k]["*"]}
+    else:
+        names = ({SIDE_NAME[k]["S"], SIDE_NAME[k]["N"]} if side == "*" else {SIDE_NAME[k][side]})
     x, y = rot_xy(x, y, n)
     return x, y, {"pak256_" + v for v in names}, rot_dirs(dirs, n)
 
