@@ -125,12 +125,18 @@ pak256_office_slant
 斜め屋根のオフィス
 pak256_workshop
 町工場
+pak256_workshop_prewar
+町工場（瓦屋根）
 pak256_workshop_vault
 かまぼこ屋根の町工場
 pak256_warehouse
 倉庫
+pak256_warehouse_prewar
+倉庫（れんが）
 pak256_factory
 工場
+pak256_factory_prewar
+工場（木の大戸）
 pak256_hq_1
 本社（1 段目）
 pak256_hq_2
