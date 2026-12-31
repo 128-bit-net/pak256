@@ -367,8 +367,8 @@ class CommittedTest(unittest.TestCase):
 
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
-            # rail_crossing と road_below の踏切（#1638）は道路の下地を写さない
-            if spec.get("kind") not in ami_way.CROSSING_KINDS or spec["kind"] == "rail_crossing" or spec.get("road_below"):
+            # road_below の踏切（#1638）は道路の下地を写さない
+            if spec.get("kind") not in ami_way.CROSSING_KINDS or spec.get("road_below"):
                 continue
             folders = {n + ".png": d for n, d, _ in ami_way.way_files(path, spec)}
             with open(os.path.join(os.path.dirname(path), name + ".road_cells.txt"), encoding="utf-8") as f:
@@ -379,6 +379,34 @@ class CommittedTest(unittest.TestCase):
                     self.assertEqual(hashlib.sha256(cell.tobytes()).hexdigest(), digest, (name, line))
                     checked += 1
         self.assertTrue(checked)
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_rail_crossing_rails_match_the_way(self):
+        """線路の交差のレールは、下の道の直線と同じ色（#1667）。透過色でない画素を、下の道のセル（ew は列 3、ns は列 2。雪は 4 行下）と比べる。"""
+        clear, size = (231, 255, 255), ami_way.CELL_SIZE
+        for name, path in ami_way.specs().items():
+            spec = ami_way.load_spec(path)
+            if spec.get("kind") != "rail_crossing":
+                continue
+            way, folder, _ = ami_way.way_files(path, spec)[0]
+            with Image.open(os.path.join(os.path.dirname(path), name + ".png")) as a, Image.open(os.path.join(folder, way + ".png")) as b:
+                for row in range(2):
+                    for col, way_col in ((0, 3), (1, 2)):
+                        own = a.convert("RGB").crop((col * size, row * size, (col + 1) * size, (row + 1) * size))
+                        under = b.convert("RGB").crop((way_col * size, row * 4 * size, (way_col + 1) * size, (row * 4 + 1) * size))
+                        rail = [(p, q) for p, q in zip(own.getdata(), under.getdata()) if p != clear]
+                        self.assertTrue(rail, (name, row, col))
+                        self.assertEqual([p for p, q in rail if p != q], [], (name, row, col))
+
+    def test_rail_crossing_snow_rows_point_at_the_second_row(self):
+        text = "openimage[ns][0]=a.0.1,0,0\nopenimage[ns][1]=a.0.1,0,0\nclosedimage[ns][1]=a.0.1,0,0\n" \
+               "openimage[ew][1]=a.0.0,0,0\nclosedimage[ew][1]=a.0.0,0,0\n"
+        out = ami_way.ami_way_hooks.rail_crossing_snow(text)
+        self.assertIn("openimage[ns][0]=a.0.1", out)
+        self.assertIn("openimage[ns][1]=a.1.1", out)
+        self.assertIn("closedimage[ew][1]=a.1.0", out)
+        with self.assertRaises(ValueError):
+            ami_way.ami_way_hooks.rail_crossing_snow("openimage[ns][1]=a.0.1,0,0\n")
 
     def test_profile_keys_for_pak256_shapes(self):
         """way.json に書き忘れると、絵が黙って AMI の形になるキー（docs/layout.md の「AMI の口を使う所」）。"""

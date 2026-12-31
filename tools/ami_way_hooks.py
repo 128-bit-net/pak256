@@ -883,6 +883,14 @@ def always_down(text):
     return out
 
 
+def rail_crossing_snow(text):
+    """線路の交差の dat で、雪の行（[1]）に、シートの雪の行（行 1）を指させる（#1667）。AMI の dat は夏のセルを指す。"""
+    out, count = re.subn(r"(?m)^((?:open|closed)image\[(?:ns|ew)\]\[1\]=[^.\s]+\.)0\.", r"\g<1>1.", text)
+    if count != 4:  # 開・閉 × 向き 2
+        raise ValueError(f"線路の交差の dat の雪の行が 4 行でない: {count}")
+    return out
+
+
 def crossing_trim_range(shift, half, near):
     """踏切の踏板を切る範囲 (下限, 上限)。中心 shift（レールの下げの分の手前へのずれ）から半幅 half で、
     手前の端だけを near（道路の絵の下げの分。符号が手前の向き）伸ばす。奥の端は動かさない（pak256 #467）。"""

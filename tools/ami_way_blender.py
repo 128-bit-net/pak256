@@ -1059,16 +1059,53 @@ def crossing(name):
 
 
 def rail_crossing(name):
-    """線路どうしの直角の交差。絵は、上に描かれる道の道床に隠れる下の道（ways[0]。waytype の番号の小さい方）のレールだけ（AMI の rail_crossing_sheet）。
-    レールの寸法と下げ幅は下の道の way と同じ。描き直す長さは、上の道の道床の裾の半幅（rail.ballast_bottom_half。pak256 はどの軌間も同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。"""
-    (_, rail), _ = way_specs()
+    """線路どうしの直角の交差。絵は、上に描かれる道の道床に隠れる下の道（ways[0]。waytype の番号の小さい方）のレールだけ。
+    AMI の rail_crossing_sheet と同じ並びで、色は下の道の直線のセルから写し、レールの形（ami_way_rail.Track の腹と頭）は型にだけ使う。
+    AMI の形を塗ると交差の中だけ暗く見え、pak256 の形を塗っても、雪では砂利と混ざらない分だけ暗い（#1667）。行 0 が夏、行 1 が雪。
+    型の長さは、上の道の道床の裾の半幅（rail.ballast_bottom_half。pak256 はどの軌間も同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。
+    写したセルは控え（.road_cells.txt）に書き、下の道を描き直して交差を描き忘れると test_ami_way.py が止める。"""
+    (way, rail), _ = way_specs()
     datum = R.Datum(rail["drop"], 0)
-    head, side_rgb = ami_way_rail.rail_colors(rail)
-    override(R.rail_crossing_sheet, {"_M_RAIL_HEAD": lambda v: head})
+    track = ami_way_rail.Track(R, render, rail.get("look", "standard"))
+    g = R.rail_crossing_sheet.__globals__
+    need = ("set_anchor", "GROUND_CY", "straight", "_TILE_EDGE", "NARROW_RAIL_CROSSING_COLS", "WAY_SNOW_ROWS", "ROAD_STAMP_SUFFIX",
+            "_road_cell", "_core", "_s", "clear_models", "mesh_object", "make_material", "datum_move", "clip_to_tile", "_layer",
+            "save_rgba", "make_sheet", "Vector")
+    missing = [k for k in need if k not in g]
+    if missing:
+        raise SystemExit(f"[ami_way] 線路の交差の描画が使う名前が AMI に無い: {' '.join(missing)}")
 
     def draw():
-        R.rail_crossing_sheet(name, {"bed": datum, "rail": datum}, rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1),
-                              reach=render._BALLAST_BOTTOM + 0.2, side_rgb=side_rgb)
+        g["set_anchor"](g["GROUND_CY"])
+        flat = g["make_material"](("pak256_rail_crossing_mask", (0.5, 0.5, 0.5), 0.8), "rail_mask")
+        move = g["datum_move"](datum)
+        reach = render._BALLAST_BOTTOM + 0.2
+        way_png = os.path.join(g["_core"].SRC, way + ".png")
+        cells, stamp = {}, []
+        for over_dir, under_dir, under_axis, way_col in (("ns", "ew", ("w", "e"), 3), ("ew", "ns", ("s", "n"), 2)):
+            if g["_core"].ONLY and over_dir not in g["_core"].ONLY:
+                continue
+            col = g["NARROW_RAIL_CROSSING_COLS"][under_dir]
+            unit = g["Vector"](g["_TILE_EDGE"][under_axis[1]]).normalized()
+            path = g["straight"](-unit * reach, unit * reach, 0)
+            g["clear_models"]()
+            obs = [g["mesh_object"]("rail_side", *track.rail_side(s)(path, 1), flat) for s in (-1, 1)]
+            obs.append(g["mesh_object"]("rail_head", *track.rail_head(path, 1), flat))
+            for ob in obs:
+                if move is not None:
+                    for v in ob.data.vertices:
+                        v.co += move
+                g["clip_to_tile"](ob)
+            mask = g["_layer"](f"{name}_{over_dir}", obs, obs, alpha=100)[..., 3] > 0
+            for row, way_row in ((0, 0), (1, g["WAY_SNOW_ROWS"])):
+                img = g["_road_cell"](way_png, way_row, way_col, stamp)
+                img[..., 3] = img[..., 3] * mask
+                png = os.path.join(g["_s"].WORK, f"{name}_{over_dir}_{row}_full.png")
+                g["save_rgba"](png, img)
+                cells[(row, col)] = png
+        g["make_sheet"](cells, 2, 2, os.path.join(g["_s"].SRC, name + ".png"))
+        with open(os.path.join(g["_s"].SRC, name + g["ROAD_STAMP_SUFFIX"]), "w", encoding="utf8", newline="\n") as f:
+            f.write("".join(line + "\n" for line in stamp))
 
     return draw
 
