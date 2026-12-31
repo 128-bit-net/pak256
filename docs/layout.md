@@ -205,6 +205,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
 | `test_stone_arch.py` | 石のアーチの道路橋（`pak256_road_bridge_stone`）の検査。引退年が今の道路橋の登場年と同じで、値が決めた値で、今の道路橋の絵の指定を全部持ち、アイコンがシートと合うこと |
+| `test_curb_flat.py` | 高架・橋の床の縁石の東西の帯を下げる計算（`ami_way_hooks.curb_cuts`・`curb_lowered`）。T 字で通り抜ける帯に高い頂点が残らないこと・十字で南北の帯が下がらないこと（[#1589](https://github.com/128-bit-net/pak256/issues/1589)） |
 | `test_bridge_wall.py` | 橋（運河・モノレールを除く）のシートで、端の手前の絵に欄干の下の壁が入っていること（[#1556](https://github.com/128-bit-net/pak256/issues/1556)） |
 | `test_trestle.py` | 谷を渡る鉄橋（`pak256_*_rail_bridge_trestle`）の検査。dat の値が今の橋と同じ（標準軌だけは速さと値段が低速の橋の値。#1645）こと、狭軌は橋脚のセル（夏の 2 つと雪の 2 つ）のほかは今の橋のシートの画素を青い鋼の塗り替えだけで使うこと、標準軌は床の線路が低速の線路とつながり灰色がそろっていること、青い鋼が残らないこと、桁と塔が描かれていること、アイコンがシートと合うこと |
 | `vehicle_art.py`・`test_vehicle_art.py` | 車両を描くスクリプト（`objects/vehicle/`）の共通の部品（描く面と仕上げ・試験の印・dat の動力と音と積んだ絵の行・試し描きの引数 `--marker`・`--out`・`--only`。飛行機の `draw_aircraft.py` は絵を書かないので `--out`・`--only` だけ）と、その検査 |
