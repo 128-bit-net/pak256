@@ -173,8 +173,12 @@ KNOWN_CALLS = {
         'Image.open(path)',
     },
     "objects/bridge/trestle/blender/render_trestle.py": {   # 今の橋のシートと dat（INPUTS）
-        'Image.open(sheet_path(source))',
+        'Image.open(source_sheet(k, work))',
         "open(os.path.join(ROOT, source, old + '.dat'), encoding='utf-8')",
+        "open(os.path.join(ROOT, source, 'way.json'), encoding='utf-8')",   # 仮の元の橋の作り方を組むのに読む（INPUTS）
+        "open(os.path.join(ROOT, rail, 'way.json'), encoding='utf-8')",
+        'json.load(f)',
+        'subprocess.run(cmd, check=True, cwd=ROOT)',                      # tools/ami_way.py（INPUTS）
     },
     "objects/bridge/stone_arch/blender/render_stone_arch.py": {   # 作業フォルダの途中の絵と、今の橋の dat・シート、石畳の道のシート（INPUTS）
         "Image.open(os.path.join(work, name + '_raw.png'))",
@@ -310,7 +314,8 @@ KNOWN_CALLS = {
 # 組み立てた名前・外の道具で読む、リポジトリのファイル。{読む .py: (ファイルの型（fnmatch。* は / もまたぐ）, ...)}
 INPUTS = {
     # 谷を渡る鉄橋は、今の橋の dat とシートに部材を重ねる（#1445）
-    "objects/bridge/trestle/blender/render_trestle.py": ("infra/rail/pak256_rail_bridge/*", "infra/narrow/pak256_narrow_rail_bridge/*"),
+    "objects/bridge/trestle/blender/render_trestle.py": ("infra/rail/pak256_rail_bridge/*", "infra/narrow/pak256_narrow_rail_bridge/*", "infra/rail/pak256_rail_light/*",
+                                                           "infra/ami.env", "tools/ami_way*.py"),
     # 石のアーチの道路橋は、今の道路の橋の dat とシート、床は石畳の道のシートを読む（#1512）
     "objects/bridge/stone_arch/blender/render_stone_arch.py": ("infra/road/pak256_road_bridge/*", "infra/road/pak256_road_cobble/*"),
     # Blender を使わない側: Blender の描くスクリプトが書いた PNG を、組み立てた名前で読む（#1376）

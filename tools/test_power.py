@@ -1,4 +1,4 @@
-"""送電線（objects/power/）の検査（#1275）。Pillow・PyYAML だけ。MIT License。
+"""送電線（objects/power/）の検査（#1275）。Pillow・PyYAML・numpy（影の濃さを draw_power が tools/blender/shadow.py から読む）。MIT License。
 
 見ること: 表の値と、季節・向き・坂の絵がそろうこと。電線が隣の升と辺で（1px の誤差で）つながること。架線より高く、2 段の高架より低いこと。
 変電所の止まっている・動いているが、緑の表示灯で見分けられること。
@@ -121,6 +121,53 @@ class PowerTest(unittest.TestCase):
         for season in (0, 1):
             for low in "nesw":
                 self.joined(cell(t["frontimage"][L.OPPOSITE[low]][season]), low, season, 0, "口")
+
+    def test_footing_reaches_the_slope(self):
+        """斜面の鉄塔の土台が、カメラの側（南と東）の下の端で坂の面に届き、面より下に出ない（#1622）。"""
+        art = dp.parts()["masts"]
+        for kind, level, drop in (("p1", 1, 0.0), ("p2", 2, 0.0), ("q2", 2, L.start_drop(2))):
+            for high in "nesw":
+                for season in L.SEASONS:
+                    name = f"{kind}{high}_{'x' if high in 'ns' else 'y'}_{season}"
+                    alpha = art[name].getchannel("A")
+                    h = L.PLINTH["half"]
+                    along = [h * (i / 4 - 1) for i in range(1, 8)]
+                    for x, y in [(v, h) for v in along] + [(h, v) for v in along]:      # カメラの側の 2 面（南と東）の下の端
+                        sx, sy = (round(v) for v in L.project(x, y, L.ground_z(high, level, x, y, drop)))
+                        self.assertTrue(any(alpha.getpixel((sx, q)) == 255 for q in (sy - 2, sy - 1)), f"{name} ({x:.2f}, {y:.2f}): 土台が坂の面に届かない")
+                        self.assertEqual(alpha.getpixel((sx, sy + 3)), 0, f"{name} ({x:.2f}, {y:.2f}): 土台が坂の面より下に出た")
+
+    def test_footing_in_the_sheets(self):
+        """ゲームに入るシートでも、土台の下の端が坂の面に届く（#1622）。2 段の橋の端は、地面が足元より 4px 下。"""
+        line_t, bridge = table("powerline"), table("power_bridge")
+        self.assertAlmostEqual(L.start_drop(2) * L.HZ, 4)
+        for season in (0, 1):
+            for level in (1, 2):
+                for code, high in L.HIGH.items():
+                    # 鉄塔の画面の位置: 低い辺から 0.875 の所。足元の高さ（px）は、坂の升が 0.875 段、橋の端がその坂より 4px 低い
+                    foot = (28 * level, -4)
+                    start = bridge["frontstart" if level == 1 else "frontstart2"][L.OPPOSITE[high]][season]
+                    for ref, z, drop in ((line_t["imageup" if level == 1 else "imageup2"][str(code)][season], foot[0], 0.0),
+                                         (start, foot[1], (0, 4)[level - 1] / L.HZ)):
+                        img = cell(ref)
+                        sx, sy = L.STEP[high]
+                        cx, cy = L.project(sx * 0.375 * L.TILE, sy * 0.375 * L.TILE, 0)
+                        dx, dy = round(cx - L.CELL / 2), round(cy - 192 - z)
+                        h = L.PLINTH["half"]
+                        for i in range(1, 8):
+                            v = h * (i / 4 - 1)
+                            for x, y in ((v, h), (h, v)):
+                                px, py = (round(a) for a in L.project(x, y, L.ground_z(high, level, x, y, drop)))
+                                px, py, below = px + dx, py + dy, (CLEAR, (0, 0, 0))      # 黒は影
+                                self.assertTrue(any(img.getpixel((px, q)) not in below for q in (py - 2, py - 1)), f"{ref} {high} ({x:.2f}, {y:.2f}): 土台が坂の面に届かない")
+                                self.assertIn(img.getpixel((px, py + 3)), below, f"{ref} {high} ({x:.2f}, {y:.2f}): 土台が坂の面より下に出た")
+
+    def test_two_step_ends_differ(self):
+        """2 段の坂の端は、土台が深いので 1 段と別の絵（#1622）。"""
+        t = table("power_bridge")
+        for season in (0, 1):
+            for d in "nsew":
+                self.assertNotEqual(cell(t["frontstart"][d][season]).tobytes(), cell(t["frontstart2"][d][season]).tobytes(), d)
 
     def test_heights(self):
         """辺の電線が線路の架線の上端（7.1m）より高く、鉄塔の頂部が 2 段の高架の床（10.78m）より低い。"""

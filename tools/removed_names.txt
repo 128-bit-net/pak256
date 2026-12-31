@@ -250,3 +250,8 @@ building pak256_hangar_large # 3×3 の格納庫（pak256_hangar_3x3・_bay）�
 
 # v0.16.0 まで入っていた物
 vehicle pak256_sample_bus # 見本のバス（仮の絵）を消した。遊ぶ用のバスは pak256_bus・pak256_city_bus（#858）
+
+# v0.24.0 まで入っていた物
+way pak256_heliport # ヘリポートの離着陸場。1 タイルの乗り場だけにするため廃止し、compat.tab で pak256_runway に読み替える（#1197）
+building pak256_heliport_stop # 行き止まりの乗り場。compat.tab で pak256_heliport_single に読み替える（#1197）
+building pak256_heliport_through # 通り抜けの乗り場。compat.tab で pak256_heliport_single に読み替える（#1197）

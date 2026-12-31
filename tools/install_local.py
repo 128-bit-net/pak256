@@ -1,8 +1,8 @@
 """手元で組んだ pak（または配布の zip）を、テストプレイのフォルダの pak256/ に入れる道具（#38）。MIT License。
 
 テストプレイのフォルダの形（本体の実行ファイルの横に pak256/ を置く）:
-    <dest>/sim-WinGDI64-OTRPv64_3.exe
-    <dest>/pak256/          この道具が入れる（*.pak・config/・text/・sound/・demo.sve・VERSION。VERSION は入れた物の版の名前。
+    <dest>/sim-WinGDI64-OTRPv64_3_1.exe
+    <dest>/pak256/          この道具が入れる（*.pak・compat.tab・config/・text/・sound/・demo.sve・VERSION。VERSION は入れた物の版の名前。
                             許諾の文 LICENSE.md・CREDITS.md・LICENSES/ も入れる）
     <dest>/play.bat         --play-bat を付けたときだけ、無ければ作る（-singleuser -objects pak256/ -sound を付けて起動する）。
                             既にあれば触らず、足りなければ注意を出す（--play-bat が無くても）
@@ -13,7 +13,7 @@
     python -X utf8 tools/install_local.py <dest>       # 組み済みの build/pak/ を入れる（--build が無いとき）
     python -X utf8 tools/install_local.py <dest> --zip pak256-v0.1.0.zip   # 配布の zip（Release の物を含む）を入れる
 
-入れ替えのとき、pak256/ の中の古い *.pak・config/・text/・sound/・demo.sve・VERSION・許諾の文（LICENSE.md・CREDITS.md・
+入れ替えのとき、pak256/ の中の古い *.pak・compat.tab・config/・text/・sound/・demo.sve・VERSION・許諾の文（LICENSE.md・CREDITS.md・
 LICENSES/。前の版の ami_license.txt も）は消す（pak256/ のほかの物と、pak256/ の外は消さない）。
 許諾の文の入れ方:
     --zip のとき      zip にある物をそのまま入れる。zip に無い物は、古い物も残さない（古い版の zip なら許諾の文が無いまま）。
