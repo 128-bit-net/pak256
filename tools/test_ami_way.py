@@ -675,7 +675,8 @@ class SeamTest(unittest.TestCase):
 
 class CursorTest(unittest.TestCase):
     def test_ground_cursor_looks_like_the_way(self):
-        """地上の道・線路のカーソルは、南北の直線と同じ路面になる（粒を後からかけるとカーソルだけ古い絵になった。#1681）"""
+        """地上の道・線路のカーソルは、南北の直線と同じ路面で、速さの札は色が付いている（粒を後からかけるとカーソルだけ古い絵になり、
+        灰色そろえを後からかけると札が灰色になった。#1681）"""
         import numpy as np
 
         checked = []
@@ -693,6 +694,8 @@ class CursorTest(unittest.TestCase):
             a, b = np.asarray(cursor), np.asarray(way)
             both = (a != (231, 255, 255)).any(axis=2) & (b != (231, 255, 255)).any(axis=2)
             self.assertEqual(int(((a != b).any(axis=2) & both).sum()), 0, name)
+            badge = a[(a != (231, 255, 255)).any(axis=2) & (b == (231, 255, 255)).all(axis=2)].astype(int)
+            self.assertGreater(float((badge.max(axis=1) - badge.min(axis=1) > 40).mean()), 0.2, name + " の札が灰色")
             checked.append(name)
         self.assertIn("pak256_road_dirt", checked)
         self.assertIn("pak256_road_concrete", checked)
