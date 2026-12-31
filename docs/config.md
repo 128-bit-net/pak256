@@ -37,8 +37,9 @@ pak256 の道路の名前（`pak256_road_city`・`pak256_road_cobble`・`pak256_
 |---|---|---|
 | `city_road[0]` | `pak256_road_city,1920,2999` | 1920 年からの街の中は舗装の街の道路（40km/h）。年代設定を切った地図では、本体は一覧の最初の道路を使うので、舗装を必ず 0 番に置く（`dataobj/settings.cc` の `get_timeline_road_type`。[#1406](https://github.com/128-bit-net/pak256/issues/1406)・[#1408](https://github.com/128-bit-net/pak256/issues/1408)）。 |
 | `city_road[1]` | `pak256_road_cobble,0,1920` | 1920 年までは石畳の道（40km/h）。登場年の 0 は、本体がその道路自身の登場年（1900 年）に置き換える。1900 年より前に始めたときは、本体が速さ 50km/h 以下の別の道路で代わりにする（街どうしは 80km/h 以下）。開始年は 1930 年なので影響しない。 |
-| `intercity_road[0]` | `pak256_road_city,0,1930` | 1930 年までは街どうしも街の道路。 |
+| `intercity_road[0]` | `pak256_road_city,1920,1930` | 1920〜1930 年は街どうしも街の道路。年代設定を切った地図では、本体は一覧の最初の道路を使うので、舗装の街の道路を 0 番に置く。 |
 | `intercity_road[1]` | `pak256_road_inter,1930,2999` | 1930 年から街どうしの道路（120km/h）。 |
+| `intercity_road[2]` | `pak256_road_cobble,0,1920` | 1920 年までは街どうしも石畳の道（[#1675](https://github.com/128-bit-net/pak256/issues/1675)。街の道路と同じ 40km/h。[記録](records/2027-01-01_intercity-cobble.md)）。 |
 | `city_road` の並び | — | 年代設定を切った地図は、一覧の**最初の行**を街の道路にする（`dataobj/settings.cc` の `get_timeline_road_type`。2026-12-27 にゲームでも確かめた。#1406）。古い街の道路を足すときは、今の舗装を `city_road[0]` に置く。街は、歩道の無い道を含め、建物の隣の道を 1 升ずつ今の `city_road` に張り替える（`simcity.cc` の `update_city_street`。「街の道路にしない」の道は除く）。 |
 
 無い名前のときの本体の動きは、`dataobj/settings.cc` の `get_timeline_road_type` を読んで確かめた: 名前に当たる道路が無ければ飛ばし、見つからなければ（名前の道路が無いときと、期間外のとき。`NULL`）、街の道路は `karte_t::recalc_average_speed` が `weg_search`（上限 50km/h）、街どうしの道路は `karte_t::distribute_cities` が `weg_search`（上限 80km/h）で代わりにする。`weg_search` は上限以下で一番速い道路を選び、無ければ一番遅い道路を選ぶ。保存データは街の道路の名前を自分で持つため、pak128 などで作った保存データを読むと、この代わりの選び方になる（AMI を同梱していた頃の確かめは [#147](records/2026-11-26_town-road.md)）。名前が変わったらここを直す。
