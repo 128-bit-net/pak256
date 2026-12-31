@@ -3,21 +3,26 @@
 // （滑走路の路肩 → 誘導路の路肩 → 曲がりの外側の端）で敷く。Ctrl を押しながらだと、同じ範囲の路肩を外す。
 // 形だけから決めるので、何回・どこからクリックしても同じになる。斜め・坂・水・建物・ほかの道・ほかの会社の物の升は敷かずに残し、数を知らせる。
 //
+// 滑走路どうしの交差（#1691）は、四隅に交差の隅の路肩を敷き、中央とその四方の升に交差の中央の物を Ctrl 付きで重ねる
+// （黄色の線が消える。Ctrl で外すと滑走路に戻す）。丁字の中央は、本体が滑走路を重ねられないので、そのまま残す。
+//
 // 向き（dirs）は 北 1・東 2・南 4・西 8。升の鍵は (x + 8192) * 16384 + (y + 8192)。
 // 考え方と座標の回し方は AMI の script_tools/shoulder.nut（128na/simutrans-addon-dev、MIT）を参考にした。
 
 TAXI <- "pak256_taxiway_large";
 RUNWAY <- "pak256_runway_large";
+CROSSING <- "pak256_runway_large_crossing";
 DS <- [1, 2, 4, 8];
 DK <- { [1] = -1, [2] = 16384, [4] = 1, [8] = -16384 };
 N8 <- [-16385, -16384, -16383, -1, 0, 1, 16383, 16384, 16385];
 
 // 路肩の物。pri は topspeed の順（大きい方が、遅い道を引いても残る）
 NAMES <- {
-  rn = { n = "pak256_runway_shoulder_ew_n", pri = 3 },
-  rs = { n = "pak256_runway_shoulder_ew_s", pri = 3 },
-  rw = { n = "pak256_runway_shoulder_ns_w", pri = 3 },
-  re = { n = "pak256_runway_shoulder_ns_e", pri = 3 },
+  rn = { n = "pak256_runway_shoulder_ew_n", pri = 4 },
+  rs = { n = "pak256_runway_shoulder_ew_s", pri = 4 },
+  rw = { n = "pak256_runway_shoulder_ns_w", pri = 4 },
+  re = { n = "pak256_runway_shoulder_ns_e", pri = 4 },
+  cn = { n = "pak256_runway_shoulder_corner", pri = 3 },
   nw = { n = "pak256_taxiway_shoulder_nw", pri = 2 },
   se = { n = "pak256_taxiway_shoulder_se", pri = 2 },
   onw = { n = "pak256_taxiway_shoulder_outer_nw", pri = 1 },
@@ -48,13 +53,14 @@ function rotation() {
   return y == 0 ? 1 : 2;
 }
 
-// 升の控え。{t = 地面の升, n = 飛行機の道の名前（無ければ null）, r = 向き}。地図の外は null
+// 升の控え。{t = 地面の升, n = 飛行機の道の名前（無ければ null。交差の中央の物は大型の滑走路として扱う）, x = 交差の中央の物か, r = 向き}。地図の外は null
 function cell(k) {
   if (k in cells) return cells[k];
   local x = kx(k), y = ky(k), c = null;
   if (x >= 0 && y >= 0 && x < size.x && y < size.y) {
     local t = square_x(x, y).get_ground_tile(), w = t.get_way(wt_air);
-    c = { t = t, n = w == null ? null : w.get_desc().get_name(), r = w == null ? 0 : w.get_dirs() };
+    local n = w == null ? null : w.get_desc().get_name();
+    c = { t = t, n = n == CROSSING ? RUNWAY : n, x = n == CROSSING, r = w == null ? 0 : w.get_dirs() };
   }
   cells[k] <- c;
   return c;
@@ -104,6 +110,19 @@ function collect(pl, start) {
   return todo;
 }
 
+// 滑走路の升 p の、隣の滑走路の升へのつながり
+function along_of(p) {
+  local r = cell(p).r, along = 0;
+  foreach (d in DS) { local c = cell(p + DK[d]); if ((r & d) != 0 && c != null && c.n == RUNWAY) along = along | d; }
+  return along;
+}
+// 滑走路どうしの交差（十字と丁字）の中央か
+function is_crossing(p) {
+  if (cell(p).n != RUNWAY) return false;
+  local a = along_of(p);
+  return a == 7 || a == 11 || a == 13 || a == 14 || a == 15;
+}
+
 // 路肩の形を決める。返り値 {out = {升: {role, dirs}}, diag = 斜めの升の数, lone = つながる相手が無く敷けない升の数}
 function plan(cores) {
   local out = {}, gen = {}, diag = {}, ndiag = 0, lone = 0;
@@ -126,8 +145,7 @@ function plan(cores) {
     local r = cell(p).r, along = r;
     // 滑走路の向きは、隣の滑走路の升へのつながりだけで決める（端の升から誘導路が直角に出ても、向きは変わらない）
     if (cell(p).n == RUNWAY) {
-      along = 0;
-      foreach (d in DS) { local c = cell(p + DK[d]); if ((r & d) != 0 && c != null && c.n == RUNWAY) along = along | d; }
+      along = along_of(p);
       if (along == 0) along = r;
     }
     local axis = (along & 5) == 5 ? 5 : ((along & 10) == 10 ? 10 : 0);
@@ -180,6 +198,15 @@ function plan(cores) {
       link(gen[p2][d], q, opp(e));
     }
   }
+  // 滑走路どうしの交差の隅（中央の斜め隣で、両側の腕が滑走路）
+  foreach (p in cores) {
+    if (!is_crossing(p)) continue;
+    local a = along_of(p);
+    foreach (d in DS) {
+      local e = rot4(d), q = p + DK[d] + DK[e];
+      if ((a & d) != 0 && (a & e) != 0 && q in out && is_bend(out[q].dirs)) out[q].role = "cn";
+    }
+  }
   local drop = [];
   foreach (q, v in out) if (v.dirs == 0) drop.append(q);
   foreach (q in drop) delete out[q];
@@ -228,6 +255,27 @@ function blocked(pl, q) {
   return null;
 }
 
+// 滑走路どうしの十字の中央に、交差の中央の物を重ねる（on = false なら滑走路に戻す）。返り値は替えた交差の数。
+// 本体の道具は、Ctrl を押さないと速い道を残すので、中央の物（topspeed が 1 遅い）は Ctrl 付きで引く
+function lay_crossings(pl, cores, on) {
+  local n = 0;
+  foreach (p in cores) {
+    if (!is_crossing(p) || along_of(p) != 15 || cell(p).x == on) continue;
+    local ok = true;
+    foreach (d in [1, 2]) {
+      local tool = command_x(tool_build_way);
+      if (on) tool.set_flags(2);
+      local a = cell(p - DK[d]).t, b = cell(p + DK[d]).t;
+      local err = tool.work(pl, coord3d(a.x, a.y, a.z), coord3d(b.x, b.y, b.z), on ? CROSSING : RUNWAY);
+      if (err != null) { ok = false; print("lay_crossings " + d + ": " + err); }
+    }
+    foreach (d in DS) delete cells[p + DK[d]];
+    delete cells[p];
+    if (ok) n++;
+  }
+  return n;
+}
+
 function work(pl, pos, keys) {
   cells = {};
   size = world.get_size();
@@ -250,6 +298,7 @@ function work(pl, pos, keys) {
   if (keys & 2) {
     local n = 0;
     foreach (q in shoulders_around(pl, cores, out)) { remove_way(pl, cell(q)); n++; }
+    n += lay_crossings(pl, cores, false);
     return n == 0 ? "外す路肩が無い / No shoulders to remove" : null;
   }
   // 1. 形に合わない自分の路肩を外す
@@ -259,7 +308,7 @@ function work(pl, pos, keys) {
     if (!(q in out)) { stale.append(q); continue; }
     local v = out[q], want = NAMES[v.role];
     local straight = v.dirs != 0 && !is_bend(v.dirs) && (v.dirs & ~(5)) * (v.dirs & ~(10)) == 0;
-    if (c.t.has_two_ways() || (c.r & ~v.dirs) != 0 || PRI[c.n] > want.pri || (c.n != want.n && (straight || want.pri == 3))) stale.append(q);
+    if (c.t.has_two_ways() || (c.r & ~v.dirs) != 0 || PRI[c.n] > want.pri || (c.n != want.n && (straight || want.pri >= 3))) stale.append(q);
   }
   foreach (q in stale) remove_way(pl, cell(q));
   cells = {};
@@ -277,7 +326,22 @@ function work(pl, pos, keys) {
   }
   // 3. 隣どうしを、速い物の順に 1 組ずつ敷く。通る向きを先に、枝を後にする（曲がりへ後から向きを足すと道が 2 本になる）
   local fail = 0;
-  foreach (pri in [3, 2, 1]) foreach (branch in [false, true]) foreach (q in ks) {
+  foreach (pri in [4, 3, 2, 1]) {
+  // 隅の物を引く前に、まだ道の無い隣の升（腕が 1 升だけの所）には、滑走路の路肩を置いてから隅の升だけを空ける
+  if (pri == 3) foreach (q in ks) {
+    if (q in skip || out[q].role != "cn") continue;
+    foreach (d in DS) {
+      local b = q + DK[d];
+      if ((out[q].dirs & d) == 0 || b in skip || !(b in out) || is_shoulder(cell(b).n)) continue;
+      local a = cell(q), c = cell(b);
+      command_x.build_way(pl, coord3d(a.t.x, a.t.y, a.t.z), coord3d(c.t.x, c.t.y, c.t.z), way_desc_x(NAMES[out[b].role].n), false);
+      delete cells[q];
+      remove_way(pl, cell(q));
+      delete cells[q];
+      delete cells[b];
+    }
+  }
+  foreach (branch in [false, true]) foreach (q in ks) {
     if (q in skip) continue;
     foreach (e in [2, 4]) {
       if ((out[q].dirs & e) == 0) continue;
@@ -300,6 +364,8 @@ function work(pl, pos, keys) {
       delete cells[b];
     }
   }
+  }
+  lay_crossings(pl, cores, true);
   // 両隣が敷けず、1 升だけ残った所は道を引けない。敷けなかった升に数える
   local alone = 0;
   foreach (q in ks) {
@@ -309,7 +375,10 @@ function work(pl, pos, keys) {
     if (!next) alone++;
   }
   local msg = "";
-  if (info.diag > 0) msg += "斜めの升 " + info.diag + " 個は路肩を敷かない / " + info.diag + " diagonal tiles left without shoulders";
+  local tee = 0;
+  foreach (p in cores) if (is_crossing(p) && along_of(p) != 15 && !cell(p).x) tee++;
+  if (tee > 0) msg += "滑走路の丁字 " + tee + " 個は、中央の黄色の線が残る / " + tee + " runway T junctions keep the yellow lines";
+  if (info.diag > 0) msg += (msg == "" ? "" : "\n") + "斜めの升 " + info.diag + " 個は路肩を敷かない / " + info.diag + " diagonal tiles left without shoulders";
   local left = nskip + alone + info.lone;
   if (left > 0 || fail > 0) {
     msg += (msg == "" ? "" : "\n") + "路肩を敷けなかった升 " + left + " 個・失敗 " + fail + " 回 / Skipped " + left + ", failed " + fail + why;

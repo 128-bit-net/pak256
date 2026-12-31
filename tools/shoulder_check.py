@@ -17,8 +17,9 @@ import shoulder_scenes as ss  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = os.path.join(ROOT, "tool", "large_shoulder", "tool.nut")
+CROSSING = "pak256_runway_large_crossing"
 SPAN = 18  # 場面が入る升の四方（中心から -9〜8。一番広い場面は斜め）
-COST = {"runway_shoulder": 200, "taxiway_shoulder": 100}  # 1 升の建設費（クレジット）
+COST = {"runway": 1750, "runway_shoulder": 200, "taxiway_shoulder": 100}  # 1 升の建設費（クレジット）
 STEPS = ((1, 0, -1), (2, 1, 0), (4, 0, 1), (8, -1, 0))  # 向きの 1 ビットと、その隣の升
 
 
@@ -116,8 +117,13 @@ def check(g, head, name, kind, n, shot_dir, fails):
     for k, (nm, dirs, two) in first.items():
         if two:
             bad(f"{k} に道が 2 本")
-        if k in before and before[k][:2] != (nm, dirs):
+        # 滑走路の十字の中央とその四方は、道具が交差の中央の物に替える
+        same = ss.R if kind == "rcross" and nm == CROSSING else nm
+        if k in before and before[k][:2] != (same, dirs):
             bad(f"誘導路・滑走路が変わった {k}: {before[k]} -> {(nm, dirs)}")
+    crossing = {k for k, v in first.items() if v[0] == CROSSING}
+    if crossing != ({(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)} if kind == "rcross" else set()):
+        bad(f"交差の中央の物の升が違う: {sorted(crossing)}")
     if sc["expect"] is not None:
         shoulders = {k: v for k, v in first.items() if k not in before}
         for k, (names, dirs) in sc["expect"].items():
@@ -136,9 +142,13 @@ def check(g, head, name, kind, n, shot_dir, fails):
             if len(names) == 2:
                 sides = [sc["expect"][(x + dx, y + dy)][0] for d, dx, dy in STEPS if dirs & d and (x + dx, y + dy) in sc["expect"]]
                 want += COST["taxiway_shoulder"] * (len(set().union(*sides)) > 1)
+        # 交差の中央の物を重ねる費用（大型の滑走路 5 升）
+        want += len(crossing) * COST["runway"]
         if c0 - c1 != want:
             bad(f"費用 {c0 - c1}（手で敷くと {want}）")
     r3 = run_tool(g, head, cx + x1, cy + y1, 2)
+    if kind == "rtee" and "T junctions" not in r1:
+        bad(f"丁字の知らせが無い: {r1!r}")
     after = dump(g, ox, oy)
     if after != before:
         bad(f"Ctrl の後が敷く前と違う（{r3!r}）: " + str({k: (before.get(k), after.get(k)) for k in set(before) | set(after) if before.get(k) != after.get(k)}))
@@ -247,7 +257,7 @@ def check_obstacle(g, head, shot_dir, fails):
 
 # 飛行機の走り。tools/vehicle_check/air.nut の空港 2 つを大型の誘導路・滑走路で建て、道具で路肩を敷いてから 1 機を往復させる
 AIR = os.path.join(ROOT, "tools", "vehicle_check", "air.nut")
-AX, AY, BX, BY, LEN = 60, 100, 150, 100, 18
+AX, AY, BX, BY, LEN = 200, 100, 290, 100, 18  # 場面を並べる列（西から）と重ならない所
 
 
 def check_air(g, head, shot_dir, fails):
@@ -264,7 +274,7 @@ def check_air(g, head, shot_dir, fails):
     for x, y in ((AX, AY), (BX, BY)):
         msg = run_tool(g, head, x, y, 0)
         print(f"[air] 空港 {x},{y} の路肩: {msg!r}", flush=True)
-    n = int(g.sq("local n = 0; for(local x=50; x<190; x++) for(local y=90; y<120; y++) { local w=square_x(x,y).get_ground_tile().get_way(wt_air);"
+    n = int(g.sq(f"local n = 0; for(local x={AX - 10}; x<{BX + 40}; x++) for(local y={AY - 10}; y<{AY + 20}; y++) {{ local w=square_x(x,y).get_ground_tile().get_way(wt_air);"
                  " if (w && w.get_desc().get_name().find(\"shoulder\") != null) n++; } return n", timeout=60))
     if n < 2 * LEN * 2:
         bad(f"路肩が少ない: {n} 升")

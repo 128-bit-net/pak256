@@ -76,7 +76,7 @@ class LargeWayTest(unittest.TestCase):
     def test_table(self):
         for key, o in large.WAYS.items():
             t = yaml.safe_load(read(path_of(key, ".yaml")))
-            styp = 1 if o["kind"] == "runway" else 0
+            styp = 1 if o["kind"] in ("runway", "rwcross") else 0
             self.assertEqual((t["obj"], t["name"], t["waytype"], t["system_type"]), ("way", o["name"], "air", styp), key)
             self.assertEqual(list(t["image"]), large.RIBI)
             self.assertTrue({"icon", "cursor"} <= set(t))
@@ -88,6 +88,9 @@ class LargeWayTest(unittest.TestCase):
             speed.setdefault(o["kind"], set()).add(o["dat"]["topspeed"])
         self.assertTrue(all(len(s) == 1 for s in speed.values()), speed)
         s = {k: v.pop() for k, v in speed.items()}
+        # 交差の 2 物は、同じ組の物より 1 だけ遅い（AI が中央の物を選ばない・隅へ引いても路肩の升が残る。#1691）
+        self.assertEqual((s["rwcross"], s["rwcorner"]), (s["runway"] - 1, s["rwsh"] - 1))
+        self.assertGreater(s["rwcorner"], s["apron_line"])
         self.assertGreater(s["runway"], s["taxiway"])
         self.assertGreater(s["taxiway"], s["rwsh"])
         self.assertGreater(s["rwsh"], s["apron_line"])
@@ -115,6 +118,30 @@ class LargeWayTest(unittest.TestCase):
         ok = [w for w in ways if w[0] <= 25]
         self.assertEqual(max(ok)[1], "pak256_taxiway_large")
         self.assertEqual(sum(1 for w in ok if w[0] == max(ok)[0]), 1)
+
+    def test_crossing_has_no_yellow_and_one_dashed_line(self):
+        """交差の中央は黄色の線が無く、十字の破線は 1 本だけ。直線と端の升は大型の滑走路と同じ（#1691）。"""
+        grid = [(i + 0.5) / 100 for i in range(100)]
+        for r in range(16):
+            colours = {large.way_colour("runway_large_crossing", r, u, v) for u in grid for v in grid}
+            self.assertNotIn(large.YELLOW, colours, r)
+        cross = functools.partial(large.way_colour, "runway_large_crossing", N | E | S | W)
+        self.assertEqual({cross(u, 0.5) for u in grid if abs(u - 0.5) > 0.05}, {large.ASPHALT})
+        for r in (N, S, N | S, E | W):
+            for u in grid:
+                for v in grid:
+                    self.assertEqual(large.way_colour("runway_large_crossing", r, u, v), large.way_colour("runway_large", r, u, v))
+
+    def test_crossing_corner_keeps_shoulder_off_both_runways(self):
+        """交差の四隅は、どちらの辺も滑走路の舗装の幅の中に路肩の色が無い（#1691）。"""
+        grid = [(i + 0.5) / 100 for i in range(100)]
+        for r in (N | E, E | S, S | W, W | N):
+            a_ = large.arms(r)
+            for u in grid:
+                for v in grid:
+                    near = min(large.dist_from(large.OPP[b], u, v) for b in a_)
+                    if near < large.RW_IN:
+                        self.assertIn(large.way_colour("runway_shoulder_corner", r, u, v), (large.ASPHALT, large.WHITE), (r, u, v))
 
     def test_art_stays_in_the_tile(self):
         for key in large.WAYS:
