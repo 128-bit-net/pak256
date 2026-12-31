@@ -632,7 +632,7 @@ class SeamTest(unittest.TestCase):
     def test_rail_tunnel_portals_sit_on_the_ground_like_road(self):
         """線路・モノレールの坑口の上端は、道路の坑口（地面にそろう）と同じ高さ。下げる前は 2px 上だった。
         土の盛り上がる坑口（way.json の mound。#1353）の上端は、奥を向く口（s・e）では正面の壁の上の縁が下がり始める角で、壁の形から決まる。
-        手前を向く口（n・w）では坂の上の端まで続く斜面の端（車両を隠すため。#1420）で、裾が不ぞろいなので幅で見る。"""
+        手前を向く口（n・w）では坂の上の端の近くまで続く土か覆いの端（車両を隠すため。#1420）で、裾が不ぞろいなので幅で見る。"""
         def edges(folder, name, rows, side):
             im, out = self.sheet(folder, name), []
             for row in rows:
@@ -650,7 +650,8 @@ class SeamTest(unittest.TestCase):
 
         for folder, name in (("road", "pak256_road_tunnel"), ("rail", "pak256_rail_tunnel"), ("rail", "pak256_rail_fast_tunnel"), ("narrow", "pak256_narrow_rail_tunnel"),
                              ("wide", "pak256_wide_rail_tunnel"), ("monorail", "pak256_monorail_track_tunnel"), ("canal", "pak256_canal_tunnel")):
-            wing = ami_way.ami_way_mound.Shape.around({"road": 4.66, "canal": 3.60}.get(folder, 1.70), 1.5, 2.9).wing
+            cover = ami_way.load_spec(ami_way.specs()[name])["mound"]
+            wing = ami_way.ami_way_mound.COVERS[cover][0].around({"road": 4.66, "canal": 3.60}.get(folder, 1.70), 1.5, 2.9).wing
             for season in (0, 4):
                 n, s, e, w = tops(folder, name)[season:season + 4]
                 for y in (s, e):
@@ -2285,15 +2286,15 @@ class EdgeGateFramesTest(unittest.TestCase):
 
 
 class MoundTest(unittest.TestCase):
-    """坑口の上を坂から盛り上がる土にする部品（ami_way_mound.py。#1353）。AMI・Blender は使わない。"""
+    """坑口の上を草の盛りかコンクリートの覆いにする部品（ami_way_mound.py。#1353）。AMI・Blender は使わない。"""
 
     def test_wiring(self):
         """道具と地面の絵が変わったら描き直す。塗り替えは灰色をそろえた後、アイコンの前。"""
         self.assertLessEqual({"ami_way_mound.py", "ami_way_mound_parts.py"}, set(ami_way.TOOL_FILES))
         spec = {"kind": "tunnel", "drop": 4, "base": "ami_x", "dat": dict(KindTest.DAT, way="pak256_x")}
-        self.assertTrue(KindTest().load(dict(spec, mound=True))["mound"])
+        self.assertTrue(KindTest().load(dict(spec, mound="grass"))["mound"])
         bridge = {k: v for k, v in spec.items() if k != "drop"}
-        for bad in (dict(spec, mound="yes"), dict(bridge, kind="road_bridge", mound=True)):
+        for bad in (dict(spec, mound=True), dict(bridge, kind="road_bridge", mound="grass")):
             with self.assertRaises(SystemExit), mock.patch("sys.stderr", new_callable=io.StringIO):
                 KindTest().load(bad)
         found = ami_way.specs()
@@ -2382,6 +2383,20 @@ class MoundTest(unittest.TestCase):
             self.assertGreater(float(z.min()), M.TOP - 0.45, u)
             self.assertAlmostEqual(float(shape.wall_top(5.0 * u, (u,))), M.TOP)
             self.assertLess(float(shape.wall_top(-5.0 * u, (u,))), M.TOP - 1)
+
+    def test_slab_is_flat_and_as_wide_as_the_road(self):
+        """コンクリートの覆いは、上の面が壁の上の縁より下がらず、奥の端で坂の上の端の高さに届き、穴の狭い口も道路の幅（#1615）。"""
+        import numpy as np
+        M = ami_way.ami_way_mound
+        narrow, road = M.Slab.around(1.70, 1.5, 2.9), M.Slab.around(M.ROAD_BORE, 1.5, 2.9)
+        self.assertEqual(narrow.wing, road.wing)
+        s, t = np.meshgrid(np.linspace(M.DEEP, M.TILE, 60), np.linspace(-5, 5, 61), indexing="ij")
+        for opened in ((), (1,), (1, -1)):
+            top = narrow.top(s, t, opened)
+            self.assertGreaterEqual(float((top - narrow.wall_top(t, opened)).min()), -1e-6, opened)
+            np.testing.assert_allclose(top[-1], M.TOP, atol=1e-6)
+            z = narrow.height(s, t, *M.world("n", s, t), opened)
+            self.assertGreaterEqual(float((z - M.slope(s)).min()), -1e-6, opened)
 
     # 口の壁の、画面で奥（上）になる側（t の符号）。この側の上の角は、後ろに土が重ならず、外形の角になる
     FAR = {"n": 1, "s": -1, "e": 1, "w": -1}
@@ -2495,8 +2510,11 @@ class MoundTest(unittest.TestCase):
                             cell = sheet[r * 512:(r + 1) * 512, c * 512:(c + 1) * 512]
                             cell[box[..., 3] > 0] = paint[box[..., 3] > 0]
             before = sheet.copy()
-            out = M.apply(sheet, ground, folder, at, tuple(opened))
+            out = M.apply(sheet, ground, folder, at, tuple(opened), "grass")
+            slab = M.apply(sheet, ground, folder, at, tuple(opened), "concrete")
         np.testing.assert_array_equal(sheet, before)  # 渡した配列は変えない
+        self.assertFalse(((slab != M.CLEAR).any(-1) & (sheet == M.CLEAR).all(-1)).any())  # 覆いも外形の外へ出ない
+        self.assertTrue((slab != sheet).any())
         for face, box in boxes.items():
             s, t = M.along(face, box[..., 0], box[..., 1])
             had, z = box[..., 3] > 0, box[..., 2]
@@ -2536,7 +2554,7 @@ class MoundTest(unittest.TestCase):
                     else:
                         self.assertEqual(int(behind.sum()), 0, (face, end, season))
                 summer, snow = (v.mean(0) for v in shown)
-                self.assertGreater(summer[0] - summer[2], 20, (face, end))   # 土は茶色
+                self.assertGreater(summer[0] - summer[2], 20, (face, end))   # 土と草は赤が青より強い（黄緑の草。#1615）
                 self.assertGreater(snow[2] - snow[0], 5, (face, end))        # 雪は青白い
                 self.assertGreater(snow[2], summer[2] + 40, (face, end))
 
