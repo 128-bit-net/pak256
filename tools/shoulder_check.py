@@ -227,6 +227,23 @@ def check_obstacle(g, head, shot_dir, fails):
     if objects(g, cx, cy) != things:
         bad("Ctrl で道路・建物・坂が変わった")
 
+    # ほかの会社の誘導路をクリックしても、何もしない
+    build(1, "pak256_taxiway_large", (-3, 5), (3, 5))
+    now = dump(g, ox, oy)
+    msg = run_tool(g, head, cx, cy + 5, 0)
+    if "Not your taxiway" not in msg or dump(g, ox, oy) != now:
+        bad(f"ほかの会社の誘導路を断らない: {msg!r}")
+    # 停留所のある路肩は、Ctrl で外さない（撤去すると停留所ごと消える）
+    run_tool(g, head, cx, cy, 0)
+    stop = (-3, -1)
+    r = g.station(cx + stop[0], cy + stop[1], "pak256_airport_large")
+    if r not in (None, "", "None"):
+        raise RuntimeError(f"停留所を置けない: {r}")
+    run_tool(g, head, cx, cy, 2)
+    left_over = {k for k in dump(g, ox, oy) if k not in now}
+    if left_over != {stop}:
+        bad(f"Ctrl の後に残るのは停留所の路肩だけのはず: {sorted(left_over)}")
+
 
 # 飛行機の走り。tools/vehicle_check/air.nut の空港 2 つを大型の誘導路・滑走路で建て、道具で路肩を敷いてから 1 機を往復させる
 AIR = os.path.join(ROOT, "tools", "vehicle_check", "air.nut")
@@ -292,7 +309,7 @@ def check_cut(g, head, fails):
     now = dump(g, ox, oy)
     wrong = [f"{k} {now.get(k, ('無し',))[:2]}（表は {sorted(names)} {dirs}）" for k, (names, dirs) in sc["expect"].items()
              if k not in now or now[k][0] not in names or now[k][1] != dirs or now[k][2]]
-    wrong += [f"誘導路が路肩とつながった {k} {v[:2]}" for k, v in now.items() if k == (1, 0) and v[1] != 10]
+    wrong += [f"枝の脇の路肩がつながり直していない {k} {v[:2]}" for k, v in now.items() if k == (1, 1) and v[1] != sc["expect"][(1, 1)][1]]
     print(f"[cut] 原点 {ox},{oy}: 表と違う {len(wrong)}", flush=True)
     if wrong:
         fails.append(f"cut: {wrong[:4]}")
