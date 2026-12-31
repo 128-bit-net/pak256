@@ -538,6 +538,28 @@ def rail_leveler(name, spec, found):
     return lambda rgb: ami_way_hooks.level_track_in(rgb, ground, cells)
 
 
+GROUND_STAMP = ".ground.txt"  # 型に使った地上のシートの控え（<物の名前>.ground.txt。#1598）
+
+
+def ground_stamp(name, found):
+    """name が型に使う地上のシート（ground_sheet）の控えの中身「<地上の道の名前> <画素の指紋>」。使わない物は None。
+    PNG のバイトは同じ絵でも変わるので、画素から取る。アイコンとカーソルの升は型に使わないので除く
+    （速さの数字だけ直したアイコンで、描き直しを求めない）。test_ami_way.py が今のシートと比べて、描き直しの忘れを見つける。"""
+    way = ground_sheet(name, found)
+    if way is None:
+        return None
+    from PIL import Image
+
+    folder = os.path.dirname(found[way])
+    with Image.open(os.path.join(folder, way + ".png")) as img:
+        rgb = img.convert("RGB")
+    dat = way_icons.read_dat(os.path.join(folder, way + ".dat"))
+    for key in ("icon", "cursor"):
+        row, col = way_icons.cell_of(dat[key])
+        rgb.paste((0, 0, 0), (col * CELL_SIZE, row * CELL_SIZE, (col + 1) * CELL_SIZE, (row + 1) * CELL_SIZE))
+    return f"{way} {hashlib.sha256(repr(rgb.size).encode() + rgb.tobytes()).hexdigest()}\n"
+
+
 def mouth_ends(dat):
     """坑口の dat の、絵のキーの添字の並び。隣どうしに並べた坑口がつながる絵（l・r・m。#1007）を持たない物は ("",)。"""
     with open(dat, encoding="utf-8") as f:
@@ -760,6 +782,7 @@ def render(ami, env, blender, name, found):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     env = render_env(env, spec["kind"])
+    ground = ground_stamp(name, found)  # 描いている間に地上のシートが変わっても、読んだ方を控える
     if spec.get("kind") in CROSSING_KINDS:
         # AMI の踏切は src256/ の道のシートを下地に写す
         src = os.path.join(out, "src256")
@@ -834,6 +857,9 @@ def render(ami, env, blender, name, found):
         # 写したセルの控え。道を描き直して踏切を描き忘れると、test_ami_way.py が見つける
         stamp = os.path.splitext(sheet)[0] + ".road_cells.txt"
         shutil.copyfile(stamp, os.path.splitext(dst)[0] + ".road_cells.txt")
+    if ground:
+        with open(os.path.splitext(dst)[0] + GROUND_STAMP, "w", encoding="utf-8", newline="\n") as f:
+            f.write(ground)
     print(f"[ami_way] {os.path.relpath(dst, ROOT)}", flush=True)
 
 

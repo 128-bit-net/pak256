@@ -359,6 +359,8 @@ python -X utf8 tools/redraw_check.py --infra --changed --list
 
 上から順に流す（踏切は線路などのシートを使うので、最後）。ほかの物の絵を読む物が、読まれる物より前の行に来ないかは、`test_redraw_check.py` が検査する。
 
+線路・モノレールの軌道の絵を直したら、それを型に使う高架・橋・坑口も描き直す。描くと `<物の名前>.ground.txt`（型にした地上のシートの画素の指紋。アイコンとカーソルの升は除く）も書くのでコミットする。食い違いは `test_ami_way.py` が Blender なしで見つける（[#1598](https://github.com/128-bit-net/pak256/issues/1598)）。橋を描き直した後は、橋のシートに重ねて描く鉄橋（トレッスル）なども `redraw_check.py --blender --changed` で確かめる。
+
 車庫（`depot`）は、`--infra` では dat だけを確かめる。絵は `--blender depots` で確かめる（#956）。
 
 引数なしの `redraw_check.py` は `infra/` を見ないので、自前のインフラのシートと dat は `--infra` で確かめる（[#406](https://github.com/128-bit-net/pak256/issues/406)）。`tools/ami_way.py render`（下の「自前のインフラ」）で描き直し、対象の物のフォルダの `way.json` 以外のファイルに差（変わった・増えた・消えた）があれば全部挙げて終了コード 1 にする。AMI の clone と Blender が要る。

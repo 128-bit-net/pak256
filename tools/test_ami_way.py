@@ -381,6 +381,27 @@ class CommittedTest(unittest.TestCase):
         self.assertTrue(checked)
 
     @unittest.skipUnless(Image, "Pillow が無い")
+    def test_decks_are_drawn_from_the_current_ground_sheets(self):
+        """高架・橋・坑口は地上の線路のシートを型に使う。線路を描き直したら、これらも描き直す（控えの .ground.txt と比べる。#1598）。"""
+        found = ami_way.specs()
+        targets = {n for n in found if ami_way.ground_sheet(n, found)}
+        self.assertTrue(targets)
+        stamps = {os.path.join(os.path.dirname(p), n + ami_way.GROUND_STAMP): n for n, p in found.items()}
+        extra = sorted(n for path, n in stamps.items() if n not in targets and os.path.isfile(path))
+        self.assertFalse(extra, f"地上のシートを読まないのに控えがある。.ground.txt を消す: {' '.join(extra)}")
+        stale = []
+        for path, name in stamps.items():
+            if name not in targets:
+                continue
+            saved = None
+            if os.path.isfile(path):
+                with open(path, encoding="utf-8") as f:
+                    saved = f.read()
+            if saved != ami_way.ground_stamp(name, found):
+                stale.append(name)
+        self.assertFalse(stale, "地上の線路の絵が変わったか、控えが無い。描き直して、絵と .ground.txt をコミットする: "
+                                f"python -X utf8 tools/ami_way.py render --force {' '.join(sorted(stale))}")
+
     def test_rail_crossing_copies_the_way_pixels(self):
         """線路の交差の絵は、下の道のレール（ew は列 3、ns は列 2）と、まわりの上の道（反対の列）の画素の写し（#1667）。雪は 4 行下。"""
         clear, size = (231, 255, 255), ami_way.CELL_SIZE
@@ -2868,6 +2889,7 @@ class RenderTest(IconFixture):
 
         with mock.patch.object(ami_way, "run_blender", fake), mock.patch.object(ami_way, "draw_icons", icons), \
                 mock.patch.object(ami_way.way_icons, "write", small_icon), mock.patch.object(ami_way, "compose_bridge_walls") as walls, \
+                mock.patch.object(ami_way, "ground_stamp", lambda n, f: "stamp\n" if n.endswith("_bridge") and n.startswith("pak256_rail") else None), \
                 mock.patch("sys.stdout", new_callable=io.StringIO) as shown:
             ami_way.render("ami", {"E": "1"}, "blender", name, self.sheet)
         self.walls = walls
@@ -2886,6 +2908,38 @@ class RenderTest(IconFixture):
                 self.assertEqual(self.walls.called, called)
                 if called:
                     self.assertEqual(self.walls.call_args[0][1], os.path.join(folder, name + ".dat"))
+
+    def test_deck_gets_the_ground_stamp(self):
+        """型に地上のシートを使う物には、控え（.ground.txt。#1598）を書く。使わない物には書かない。"""
+        for name, kind, written in (("pak256_rail_x", "track", False), ("pak256_rail_x_bridge", "bridge", True)):
+            folder = self.thing(name, {"kind": kind})
+            with mock.patch.object(ami_way, "rail_leveler", return_value=None), mock.patch.object(ami_way, "level_sheet"), \
+                    mock.patch.object(ami_way.ami_way_trim, "trim_file"):
+                self.render(name)
+            with self.subTest(kind):
+                path = os.path.join(folder, name + ami_way.GROUND_STAMP)
+                self.assertEqual(os.path.isfile(path), written)
+                if written:
+                    self.assertEqual(self.read(path), b"stamp\n")
+
+    @unittest.skipUnless(Image, "Pillow が無い")
+    def test_ground_stamp_ignores_the_icon_and_cursor_cells(self):
+        folder = self.thing("pak256_rail_x", {"kind": "track"})
+        self.thing("pak256_rail_x_bridge", {"kind": "bridge"})
+        with open(os.path.join(folder, "pak256_rail_x.dat"), "w", encoding="utf-8") as f:
+            f.write("icon=> pak256_rail_x.0.0\ncursor=pak256_rail_x.0.1,-128,-64\n")
+        size = ami_way.CELL_SIZE
+
+        def stamp(cell=None):
+            sheet = Image.new("RGB", (size * 3, size))
+            if cell is not None:
+                sheet.putpixel((size * cell, 0), (255, 0, 0))
+            sheet.save(os.path.join(folder, "pak256_rail_x.png"))
+            return ami_way.ground_stamp("pak256_rail_x_bridge", self.sheet)
+
+        base = stamp()
+        self.assertEqual([stamp(0), stamp(1)], [base, base])  # アイコンとカーソルの升
+        self.assertNotEqual(stamp(2), base)  # 線路の升
 
     def test_plain_sheet_gets_icons_and_replaces_the_old_one(self):
         folder = self.thing("pak256_road_x", {"kind": "road"})
