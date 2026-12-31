@@ -357,6 +357,14 @@ class SettRoadTest(unittest.TestCase):
             rows = dict(line.strip().split(" = ", 1) for line in f if line.startswith("city_road["))
         self.assertEqual(rows, {"city_road[0]": "pak256_road_city,1920,2999", "city_road[1]": "pak256_road_cobble,0,1920"})
 
+    def test_intercity_road_order(self):
+        """街どうしの道も最初の行が年代設定を切った地図の道。石畳 → 街の道路 → 街どうしの道路が 1920・1930 で切れ目なくつながる（#1675）"""
+        with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
+            rows = dict(line.strip().split(" = ", 1) for line in f if line.startswith("intercity_road["))
+        self.assertEqual(rows, {"intercity_road[0]": "pak256_road_city,1920,1930",
+                                "intercity_road[1]": "pak256_road_inter,1930,2999",
+                                "intercity_road[2]": "pak256_road_cobble,0,1920"})
+
 
 class RoadGrainTest(unittest.TestCase):
     """土の道とコンクリートの道の粒（#1616）"""
