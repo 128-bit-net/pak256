@@ -21,6 +21,7 @@ import vehicles as V
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "blender"))
 import litwin  # noqa: E402
 import parts_air as A  # noqa: E402
+from parts_lta import Expr, round_shade, strut, sun_step  # noqa: E402
 
 CELL = 512
 ORIGIN_Y = 320
@@ -29,7 +30,6 @@ VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")
 L = 46.2                  # 胴の長さ（28 単位）
 R = 4.5                   # 胴の半径
 ZC = 8.5                  # 胴の軸の高さ
-SUN = (-0.542, -0.542, 0.643)   # 日の向き（common.setup の太陽。Blender の世界の座標）
 
 # prof: 機首からの割合 → 半径の割合。sides: 縦の骨（うね）の数。rings: 輪の間隔（m）。puff: 骨の間の布のふくらみ（0 = 平らな面）。
 # *_w・*_k: 骨と輪の線の太さ（m）と濃さ（掛ける値）。band: 胴の横の帯を会社の色にする。色は線形
@@ -49,60 +49,14 @@ DESIGNS = {
 }
 
 
-# ---------------- 節点の小さな道具 ----------------
-class Expr:
-    """材質の節点で式を組む（数か、節点の出力を受ける）"""
-    def __init__(self, N, Lk):
-        self.N, self.L = N, Lk
-
-    def op(self, name, a, b=None, clamp=False):
-        n = self.N.new("ShaderNodeMath")
-        n.operation, n.use_clamp = name, clamp
-        for i, v in enumerate((a, b)):
-            if isinstance(v, (int, float)):
-                n.inputs[i].default_value = v
-            elif v is not None:
-                self.L.new(v, n.inputs[i])
-        return n.outputs[0]
-
-    def add(self, a, b): return self.op("ADD", a, b)
-    def sub(self, a, b): return self.op("SUBTRACT", a, b)
-    def mul(self, a, b): return self.op("MULTIPLY", a, b)
-    def lt(self, a, b): return self.op("LESS_THAN", a, b)
-    def gt(self, a, b): return self.op("GREATER_THAN", a, b)
-
-    def polar(self, obj):
-        """物の座標 → (x, 軸からの距離, 角。0 = 横・π/2 = 上。左右は同じ値, 軸からの高さ)"""
-        s = self.N.new("ShaderNodeSeparateXYZ")
-        self.L.new(obj, s.inputs["Vector"])
-        y, z = self.op("ABSOLUTE", s.outputs["Y"]), self.sub(s.outputs["Z"], ZC)
-        r = self.op("SQRT", self.add(self.mul(y, y), self.mul(z, z)))
-        return s.outputs["X"], r, self.op("ARCTAN2", z, y), z
-
-    def near(self, v, pitch, w):
-        """v が pitch の倍数から w / 2 以内なら 1"""
-        f = self.op("FRACT", self.add(self.op("DIVIDE", v, pitch), 100.5))
-        return self.lt(self.mul(self.op("ABSOLUTE", self.sub(f, 0.5)), pitch), self.op("MULTIPLY", w, 0.5))
-
-    def sun(self):
-        """面と日の向きの内積（世界の法線）"""
-        g = self.N.new("ShaderNodeNewGeometry")
-        d = self.N.new("ShaderNodeVectorMath")
-        d.operation = "DOT_PRODUCT"
-        self.L.new(g.outputs["Normal"], d.inputs[0])
-        d.inputs[1].default_value = SUN
-        return d.outputs["Value"]
-
-    def grey(self, v):
-        c = self.N.new("ShaderNodeCombineColor")
-        for k in ("Red", "Green", "Blue"):
-            self.L.new(v, c.inputs[k])
-        return c.outputs[0]
-
-
-def sun_step(e, k=3.1, mid=4.3, low=2.0):
-    """会社の色の段 + 1。日なたほど明るく（既定は段 1〜6）。曲面の丸みが会社の色の中でも読めるようにする"""
-    return e.op("MINIMUM", e.op("MAXIMUM", e.add(e.mul(e.sun(), k), mid), low), 7.0)
+# ---------------- 節点の小さな道具（共通の物は parts_lta.py）----------------
+def polar(e, obj):
+    """物の座標 → (x, 軸からの距離, 角。0 = 横・π/2 = 上。左右は同じ値, 軸からの高さ)"""
+    s = e.N.new("ShaderNodeSeparateXYZ")
+    e.L.new(obj, s.inputs["Vector"])
+    y, z = e.op("ABSOLUTE", s.outputs["Y"]), e.sub(s.outputs["Z"], ZC)
+    r = e.op("SQRT", e.add(e.mul(y, y), e.mul(z, z)))
+    return s.outputs["X"], r, e.op("ARCTAN2", z, y), z
 
 
 def band_step(e):
@@ -112,7 +66,7 @@ def band_step(e):
 
 def hull_lines(e, obj, d):
     """胴の縦の骨の筋・輪の線の (筋, 輪) の印（0〜1）"""
-    x, r, th, _ = e.polar(obj)
+    x, r, th, _ = polar(e, obj)
     ring = e.near(x, d["rings"], d["ring_w"])
     step = 2 * math.pi / d["sides"]
     w = e.op("DIVIDE", d["rib_w"], e.op("MAXIMUM", r, 0.1))      # 太さは m でそろえる
@@ -124,23 +78,8 @@ def hull_lines(e, obj, d):
 
 def band(e, obj, d):
     """胴の横の帯（横のうね 1 本分）の印（0・1）"""
-    th, step = e.polar(obj)[2], 2 * math.pi / d["sides"]
+    th, step = polar(e, obj)[2], 2 * math.pi / d["sides"]
     return e.mul(e.gt(th, 0.02), e.lt(th, step - 0.02))
-
-
-def round_shade(N, Lk):
-    """空と地面の映り（parts_air._sky と同じ考え）。下を向く面ほど暗い地面を映し、大きな胴の丸みが 8 段きざみの色でも読めるようにする"""
-    g, s = N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeSeparateXYZ")
-    Lk.new(g.outputs["Normal"], s.inputs["Vector"])
-    e = Expr(N, Lk)
-    ramp = N.new("ShaderNodeValToRGB")
-    els = ramp.color_ramp.elements
-    els[0].position, els[0].color = 0.05, (0.40, 0.40, 0.39, 1)
-    els[1].position, els[1].color = 0.92, (1.0, 1.0, 1.0, 1)
-    for pos, v in ((0.38, 0.60), (0.55, 0.78), (0.74, 0.94)):
-        els.new(pos).color = (v, v, v, 1)
-    Lk.new(e.add(e.mul(s.outputs["Z"], 0.5), 0.5), ramp.inputs["Fac"])
-    return ramp.outputs["Color"]
 
 
 def hull_material(key, d):
@@ -148,7 +87,7 @@ def hull_material(key, d):
     nt, N, Lk, b = principled(m)
     e = Expr(N, Lk)
     obj = N.new("ShaderNodeTexCoord").outputs["Object"]
-    x, r, th, z = e.polar(obj)
+    x, r, th, z = polar(e, obj)
     col = A._rgb(N, d["color"])
     # 布の 1 枚ずつの色むら（輪と骨で区切った升ごと）
     cell = N.new("ShaderNodeCombineXYZ")
@@ -180,7 +119,7 @@ def fin_material(name, color, hinge, ribs, company):
     obj = N.new("ShaderNodeTexCoord").outputs["Object"]
 
     def lines(e, o):
-        x, r, _, _ = e.polar(o)
+        x, r, _, _ = polar(e, o)
         gap = e.lt(e.op("ABSOLUTE", e.sub(x, hinge)), 0.17)
         return x, e.op("MAXIMUM", gap, e.near(r, ribs, 0.20)) if ribs else gap
     e = Expr(N, Lk)
@@ -237,16 +176,6 @@ def fin(name, ang, stations, m, P, thick=0.3):
     o = A.loft(name, rings, m, P)
     o.visible_diffuse = o.visible_glossy = False
     return o
-
-
-def strut(name, p0, p1, r, m, P):
-    """2 点を結ぶ丸い棒"""
-    from mathutils import Vector
-    a, b = Vector(p0), Vector(p1)
-    w = (b - a).normalized()
-    u = w.cross(Vector((0, 0, 1)) if abs(w.z) < 0.9 else Vector((1, 0, 0))).normalized()
-    v = w.cross(u)
-    A.loft(name, [[tuple(c + r * (math.cos(t) * u + math.sin(t) * v)) for t in (math.pi * i / 5 for i in range(10))] for c in (a, b)], m, P)
 
 
 def table_prof(table, y=0.0):

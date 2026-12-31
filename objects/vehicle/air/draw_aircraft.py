@@ -242,13 +242,25 @@ AIRSHIP = dict(
 )
 AIRSHIPS = (AIRSHIP,)
 
+# 熱気球（#1714）。ごく遅い少人数の遊覧で、景観の物。特定の機体は写さない。pak128 に気球は無いので値は自分で決めた（docs/airport.md の「気球」）。
+# 停車の位置の補正は、籠が地面に着くので、飛行船と同じく回転翼機の値を入れる。real_length_m は球の直径
+BALLOON = dict(
+    name="pak256_balloon", line="balloon", dir="balloon", stem="balloon", cell=512, engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_head="# 熱気球。この表は ../draw_aircraft.py、PNG は blender/render_balloon.py が書き出す（#1714）。直すときはスクリプトを直して流し直す。",
+    yaml_comment="# 16 枚の布の球と籠（球の真ん中が基準点）。pak128 に気球は無い。値の決め方は docs/airport.md の「気球」。",
+    payload=4, speed=20, power=50, weight=2, gear=50, cost=20000, runningcost=1, intro_year=1900,
+    real_length_m=14,
+    stop_offset=ROTOR_STOP_OFFSET,
+)
+BALLOONS = (BALLOON,)
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", help="表の置き場（既定は物のフォルダ）")
     ap.add_argument("--only", action="append", default=[], help="書く機の名前（繰り返せる）")
     args = ap.parse_args()
-    for spec in vehicle_art.select(PRODUCTION + ROTORCRAFT + AIRSHIPS, args.only):
+    for spec in vehicle_art.select(PRODUCTION + ROTORCRAFT + AIRSHIPS + BALLOONS, args.only):
         out = args.out or os.path.join(HERE, spec["dir"])
         os.makedirs(out, exist_ok=True)
         path = os.path.join(out, spec["stem"] + ".yaml")

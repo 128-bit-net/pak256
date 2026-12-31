@@ -1,0 +1,32 @@
+# 熱気球。この表は ../draw_aircraft.py、PNG は blender/render_balloon.py が書き出す（#1714）。直すときはスクリプトを直して流し直す。
+# 16 枚の布の球と籠（球の真ん中が基準点）。pak128 に気球は無い。値の決め方は docs/airport.md の「気球」。
+obj: vehicle
+name: pak256_balloon
+copyright: pak256.LongScale チーム
+waytype: air
+cell_size: 512
+freight: Passagiere
+payload: 4
+engine_type: diesel
+sound: pak256_airplane.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 50
+speed: 20
+gear: 50
+intro_year: 1900
+cost: 20000
+runningcost: 1
+weight: 2
+length: 8
+constraint:       # 1 機で飛ぶ（前にも後ろにもつながない）
+  prev: {0: none}
+  next: {0: none}
+# 位置合わせは、乗り場の停まる丸に合わせる仮の対応（値と理由は ../draw_aircraft.py の ROTOR_STOP_OFFSET。#1168・#1197）
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "balloon.0.0,-66,-159"
+  w: "balloon.0.1,-128,-128"
+  sw: "balloon.0.2,-97,-144"
+  se: "balloon.0.3,-128,-159"
+  n: "balloon.0.4,-128,-128"
+  e: "balloon.0.5,-190,-159"
+  ne: "balloon.0.6,-159,-144"
+  nw: "balloon.0.7,-128,-128"
