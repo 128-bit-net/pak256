@@ -107,7 +107,8 @@ ALLOWED = {
     "infra/tram/pak256_tram_depot/pak256_tram_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（腰のタイル・帯・軒）、夜に灯る窓 57656F（#956）
     **{f"infra/crossing/pak256_crossing_{n}/pak256_crossing_{n}.png": (0xFF211D,)  # 閉じた踏切の警報灯（#955）
        for n in ("rail_road_city", "rail_road_inter", "narrow_road_city", "narrow_road_inter", "wide_road_city", "wide_road_inter",
-                 "rail_road_concrete", "narrow_road_concrete", "wide_road_concrete")},
+                 "rail_road_concrete", "narrow_road_concrete", "wide_road_concrete",
+                 "rail_road_dirt", "narrow_road_dirt", "wide_road_dirt")},
     "infra/rail/pak256_rail/pak256_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（AMI の track_parts.py の light_white。32 画素）
     "infra/rail/pak256_rail_light/pak256_rail_light.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品。#1511）
     "infra/rail/pak256_rail_overlay/pak256_rail_overlay.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品。#364）

@@ -1004,6 +1004,9 @@ class FigureTest(unittest.TestCase):
                 continue
             for _, fig, why in figures:
                 with self.subTest(i["name"]):
+                    if why and "_crossing_gate_" in i["name"]:  # 年代設定の無い地図では今の姿が出るので置かない（#1676）
+                        self.assertIn("年代設定の無い地図では", why)
+                        continue
                     self.assertIsNone(why)
                     self.assertTrue(fig.cmds and fig.checks)
                     read = {(c[1], c[2]) for c in fig.checks}

@@ -434,6 +434,11 @@ def figure_items(item, items):
             return done(F.sign_grid(name, car, FIG_WT[wt]))
         return done(F.sign_cross(name, car, FIG_WT[wt], item["keys"].get("single_way") == "1"))
     if obj == "crossing":
+        same = ("waytype[0]", "waytype[1]", "speed[0]", "speed[1]")
+        newer = next((i["name"] for i in items if i["obj"] == "crossing" and i["name"] > name
+                      and all(i["keys"].get(k) == item["keys"].get(k) for k in same)), None)
+        if newer:  # 年代設定の無い地図では、同じ道と速さの名前が後の踏切が選ばれる（門の踏切。#1676）
+            return [("", None, f"年代設定の無い地図では {newer} が出る（1949 年までの姿）")]
         a, b = item["keys"].get("waytype[0]", ""), item["keys"].get("waytype[1]", "")
         aw, bw = carrier(ways, a, item["keys"].get("speed[0]")), carrier(ways, b, item["keys"].get("speed[1]"))
         if not (aw and bw):
