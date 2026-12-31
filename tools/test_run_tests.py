@@ -87,6 +87,9 @@ class RunTestsTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"PYTHONPATH": trace}):
             code, out = self.run_on({"test_reads.py": body})
         self.assertEqual(code, 0, out)
+        other = os.path.join(run_tests.ROOT, "other")   # 記録の置き場でない物は残す
+        path = run_tests.python_path(os.pathsep.join((trace, other)))
+        self.assertEqual(path.split(os.pathsep), [run_tests.TRACE_DIR, other])
 
     def test_every_test_file_is_listed(self):
         here = os.path.dirname(os.path.abspath(__file__))
