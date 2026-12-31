@@ -3,7 +3,7 @@
   "base": "ami_rail_ballast_tunnel",
   "look": "slab",
   "drop": 4,
-  "mound": true,
+  "mound": "concrete",
   "dat": {
     "intro_year": 2000,
     "topspeed": 240,
