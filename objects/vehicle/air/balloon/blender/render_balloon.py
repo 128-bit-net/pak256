@@ -21,4 +21,4 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import lta_post  # noqa: E402
 
 if __name__ == "__main__":
-    lta_post.main(__file__, __doc__, "balloon")
+    lta_post.main(os.path.join(HERE, "balloon.py"), __doc__)

@@ -35,9 +35,9 @@ def finish(cells, work):
     render.light_vehicle(cells, work, CELL)
 
 
-def main(script, doc, key, argv=None):
-    """render_<key>.py の中身。script と同じフォルダの <key>.py を 8 方向描かせ、物のフォルダの <key>.png に書く。"""
-    here = os.path.dirname(os.path.abspath(script))
+def main(model, doc, argv=None):
+    """render_<物>.py の中身。model（<物>/blender/<物>.py）を 8 方向描かせ、物のフォルダの <物>.png に書く。"""
+    here, key = os.path.dirname(model), os.path.splitext(os.path.basename(model))[0]
     ap = argparse.ArgumentParser(description=doc.splitlines()[0])
     ap.add_argument("directions", nargs="*", help=f"描く向き（{' '.join(V.DIRECTIONS)}。省くと全部で、PNG を書く）")
     ap.add_argument("--blender", help="Blender の実行ファイル（省くと環境変数 SHEET_BLENDER、PATH の blender）")
@@ -55,7 +55,7 @@ def main(script, doc, key, argv=None):
     if a.assemble:
         cells = {d: post.cell(os.path.join(work, f"{d}_raw.png"), CELL, os.path.join(work, f"{d}_mask.png"), rgba=True) for d in picked}
     else:
-        cells = render.cells(os.path.join(here, f"{key}.py"), work, picked, a.blender, cell=CELL, rgba=True)
+        cells = render.cells(model, work, picked, a.blender, cell=CELL, rgba=True)
     finish(cells, work)
     if picked != V.DIRECTIONS:
         for d in picked:
