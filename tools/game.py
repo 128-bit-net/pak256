@@ -16,7 +16,7 @@
     python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47900 --interactive   # 起動して待つ（背景で動かす）
     python -X utf8 tools/game.py --port 47900 --send "return 1"            # Squirrel を流して結果を見る
     python -X utf8 tools/game.py --port 47900 --send "@capture_at 100,100 out/b.png"  # 飛んで撮る
-    python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@settle 秒・@month 月・@night・@quit も）
+    python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@built・@settle 秒・@month 月・@night・@quit も）
     python -X utf8 tools/game.py --port 47900 --player-nr 1 --send "return 1"  # 公共のプレーヤーで流す（#142）
 
 別の道具（tools/tree_check.py など）から使う（tools/vehicle_check/ の道具は launch.open_game で作る）:
@@ -26,7 +26,7 @@
         g.sq("return 1", player_nr=1)  # 公共のプレーヤーで流す（#142）
         g.city_road(40, 40, 48, 40)  # 歩道つきの街の道路（公共のプレーヤーで敷く）
         g.dialog("finances")   # 財務の窓（番号の表は DIALOGS・docs/game-check.md）
-        g.settle(10)           # 建設中の絵が終わるまで進める
+        g.wait_built()         # 建設中の絵が終わるまで待つ
         g.climate(40, 40, 48, 48, "desert")  # 気候を塗る（地形を変えた後に）
         g.wait_month(0)        # 月を 1 月まで進める（0 始まり）
         g.capture("a.png")
@@ -51,7 +51,7 @@
 - この道具を動かす Python が強制終了されても、ゲームは閉じる（Windows の Job Object。KILL_ON_JOB_CLOSE。#59）。
 - 本体が FATAL ERROR で止まると「PRESS ANY KEY」の画面のまま、起動の前の失敗では通知の窓（dr_fatal_notify）のまま残るので、
   起動のログ（game.log）を見て、どちらかの文が出ていたら待たずに閉じ、エラーの文を出して失敗する
-  （GameFatalError。起動の待ち・Squirrel・撮影・settle・--interactive の見張り。#132・#142）。
+  （GameFatalError。起動の待ち・Squirrel・撮影・settle・wait_built・--interactive の見張り。#132・#142）。
 - Squirrel は呼び出しの player_nr のプレーヤーで流れる（スクリプトの中の player_x(1) では変わらない）。公共は 1。
 - Squirrel の文字列リテラルの中に改行を入れない（Python の通常の文字列のバックスラッシュ n が本物の改行になって、コンパイルが通らない）。入れたら流す前に止める。
 - pak を入れる処理は install_pak（tools/install_local.py のテストプレイのフォルダへ入れる道具と共通。zip も渡せる。#38）。
@@ -112,7 +112,7 @@ DRIVE_BOXES = {"drive_left": 135, "signals_on_left": 157}
 BOX_X = 14
 BOX_ON, BOX_OFF = (96, 144, 184), (248, 248, 248)  # チェックが付いた・付いていない画素
 SETTINGS_MIN_H = 600  # 設定の窓として読む高さの下限（開く途中の小さな窓を読まない）
-SETTLE_SPEED = 64  # 建設中の絵が終わるまで進めるときの速さ（本体の set_game_speed）
+SETTLE_SPEED = 64  # settle で進めるときの速さ（本体の set_game_speed）
 # 塗れる気候の番号（本体の climate）。0 は水で、塗ると地面が水になる・水の上を陸の気候で塗ると水位が下がるので、塗る手では扱わない
 CLIMATES = {"desert": 1, "tropic": 2, "mediterran": 3, "temperate": 4, "tundra": 5, "rocky": 6, "arctic": 7}
 # 本体の季節（0 夏・1 秋・2 冬・3 春）。添字は world.get_time().month（0 始まり）。
@@ -1294,7 +1294,7 @@ class Game:
 
         夜の明るさは起動の時点で固定してある（NIGHT_FIXED）。Game(night=True) で起動していること。明るさが NIGHT_MAX を
         超えたら RuntimeError。x, y を渡すとそこへ飛んでから（省くと今の画面で）撮る。建設中の絵は進まないので、
-        置いた物がある場面は先に settle する。
+        置いた物がある場面は先に wait_built で待つ。
         """
         if not self.night:
             raise ValueError("pause_at_night は Game(night=True)（--night）で起動したときに使う")
@@ -1491,7 +1491,7 @@ class Game:
             self.sq("debug.set_game_speed(1); return 1")
         now = self._month_count()  # 月を読んでから速さを戻すまでの間に、次の月へ進んでいないか
         if now != want:
-            raise RuntimeError(f"速さを戻す前に月 {target} を過ぎた（今は月 {now % 12}）。もう一度流すか、speed を下げる")
+            raise RuntimeError(f"速さを戻す前に月 {target} を過ぎた（今は月 {now % 12}）。もう一度流す。くり返すなら、PC が空いてから流すか、wait_month の speed を下げる")
 
     def wait_built(self, timeout=60, speed=BUILD_SPEED, poll=0.1):
         """今ある建物の建設中の絵（工事中の敷地）が終わるまで、ゲームの時刻で待って、速さを 1 に戻す（#1665）。
