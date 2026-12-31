@@ -8,7 +8,7 @@ cell_size: 512
 freight: Passagiere
 payload: 4
 engine_type: diesel
-sound: pak256_airplane.wav  # 停留所から発車するときの音（docs/sound.md）
+sound: pak256_balloon.wav  # 停留所から発車するときの音（docs/sound.md）
 power: 50
 speed: 20
 gear: 50

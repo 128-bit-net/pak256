@@ -209,6 +209,12 @@ def airplane():
                (0.3, 0.25, noise(2.1, 72, low=0.35, high=0.05, attack=0.8, release=0.7)))
 
 
+def burner():
+    """熱気球のバーナー。低めの「ゴーッ」という息のような雑音が、すっと立ち上がって続き、なだらかに消える。"""
+    return mix((0.0, 1.0, noise(2.1, 481, low=0.09, attack=0.15, release=0.8)),
+               (0.0, 0.3, noise(2.1, 482, low=0.45, high=0.15, attack=0.1, release=0.9)))
+
+
 def coal_mine():
     """炭鉱と鉄鉱山。巻上げ機の唸りと、炭車の金物が当たる音。"""
     clank = strike(0.35, ((410, 1.0), (1093, 0.7), (1740, 0.4)), decay=14.0)
@@ -402,12 +408,16 @@ SOUNDS = {
     "pak256_steel_mill.wav": steel_mill,
     "pak256_threshing.wav": threshing,
     "pak256_cannery.wav": cannery,
+    "pak256_balloon.wav": burner,
 }
 
+# ほかより小さく鳴らす音の最大の振幅（test_sounds.py の下限 0.5 以上）
+PEAKS = {"pak256_balloon.wav": 0.52}
 
-def write_wav(path, samples):
+
+def write_wav(path, samples, peak=PEAK):
     top = max(abs(v) for v in samples)
-    data = array.array("h", (int(round(v / top * PEAK * 32767)) for v in samples))
+    data = array.array("h", (int(round(v / top * peak * 32767)) for v in samples))
     if sys.byteorder == "big":
         data.byteswap()
     with wave.open(path, "wb") as w:
@@ -424,7 +434,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     for name, make in SOUNDS.items():
         samples = make()
-        write_wav(os.path.join(a.out, name), samples)
+        write_wav(os.path.join(a.out, name), samples, PEAKS.get(name, PEAK))
         print(f"[make_sounds] {name}: {len(samples) / RATE:.2f} 秒")
 
 
