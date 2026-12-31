@@ -87,8 +87,7 @@ class TrialArgsTest(unittest.TestCase):
                         power = re.search(r"^power: (\d+)", text, re.M)
                         if power and int(power[1]) > 0:
                             self.assertRegex(text, r"(?m)^engine_type: ", f"{folder}/{f}")
-                            if not f.startswith("horse_"):   # 馬車は音を付けない（#1410。docs/sound.md）
-                                self.assertRegex(text, r"(?m)^sound: ", f"{folder}/{f}")
+                            self.assertRegex(text, r"(?m)^sound: ", f"{folder}/{f}")
 
     def assert_marked(self, path, folder):
         """絵の描いてある行のどれにも印がある（向きは横に 8 つ）。"""

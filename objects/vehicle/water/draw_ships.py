@@ -59,7 +59,7 @@ VEHICLES = [
         "freight": "Kohle", "payload": 200, "power": 3800, "speed": 20, "gear": 100,
         "weight": 680, "cost": 3438700, "runningcost": 764, "intro_year": 1900,
         "hull_z": 1.8,
-        "hold": (0.16, 0.72, 0.74),  # 積んだ絵（freightimage）は倉の石炭・鉄鉱石の山
+        "hold": (0.16, 0.72, 0.74),  # 積んだ絵（freightimage）は倉の石炭・鉄鉱石・穀物の山
         "house": [
             (0.75, 0.94, 0.78, 1.8, 4.2),
         ],

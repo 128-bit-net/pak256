@@ -273,26 +273,52 @@ def office_yard(s):
     s.pallets(3.8, -11.0, 2)
 
 
-def townhall(s):
-    """役場: 石畳の前庭。ポーチの階段から道へ広い道、両脇に花壇"""
-    ea = -11 + 22 / 6 * 3.5
+def _hall_front(s, ea, hw):
+    """役場の前庭（3 段とも）: 石畳。ポーチの階段から道へ広い道（中心 ea・半分の幅 hw）、両脇に花壇"""
     s.box("pave", -IN, IN, back_edge(s, -9.4) + 0.02, IN, 0.04)
-    s.box("walk", ea - 3.3, ea + 3.3, 8.0, H, 0.065)
-    s.kerb((-EDGE, EDGE, back_edge(s, -9.4), EDGE), gaps=(("+y", ea - 3.3, ea + 3.3),) + ((("-y", -2.1, 2.1),) if s.layout else ()))
-    s.planter(-11.8, ea - 3.9, 10.0, 11.9, 0.6, seed=3)
-    s.planter(ea + 3.9, 11.8, 10.0, 11.9, 0.6, seed=4)
+    s.box("walk", ea - hw, ea + hw, 8.0, H, 0.065)
+    s.kerb((-EDGE, EDGE, back_edge(s, -9.4), EDGE), gaps=(("+y", ea - hw, ea + hw),) + ((("-y", -2.1, 2.1),) if s.layout else ()))
+    s.planter(-11.8, ea - (hw + 0.6), 10.0, 11.9, 0.6, seed=3)
+    s.planter(ea + (hw + 0.6), 11.8, 10.0, 11.9, 0.6, seed=4)
 
 
-def townhall_yard(s):
-    """役場の裏庭（番号 1〜3 だけ）: 裏の玄関から道へ石の道、両側に対称の花壇（低い木の手前に花）とベンチ"""
+def _hall_yard(s, inner, bench):
+    """役場の裏庭（番号 1〜3 だけ。3 段とも）: 裏の玄関から道へ石の道、両側に対称の花壇（|x| = inner から。低い木の手前に花）とベンチ（y = bench）"""
     s.box("walk", -2.1, 2.1, -H, -9.0, 0.065)
-    for j, (x0, x1) in enumerate(((-11.7, -3.0), (3.0, 11.7))):
+    for j, (x0, x1) in enumerate(((-11.7, -inner), (inner, 11.7))):
         s.kerb((x0, x1, -11.9, -10.0), 0.3, 0.3)
         s.box("soil", x0 + 0.25, x1 - 0.25, -11.65, -10.25, 0.2)
         s.hedge(x0 + 0.4, x1 - 0.4, -11.0, -10.2, 0.75)
         if not s.winter:
             s.flowers(x0 + 0.4, x1 - 0.4, -11.65, -11.05, 31 + j)
-        s.bench((x0 + x1) / 2, -9.2)
+        s.bench((x0 + x1) / 2, bench)
+
+
+def townhall(s):
+    """役場"""
+    _hall_front(s, -11 + 22 / 6 * 3.5, 3.3)
+
+
+def townhall_yard(s):
+    _hall_yard(s, 3.0, -9.2)
+
+
+def townhall_2(s):
+    """役場の段 2（玄関の位置はモデルの SITE）"""
+    _hall_front(s, *load("townhall_2").SITE)
+
+
+def townhall_3(s):
+    """役場の段 3"""
+    _hall_front(s, *load("townhall_3").SITE)
+
+
+def townhall_2_yard(s):
+    _hall_yard(s, 4.1, -9.2)
+
+
+def townhall_3_yard(s):
+    _hall_yard(s, 4.1, -9.5)
 
 
 # ---------- 工業 ----------
@@ -548,7 +574,7 @@ def _no_yard(s):
     """裏にも入口の道を敷いてあるので、番号 1〜3 で足す物は無い"""
 
 
-SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, shop, store, office, townhall, workshop, warehouse, factory,
+SITES = {f.__name__: f for f in (house_small, house_wide, row_house, apartment, shop, store, office, townhall, townhall_2, townhall_3, workshop, warehouse, factory,
                              apartment_tile, apartment_gable, store_terrace, store_round, office_stone, office_brick,
                              office_campanile, office_slant)}
 # 年代別の建物（敷地は site_house_era.py・site_house_prewar.py・site_shop_era.py。<名前> と <名前>_corner）
@@ -572,6 +598,7 @@ TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house
           "factory": (factory_yard, factory),   # 4 向きだけ
           "warehouse": (warehouse_yard, warehouse),   # 4 向きだけ
           "townhall": (townhall_yard, townhall),   # 4 向きだけ
+          "townhall_2": (townhall_2_yard, townhall_2), "townhall_3": (townhall_3_yard, townhall_3),   # 同上
           "farmhouse": (_no_yard, site_old.farmhouse), "barn": (_no_yard, site_old.barn),   # 4 向きだけ。裏の物はモデルの側
           "office_campanile": (_no_yard, office_campanile_corner), "office_slant": (_no_yard, office_slant_corner),
           **{name: (_no_yard, getattr(site, name + "_corner")) for name, site in ERAS.items()}}

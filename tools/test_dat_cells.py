@@ -23,7 +23,7 @@ import datgen  # noqa: E402
 
 # 絵を指すキー。値はセルの参照か `-`（絵なし）。絵でないキー（貨物の名前・数）は NOT_PICTURES に名指しする
 PICTURE_KEY = re.compile(r"(?i)^[a-z_]*(image|icon|cursor|pillar|ramp|start|diagonal)")
-NOT_PICTURES = ("freightimagetype", "pillar_distance", "pillar_asymmetric")  # 値は貨物の名前・橋脚の間隔・橋脚を手前に描くか
+NOT_PICTURES = ("freightimagetype", "pillar_distance", "pillar_asymmetric", "start_fields")  # 値は貨物の名前・橋脚の間隔・橋脚を手前に描くか・初めの畑の数
 REF_RE = re.compile(r"^(?:>\s*)?((?:[\w\-]+/|\./)*[\w\-]+)\.(\d+)\.(\d+)(?:,\s*-?\d+\s*,\s*-?\d+)?$")
 TRANSPARENT = (231, 255, 255)  # makeobj が透明にする色
 
@@ -68,6 +68,7 @@ INTENTIONAL = [
       for key, n in (("frontimage", 4), ("frontdiagonal", 6))),
     ("pak256_refinery", "frontimage", 48, "夜の灯りの無いタイル（タンクの区画）は手前の絵が空（4 向きの 12 ずつ。#1430）"),
     ("pak256_oil_field", "frontimage", 48, "夜の灯りの無いタイル（配置 2 が 2 つ、配置 3 が 1 つ）は手前の絵が空（16 ずつ。#1430）"),
+    ("pak256_grain_farm", "frontimage", 20, "夜の灯りの無いタイルは手前の絵が空（4 向きの夏と雪で 20。#1604）"),
     ("pak256_rail_catenary", "backimage", 9, _CATENARY),
     *((f"pak256_{n}_catenary", "backimage", 9, _CATENARY) for n in ("narrow", "wide")),  # 絵は標準軌の架線と同じ（#1546）
     ("pak256_tram_catenary", "backimage", 11, _CATENARY),
@@ -99,11 +100,14 @@ INTENTIONAL = [
     ("pak256_furniture_factory", "frontimage", 6, _FRONT),
     ("pak256_furniture_store_1900", "frontimage", 8, _FRONT),
     ("pak256_furniture_store", "frontimage", 4, _FRONT),
+    ("pak256_food_store", "frontimage", 6, _FRONT),        # 4 向きの分（#1606）
+    ("pak256_food_store_1900", "frontimage", 2, _FRONT),   # 4 向きの分（#1606）
     ("pak256_sawmill", "frontimage", 8, _FRONT),     # 4 向きの分（#1418）
     ("pak256_iron_mine", "frontimage", 32, _FRONT),
     ("pak256_steel_mill", "frontimage", 36, _FRONT),
     ("pak256_builders_yard_1880", "frontimage", 12, _FRONT),
     ("pak256_builders_yard", "frontimage", 14, _FRONT),
+    ("pak256_food_factory", "frontimage", 40, "夜の灯りの無いタイルは手前の絵が空"),
 ]
 
 

@@ -154,7 +154,7 @@ def ground_problems(img):
 
 
 # 玄関・搬入口の舗装が升の下の辺（道の側）まで届く建物。小さな戸建てと長屋は踏み石なので届かない
-ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "townhall", "warehouse", "workshop",
+ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "townhall", "townhall_2", "townhall_3", "warehouse", "workshop",
             "apartment_tile", "apartment_gable", "store_terrace", "store_round", "office_stone", "office_brick",
             "office_campanile", "office_slant",
             "house_porch", "house_annex", "house_veranda",   # 戦前の仲間は角地の踏み石だけが道に届く。寄棟は角の 1 点で接するので見ない（#1475）
@@ -223,6 +223,8 @@ LIGHT_PIXELS = {
     "shop": ((162, 162), (179, 179), (158, 158), (150, 150)),
     "store": ((819, 819), (785, 785), (553, 553), (603, 603)),
     "townhall": ((347, 347), (392, 392), (577, 577), (561, 561)),   # 時計の文字盤 2 面で 130 画素増えた（#1028）
+    "townhall_2": ((715, 715), (730, 730), (780, 780), (760, 760)),
+    "townhall_3": ((1460, 1460), (1424, 1424), (1595, 1595), (1607, 1607)),
     "warehouse": ((57, 57), (243, 243), (570, 570), (391, 391)),
     "workshop": ((71, 71), (66, 66), (115, 115), (89, 89), (106, 106), (120, 120), (159, 159), (139, 139)),
     "office_campanile": ((2226, 2226), (2119, 2119), (1851, 1851), (2020, 2020), (2333, 2333), (2116, 2116), (1851, 1851), (1972, 1972)),
@@ -338,6 +340,11 @@ ERAS = {
 
 
 class TownBuildingEraTest(unittest.TestCase):
+    def test_townhall_stages(self):
+        """役場の段（#1652）: 建て替える区切り build_time と passengers。同じ passengers の段へは本体が建て替えない。"""
+        halls = {d["name"]: (d.get("build_time", 0), d["passengers"]) for _, d in buildings() if d["type"] == "tow"}
+        self.assertEqual(halls, {"pak256_townhall": (0, 12), "pak256_townhall_2": (1000, 24), "pak256_townhall_3": (4000, 48)})
+
     def test_types_levels_and_years(self):
         self.assertEqual({d["name"]: (d["type"], d["level"], d["chance"], d["intro_year"], d.get("retire_year"))
                           for _, d in buildings() if d["type"] in ("res", "com", "ind")}, ERAS)

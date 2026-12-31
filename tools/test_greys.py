@@ -17,7 +17,7 @@ CLEAR = (231, 255, 255)
 
 # 段をそろえて描く絵（objects/ からの道）。幅は tools/greys.py の表
 ART = (
-    "city/town_buildings/townhall", "city/town_buildings/factory",
+    "city/town_buildings/townhall", "city/town_buildings/townhall_2", "city/town_buildings/townhall_3", "city/town_buildings/factory",
     "station/ports/pier", "station/ports/quay", "station/ports/canal_wharf", "station/ports/large_berth", "station/ports/large_jetty",
     "station/ports/quay_plain", "station/ports/quay_moor", "station/ports/quay_crane", "station/ports/large_berth_busy",
     "station/ports/quay_brick",
@@ -38,7 +38,8 @@ ART = (
 LIT_INDUSTRY = ("industry/wood_chain/furniture_factory", "industry/coal_chain/coal_mine", "industry/coal_chain/coal_power_plant",
                 "industry/oil_chain/oil_field", "industry/oil_chain/refinery", "industry/oil_chain/gas_station_a", "industry/oil_chain/gas_station_b",
                 "industry/steel_chain/iron_mine", "industry/steel_chain/steel_mill", "industry/steel_chain/builders_yard", "industry/steel_chain/builders_yard_b",
-                "industry/wood_chain/furniture_store_b")
+                "industry/wood_chain/furniture_store_b", "industry/food_chain/food_factory", "industry/food_chain/grain_farm",
+                "industry/food_chain/food_store", "industry/food_chain/food_store_1900")
 LIT_ART = ("station/ports/quay_busy",   # 床の光（#1288）の昼の打ち消しで下の色が変わる
            "station/station_houses/station_shelter",
            "city/town_buildings/office", "city/town_buildings/shop", "city/town_buildings/store", "city/town_buildings/apartment",
@@ -70,6 +71,7 @@ ALLOW = {
     "city/town_buildings/house_small": 1.5,  # 瓦の軒先・煙突と白い縁の混色
     "city/town_buildings/house_porch": 1.5,  # こげ茶の屋根の軒先・煙突と白い縁の混色（約 1.1%。#1475）
     "city/large_buildings/office_tower_twin": 2.0,   # 赤い石の壁に接する淡い石の帯・窓枠・雪の縁の混色（#1052）
+    "industry/food_chain/food_factory": 2.0,   # れんがの壁に接する窓の縁・石の帯の混色と、れんがの照り返しを受けた敷石の日陰（約 1.3%。#1605）
     "industry/coal_chain/coal_mine": 2.0,    # 赤い鉄骨の櫓・コンベヤーと背景の灰色の混色
     "city/attraction/stadium": 2.0,          # 赤い走路に、薄い雪と白い線が混ざった淡い桃色（赤紫の約 8 割は走路の中。走路の外は 0.6% 未満）
     "city/town_buildings/office_campanile": 3.0,   # 冬の寄棟屋根の、瓦の段の赤茶と白い雪の混色（約 2.7%。夏は段が赤茶のまま。#1052）
@@ -128,6 +130,7 @@ def levelled_names():
         names.update(f"city/{folder}/{b['key']}" for b in _load(f"city/{folder}/draw_{folder}.py").BUILDINGS)
     names.update(f"power/blender/{k}" for k in _load("power/power_layout.py").PARTS)
     names.update(f"industry/steel_chain/{k}" for k in _load("industry/steel_chain/blender/sheet.py").ORIGINS)
+    names.update(_load("industry/food_chain/blender/render_food_store.py").LEVEL_NAMES.values())
     return names
 
 
@@ -148,6 +151,7 @@ class GreyArtTest(unittest.TestCase):
                     "city/town_blocks/blender/render_town_blocks.py",
                     "city/town_towers/blender/render_town_towers.py",
                     "industry/steel_chain/blender/sheet.py",
+                    "industry/food_chain/blender/render_food_store.py",
                     "power/blender/render_power.py"}
         for path in glob.glob(os.path.join(ROOT, "objects", "**", "*.py"), recursive=True):
             rel = os.path.relpath(path, os.path.join(ROOT, "objects")).replace(os.sep, "/")

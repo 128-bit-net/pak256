@@ -404,7 +404,7 @@ class ModelContractTest(unittest.TestCase):
     """tools/blender/run.py が読むモデルの決まり（docs/blender-art.md）。bpy は読み込まず、構文だけ見る。"""
 
     MODELS = ("house_small.py", "office.py", "house_wide.py", "row_house.py", "workshop.py", "warehouse.py",
-              "factory.py", "apartment.py", "shop.py", "store.py", "townhall.py",
+              "factory.py", "apartment.py", "shop.py", "store.py", "townhall.py", "townhall_2.py", "townhall_3.py",
               "apartment_tile.py", "apartment_gable.py", "store_terrace.py", "store_round.py", "office_stone.py", "office_brick.py",
               "house_bungalow.py", "house_dormer.py", "house_garage.py", "house_split_roof.py", "house_flat_roof.py", "house_solar.py",
               "shop_roadside.py", "shop_convenience.py", "workshop_vault.py",
@@ -875,7 +875,7 @@ class VehicleDrawTest(unittest.TestCase):
 SHIPS = blender_stems("water")   # Blender で描く船（#765。部品は objects/vehicle/water/blender/parts_ship.py）
 SHIP_DIR = os.path.join(ROOT, "objects", "vehicle", "water")
 # 積んだ絵のある船の行（0 行 = 空、1 行から積んだ絵。dat の emptyimage・freightimagetype の順）。ここに無い船は 1 行だけ
-SHIP_ROWS = {"cargo_ship": ("empty", "Kohle", "Eisenerz"), "barge_bulk": ("empty", "Kohle", "Eisenerz"),
+SHIP_ROWS = {"cargo_ship": ("empty", "Kohle", "Eisenerz", "grain"), "barge_bulk": ("empty", "Kohle", "Eisenerz", "grain"),
              "barge_oil": ("empty", "Oel"), "barge_log": ("empty", "Holz", "Bretter"), "barge_furniture": ("empty", "Moebel"),
              "barge_steel": ("empty", "Stahl"), "mail_ship": ("empty", "Post"), "freighter": ("empty", "Moebel")}
 
@@ -1307,7 +1307,7 @@ class TramMonorailModelTest(unittest.TestCase):
             rows = assigned(tree, "ROWS")   # 貨車（#1114）は行の名前があり、VARIANTS は "<行>_<向き>"（式なので値は見ない）
             self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y")), (256, 192), stem)
             if rows:
-                self.assertEqual(rows, ("empty", "Kohle", "Eisenerz") if stem == "hopper_wagon" else ("empty", "Moebel"), stem)
+                self.assertEqual(rows, ("empty", "Kohle", "Eisenerz", "grain") if stem == "hopper_wagon" else ("empty", "Moebel"), stem)
             else:
                 self.assertEqual(assigned(tree, "VARIANTS"), render.V.DIRECTIONS, stem)
             self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], stem)
