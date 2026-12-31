@@ -1092,6 +1092,14 @@ gh api "https://uploads.github.com/repos/128-bit-net/pak256/releases/<release id
 - 公開した後は、添付（配布の zip・makeobj だけで組む zip・左側通行の差し替え pak の zip・検証マップ）の差し替えと追加、タグの打ち直し、同じ版の番号の使い回しはできない（Release は変えられない設定）。説明の直しと、プレリリースから正式版への切り替えはできる。添付 4 つ（`pak256-<版>.zip`・`pak256-<版>-source.zip`・`pak256-<版>-left-traffic.zip`（v0.25.0 から）・`pak256-<版>-checkmap.zip`）・`tag_name`・タグの指すコミット・`prerelease` を、公開の前に見る。
 - CI はタグ名に `-` が無いと正式版の扱いで下書きを作る（[layout.md](layout.md) の「配布の zip と CI」）。プレリリースで出す版は、`prerelease` が `true` であることを確かめる（直すときは `-F prerelease=true`）。
 
+### 既知の問題の頁を更新する
+
+**既知の問題の頁（`site/known-issues.md`）を、版を出すたびに更新する**（[#1539](https://github.com/128-bit-net/pak256/issues/1539)）。版の説明を書く前に行う。
+
+- 版の確かめとテストプレイで見つかった物を足し、その版で直った物を「直った物」へ移す。直った物はしばらく残す。
+- 確かめた物は「最後に確かめた版」をその版にする。確かめていない物は書き換えない。確かめ方は表の下の注記（HTML のコメント）に残す。
+- 版の説明の「遊ぶときの注意・既知の問題」には、その版で増えた物と直った物だけを書き、残りはサイトの頁（`https://128-bit-net.github.io/pak256/known-issues`）へつなぐ。公開済みの版の説明は書き換えない。
+
 ## 保存データの互換の確かめ
 
 版を出す前に、前の版の保存データが読めることを確かめる。いつもの場面の読み込みの比べは、上の `release_check.py` が行う。下は、版ごとに足す確かめと読み方（例: [v0.4.0 の記録](records/2026-11-26_v040-check.md)）。保存データを読み込む側は、道路名の書き換えを止める（`--keep-save-roads`・`Game(..., rewrite_roads=False)`。遊ぶ人の読み込みと同じにする）。
