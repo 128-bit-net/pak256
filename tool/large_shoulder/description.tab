@@ -1,0 +1,5 @@
+title=大型の誘導路と滑走路の路肩を敷く / Large Taxiway and Runway Shoulders
+tooltip=大型の誘導路か滑走路を 1 回クリックすると、つながる範囲の両脇に路肩を敷く。Ctrl を押しながらで外す / Click a large taxiway or runway to lay shoulders along both sides. Ctrl removes them.
+type=one_click
+menu=airport
+icon=pak256_large_shoulder_tool

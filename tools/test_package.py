@@ -34,6 +34,7 @@ class PackageTest(unittest.TestCase):
         put(os.path.join(self.root, "config", "simuconf.tab"))
         put(os.path.join(self.root, "text", ".gitkeep"), "")
         put(os.path.join(self.root, "sound", "a.wav"))
+        put(os.path.join(self.root, "tool", "t", "tool.nut"))
         put(os.path.join(self.build, "pak", "own.one.pak"))
         put(os.path.join(self.root, "demo", "demo.sve"))
         put(os.path.join(self.root, "compat.tab"))
@@ -48,7 +49,7 @@ class PackageTest(unittest.TestCase):
         self.assertEqual(self.names(), [
             "pak256/CREDITS.md", "pak256/LICENSE.md", "pak256/LICENSES/A.txt",
             "pak256/compat.tab", "pak256/config/simuconf.tab", "pak256/demo.sve", "pak256/own.one.pak",
-            "pak256/sound/a.wav"])
+            "pak256/sound/a.wav", "pak256/tool/t/tool.nut"])
 
     def test_no_demo_stops_package_but_not_runtime(self):
         os.remove(os.path.join(self.root, "demo", "demo.sve"))

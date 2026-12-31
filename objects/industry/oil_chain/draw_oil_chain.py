@@ -25,6 +25,7 @@ OIL_FIELD = dict(
         "productivity": 300, "range": 100,
         "electricity_amount": 40, "electricity_boost": 800,
         "mail_demand": 0, "mail_boost": 0, "passenger_demand": 20, "passenger_boost": 500,
+        "sound": "pak256_pumpjack.wav", "sound_interval": 8000,
         "needs_ground": 1, "intro_year": 1921,
     },
     note="油田。2x2 タイル。値は pak128 の Oelfeld に合わせた",
@@ -47,6 +48,7 @@ REFINERY = dict(
         "smoke": "pak256_smoke_chimney",
         "smoketile": art.smoke_places(STACK, 3, 4)[0], "smokeoffset": art.smoke_places(STACK, 3, 4)[1],
         "smokeuplift": 14, "smokelifetime": 6000,
+        "sound": "pak256_refinery.wav", "sound_interval": 10000,
     },
     note="製油所。3x3 タイル。値は pak128 の Raffinerie に合わせた（出力はガソリンだけ）",
 )
@@ -60,6 +62,7 @@ def station(key, name, intro, retire, note):
         "electricity_amount": 0, "electricity_boost": 0,
         "mail_demand": 10, "mail_boost": 500, "passenger_demand": 50, "passenger_boost": 1200,
         "needs_ground": 1, "intro_year": intro,
+        "sound": "pak256_gas_station.wav", "sound_interval": 12000,
     }
     if retire:
         dat["retire_year"] = retire

@@ -21,6 +21,8 @@ passenger_demand: 50
 passenger_boost: 1200
 needs_ground: 1
 intro_year: 1960
+sound: pak256_yard.wav
+sound_interval: 12000
 dims: 2,2,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_steel_chain.py が書く
   0:
