@@ -1297,6 +1297,17 @@ class Game:
             raise RuntimeError(f"run_squirrel failed: {line} {out.stderr[-300:]}")
         return str(data["result"])
 
+    def call_tool(self, name, arguments, timeout=60):
+        """本体の MCP の道具（list_addons など）を呼んで、返った JSON を返す。"""
+        # --port と --timeout は組で前に置く（mcp_utf8.py の call_tool）
+        out = self._client("--timeout", str(timeout), "--call-tool", name, json.dumps(arguments, ensure_ascii=False),
+                           timeout=timeout)
+        line = out.stdout.strip().splitlines()[-1] if out.stdout.strip() else "{}"
+        data = json.loads(line)
+        if "error" in data or not data:
+            raise RuntimeError(f"{name} failed: {line[:300]} {out.stderr[-300:]}")
+        return data
+
     def sq_file(self, path, head="", timeout=60, player_nr=0):
         """Squirrel のファイルを流す。head は先頭に足す変数の定義。"""
         with open(path, encoding="utf-8") as f:

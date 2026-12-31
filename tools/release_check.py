@@ -19,7 +19,7 @@ summary は最後に流す。全部で 25 分ほどかかるので、背景で�
     --env は環境変数 PAK256_GAME_ENV でも渡せる（個人の絶対パスはリポジトリに書かない）。
 
 段: new-<場面>（確かめる版で置く）、prev-<場面>（前の版で置いて保存）、load-prev-<場面>・load-new-<場面>（前の版の保存データを
-各版で読む）、demo-prev・demo-new、title、summary。場面は land・ship・freight と、--gone を渡したときの gone。
+各版で読む）、list（一覧と dat。tools/list_check.py）、demo-prev・demo-new、title、summary。場面は land・ship・freight と、--gone を渡したときの gone。
 narrow・wide・extra は new- だけ（比べる前の版に、狭軌・広軌や α0.19 の物が無い版があるため）。
 """
 import argparse
@@ -42,6 +42,7 @@ sys.path[:0] = [HERE, VC]
 import convoy_stats  # noqa: E402
 import game  # noqa: E402
 import narrow_run  # noqa: E402
+import list_check
 import release_gone  # noqa: E402
 
 SAVE = "flat_1024_left_3"
@@ -250,7 +251,7 @@ def steps(gone=False):
     out = [f"new-{scene}" for scene in SCENES + NEW_SCENES]
     out += [f"prev-{scene}" for scene in scenes]
     out += [f"load-{side}-{scene}" for side in SIDES for scene in scenes]
-    return out + ["demo-prev", "demo-new", "title", "summary"]
+    return out + ["list", "demo-prev", "demo-new", "title", "summary"]
 
 
 def select(only, gone=False):
@@ -325,6 +326,10 @@ class Work:
             key[rest[0]] = self.zip_sha[rest[0]]
         elif kind == "title":
             key["new"] = self.zip_sha["new"]
+        elif kind == "list":  # dat は zip でなくリポジトリの元なので、元が変わっても流し直す
+            key["new"] = self.zip_sha["new"]
+            objects = sorted(map(repr, list_check.source_objects()))
+            key["dat"] = hashlib.sha256("\n".join(objects).encode("utf-8")).hexdigest()
         if step.endswith("-gone"):
             key["gone"] = self.gone
         return key
@@ -557,6 +562,16 @@ def run_demo(work, step, args):
     keep_log(work, step, save)
 
 
+def run_list(work, step, args):
+    """確かめる版の pak の、ゲームの中の一覧（メニューに出る物・値・年ごとの買える物）を、このリポジトリの dat と照らす。"""
+    problems = list_check.run(args.env, args.port, work=work.path("game", step), keep=True, pak_dir=work.pak("new"))
+    for p in problems:
+        print(f"[list_check] {p}", flush=True)
+    write_json(work.result(step), {"problems": problems})
+    if problems:
+        raise RuntimeError(f"一覧と dat の違いが {len(problems)} 件")
+
+
 def run_title(work, _step, args):
     import title_shot
 
@@ -568,7 +583,7 @@ def run_step(work, step, args):
     key = work.inputs(step)
     work.unmark(step)
     kind = step.split("-")[0]
-    runner = {"load": run_load, "demo": run_demo, "title": run_title, "summary": run_summary}.get(kind, run_place)
+    runner = {"load": run_load, "demo": run_demo, "title": run_title, "list": run_list, "summary": run_summary}.get(kind, run_place)
     runner(work, step, args)
     if step != "summary":  # まとめは毎回作る
         work.mark(step, key)
@@ -653,6 +668,8 @@ def summary_text(work):
         add = added_lines(work, "demo_prev", "demo_new", "demo-prev", "demo-new")
         new = log_lines(work.path("logs", "demo_new.simu.log"), "demo-new")
         lines.append(f"[demo.sve] 今の版の Warning・ERROR {sum(new.values())} 件、前の版に無い物 {dict(add) or 'なし'}")
+    if work.done("list"):
+        lines.append("[一覧と dat] 違いなし（メニューに出る物・値・年ごとの買える物）")
     lines.append(f"撮った絵（開いて見る）: {work.path('screens')}")
     return "\n".join(lines) + "\n", missing
 
