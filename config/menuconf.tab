@@ -12,7 +12,7 @@
 # アイコンの大きさは icon_height（0〜64）だけが効く（icon_width は menuconf.tab では読まれない）。
 # 道具の番号は本体のもので、飛ばした番号は今は使わない道具。
 # 本家 125.0.1 と OTRP で番号が違う道具は入れない（general_tool は 48 以降、simple_tool は 36 以降、dialog_tool は 36 以降。docs/config.md の「ツールの番号」）。
-# 例外（ユーザーの決定）: dialog_tool[37]〜[40]（OTRP の一覧の窓。#626）と、general_tool[48]・[51]・dialog_tool[36]（停留所の撤去・ピペット・経路探索。#1219）。
+# 例外: dialog_tool[37]〜[40]（OTRP の一覧の窓。#626）と、general_tool[48]・[51]・dialog_tool[36]（停留所の撤去・ピペット・経路探索。#1219）と、simple_tool[37]（通れる向きの矢印の表示。#1729）。
 
 icon_height = 48
 
@@ -80,6 +80,8 @@ simple_tool[20] = 20,/
 simple_tool[33] = 33,^b
 simple_tool[34] = 34,O
 simple_tool[35] = 35,
+# 通れる向きの矢印を出す・消す（OTRP。キーだけで、ボタンは無い。本家 125.0.1 の 37 は全ウィンドウの巻き上げ。#1729）
+simple_tool[37] = ,o
 
 # ---- 窓を開く道具 ----
 dialog_tool[0] = 0,?
@@ -350,6 +352,8 @@ toolbar[11][16]=tunnels(128)
 toolbar[11][17]=general_tool[8]
 toolbar[11][18]=general_tool[17],64,,128
 toolbar[11][19]=toolbar[14],65,,SCENERYTOOLS
+# 送電線を引くキー（pak128 と同じ l。#1729）
+toolbar[11][20]=general_tool[14],,l,128
 
 # ---- 編集（街を足す・広げる・街の道路・木・家）----
 toolbar[12][0]=general_tool[10],25,,+100

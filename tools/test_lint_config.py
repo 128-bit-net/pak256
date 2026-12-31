@@ -85,10 +85,27 @@ class LintConfigTest(unittest.TestCase):
                 self.assertEqual(lint_config.TOOL_ID_LIMITS[kind], limit)
                 ok = lint_config.check_menuconf([(1, f"{kind}[{limit - 1}] = 1,"), (2, "toolbar[0][0]=-")])
                 self.assertEqual([e for e in ok if "番号が違う" in e], [])
-                # 上限以上で許していない最初の番号は失敗する（許す番号は general 48・51、dialog 36〜40。下の別のテスト）
+                # 上限以上で許していない最初の番号は失敗する（許す番号は general 48・51、simple 37、dialog 36〜40。下の別のテスト）
                 first = next(n for n in range(limit, 100) if n not in lint_config.ALLOWED_BEYOND_LIMIT.get(kind, ()))
                 ng = lint_config.check_menuconf([(1, f"{kind}[{first}] = 1,"), (2, "toolbar[0][0]=-")])
                 self.assertTrue(any("番号が違う" in e for e in ng), ng)
+
+    def test_simple_tool_allowed_numbers(self):
+        # 通れる向きの矢印の表示 37 だけ通り、ほかの 36 以降は失敗する（#1729）
+        self.assertEqual(sorted(lint_config.ALLOWED_BEYOND_LIMIT["simple_tool"]), [37])
+        for n, ok in ((36, False), (37, True), (38, False), (40, False)):
+            errors = lint_config.check_menuconf([(1, f"simple_tool[{n}] = ,o"), (2, "toolbar[0][0]=-")])
+            self.assertEqual(not any("番号が違う" in e for e in errors), ok, (n, errors))
+
+    def test_ribi_arrow_key_is_defined(self):
+        # 通れる向きの矢印のキー o は、道具の行だけで割り当てている（ボタンが無い。#1729）
+        lines = [line.strip() for _, line in lint_config.read_lines(os.path.join(CONFIG, "menuconf.tab"))]
+        self.assertIn("simple_tool[37] = ,o", lines)
+
+    def test_powerline_key_is_defined(self):
+        # 送電線を引くキー l は、特殊の段の末尾の行で割り当てている（#1729）
+        lines = [line.strip() for _, line in lint_config.read_lines(os.path.join(CONFIG, "menuconf.tab"))]
+        self.assertIn("toolbar[11][20]=general_tool[14],,l,128", lines)
 
     def test_general_tool_allowed_numbers(self):
         # 停留所の撤去 48・ピペット 51 だけ通り、ほかの 48 以降は失敗する（#1219）
