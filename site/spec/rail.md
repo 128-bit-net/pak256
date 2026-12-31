@@ -270,7 +270,7 @@ v0.25.0 から（v0.24.0 までの版にはありません）、狭軌と広軌�
 | 広軌 × コンクリートの道 | `pak256_crossing_wide_road_concrete` | 70・120 | 1900 |
 | 広軌 × 運河 | `pak256_crossing_wide_canal` | 60・120 | 1900 |
 | 標準軌 × 広軌（直角の交差） | `pak256_crossing_wide_rail` | 160・120 | 1900 |
-| 狭軌 × 広軌（直角の交差） | `pak256_crossing_narrow_wide` | 120・60 | 1900 |
+| 狭軌 × 広軌（直角の交差。v0.26.0 から） | `pak256_crossing_narrow_wide` | 120・60 | 1900 |
 | 路面軌道 × 道路、線路 × 路面軌道 | 作らない（本体が踏切を作らない） | — | — |
 
 <!-- 確かめた場所: infra/crossing/ の dat の intro_year・speed（2026-12-22。コンクリートの道の 3 行は 2026-12-30） -->
