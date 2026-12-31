@@ -15,6 +15,7 @@ AMI の部品の外形（壁の位置・幅・高さ、床と桁の厚み、柱�
 import dataclasses
 import math
 import os
+import re
 import sys
 
 import bpy
@@ -648,17 +649,19 @@ def portal(name, d, seen, snow, bore_half, bore_h, height, rgb, half=5.0, opened
 
 
 # ---------------------------------------------------------------- 部品のマスク
-def own_mask(R, name, prefix=OWN, suffix="_deck"):
+def own_mask(R, name, prefix=OWN, suffix="_deck", also=()):
     """描いた後の灰色の段そろえ（ami_way.level_sheet）を、自分の部品だけに掛けるためのマスク <name>_deck.png を描く。
     prefix（自分の部品の材質の名前の頭）と suffix を替えると、ほかの部品のマスクも描ける（架線の柱の会社の色。#1708）。
     床の線路・路面と、そのほかの AMI の部品の色は変えない。ほかの差し替えが render_cell を包む前に呼ぶ（包んだ中のいちばん内側で材質を替えるため）。
+    also は足して描くマスクの (材質の名前の正規表現, suffix) の並び。こちらは横の面（法線が寝ている面）だけを白にする（桁の側面の会社の色。#1709）。
     返すのは、描く関数 draw を受け取り、いつもの絵とマスクを続けて描く関数。マスクは同じ手順で、自分の部品を白、ほかを黒の光らない絵にする。"""
     scopes = (vars(sys.modules[R.track_sheet.__module__.rsplit(".", 1)[0] + ".cells"]), R.track_sheet.__globals__)
     original = scopes[0]["render_cell"]
-    mode = {"mask": False, "own": 0}
+    masks = [(None, suffix), *((re.compile(pattern), s) for pattern, s in also)]
+    mode = {"mask": None, "own": [0] * len(masks)}
 
-    def flat(own, cull):
-        key = f"mask_{own}_{cull}"
+    def flat(own, cull, side):
+        key = f"mask_{own}_{cull}_{side}"
         m = bpy.data.materials.get(key)
         if not m:
             m = bpy.data.materials.new(key)
@@ -667,19 +670,34 @@ def own_mask(R, name, prefix=OWN, suffix="_deck"):
             tree.nodes.clear()
             emit = tree.nodes.new("ShaderNodeEmission")
             emit.inputs["Color"].default_value = (own, own, own, 1)
+            if side:  # 上と下の面は黒
+                normal = tree.nodes.new("ShaderNodeSeparateXYZ")
+                tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["True Normal"], normal.inputs[0])
+                flatness = tree.nodes.new("ShaderNodeMath")
+                flatness.operation = "ABSOLUTE"
+                tree.links.new(normal.outputs["Z"], flatness.inputs[0])
+                upright = tree.nodes.new("ShaderNodeMath")
+                upright.operation = "LESS_THAN"
+                upright.inputs[1].default_value = 0.5
+                tree.links.new(flatness.outputs[0], upright.inputs[0])
+                tree.links.new(upright.outputs[0], emit.inputs["Strength"])
             tree.links.new(emit.outputs[0], tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
         return m
 
     def render_cell(cell, *args, **kw):
-        if not mode["mask"]:
+        if mode["mask"] is None:
             return original(cell, *args, **kw)
         saved = [(ob, slot, slot.material) for ob in bpy.context.scene.objects if ob.type == "MESH" for slot in ob.material_slots
                  if slot.material and slot.material.name != "tunnel_holdout"]
         for ob, slot, m in saved:
             # 坑口の中の躯体の壁は、躯体の材質を暗くした写し（ami_way_blender.tunnel_inside）
-            own = m.name.startswith(prefix) or (ob.name == "hood" and m.name.startswith("tunnel_inside"))
-            mode["own"] += own
-            slot.material = flat(int(own), m.use_backface_culling)
+            pattern = masks[mode["mask"]][0]
+            if pattern is None:
+                own = m.name.startswith(prefix) or (ob.name == "hood" and m.name.startswith("tunnel_inside"))
+            else:
+                own = bool(pattern.match(m.name))
+            mode["own"][mode["mask"]] += own
+            slot.material = flat(int(own), m.use_backface_culling, pattern is not None)
         try:
             return original(cell, *args, **kw)
         finally:
@@ -695,19 +713,20 @@ def own_mask(R, name, prefix=OWN, suffix="_deck"):
         sheet = R.sheet_path(name + ".png")
         draw()
         os.replace(sheet, sheet + ".keep")
-        mode["mask"] = True
         # 広い坑口（#1007）の、絵の色を見て直す後処理（床の奥を暗くする・隣の地面の画素を抜く）は、白黒のマスクには掛けない
         scope = R.tunnel_sheet.__globals__
         kept = {n: scope[n] for n in ("_shade_mouth", "_drop_neighbour_ground")}
         scope.update({n: lambda *args: None for n in kept})
         try:
-            draw()
+            for index, (_, extra) in enumerate(masks):
+                mode["mask"] = index
+                draw()
+                os.replace(sheet, R.sheet_path(name + extra + ".png"))
         finally:
             scope.update(kept)
-        mode["mask"] = False
-        os.replace(sheet, R.sheet_path(name + suffix + ".png"))
+        mode["mask"] = None
         os.replace(sheet + ".keep", sheet)
-        if not mode["own"]:
+        if not all(mode["own"]):
             raise SystemExit("[ami_way] 部品のマスクに、自分の部品が 1 つも無い")
 
     return both

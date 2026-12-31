@@ -1360,11 +1360,17 @@ def deck_target(name, kind, mask):
     return tunnel(name, profile, mask)
 
 
+# 桁の側面の会社の色のマスク（#1709）。桁（床の縁・床の下の桁。橋は足元の細い線も）と、壁の外の面
+DECK_PLAYER_MASKS = ((r"pak256_deck_rail(_slab)?(_bridge)?_(edge|body)|pak256_deck_rail(_slab)?_bridge_lip", "_girder"),
+                     (r"pak256_deck_rail(_slab)?(_bridge)?_wall", "_wall"))
+
+
 def target(name):
     """name のシートを描く関数。"""
     kind = SPEC["kind"]
     if kind in ami_way_hooks.DECK_KINDS:
-        mask = ami_way_deck.own_mask(R, name)
+        also = DECK_PLAYER_MASKS if kind in ("elevated", "bridge") else ()  # 桁の側面の会社の色（#1709）
+        mask = ami_way_deck.own_mask(R, name, also=also)
         return deck_target(name, kind, mask)
     if kind == "crossing":
         if SPEC.get("weathering"):
