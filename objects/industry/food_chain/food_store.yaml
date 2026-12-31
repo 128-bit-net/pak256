@@ -21,6 +21,8 @@ passenger_demand: 200
 passenger_boost: 1500
 needs_ground: 1
 intro_year: 1960
+sound: pak256_shop.wav
+sound_interval: 12000
 height_clearance: 1  # 上に空けておく段数。向きを足す前に本体が絵から決めていた値（高架・橋の下に建つ条件を変えない）
 dims: 2,2,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_food_chain.py が書く
