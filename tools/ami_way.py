@@ -62,7 +62,8 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", 
          "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
          "crossing": ("ways",), "canal_crossing": ("ways",), "rail_crossing": ("ways",)}
 # 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）。
-# rail_crossing は狭軌 × 標準軌の直角の交差（絵は下の標準軌のレールだけ。道路の下地を写さないので、控えの .road_cells.txt は無い）
+# rail_crossing は線路どうしの直角の交差（絵は下の道 ways[0] のレールだけで、色は ways[0] の直線のセルから写す。#1667）。
+# way.json に road_below がある踏切は道を写さないので、控えの .road_cells.txt は無い（#1638）
 CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
 DEPOT_BASES = ("ami_rail_depot", "ami_road_depot", "ami_canal_depot", "ami_monorail_depot", "ami_tram_depot")
@@ -105,6 +106,8 @@ def load_spec(path):
     if kind not in KINDS:
         die(f"{path}: kind は {'・'.join(KINDS)}")
     required, optional = {"kind", "base", "dat"} | set(KINDS[kind]), {"profile", "dims"}
+    if kind == "crossing":
+        optional.add("road_below")  # 下地の路面を写さず、下の道の絵を見せる（ami_way_crossing。#1638）
     if kind in ("road_elevated", "road_bridge"):
         optional.add("deck_curb")  # 床の縁石と歩道を描く（ami_way_blender.deck_curb。#423）
     if kind in ("canal", "monorail", "monorail_elevated", "monorail_bridge", "monorail_tunnel",
@@ -139,7 +142,7 @@ def load_spec(path):
             die(f"{path}: pole_shift の軸ごとの形は x と y の m の数")
     elif isinstance(shift, bool) or not isinstance(shift, (int, float)):
         die(f"{path}: pole_shift は m の数" + ("（線路の架線は {\"x\": m, \"y\": m} も可）" if kind == "catenary" else ""))
-    for key in ("trim_ends", "mound"):
+    for key in ("trim_ends", "mound", "road_below"):
         if not isinstance(spec.get(key, False), bool):
             die(f"{path}: {key} は true か false")
     dims = spec.get("dims", {})
@@ -263,6 +266,11 @@ def write_dat(ami, env, name, path):
     text = convert_dat(text, spec["base"], name, values)
     if max_length is not None:
         text = text.replace(f"cell_size={CELL_SIZE}\n", f"cell_size={CELL_SIZE}\nmax_length={max_length}\n", 1)
+    if spec.get("kind") == "rail_crossing":  # 雪のセル（#1667）
+        try:
+            text = ami_way_hooks.rail_crossing_snow(text)
+        except ValueError as e:
+            die(f"{name}: {e}")
     if ami_way_hooks.fixed_drawbridge(spec):  # 狭軌・広軌 × 運河
         # 水路を waytype[0] にし（番号の小さい方が [0]。#636）、閉じた絵も下りた床にする（#974）
         text = ami_way_hooks.always_down(ami_way_hooks.water_first(text))
@@ -530,6 +538,28 @@ def rail_leveler(name, spec, found):
     return lambda rgb: ami_way_hooks.level_track_in(rgb, ground, cells)
 
 
+GROUND_STAMP = ".ground.txt"  # 型に使った地上のシートの控え（<物の名前>.ground.txt。#1598）
+
+
+def ground_stamp(name, found):
+    """name が型に使う地上のシート（ground_sheet）の控えの中身「<地上の道の名前> <画素の指紋>」。使わない物は None。
+    PNG のバイトは同じ絵でも変わるので、画素から取る。アイコンとカーソルの升は型に使わないので除く
+    （速さの数字だけ直したアイコンで、描き直しを求めない）。test_ami_way.py が今のシートと比べて、描き直しの忘れを見つける。"""
+    way = ground_sheet(name, found)
+    if way is None:
+        return None
+    from PIL import Image
+
+    folder = os.path.dirname(found[way])
+    with Image.open(os.path.join(folder, way + ".png")) as img:
+        rgb = img.convert("RGB")
+    dat = way_icons.read_dat(os.path.join(folder, way + ".dat"))
+    for key in ("icon", "cursor"):
+        row, col = way_icons.cell_of(dat[key])
+        rgb.paste((0, 0, 0), (col * CELL_SIZE, row * CELL_SIZE, (col + 1) * CELL_SIZE, (row + 1) * CELL_SIZE))
+    return f"{way} {hashlib.sha256(repr(rgb.size).encode() + rgb.tobytes()).hexdigest()}\n"
+
+
 def mouth_ends(dat):
     """坑口の dat の、絵のキーの添字の並び。隣どうしに並べた坑口がつながる絵（l・r・m。#1007）を持たない物は ("",)。"""
     with open(dat, encoding="utf-8") as f:
@@ -752,6 +782,7 @@ def render(ami, env, blender, name, found):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     env = render_env(env, spec["kind"])
+    ground = ground_stamp(name, found)  # 描いている間に地上のシートが変わっても、読んだ方を控える
     if spec.get("kind") in CROSSING_KINDS:
         # AMI の踏切は src256/ の道のシートを下地に写す
         src = os.path.join(out, "src256")
@@ -797,7 +828,8 @@ def render(ami, env, blender, name, found):
         if level:  # 路面と敷石の灰色（#988）
             level_sheet(stage, level=level)
         if spec.get("trim_ends"):
-            ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")), ami_way_trim.has_apron(spec))
+            ami_way_trim.trim_file(stage, spec["kind"], bool(spec.get("profile", {}).get("rail_only")), ami_way_trim.has_apron(spec),
+                                   ami_way_trim.rail_offset(ami_way_hooks.dims_of(spec, path)))
         if spec.get("kind") == "monorail_elevated":
             paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
         if spec["kind"] in ami_way_hooks.LEVEL_KINDS:
@@ -821,10 +853,13 @@ def render(ami, env, blender, name, found):
             compose_close_diagonals(stage, os.path.join(os.path.dirname(path), name + ".dat"))
 
     place_sheet(sheet, dst, finish)
-    if spec.get("kind") in CROSSING_KINDS and spec["kind"] != "rail_crossing":
+    if spec.get("kind") in CROSSING_KINDS and not spec.get("road_below"):
         # 写したセルの控え。道を描き直して踏切を描き忘れると、test_ami_way.py が見つける
         stamp = os.path.splitext(sheet)[0] + ".road_cells.txt"
         shutil.copyfile(stamp, os.path.splitext(dst)[0] + ".road_cells.txt")
+    if ground:
+        with open(os.path.splitext(dst)[0] + GROUND_STAMP, "w", encoding="utf-8", newline="\n") as f:
+            f.write(ground)
     print(f"[ami_way] {os.path.relpath(dst, ROOT)}", flush=True)
 
 

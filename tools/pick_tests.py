@@ -17,7 +17,8 @@
      子プロセスの git ls-files で作る一覧は記録できないので、そこは漏れる。
   3. 表に無いテスト（記録の後に足した物）は、中身に変えたファイルの名前か、直下のフォルダの名前が書いてあれば選ぶ。
   4. いつも流す物（ALWAYS）。
-  5. ほかの検査: 足した記録の画像の大きさ（record_image と同じ上限）、docs-lint（文書・その設定）、初期マップの街の車の値。
+  5. ほかの検査: 足した記録の画像の大きさ（record_image と同じ上限）、docs-lint（文書・その設定）、初期マップの街の車の値、
+     前の版の地図が壊れる変更（dat・pak を読む道具を変えたとき。pak を組んでから check_names.py）。
 """
 import argparse
 import fnmatch
@@ -40,6 +41,8 @@ ROOT = os.path.dirname(HERE)
 READS = os.path.join(HERE, "pick_tests_reads.json")
 TRACE = os.path.join(HERE, "ci", "read_trace")  # --record が使う sitecustomize
 ALWAYS = ("test_doc_code.py", "test_text.py")  # 軽くて、何を変えても落ちうる
+NAME_FILES = tuple("tools/" + n for n in ("build.py", "datgen.py", "pak_meta.py", "pakimage.py", "check_names.py",
+                                          "released_objects.py", "released_objects.json", "removed_names.txt"))
 USES_TABLE = ("test_pick_tests.py",)  # 表そのものの検査。見本のファイル名が中身にあるだけなので、中身の一致では選ばない
 SWEEP = 0.6  # フォルダの下の同じ拡張子のこの割合以上を開くテストは、フォルダの全部を読むと数える
 
@@ -186,7 +189,22 @@ def doc_checks(files, known=None):
     car = [f for f in files if f in ("config/simuconf.tab", "demo/demo.sve")]
     if car:
         jobs.append(("demo_citycar", car[0], demo_citycar))
+    names = [f for f in files if f in NAME_FILES or (f.startswith(("objects/", "infra/")) and f.endswith((".yaml", ".dat")))]
+    if names:
+        jobs.append(("check_names", names[0], check_names))
     return jobs
+
+
+def check_names():
+    """CI の build ジョブと同じく、pak を組んでから前の版の物と比べる（新しい obj の種類の足し忘れもここで分かる）。"""
+    out = ""
+    for script in ("build.py", "check_names.py"):
+        r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, script)], cwd=ROOT,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        out += r.stdout.decode("utf-8", errors="replace")
+        if r.returncode:
+            return False, out
+    return True, out
 
 
 def image_sizes(images):

@@ -32,6 +32,7 @@ sys.path.insert(0, os.path.join(ROOT, "objects", "ground", "temperate"))
 import draw_ground as dg  # noqa: E402  タイルの形（column_span など）を借りる
 
 sys.path.insert(0, HERE)
+from specialcolors import PLAYER1  # noqa: E402  狙って残す会社の色
 import gui_art  # noqa: E402  カーソルの中身
 import gui_icons  # noqa: E402  ツールバーのアイコンの絵
 import gui_symbols  # noqa: E402  画面の記号・枠・矢印
@@ -61,12 +62,13 @@ def special_safe(c):
     return dg.rgba(*c)
 
 
-def safe(im):
-    """絵のある画素の特別な色をずらす。"""
+def safe(im, keep=frozenset()):
+    """絵のある画素の特別な色をずらす。keep の色（0xRRGGBB）は、狙って使う会社の色としてそのまま残す（不透明の画素だけ）。"""
     px = im.load()
     for y in range(im.height):
         for x in range(im.width):
-            if px[x, y][3]:
+            r, g, b, a = px[x, y]
+            if a and not (a == 255 and (r << 16 | g << 8 | b) in keep):
                 px[x, y] = special_safe(px[x, y])
     return im
 
@@ -211,15 +213,27 @@ def build_cursors(outdir, count):
               image_lines(sheet, {i: True for i in range(count)}, False), TILE,
               "道具のカーソル。タイルの菱形の輪郭に道具の印（土地を上げる・下げるは、動く角に印）。番号は menuconf.tab の general_tool の 2 つめ")
 
-    # Builder: 道などを引く 1 点目と、信号を並べる下見の印（橙の 4 隅のかぎ）。Marked: 目印を置いた所（赤い看板）
+    # Builder: 道などを引く 1 点目と、信号を並べる下見の印（橙の 4 隅のかぎ）。Marked: 目印を置いた所（会社の色の看板）
     for fname, name, image in (
         ("cursor_builder", "Builder", builder_image()),
-        ("cursor_marked", "Marked", safe(gui_symbols.marked_sign())),
+        ("cursor_marked", "Marked", safe(gui_symbols.marked_sign(), keep=PLAYER1)),
     ):
         s = Sheet(fname, 1, TILE)
         s.put(0, image)
         s.save(outdir)
         write_dat(outdir, fname + ".dat", "cursor", name, image_lines(s, {0: True}, False), TILE)
+
+
+def build_script_tool(outdir):
+    """スクリプトの道具のボタン（tool/large_shoulder/description.tab の icon）。0 番はカーソル、1 番はツールバーのアイコン。"""
+    # 128px のアイコンは 256px のセルの左上に置く（makeobj はセル内の位置を画像のずれに持つので、128px のセルと同じ所に出る）
+    s = Sheet("cursor_large_shoulder", 2, TILE)
+    s.put(0, builder_image())
+    s.put(1, safe(gui_icons.large_shoulder_icon()))
+    s.save(outdir)
+    write_dat(outdir, "cursor_large_shoulder.dat", "cursor", "pak256_large_shoulder_tool",
+              [f"Image[0]={s.ref(0)}", f"Image[1]=> {s.ref(1)}"], TILE,
+              "大型の路肩を敷く道具のカーソル（0）とアイコン（1）。スクリプトの道具は Name でこの絵を引く")
 
 
 CONSTRUCTION_SITE = os.path.join(HERE, "blender", "construction_site.png")     # 0 番。blender/render_construction.py が描く
@@ -403,6 +417,7 @@ def main():
     used = used_icons()
     build_menu(outdir, used)
     build_cursors(outdir, 16)
+    build_script_tool(outdir)
     build_construction(outdir)
     build_sidewalk(outdir)
     build_tunnel(outdir)

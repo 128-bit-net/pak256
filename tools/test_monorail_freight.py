@@ -25,10 +25,10 @@ WINDOW, WORK, LAMP = 0x57656F, 0x4D4D4D, 0xC9C9C9      # 夜の窓・作業灯�
 HALF_W = 1.5 * V.RAIL_WIDTH_SCALE                      # 描いた車体の半幅 2.1m
 PX_Z = V.PX_PER_M_Z
 CAR_ROWS = {"cargo_motor": ("motor",), "container_wagon": ("empty", "Moebel"),
-            "hopper_wagon": ("empty", "Kohle", "Eisenerz"), "tank_wagon": ("tank",)}
+            "hopper_wagon": ("empty", "Kohle", "Eisenerz", "grain"), "tank_wagon": ("tank",)}
 WAGONS = tuple(s for s in CAR_ROWS if s != "cargo_motor")
 LENGTH = {s: 6 if s == "cargo_motor" else 9 for s in CAR_ROWS}
-CAR_TOP = {"motor": 5.98, "empty": 3.1, "Moebel": 5.99, "Kohle": 5.3, "Eisenerz": 5.3, "tank": 5.4}   # 行ごとの上端（描いた m）
+CAR_TOP = {"motor": 5.98, "empty": 3.1, "Moebel": 5.99, "Kohle": 5.3, "Eisenerz": 5.3, "grain": 5.3, "tank": 5.4}   # 行ごとの上端（描いた m）
 TOP_OF = {("hopper_wagon", "empty"): 5.3}             # ホッパーの壁は、空でもコンテナの貨車の床より高い
 
 
@@ -56,12 +56,15 @@ class CargoCarTest(unittest.TestCase):
         rows = {(row, d): np.asarray(cell).astype(int) for stem, row, d, cell in self.cells() if stem == "hopper_wagon"}
         for d in V.DIRECTIONS:
             with self.subTest(d=d):
-                empty, coal, ore = (rows[r, d] for r in CAR_ROWS["hopper_wagon"])
+                empty, coal, ore, grain = (rows[r, d] for r in CAR_ROWS["hopper_wagon"])
                 self.assertGreater(int((np.abs(empty - coal).sum(-1) > 40).sum()), 400, "石炭の山が無い")
                 diff = np.abs(coal - ore).sum(-1) > 40
                 self.assertGreater(int(diff.sum()), 700, "鉄鉱石の行が石炭の行と同じ")
                 red = lambda a: float((a[..., 0] - a[..., 2])[diff].mean())
                 self.assertGreater(red(ore) - red(coal), 40, "鉄鉱石の行が赤くない")
+                heap = np.abs(coal - grain).sum(-1) > 40
+                self.assertGreater(int(heap.sum()), 700, "穀物の行が石炭の行と同じ")
+                self.assertGreater(float((grain - coal)[heap][:, :3].mean()), 40, "穀物の行が明るくない")
 
     def test_tank_barrel(self):
         """タンク車には胴がある（上端が、空のコンテナの貨車の床より 1m 以上高い）。"""

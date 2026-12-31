@@ -202,6 +202,37 @@ class OutcropBandTest(unittest.TestCase):
                     self.assertEqual(crossing, h[a] != h[b])
 
 
+class ProjectTest(unittest.TestCase):
+    """面の模様を坂へ倒す部品 ground_decor.project。"""
+
+    def test_flat_pattern_lands_on_the_ground_of_each_slope(self):
+        at = (np.arange(G.N) + 0.5) / G.N
+        colour = np.stack([*np.meshgrid(at, at), np.ones((G.N, G.N))], -1) * 150      # 赤が u、緑が v、青が明るさ
+        for slope in G.SLOPES[::8]:
+            with self.subTest(slope=slope):
+                rgb, cover = G.project(colour, np.zeros((G.N, G.N)), slope)
+                u, v = G.ground_points(slope)
+                whole = cover == G.SS * G.SS
+                self.assertGreater(int(whole.sum()), 4000)
+                self.assertFalse(np.isnan(u[whole]).any())
+                for channel, want in ((0, u), (1, v)):
+                    off = np.abs(rgb[whole][:, channel] / rgb[whole][:, 2] - want[whole])
+                    self.assertLess(float(off.max()), 0.02)
+
+    def test_high_part_hides_what_is_behind_and_rises_above_the_tile(self):
+        colour, height = np.zeros((G.N, G.N, 3)), np.zeros((G.N, G.N))
+        colour[..., 1] = 100
+        mid = slice(G.N // 2 - 40, G.N // 2 + 40)
+        colour[mid, mid], height[mid, mid] = (100, 0, 0), 4.0
+        rgb, cover = G.project(colour, height, 0)
+        top = 192 - 4.0 * G.PX_UP                         # 升の真ん中の柱の上の面の中心
+        self.assertEqual(tuple(np.round(rgb[int(top), 128])), (100, 0, 0))
+        self.assertEqual(tuple(np.round(rgb[196, 128])), (100, 0, 0))            # 柱の手前の側面
+        self.assertEqual(tuple(np.round(rgb[int(top) - 20, 128])), (0, 100, 0))   # 柱の奥の地面
+        rgb, cover = G.project(colour, np.full((G.N, G.N), 4.0), 0)
+        self.assertEqual(int(np.nonzero(cover[:, 128])[0][0]), round(128 - 4.0 * G.PX_UP))
+
+
 class OpenDecorTest(unittest.TestCase):
     """地面が透ける飾り（茂み・下草）の部品 ground_decor.open_cell・open_sheet。"""
 
@@ -250,6 +281,26 @@ class OpenDecorTest(unittest.TestCase):
             img = self.cell(items)
             x, y = self.centre(self.cell([near]))
             self.assertGreater(int(img[int(y), int(x), 1]), int(img[int(y), int(x), 0]))
+
+    def test_points_of_any_size_match_painting_one_by_one_even_across_the_cell_edge(self):
+        # 平地に高さ 0 の点を置き、1 点ずつ奥から全部の細かい画素に塗った絵と比べる
+        rng = np.random.default_rng(1664)
+        u, v = rng.uniform(-0.2, 1.2, (2, 60))
+        r, colour = rng.uniform(0.3, 7.0, 60), rng.uniform(0, 250, (60, 3))
+        x, y = 128 + 128 * (u - v), 128 + 64 * (u + v)
+        self.assertTrue((x + r > G.CELL).any() and (x - r < 0).any() and (y + r > G.CELL).any())
+        at = (np.arange(G.CELL * G.SS) + 0.5) / G.SS
+        fine, done = np.zeros((len(at), len(at), 3)), np.zeros((len(at), len(at)), bool)
+        for n in np.argsort(u + v):
+            hit = (at - x[n]) ** 2 + (at[:, None] - y[n]) ** 2 <= r[n] ** 2
+            fine[hit], done[hit] = colour[n], True
+        block = (G.CELL, G.SS, G.CELL, G.SS)
+        cover = done.reshape(block).sum((1, 3))
+        expected = fine.reshape(*block, 3).sum((1, 3)) / np.maximum(cover, 1)[..., None]
+        points = {"u": u, "v": v, "z": np.zeros(60), "root": np.full((60, 2), 0.5), "r": r, "colour": colour}
+        rgb, opaque = G.stand(points, 0)
+        self.assertTrue((opaque == (cover >= G.SS * G.SS / 2)).all())
+        self.assertTrue(np.allclose(rgb, expected))
 
     def test_shadow_follows_u_and_v_and_stays_in_the_tile(self):
         dark = np.zeros((8, 8))

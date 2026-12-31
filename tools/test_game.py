@@ -568,6 +568,59 @@ class LifecycleTest(Base):
             pass
         self.assertTrue(os.path.isdir(self.work))
 
+    def test_terminate_process_when_taskkill_leaves_game(self):
+        g = self.run_with(lambda self_, code, timeout=30: "1")
+        real_run = game.subprocess.run
+
+        def no_taskkill(cmd, *a, **k):
+            if cmd[0] == "taskkill":  # 終了の途中で固まったゲームの代わり（taskkill では消えない）
+                return game.subprocess.CompletedProcess(cmd, 128, b"", b"")
+            return real_run(cmd, *a, **k)
+        with mock.patch.object(game.subprocess, "run", no_taskkill):
+            with g:
+                pid, proc = g.proc.pid, g.proc
+                real_wait = proc.wait
+                proc.wait = lambda timeout=None: real_wait(timeout=0.2)  # 待つ時間を縮める
+        self.assertFalse(game.alive(pid))
+        self.assertFalse(g.left_over)
+
+    def test_kill_error_does_not_skip_cleanup(self):
+        g = self.run_with(lambda self_, code, timeout=30: "1")
+        real_run = game.subprocess.run
+
+        def no_taskkill(cmd, *a, **k):
+            if cmd[0] == "taskkill":
+                return game.subprocess.CompletedProcess(cmd, 128, b"", b"")
+            return real_run(cmd, *a, **k)
+        with mock.patch.object(game.subprocess, "run", no_taskkill):
+            with g:
+                proc = g.proc
+                real_wait, real_kill = proc.wait, proc.kill
+                proc.wait = lambda timeout=None: real_wait(timeout=0.2)
+                proc.kill = mock.Mock(side_effect=PermissionError("denied"))
+        self.addCleanup(lambda: (real_kill(), real_wait(timeout=10)))
+        self.assertIsNone(g.job)  # 片付けまで進んだ
+        self.assertTrue(g.left_over)  # 残ったことを知らせ、作業フォルダは消さない
+        self.assertTrue(os.path.isdir(self.work))
+
+    def test_ended_game_is_not_killed_again(self):
+        g = self.run_with(lambda self_, code, timeout=30: "1")
+        calls = []
+        real_run = game.subprocess.run
+
+        def spy(cmd, *a, **k):
+            calls.append(cmd[0])
+            return real_run(cmd, *a, **k)
+        with mock.patch.object(game.subprocess, "run", spy):
+            with g:
+                proc = g.proc
+                proc.kill()
+                proc.wait(timeout=10)
+                proc.kill = mock.Mock()
+                calls.clear()
+        self.assertNotIn("taskkill", calls)  # 終わった番号は、別のプログラムに使い回されうる
+        proc.kill.assert_not_called()
+
     def test_failed_start_still_closes_game(self):
         def never(self_, code, timeout=30):
             raise RuntimeError("no answer")
@@ -948,6 +1001,64 @@ class DialogSettleTest(unittest.TestCase):
                 g.settle(600)
         self.assertEqual(len(slept), 3)
 
+    def ticking(self, *ticks):
+        """ticks を順に返す偽のゲーム（最後の値は何度でも返す）。"""
+        g, rest = self.game(), list(ticks)
+
+        def sq(self_, code, timeout=30, player_nr=0):
+            g.sent.append(code)
+            return str(rest.pop(0) if len(rest) > 1 else rest[0]) if code == "return world.get_time().ticks" else "1"
+        patch = mock.patch.object(game.Game, "sq", sq)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return g
+
+    def speeds(self, g):
+        return [int(c.split("(")[1].split(")")[0]) for c in g.sent if c.startswith("debug.set_game_speed")]
+
+    def test_wait_built_waits_game_ticks_then_restores(self):
+        self.assertGreater(game.BUILD_TICKS, 5000)  # 本体は 5000 tick を超えたら建設中の絵を終える
+        g = self.ticking(1000, 3000, 1000 + game.BUILD_TICKS, 1001 + game.BUILD_TICKS)
+        slept = self.clock()
+        g.wait_built()
+        self.assertEqual(len(slept), 2)  # ちょうどの tick ではまだ待つ
+        self.assertEqual(self.speeds(g), [game.BUILD_SPEED, 1])
+        for c in g.sent:
+            game.check_squirrel(c)
+
+    def test_wait_built_counts_again_when_ticks_are_reset(self):
+        g = self.ticking(9000, 100, 200 + game.BUILD_TICKS)
+        slept = self.clock()
+        g.wait_built()
+        self.assertEqual(len(slept), 1)
+
+    def test_wait_built_fails_at_time_limit_and_restores(self):
+        g = self.ticking(1000)  # 時刻が進まない
+        slept = self.clock()
+        with self.assertRaisesRegex(RuntimeError, "5 秒たっても"):
+            g.wait_built(timeout=5)
+        self.assertLess(sum(slept), 6)
+        self.assertEqual(self.speeds(g), [game.BUILD_SPEED, 1])
+
+    def test_wait_built_restores_speed_when_interrupted(self):
+        g = self.ticking(1000)
+        with mock.patch.object(game.time, "sleep", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                g.wait_built()
+        self.assertEqual(self.speeds(g), [game.BUILD_SPEED, 1])
+
+    def test_wait_built_stops_when_fatal(self):
+        g = self.ticking(1000)
+
+        def die(n):
+            if n == 3:
+                g.fatal_message = "FATAL ERROR: x - while building"
+        slept = self.clock(die)
+        with mock.patch.object(g, "fatal", lambda: g.fatal_message):
+            with self.assertRaises(game.GameFatalError):
+                g.wait_built()
+        self.assertEqual(len(slept), 3)
+
 
 class PlayerNrTest(unittest.TestCase):
     """player_nr（公共のプレーヤー）で流す（#142）。"""
@@ -1052,17 +1163,18 @@ class JobObjectTest(unittest.TestCase):
 
 
 class ClimateMonthTest(unittest.TestCase):
-    """気候を塗る手と、月を進める手（#109）。ゲームは偽物。"""
+    """気候を塗る手と、月を進める手（#109・#1665）。ゲームは偽物。"""
 
     def game(self, months=()):
+        """months は読むたびの月。0 = 最初の年の 1 月からの月の数で、12 以上は翌年（最後の値は何度でも返す）。"""
         g = game.Game("e", "m", 47880, work="w", client=__file__)
         g.sent = []
         rest = list(months)
 
         def sq(self_, code, timeout=30, player_nr=0):
             g.sent.append(code)
-            if code == "return world.get_time().month":
-                return str(rest.pop(0) if len(rest) > 1 else rest[0])
+            if code == "local t = world.get_time(); return t.year * 12 + t.month":
+                return str(1930 * 12 + (rest.pop(0) if len(rest) > 1 else rest[0]))
             return "1"
         patch = mock.patch.object(game.Game, "sq", sq)
         patch.start()
@@ -1096,12 +1208,31 @@ class ClimateMonthTest(unittest.TestCase):
         for name, nr in (("summer", 0), ("autumn", 1), ("winter", 2), ("spring", 3)):
             self.assertEqual(game.MONTH_TO_SEASON[game.SEASON_MONTHS[name]], nr, name)
 
+    FAST, NORMAL = "debug.set_game_speed(64); return 1", "debug.set_game_speed(1); return 1"
+
     def test_wait_month_advances_then_restores_speed(self):
         g = self.game([3, 4, 5, 6])
         with mock.patch.object(game.time, "sleep"):
             g.wait_month(6)
-        self.assertEqual(self.speeds(g), ["debug.set_game_speed(64); return 1", "debug.set_game_speed(1); return 1"])
-        self.assertEqual(g.sent[-1], "debug.set_game_speed(1); return 1")
+        self.assertEqual(self.speeds(g), [self.FAST, self.NORMAL])
+        self.assertNotEqual(g.sent[-1], self.NORMAL)  # 速さを戻した後に、もう一度月を読む
+        for c in g.sent:
+            game.check_squirrel(c)
+
+    def test_wait_month_goes_to_next_year(self):
+        g = self.game([9, 10, 11, 12])
+        with mock.patch.object(game.time, "sleep"):
+            g.wait_month(0)
+        self.assertEqual(self.speeds(g), [self.FAST, self.NORMAL])
+
+    def test_wait_month_fails_when_month_is_passed(self):
+        # 読みが遅れて月を飛び越した・速さを戻す間に次の月へ進んだ。どちらも翌年まで進めず、速さを戻して失敗にする（#1665）
+        for months in ([4, 5, 7], [4, 5, 6, 7], [10, 11, 13]):
+            g = self.game(months)
+            target = 0 if months[0] == 10 else 6
+            with mock.patch.object(game.time, "sleep"), self.assertRaisesRegex(RuntimeError, "過ぎた", msg=months):
+                g.wait_month(target)
+            self.assertEqual(self.speeds(g), [self.FAST, self.NORMAL], months)
 
     def test_wait_month_does_nothing_when_already_there(self):
         g = self.game([6])
@@ -1111,14 +1242,14 @@ class ClimateMonthTest(unittest.TestCase):
     def test_wait_month_restores_speed_on_timeout_and_interrupt(self):
         g = self.game([1])
         with mock.patch.object(game.time, "sleep"), mock.patch.object(game.time, "monotonic", side_effect=[0, 0, 999]):
-            with self.assertRaises(RuntimeError):
+            with self.assertRaisesRegex(RuntimeError, "10 秒たっても"):
                 g.wait_month(6, timeout=10)
-        self.assertEqual(g.sent[-1], "debug.set_game_speed(1); return 1")
+        self.assertEqual(g.sent[-1], self.NORMAL)
         g.sent.clear()
         with mock.patch.object(game.time, "sleep", side_effect=KeyboardInterrupt):
             with self.assertRaises(KeyboardInterrupt):
                 g.wait_month(6)
-        self.assertEqual(g.sent[-1], "debug.set_game_speed(1); return 1")
+        self.assertEqual(g.sent[-1], self.NORMAL)
 
     def test_wait_month_rejects_bad_month(self):
         g = self.game([1])
@@ -1152,6 +1283,9 @@ class InboxTest(unittest.TestCase):
 
         def settle(self, sec):
             self.calls.append(("settle", sec))
+
+        def wait_built(self):
+            self.calls.append(("built",))
 
         def wait_month(self, month):
             self.calls.append(("month", month))
@@ -1204,8 +1338,9 @@ class InboxTest(unittest.TestCase):
         game.run_command(g, "@dialog finances")
         game.run_command(g, "@settle")
         game.run_command(g, "@settle 3")
+        self.assertEqual(game.run_command(g, "@built"), "built")
         self.assertEqual(g.calls[1:], [("capture", "a.png"), ("dialog", 5), ("dialog", "finances"),
-                                       ("settle", 15), ("settle", 3)])
+                                       ("settle", 15), ("settle", 3), ("built",)])
         with self.assertRaises(ValueError):
             game.run_command(g, "@nothing")
         with self.assertRaises(ValueError):
@@ -1300,6 +1435,93 @@ class InboxTest(unittest.TestCase):
                 mock.patch.object(sys, "argv", argv), self.assertRaises(SystemExit):
             game.main()
         self.assertEqual(sent, [f"@capture_at 1,2,3 {os.path.abspath('work/a.png')}"])
+
+    def test_host_path_reads_git_bash_form(self):
+        # Git Bash は、文の中のパスを直さずに渡す（#1626）。/c/… を abspath にかけると E:\c\… になる
+        import ntpath
+        for given in ("/c/tmp/a.png", "C:/tmp/a.png", "C:\\tmp\\a.png"):
+            self.assertEqual(ntpath.normpath(game.host_path(given, windows=True)), "C:\\tmp\\a.png", given)
+        self.assertEqual(game.host_path("/e/a.png", windows=True), "E:/a.png")
+        self.assertEqual(game.host_path("/c", windows=True), "C:/")
+        for same in ("work/a.png", "a.png", "//server/share/a.png", ""):
+            self.assertEqual(game.host_path(same, windows=True), same)
+        for bad in ("/tmp/a.png", "/a.png", "/cc/a.png"):
+            with self.assertRaises(ValueError, msg=bad) as cm:
+                game.host_path(bad, windows=True)
+            self.assertIn("C:/", str(cm.exception))
+        for posix in ("/c/a.png", "/tmp/a.png"):
+            self.assertEqual(game.host_path(posix, windows=False), posix)
+
+    def test_main_send_converts_git_bash_path(self):
+        sent = []
+        for text in ("@capture /c/tmp/a.png", "@capture_at 1,2,3 /c/tmp/a.png"):
+            argv = ["game.py", "--port", "47880", "--send", text]
+            with mock.patch.object(game, "WINDOWS", True), mock.patch.object(sys, "argv", argv), \
+                    mock.patch.object(game, "send_command", lambda inbox, t, timeout: sent.append(t) or (True, "")), \
+                    self.assertRaises(SystemExit):
+                game.main()
+        self.assertEqual(sent, [f"@capture {os.path.abspath('C:/tmp/a.png')}",
+                                f"@capture_at 1,2,3 {os.path.abspath('C:/tmp/a.png')}"])
+
+    def test_unknown_slash_path_stops_before_anything(self):
+        def never(*args, **kwargs):
+            raise AssertionError("ここまで来てはいけない")
+        base = ["game.py", "--port", "47880"]
+        launch = ["--env", "e", "--save", "s"]
+        for extra in (["--send", "@capture /tmp/a.png"], ["--send", "@capture_at 1,2 /tmp/a.png"],
+                      launch + ["--capture", "/tmp/a.png"], launch + ["--work", "/tmp/w"],
+                      ["--env", "/tmp/e", "--save", "s"]):
+            with mock.patch.object(game, "WINDOWS", True), mock.patch.object(sys, "argv", base + extra), \
+                    mock.patch.object(game, "send_command", never), mock.patch.object(game, "Game", never), \
+                    self.assertRaises(SystemExit) as cm:
+                game.main()
+            self.assertIn("C:/", str(cm.exception.code), extra)
+
+    def test_capture_writes_git_bash_path_to_the_drive(self):
+        # 撮る所は偽物にして、実際のドライブには何も作らない
+        taken, moved = [], []
+        g = object.__new__(game.Game)
+        g._capture_once = lambda path, timeout=30: taken.append(path)
+        with mock.patch.object(game, "WINDOWS", True), mock.patch.object(os, "replace", lambda a, b: moved.append(b)), \
+                mock.patch.object(os.path, "isfile", lambda p: False):
+            g.capture("/c/tmp/a.png", keep_mark=True)
+        self.assertEqual((taken, moved), (["C:/tmp/a.png.part.png"], ["C:/tmp/a.png"]))
+
+    def test_main_passes_converted_capture_and_work(self):
+        got = []
+
+        class FakeGame:
+            left_over = False
+
+            def __init__(self, *args, **kwargs):
+                got.append(kwargs["work"])
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def capture(self, path):
+                got.append(path)
+
+            def check_fatal(self):
+                pass
+
+        argv = ["game.py", "--port", "47880", "--env", "e", "--save", "s", "--work", "/c/tmp/w", "--capture", "/c/tmp/a.png"]
+        with mock.patch.object(game, "WINDOWS", True), mock.patch.object(game, "Game", FakeGame), \
+                mock.patch.object(sys, "argv", argv):
+            game.main()
+        self.assertEqual(got, ["C:/tmp/w", "C:/tmp/a.png"])
+
+    def test_capture_rejects_unknown_slash_path_without_side_effects(self):
+        # 見張る側（@capture・@capture_at）と、Game を直に使う道具の口。飛ぶ・フォルダを作るより前に止まる
+        g = object.__new__(game.Game)
+        with mock.patch.object(game, "WINDOWS", True), mock.patch.object(os, "makedirs") as made:
+            for text in ("@capture /tmp/a.png", "@capture_at 1,2 /tmp/a.png"):
+                with self.assertRaisesRegex(ValueError, "C:/", msg=text):
+                    game.run_command(g, text)
+        made.assert_not_called()
 
     def test_serve_and_send_round_trip(self):
         import threading

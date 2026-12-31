@@ -1,7 +1,7 @@
 """Blender で描くボンネット型の石炭のトラック（pak256_coal_truck_1930）の絵を書き出す（docs/blender-art.md・docs/vehicles.md。#1290）。MIT License。
 
-同じフォルダの coal_truck_1930.py（Blender の中で動くモデル）を 3 行（空・石炭・鉄鉱石）× 8 方向描かせ、`--out`（既定は
-objects/vehicle/road/coal_truck_1930/）の coal_truck_1930.png（2048x768 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。
+同じフォルダの coal_truck_1930.py（Blender の中で動くモデル）を 4 行（空・石炭・鉄鉱石・穀物）× 8 方向描かせ、`--out`（既定は
+objects/vehicle/road/coal_truck_1930/）の coal_truck_1930.png（2048x1024 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。
 表（coal_truck_1930.yaml）は objects/vehicle/road/draw_vehicles.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import render  # noqa: E402
 
-ROWS = ("empty", "Kohle", "Eisenerz")
+ROWS = ("empty", "Kohle", "Eisenerz", "grain")
 
 
 def main(argv=None):

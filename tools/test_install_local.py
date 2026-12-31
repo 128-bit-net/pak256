@@ -30,6 +30,7 @@ class InstallLocalTest(unittest.TestCase):
         put(os.path.join(self.root, "config", ".gitkeep"), "")
         put(os.path.join(self.root, "text", "ja.tab"))
         put(os.path.join(self.root, "sound", "a.wav"))
+        put(os.path.join(self.root, "compat.tab"), "old\nnew\n")
         put(os.path.join(self.root, "demo", "demo.sve"), "demo")
         put(os.path.join(self.build, "pak", "own.one.pak"), "new")
         self.dest = os.path.join(t, "play")
@@ -59,7 +60,7 @@ class InstallLocalTest(unittest.TestCase):
 
     def test_installs_into_pak256_and_leaves_user_files(self):
         placed = self.install()
-        self.assertEqual(sorted(placed), ["VERSION", "config/simuconf.tab", "demo.sve", "own.one.pak", "sound/a.wav", "text/ja.tab"])
+        self.assertEqual(sorted(placed), ["VERSION", "compat.tab", "config/simuconf.tab", "demo.sve", "own.one.pak", "sound/a.wav", "text/ja.tab"])
         for rel in ("own.one.pak", "demo.sve", "config/simuconf.tab", "text/ja.tab", "sound/a.wav"):
             self.assertTrue(self.exists("pak256", *rel.split("/")), rel)
         self.assertFalse(self.exists("pak256", "config", ".gitkeep"))
@@ -205,7 +206,7 @@ class InstallLocalTest(unittest.TestCase):
         put(os.path.join(self.dest, "pak256", "LICENSES", "OLD.txt"), "old")
         placed = self.install()
         self.assertEqual(sorted(placed), ["CREDITS.md", "LICENSE.md", "LICENSES/A.txt", "VERSION",
-                                          "config/simuconf.tab", "demo.sve", "own.one.pak", "sound/a.wav", "text/ja.tab"])
+                                          "compat.tab", "config/simuconf.tab", "demo.sve", "own.one.pak", "sound/a.wav", "text/ja.tab"])
         self.assertEqual(self.read("pak256", "LICENSE.md"), "ライセンス")
         self.assertFalse(self.exists("pak256", "ami_license.txt"))
         self.assertFalse(self.exists("pak256", "LICENSES", "OLD.txt"))
@@ -262,7 +263,7 @@ class InstallLocalTest(unittest.TestCase):
         self.assertIn("pak256/LICENSE.md", names)
         z = self.make_zip(names)
         self.assertEqual(sorted(self.install(zip_path=z)),
-                         ["CREDITS.md", "LICENSE.md", "LICENSES/A.txt", "VERSION", "config/simuconf.tab", "demo.sve",
+                         ["CREDITS.md", "LICENSE.md", "LICENSES/A.txt", "VERSION", "compat.tab", "config/simuconf.tab", "demo.sve",
                           "own.one.pak", "sound/a.wav", "text/ja.tab"])
 
     def test_install_pak_extra_still_works(self):

@@ -144,77 +144,35 @@ class AirportTest(unittest.TestCase):
             self.assertEqual(list(t["image"]), airport.RIBI)
             self.assertTrue(set(("icon", "cursor")) <= set(t))
 
-    def test_heliport(self):
-        """ヘリポートの離着陸場（#1081）: 表と絵がスクリプトの出力と同じ、値は滑走路と同じ、丸と H は丁字・十字と 1 升だけ。"""
-        self.assertEqual(read(OBJ, "airport", "heliport", "heliport.yaml"), airport.heliport_table())
-        t = table("heliport", "heliport")
-        for k, v in airport.WAYS["runway"]["dat"].items():
-            self.assertEqual(t[k], v, k)
-        with Image.open(os.path.join(OBJ, "airport", "heliport", "heliport.png")) as im:
-            self.assertEqual(im.convert("RGB").tobytes(), airport.heliport_sheet().tobytes())
-        ring = sum(airport.PAD_WHITE_RING) / 2   # 外の白い丸の半径（升）
-        for ribi in range(16):
-            marked = airport.heliport_colour(ribi, 0.5 + ring * 0.7071, 0.5 + ring * 0.7071) == airport.EDGE_LINE
-            self.assertEqual(marked, ribi == 0 or bin(ribi).count("1") >= 3, ribi)
-            self.assertEqual(airport.heliport_colour(ribi, 0.5, 0.5) == airport.EDGE_LINE, marked, ribi)
-
-    def test_heliport_stop_circle(self):
-        # 停まる丸は、どの向きの駅でも升の中央に 1 つだけ（#1168。2026-12-25 のユーザーの決定）
-        self.assertEqual(model_value("heliport_stop", "STOP"), 0.5)
-        centres = ((0.5, 0.5),) * 4
-        radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
-        with Image.open(os.path.join(OBJ, "airport", "heliport_stop", "heliport_stop.png")) as im:
-            sheet = im.convert("RGB")
-        for i, (cu, cv) in enumerate(centres):
-            for k in range(32):
-                a = 2 * math.pi * k / 32
-                u, v = cu + radius * math.cos(a), cv + radius * math.sin(a)
-                r, g, b = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), round(128 + (u + v) * 64)))
-                self.assertTrue(r > 140 and r - b > 50, (i, k, (r, g, b)))
-
     def test_heavy_drone_freight_has_a_stop(self):
         """大型の貨物ドローンが積めるよう、ヘリポートの乗り場は貨物を受ける（#1169）。"""
-        for name in ("heliport_stop", "heliport_through"):
+        for name in ("heliport_single",):
             with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
                 self.assertRegex(f.read(), r"(?m)^enables_ware: 1$", name)
         for name in ("air_stop", "air_stop_large", "air_stop_large_busy"):   # 空港の停留所は貨物を受けない
             with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
                 self.assertNotIn("enables_ware", f.read(), name)
 
-    def test_heliport_end_box(self):
-        """端の升（つながる向きが 1 つ）だけに点線の四角がある（#1168）。"""
-        grid = [(i + 0.5) / 100 for i in range(100)]
-        for ribi in range(16):
-            on = [(u, v) for u in grid for v in grid if airport.pad_end_box(ribi, u, v)]
-            self.assertEqual(bool(on), bin(ribi).count("1") == 1, ribi)
-            for u, v in on:
-                self.assertEqual(airport.heliport_colour(ribi, u, v), airport.EDGE_LINE, (ribi, u, v))   # 道の絵に描かれている
-            if on:   # 四角は升の中央
-                for axis in zip(*on):
-                    self.assertAlmostEqual((min(axis) + max(axis)) / 2, 0.5, delta=0.011, msg=ribi)
-
-    def test_heliport_through_circle(self):
-        """通り抜けの乗り場の停まる丸は、行き止まりの乗り場と同じく升の中央に 1 つだけ（#1168）。"""
-        radius = (model_value("heliport_stop", "R0") + model_value("heliport_stop", "R1")) / 2 / 26.4
-        with Image.open(os.path.join(OBJ, "airport", "heliport_through", "heliport_through.png")) as im:
+    def test_heliport_single_mark(self):
+        """1 タイルの乗り場は、升の中央に白い輪・黄色い輪・H を持つ（#1197）。"""
+        with Image.open(os.path.join(OBJ, "airport", "heliport_single", "heliport_single.png")) as im:
             sheet = im.convert("RGBA")
+        def at(i, row, u, v):
+            return sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))[:3]
+        white = sum(model_value("heliport_single", "WHITE")) / 2 / 26.4   # 升の一辺は 26.4m
+        yellow = sum(model_value("heliport_single", "YELLOW")) / 2 / 26.4
         for i in range(2):   # 0 = 南北・1 = 東西
             for row in (0, 1):   # 夏・雪
+                hits = {"white": 0, "yellow": 0}
                 for k in range(32):
                     a = 2 * math.pi * k / 32
-                    u, v = 0.5 + radius * math.cos(a), 0.5 + radius * math.sin(a)
-                    r, g, b, _ = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
-                    self.assertTrue(r > 140 and r - b > 50, (i, row, k, (r, g, b)))
-                # 誘導の線の上の別の所に、2 つ目の丸が無い
-                for shift in (-0.45, -0.3, 0.3, 0.45):
-                    yellow = 0
-                    for k in range(32):
-                        a = 2 * math.pi * k / 32
-                        along, across = shift + radius * math.cos(a), radius * math.sin(a)
-                        u, v = (0.5 + across, 0.5 + along) if i == 0 else (0.5 + along, 0.5 + across)
-                        r, g, b, alpha = sheet.getpixel((i * 256 + round(128 + (u - v) * 128), row * 256 + round(128 + (u + v) * 64)))
-                        yellow += alpha > 0 and r > 140 and r - b > 50
-                    self.assertLess(yellow, 16, (i, row, shift))
+                    r, g, b = at(i, row, 0.5 + white * math.cos(a), 0.5 + white * math.sin(a))
+                    hits["white"] += min(r, g, b) > 150
+                    r, g, b = at(i, row, 0.5 + yellow * math.cos(a), 0.5 + yellow * math.sin(a))
+                    hits["yellow"] += r > 140 and r - b > 50
+                self.assertGreaterEqual(hits["white"], 28, (i, row, hits))   # 手前の小屋に少し隠れる
+                self.assertGreaterEqual(hits["yellow"], 30, (i, row, hits))
+                self.assertGreater(min(at(i, row, 0.5, 0.5)), 150, (i, row, "H の横棒"))
                 # 手前の隣の升（南と東）へは何も出ない
                 for y in range(192, 256):
                     for x in range(256):
@@ -338,8 +296,7 @@ class AirportTest(unittest.TestCase):
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("heliport_stop", "stop", 5, 4),
-                                         ("heliport_through", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
+        for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("heliport_single", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", f"1,1,{layouts}"))
             self.assertEqual(list(t["backimage"]), list(range(layouts)))
@@ -545,7 +502,7 @@ class AirportTest(unittest.TestCase):
             self.assertIn(o["name"], rows)
 
 
-LAYERED = ("air_floodlight", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_stop", "heliport_through", "air_paving", "air_tower")
+LAYERED = ("air_floodlight", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_paving", "air_tower")
 
 
 def pink_pixels(sheet, layered):
@@ -1072,7 +1029,16 @@ class ToolbarTest(unittest.TestCase):
         self.assertTrue(m, "AIRTOOLS の入口が無い")
         lines = re.findall(r"(?m)^toolbar\[%s\]\[\d+\]=(\S+)" % m.group(1), menu)
         self.assertEqual(lines, ["ways(16,0)", "ways(16,1)", "signs(16)", "general_tool[17],53,,16", "buildings(33,16)",
-                                 "buildings(34,16)", "buildings(35,16)"])
+                                 "buildings(34,16)", "buildings(35,16)", "scripts(airport)"])
+
+    def test_large_shoulder_button(self):
+        """路肩の道具のボタンは、description.tab の menu と icon が menuconf・絵の名前と合わないと、黙って消える。"""
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "tool", "large_shoulder", "description.tab"), encoding="utf-8") as f:
+            desc = dict(ln.strip().split("=", 1) for ln in f if "=" in ln and not ln.startswith("#"))
+        self.assertEqual(desc["menu"], "airport")
+        with open(os.path.join(root, "objects", "gui", "cursor_large_shoulder.dat"), encoding="utf-8") as f:
+            self.assertIn(f"Name={desc['icon']}\n", f.read())
 
 
 if __name__ == "__main__":

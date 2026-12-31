@@ -336,7 +336,7 @@ class SettRoadTest(unittest.TestCase):
         self.assertGreater(out[0, 0, 0], out[0, 0, 2])  # 上の半分は赤が青より上（灰色にならない）
 
     def test_level_per_object(self):
-        """石畳とコンクリートの道だけが level_setts。路面軌道の "setts" は pave のまま"""
+        """石畳の道と石の軌道だけが level_setts。土とコンクリートの道は粒を足す専用の関数（#1616）。路面軌道の "setts" は pave のまま"""
         chosen = {}
         for kind in ("road", "tram"):
             for name in os.listdir(os.path.join(ROOT, "infra", kind)):
@@ -347,14 +347,79 @@ class SettRoadTest(unittest.TestCase):
                     if "look" in spec:
                         chosen[name] = ami_way_hooks.road_level(spec["kind"], spec["look"])
         self.assertIn("pak256_tram_track", chosen)
-        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble", "pak256_road_concrete", "pak256_tram_track_cobble"})
-        self.assertEqual({n for n, f in chosen.items() if f is None}, {"pak256_road_dirt"})
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_setts}, {"pak256_road_cobble", "pak256_tram_track_cobble"})
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_dirt}, {"pak256_road_dirt"})
+        self.assertEqual({n for n, f in chosen.items() if f is ami_way_hooks.level_concrete}, {"pak256_road_concrete"})
 
     def test_city_road_order(self):
         """年代設定を切った地図は一覧の最初を使うので、舗装が city_road[0]。年は 1920 で切れ目なくつながる"""
         with open(os.path.join(ROOT, "config", "simuconf.tab"), encoding="utf-8") as f:
             rows = dict(line.strip().split(" = ", 1) for line in f if line.startswith("city_road["))
         self.assertEqual(rows, {"city_road[0]": "pak256_road_city,1920,2999", "city_road[1]": "pak256_road_cobble,0,1920"})
+
+
+class RoadGrainTest(unittest.TestCase):
+    """土の道とコンクリートの道の粒（#1616）"""
+
+    def test_steps_keep_hue_and_skip_clear_and_icons(self):
+        """3 色に同じ量（8 の倍数）だけ足し引きし、透明の色とアイコン・カーソルのセルは変えない"""
+        sheet = np.full((2 * CELL, 3 * CELL, 3), CLEAR, np.uint8)
+        sheet[:CELL] = (96, 80, 56)  # 土の色
+        sheet[CELL:] = (136, 136, 128)  # コンクリートの版の色
+        sheet[CELL:CELL + 100] = CLEAR
+        for level, row in ((ami_way_hooks.level_dirt, 0), (ami_way_hooks.level_concrete, CELL)):
+            with self.subTest(level.__name__):
+                before = sheet.copy()
+                if level is ami_way_hooks.level_concrete:
+                    before = ami_way_hooks.level_setts(before)
+                diff = level(sheet).astype(int) - before
+                self.assertGreater((diff[row:row + CELL] != 0).any(axis=2).mean(), 0.1)
+                self.assertEqual(int((diff % 8 != 0).sum()), 0)
+                self.assertTrue((diff == diff[..., :1]).all())
+                self.assertEqual(int((diff[:CELL, :2 * CELL] != 0).sum()), 0)
+                self.assertEqual(int((diff[CELL:CELL + 100] != 0).sum()), 0)
+
+    def test_tables_join_across_tiles(self):
+        """粒の表は隣の升のずれ（縦 64・横 128）で一致し、升の境で模様が切れない"""
+        for look, pick in ami_way_hooks.ROAD_GRAIN.items():
+            for aspect, strength in pick.items():
+                with self.subTest(look=look, aspect=aspect):
+                    table = ami_way_hooks.road_grain_table(look, aspect, strength)
+                    self.assertTrue(table.any())
+                    self.assertTrue((np.roll(table, ami_way_hooks.ROAD_GRAIN_TILE, (0, 1)) == table).all())
+
+    def test_stones_on_dark_slope_cell(self):
+        """わだちはセルの地の明るさから見分けるので、影になる坂の暗いセルにも小石と強い粒が付く"""
+        sheet = np.full((CELL, 4 * CELL, 3), (88, 72, 48), np.uint8)
+        sheet[:, 3 * CELL:] = (80, 64, 40)  # 暗い坂のセル
+        sheet[200:240, 3 * CELL:] = (64, 48, 32)  # その中のわだち
+        diff = ami_way_hooks.level_dirt(sheet).astype(int) - sheet
+        self.assertGreater((np.abs(diff[:, 3 * CELL:, 0]) >= 16).mean(), 0.05)
+        self.assertLessEqual(int(np.abs(diff[210:230, 3 * CELL:]).max()), 8)
+
+    def test_snow_keeps_white_and_one_step(self):
+        """雪の行は、土の道の白い雪を変えず、コンクリートの版の版の差を 1 段までにする（ひびを描くと升ごとの黒い筋になる）"""
+        sheet = np.full((8 * CELL, 3 * CELL, 3), CLEAR, np.uint8)
+        sheet[4 * CELL:] = (224, 232, 240)
+        self.assertTrue((ami_way_hooks.level_dirt(sheet) == sheet).all())
+        sheet[4 * CELL:] = (112, 112, 112)
+        diff = ami_way_hooks.level_concrete(sheet).astype(int) - ami_way_hooks.level_setts(sheet)
+        self.assertTrue(diff.any())
+        self.assertLessEqual(int(np.abs(diff).max()), 8)
+        grain = ami_way_hooks._grain_steps(sheet, "concrete")["grain"]
+        inside = (slice(4 * CELL, None), slice(None))
+        self.assertTrue((diff[inside][..., 0] == 8 * np.clip(grain[inside], -1, 1)).mean() > 0.95)
+
+    def test_chips_on_joint_edges(self):
+        """目地の線の縁には欠けが出る"""
+        sheet = np.full((CELL, 3 * CELL, 3), (136, 136, 128), np.uint8)
+        joint = sheet.copy()
+        joint[100::128] = (88, 88, 80)
+        with mock.patch.dict(ami_way_hooks.ROAD_GRAIN, {"concrete": dict(chip=2)}):
+            plain = ami_way_hooks.level_concrete(sheet).astype(int) - ami_way_hooks.level_setts(sheet)
+            cut = ami_way_hooks.level_concrete(joint).astype(int) - ami_way_hooks.level_setts(joint)
+        self.assertFalse(plain.any())
+        self.assertTrue(cut[99::128].any() or cut[101::128].any())
 
 
 class ConcreteRoadTest(unittest.TestCase):
@@ -466,7 +531,7 @@ class CommittedPavementTest(unittest.TestCase):
                 self.assertLess(found.get(ami_way_hooks.RED_AT_NIGHT, 0), sum(found.values()) * 0.01)
 
     def test_raised_leaf(self):
-        """起こした跳ね橋の路面が、粒の無い 5 の段（閉じた道の地より 1 段暗い。白線・欄干・桁を除いて、いちばん多い色）"""
+        """起こした跳ね橋の路面が、粒の無い 11 の段（下りた床 96 より 1 段暗い 88。欄干・桁を除いて、いちばん多い色）"""
         for road in ("city", "inter"):
             name = f"pak256_crossing_road_{road}_canal"
             with Image.open(os.path.join(ROOT, "infra", "crossing", name, name + ".png")) as image:
@@ -474,7 +539,22 @@ class CommittedPavementTest(unittest.TestCase):
             for row, col in ((1, 1), (1, 3), (3, 1), (3, 3)):  # 手前の桁（夏・雪 × 2 向き）
                 cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
                 top = max((n, c) for n, c in cell.getcolors(CELL * CELL) if c != CLEAR)[1]
-                self.assertEqual([v >> 3 for v in top], [5, 5, 5], (name, row, col))
+                self.assertEqual([v >> 3 for v in top], [11, 11, 11], (name, row, col))
+
+    def test_lowered_deck(self):
+        """下りた跳ね橋の床は道の種類によらない灰色 96（夏と雪。夏は白線が無い）で、奥の端（絵の上半分）に継ぎ目の板 128 がある（#1657）"""
+        for road in ("city", "inter"):
+            name = f"pak256_crossing_road_{road}_canal"
+            with Image.open(os.path.join(ROOT, "infra", "crossing", name, name + ".png")) as image:
+                sheet = image.convert("RGB")
+            for row, col in ((0, 0), (0, 2), (2, 0), (2, 2)):  # 奥の絵の下りた床（夏・雪 × 南北・東西）
+                cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
+                colors = [(n, c) for n, c in cell.getcolors(CELL * CELL) if c != CLEAR]
+                self.assertEqual(max(colors)[1], (96, 96, 96), (name, row, col))
+                if row == 0:
+                    self.assertEqual(sum(n for n, c in colors if min(c) > 200), 0, (name, col))
+                    far = cell.crop((0, 0, CELL, CELL // 2)).getcolors(CELL * CELL)
+                    self.assertGreater(sum(n for n, c in far if c == (128, 128, 128)), 100, (name, col))
 
     def test_canal_water_is_as_bright_on_slopes(self):
         """運河の水面は、坂（橋の端も）の途中でも平らな升と同じ明るさ（違うと、坂の上と下の境が線に見える。#1276）"""

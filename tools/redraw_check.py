@@ -125,6 +125,7 @@ SCRIPTS = (
     "objects/ground/temperate/draw_ground.py",
     "objects/gui/draw_gui.py",
     "objects/industry/coal_chain/draw_industry.py",
+    "objects/industry/food_chain/draw_food_chain.py",
     "objects/industry/oil_chain/draw_oil_chain.py",
     "objects/industry/steel_chain/draw_steel_chain.py",
     "objects/industry/wood_chain/draw_wood_chain.py",
@@ -173,6 +174,7 @@ LIBRARIES = (
     "objects/gui/logo.py",
     "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）（draw_gui.py・blender/render_construction.py が読む）
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
+    "objects/industry/food_chain/grain_field_art.py",  # 穀物の農場の畑の絵（draw_food_chain.py が読む）
     "objects/industry/industry_art.py",
     "objects/power/power_layout.py",  # 送電線の寸法・電線の高さ（draw_power.py・blender/ のモデルが読む）
     "objects/scenery/decor/ground_decor.py",  # 地面の飾りの坂への投影（fields/ の draw_fields.py が読む）

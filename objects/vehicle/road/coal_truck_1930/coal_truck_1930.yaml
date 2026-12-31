@@ -46,6 +46,16 @@ freightimage:     # 積み荷ごとの絵（番号は下の freightimagetype の
     e: coal_truck_1930.2.5
     ne: coal_truck_1930.2.6
     nw: coal_truck_1930.2.7
+  2:
+    s: coal_truck_1930.3.0
+    w: coal_truck_1930.3.1
+    sw: coal_truck_1930.3.2
+    se: coal_truck_1930.3.3
+    n: coal_truck_1930.3.4
+    e: coal_truck_1930.3.5
+    ne: coal_truck_1930.3.6
+    nw: coal_truck_1930.3.7
 freightimagetype: # どの積み荷にどの絵を使うか（貨物の名前）
   0: Kohle
   1: Eisenerz
+  2: grain
