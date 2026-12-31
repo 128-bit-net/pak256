@@ -82,8 +82,11 @@ function is_diag(k) {
   return (r1 == back || r2 == back) && r1 != rot4(rot4(rot4(r))) && r2 != rot4(r);
 }
 
+// 停留所・建物・車庫のある升。道を撤去すると建物ごと消えるので、触らない
+function occupied(t) { return t.find_object(mo_building) != null || t.find_object(mo_depot_air) != null; }
+
 // start からつながる大型の誘導路と滑走路の升（鍵の順に並べる）
-function collect(start) {
+function collect(pl, start) {
   local seen = { [start] = true }, todo = [start], i = 0;
   while (i < todo.len()) {
     local p = todo[i++], r = cell(p).r;
@@ -92,7 +95,7 @@ function collect(start) {
       local q = p + DK[d];
       if (q in seen) continue;
       local c = cell(q);
-      if (c == null || !is_core(c.n) || (c.r & opp(d)) == 0) continue;
+      if (c == null || !is_core(c.n) || (c.r & opp(d)) == 0 || !mine(pl, c)) continue;
       seen[q] <- true;
       todo.append(q);
     }
@@ -120,8 +123,15 @@ function plan(cores) {
   // 通り抜ける向き（軸）のある升の脇
   foreach (p in cores) {
     if (p in diag) continue;
-    local r = cell(p).r, axis = (r & 5) == 5 ? 5 : ((r & 10) == 10 ? 10 : 0);
-    if (axis == 0 && !is_bend(r) && r != 0) axis = (r == 1 || r == 4) ? 5 : 10;   // 行き止まり
+    local r = cell(p).r, along = r;
+    // 滑走路の向きは、隣の滑走路の升へのつながりだけで決める（端の升から誘導路が直角に出ても、向きは変わらない）
+    if (cell(p).n == RUNWAY) {
+      along = 0;
+      foreach (d in DS) { local c = cell(p + DK[d]); if ((r & d) != 0 && c != null && c.n == RUNWAY) along = along | d; }
+      if (along == 0) along = r;
+    }
+    local axis = (along & 5) == 5 ? 5 : ((along & 10) == 10 ? 10 : 0);
+    if (axis == 0 && !is_bend(along) && along != 0) axis = (along == 1 || along == 4) ? 5 : 10;   // 行き止まり
     if (axis == 0) continue;
     foreach (d in DS) {
       if ((d & axis) != 0 || (r & d) != 0) continue;
@@ -130,6 +140,16 @@ function plan(cores) {
       put(q, role_of(p, d));
       if (!(p in gen)) gen[p] <- {};
       gen[p][d] <- q;
+    }
+    // 滑走路の端の升を誘導路が直角に通り抜けるとき、滑走路の先の側は誘導路の路肩でつなぐ
+    local d = opp(along), perp = 15 & ~axis;
+    if (cell(p).n == RUNWAY && (along == 1 || along == 2 || along == 4 || along == 8) && (r & perp) == perp) {
+      local q = p + DK[d];
+      if (cell(q) != null && !core_at(q)) {
+        put(q, (screen(d) == 1 || screen(d) == 8) ? "nw" : "se");
+        if (!(p in gen)) gen[p] <- {};
+        gen[p][d] <- q;
+      }
     }
   }
   // 脇の列どうしをつなぐ
@@ -182,7 +202,7 @@ function shoulders_around(pl, cores, out) {
   ks.sort();
   foreach (q in ks) {
     local c = cell(q);
-    if (c == null || !is_shoulder(c.n) || !mine(pl, c)) continue;
+    if (c == null || !is_shoulder(c.n) || !mine(pl, c) || occupied(c.t)) continue;
     local other = false;
     if (!(q in out)) foreach (o in N8) if (core_at(q + o) && !((q + o) in mineset)) { other = true; break; }
     if (!other) list.append(q);
@@ -190,14 +210,21 @@ function shoulders_around(pl, cores, out) {
   return list;
 }
 
-// 路肩を敷けない升の理由（敷けるなら null）。z は元の誘導路の高さ
-function blocked(pl, c, z) {
+// 升 q の周りに、同じ高さの大型の誘導路・滑走路があるか
+function level(q, c) {
+  foreach (o in N8) if (core_at(q + o) && cell(q + o).t.z == c.t.z) return true;
+  return false;
+}
+
+// 路肩を敷けない升の理由（敷けるなら null）
+function blocked(pl, q) {
+  local c = cell(q);
   if (c.n != null && !is_shoulder(c.n)) return "ほかの道 / other way";
   if (c.n == null && c.t.has_ways()) return "ほかの道 / other way";
   if (c.n != null && !mine(pl, c)) return "ほかの会社 / other company";
   if (c.t.is_water()) return "水 / water";
-  if (c.t.get_slope() != 0 || c.t.z != z) return "坂・段差 / slope";
-  if (c.t.find_object(mo_building) != null) return "建物 / building";
+  if (c.t.get_slope() != 0 || !level(q, c)) return "坂・段差 / slope";
+  if (occupied(c.t)) return "建物 / building";
   return null;
 }
 
@@ -207,17 +234,18 @@ function work(pl, pos, keys) {
   rot = rotation();
   local p0 = key(pos.x, pos.y), c0 = cell(p0);
   if (c0 == null || !is_core(c0.n)) return "大型の誘導路か大型の滑走路をクリックする / Click a large taxiway or large runway";
-  local cores = collect(p0);
+  if (!mine(pl, c0)) return "ほかの会社の誘導路・滑走路には敷かない / Not your taxiway or runway";
+  local cores = collect(pl, p0);
   // 誘導路・滑走路の升が、路肩へ向くつながりを持っていたら（路肩の上に引いたとき）、その路肩を外して切る
   local cut = 0;
   foreach (p in cores) {
     foreach (d in DS) {
       if ((cell(p).r & d) == 0) continue;
       local q = p + DK[d], c = cell(q);
-      if (c != null && is_shoulder(c.n) && mine(pl, c)) { remove_way(pl, c); delete cells[q]; cut++; }
+      if (c != null && is_shoulder(c.n) && mine(pl, c) && !occupied(c.t)) { remove_way(pl, c); delete cells[q]; cut++; }
     }
   }
-  if (cut > 0) { cells = {}; cores = collect(p0); }
+  if (cut > 0) { cells = {}; cores = collect(pl, p0); }
   local info = plan(cores), out = info.out;
   if (keys & 2) {
     local n = 0;
@@ -240,9 +268,8 @@ function work(pl, pos, keys) {
   local ks = [];
   foreach (q, v in out) ks.append(q);
   ks.sort();
-  local z = cell(cores[0]).t.z;
   foreach (q in ks) {
-    local bad = blocked(pl, cell(q), z);
+    local bad = blocked(pl, q);
     if (bad == null) continue;
     skip[q] <- true;
     nskip++;
@@ -275,7 +302,12 @@ function work(pl, pos, keys) {
   }
   // 両隣が敷けず、1 升だけ残った所は道を引けない。敷けなかった升に数える
   local alone = 0;
-  foreach (q in ks) if (!(q in skip) && !is_shoulder(cell(q).n)) alone++;
+  foreach (q in ks) {
+    if (q in skip || is_shoulder(cell(q).n)) continue;
+    local next = false;
+    foreach (d in DS) if ((out[q].dirs & d) != 0 && (q + DK[d]) in out && !((q + DK[d]) in skip)) next = true;
+    if (!next) alone++;
+  }
   local msg = "";
   if (info.diag > 0) msg += "斜めの升 " + info.diag + " 個は路肩を敷かない / " + info.diag + " diagonal tiles left without shoulders";
   local left = nskip + alone + info.lone;

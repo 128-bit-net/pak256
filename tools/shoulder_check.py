@@ -2,7 +2,7 @@
 
     python -X utf8 tools/shoulder_check.py --env <検証環境> --port 47800 straight-0 bend-0
 
-場面の名前は shoulder_scenes.all_scenes() と obstacle・air・rotate（省くと全部。rotate は地図を回すので最後。air は 2 分ほど。ほかの場面と同じ地図の 60〜170,100 を使うので 1 つだけで流す）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
+場面の名前は shoulder_scenes.all_scenes() と cut・obstacle・air・rotate（省くと全部。rotate は地図を回すので最後。air は 2 分ほど。ほかの場面と同じ地図の 60〜170,100 を使うので 1 つだけで流す）。場面ごとに、大型の誘導路と滑走路を引き、道具を 2 回流して形を
 shoulder_scenes の表と比べ、費用を読み、Ctrl で外して路肩が残らないこと、誘導路と滑走路のつながりが変わらないことを確かめる。
 --shot <フォルダ> を付けると、場面ごとに敷いた後の画面を撮る。
 """
@@ -22,9 +22,9 @@ COST = {"runway_shoulder": 200, "taxiway_shoulder": 100}  # 1 升の建設費（
 STEPS = ((1, 0, -1), (2, 1, 0), (4, 0, 1), (8, -1, 0))  # 向きの 1 ビットと、その隣の升
 
 
-def find_origin(g, start):
-    """地面が平らで何も無い SPAN 四方を、(start, start) から東へ探す。"""
-    code = (f"for(local ox={start}; ox<480; ox+={SPAN}) for(local oy=40; oy<470; oy+={SPAN}) {{ local ok=true; "
+def find_origin(g):
+    """地面が平らで何も無い SPAN 四方を、西北から南へ、次に東へ探す（敷いた場面の所は空き地でないので飛ばされる）。"""
+    code = (f"for(local ox=40; ox<480; ox+={SPAN}) for(local oy=40; oy<470; oy+={SPAN}) {{ local ok=true; "
             f"for(local x=ox; x<ox+{SPAN} && ok; x++) for(local y=oy; y<oy+{SPAN} && ok; y++) {{ "
             "local t=square_x(x,y).get_ground_tile(); "
             "if (t.z!=0 || t.get_slope()!=0 || t.is_water() || t.has_ways() || t.find_object(mo_building)!=null) ok=false } "
@@ -52,9 +52,16 @@ def dump(g, ox, oy):
 def lay(g, ox, oy, core):
     cx, cy = ox + SPAN // 2, oy + SPAN // 2
     for way, x1, y1, x2, y2 in core:
+        if way == ss.REMOVE:
+            for x in range(min(x1, x2), max(x1, x2) + 1):
+                for y in range(min(y1, y2), max(y1, y2) + 1):
+                    r = g.sq(f"local p = coord3d({cx + x},{cy + y},0); return command_x(tool_remove_way).work(player_x(0), p, p, \"\" + wt_air)")
+                    if r not in ("None", ""):
+                        raise RuntimeError(f"core を撤去できない {x},{y}: {r}")
+            continue
         r = g.sq(f"return command_x(tool_build_way).work(player_x(0), coord3d({cx + x1},{cy + y1},0), "
                  f"coord3d({cx + x2},{cy + y2},0), \"{way}\")")
-        if r != "None":
+        if r not in ("None", ""):  # 空の戻りは、滑走路の升から引くとき。敷けたかは後の表で見る
             raise RuntimeError(f"core を敷けない {way} {x1},{y1}-{x2},{y2}: {r}")
 
 
@@ -78,13 +85,13 @@ def frame(sc, cx, cy):
     return cx + (min(xs) + max(xs)) // 2, cy + (min(ys) + max(ys)) // 2, zoom
 
 
-def check(g, head, name, kind, n, start, shot_dir, fails):
+def check(g, head, name, kind, n, shot_dir, fails):
     sc = ss.scene(kind, n)
-    ox, oy = find_origin(g, start)
+    ox, oy = find_origin(g)
     lay(g, ox, oy, sc["core"])
     cx, cy = ox + SPAN // 2, oy + SPAN // 2
     before = dump(g, ox, oy)
-    way, x1, y1 = sc["core"][0][0], sc["core"][0][1], sc["core"][0][2]
+    x1, y1 = sc["click"]
 
     def bad(msg):
         fails.append(f"{name}: {msg}")
@@ -98,7 +105,7 @@ def check(g, head, name, kind, n, start, shot_dir, fails):
     if shot_dir:
         g.settle(3)
         g.capture_at(os.path.join(shot_dir, f"{name}.png"), *frame(sc, cx, cy))
-    last = sc["core"][-1]
+    last = next(c for c in reversed(sc["core"]) if c[0] != ss.REMOVE)
     r2 = run_tool(g, head, cx + last[3], cy + last[4], 0)
     c2 = spent(g)
     second = dump(g, ox, oy)
@@ -135,7 +142,6 @@ def check(g, head, name, kind, n, start, shot_dir, fails):
     after = dump(g, ox, oy)
     if after != before:
         bad(f"Ctrl の後が敷く前と違う（{r3!r}）: " + str({k: (before.get(k), after.get(k)) for k in set(before) | set(after) if before.get(k) != after.get(k)}))
-    return ox
 
 
 # ほかの物の脇。東西の大型の誘導路の脇の升に、道路・建物・坂・ほかの会社の路肩を置く（座標は場面の中心から）
@@ -155,8 +161,8 @@ def objects(g, cx, cy):
                 "s+=t.z+\"/\"+t.get_slope()+(t.find_object(mo_building)!=null?\"B\":\"\")+(r?\"R\"+r.get_dirs():\"\")+\" \" } return s", timeout=60)
 
 
-def check_obstacle(g, head, start, shot_dir, fails):
-    ox, oy = find_origin(g, start)
+def check_obstacle(g, head, shot_dir, fails):
+    ox, oy = find_origin(g)
     cx, cy = ox + SPAN // 2, oy + SPAN // 2
 
     def at(p):
@@ -220,7 +226,6 @@ def check_obstacle(g, head, start, shot_dir, fails):
         bad("Ctrl の後が敷く前と違う")
     if objects(g, cx, cy) != things:
         bad("Ctrl で道路・建物・坂が変わった")
-    return ox
 
 
 # 飛行機の走り。tools/vehicle_check/air.nut の空港 2 つを大型の誘導路・滑走路で建て、道具で路肩を敷いてから 1 機を往復させる
@@ -274,6 +279,26 @@ def check_air(g, head, shot_dir, fails):
         bad(f"往復しない: {visits}")
 
 
+def check_cut(g, head, fails):
+    """路肩を敷いた誘導路から、路肩の上を通して枝を引き、敷き直すと路肩がつながらず三差路の形になることを見る。"""
+    ox, oy = find_origin(g)
+    cx, cy = ox + SPAN // 2, oy + SPAN // 2
+    sc = ss.scene("tee", 0)
+    lay(g, ox, oy, sc["core"][:1])
+    x, y = sc["core"][0][1], sc["core"][0][2]
+    run_tool(g, head, cx + x, cy + y, 0)
+    lay(g, ox, oy, sc["core"][1:])
+    run_tool(g, head, cx + x, cy + y, 0)
+    now = dump(g, ox, oy)
+    wrong = [f"{k} {now.get(k, ('無し',))[:2]}（表は {sorted(names)} {dirs}）" for k, (names, dirs) in sc["expect"].items()
+             if k not in now or now[k][0] not in names or now[k][1] != dirs or now[k][2]]
+    wrong += [f"誘導路が路肩とつながった {k} {v[:2]}" for k, v in now.items() if k == (1, 0) and v[1] != 10]
+    print(f"[cut] 原点 {ox},{oy}: 表と違う {len(wrong)}", flush=True)
+    if wrong:
+        fails.append(f"cut: {wrong[:4]}")
+        print(f"  NG {wrong[:4]}", flush=True)
+
+
 ROTATE_BUTTON = (1519, 23)  # 上の道具の帯の「地図を回す」（画面 1600x900）
 
 
@@ -282,19 +307,18 @@ def rotation(g):
     return (0 if y == 0 else 3) if x == 0 else (1 if y == 0 else 2)
 
 
-def check_rotate(g, head, start, shot_dir, fails):
+def check_rotate(g, head, shot_dir, fails):
     """回転 0 で敷いた場面を、地図を 1 回ずつ回して敷き直し、名前と向きが画面の側の表と合うことを見る（#1493）。"""
     scenes = []
     for name, kind, n in ss.all_scenes():
         if kind == "diag":
             continue
-        ox, oy = find_origin(g, start)
-        start = ox + SPAN
+        ox, oy = find_origin(g)
         sc = ss.scene(kind, n)
         lay(g, ox, oy, sc["core"])
         cx, cy = ox + SPAN // 2, oy + SPAN // 2
         mid = frame(sc, cx, cy)
-        scenes.append((name, kind, n, ox, oy, (cx + sc["core"][0][1], cy + sc["core"][0][2]), mid))
+        scenes.append((name, kind, n, ox, oy, (cx + sc["click"][0], cy + sc["click"][1]), mid))
         run_tool(g, head, *scenes[-1][5], 0)
 
     def shot(name, mid):
@@ -335,21 +359,23 @@ def main():
     ap.add_argument("scenes", nargs="*")
     args = ap.parse_args()
     head = open(TOOL, encoding="utf-8").read()
-    want = [s for s in ss.all_scenes() + [("obstacle", None, 0), ("air", None, 1), ("rotate", None, 2)] if not args.scenes or s[0] in args.scenes]
+    want = [s for s in ss.all_scenes() + [("cut", None, 0), ("obstacle", None, 0), ("air", None, 1), ("rotate", None, 2)] if not args.scenes or s[0] in args.scenes]
     shot = args.shot and game.host_path(args.shot)
     if shot:
         os.makedirs(shot, exist_ok=True)
-    fails, start = [], 40
+    fails = []
     with game.Game(args.env, args.save, args.port, drive=args.drive) as g:
         for name, kind, n in want:
             if name == "rotate":
-                check_rotate(g, head, start, shot, fails)
+                check_rotate(g, head, shot, fails)
+            elif name == "cut":
+                check_cut(g, head, fails)
             elif name == "air":
                 check_air(g, head, shot, fails)
             elif kind is None:
-                start = check_obstacle(g, head, start, shot, fails) + SPAN
+                check_obstacle(g, head, shot, fails)
             else:
-                start = check(g, head, name, kind, n, start, shot, fails) + SPAN
+                check(g, head, name, kind, n, shot, fails)
     print(f"[shoulder_check] 場面 {len(want)}、失敗 {len(fails)}")
     sys.exit(1 if fails else 0)
 

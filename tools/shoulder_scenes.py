@@ -51,6 +51,23 @@ MOUTH = {
                "0,1 rN E", "1,1 rN WS", "3,1 rN ES", "4,1 rN EW", "5,1 rN EW", "6,1 rN W",
                "1,2 tE N", "3,2 tW N", "3,-2 tE S", "5,-2 tW S"],
 }
+# 滑走路の端の口。本体は滑走路の端から直角に引かせないが、口のある滑走路を口まで撤去して縮めると、この形になる
+REMOVE = "remove"
+# 滑走路の西の端から、誘導路が南へ直角に出る
+END_L = {
+    "core": [(R, -2, 0, 4, 0), (T, 0, 0, 0, 2), (REMOVE, -2, 0, -1, 0)],
+    "expect": ["0,-1 rS E", "1,-1 rS EW", "2,-1 rS EW", "3,-1 rS EW", "4,-1 rS W",
+               "1,1 rN ES", "2,1 rN EW", "3,1 rN EW", "4,1 rN W",
+               "1,2 tW N", "-1,1 tE S", "-1,2 tE N"],
+}
+# 滑走路の西の端を、誘導路が南北に通り抜ける
+END_T = {
+    "core": [(R, -2, 0, 4, 0), (T, 0, -2, 0, 2), (REMOVE, -2, 0, -1, 0)],
+    "expect": ["1,-1 rS EN", "2,-1 rS EW", "3,-1 rS EW", "4,-1 rS W",
+               "1,1 rN ES", "2,1 rN EW", "3,1 rN EW", "4,1 rN W",
+               "1,-2 tW S", "1,2 tW N",
+               "-1,-2 tE S", "-1,-1 tE NS", "-1,0 tE NS", "-1,1 tE NS", "-1,2 tE N"],
+}
 # 斜め（曲がりが交互に続く）を含む。路肩はまっすぐな所と、斜めの区間の両端の丸め（外側の端の物）だけ
 DIAG = {
     "core": [(T, 0, 0, 2, 0), (T, 2, 0, 2, 1), (T, 2, 1, 3, 1), (T, 3, 1, 3, 2), (T, 3, 2, 4, 2), (T, 4, 2, 4, 3),
@@ -59,9 +76,10 @@ DIAG = {
                "6,3 tS E", "7,3 tS EW", "8,3 tS W", "5,5 oN E", "6,5 tN EW", "7,5 tN EW", "8,5 tN W"],
 }
 
-BASE = {"straight": STRAIGHT, "bend": BEND, "tee": TEE, "cross": CROSS, "mouth": MOUTH}
-ROTATIONS = {"straight": 2, "bend": 4, "tee": 4, "cross": 1, "mouth": 2}
-NAMES_JA = {"straight": "まっすぐ", "bend": "曲がり", "tee": "三差路", "cross": "十字", "mouth": "滑走路の口"}
+BASE = {"straight": STRAIGHT, "bend": BEND, "tee": TEE, "cross": CROSS, "mouth": MOUTH, "endl": END_L, "endt": END_T, "diag": DIAG}
+ROTATIONS = {"straight": 2, "bend": 4, "tee": 4, "cross": 1, "mouth": 2, "endl": 4, "endt": 4, "diag": 4}
+NAMES_JA = {"straight": "まっすぐ", "bend": "曲がり", "tee": "三差路", "cross": "十字", "mouth": "滑走路の口",
+            "endl": "滑走路の端の口（直角）", "endt": "滑走路の端の口（通り抜け）", "diag": "斜め"}
 
 
 def rot_xy(x, y, n):
@@ -96,7 +114,7 @@ def parse(entry, n, view=0):
 
 def scene(name, n=0, view=0):
     """場面 name を n × 90 度（時計回り）回した {core: […], expect: {(x, y): (名前の組, 向き)}}。"""
-    s = BASE.get(name) or {"diag": DIAG}[name]
+    s = BASE[name]
     core = []
     for way, x1, y1, x2, y2 in s["core"]:
         a, b = rot_xy(x1, y1, n), rot_xy(x2, y2, n)
@@ -107,9 +125,10 @@ def scene(name, n=0, view=0):
         for e in s["expect"]:
             x, y, names, dirs = parse(e, n, view)
             expect[(x, y)] = (names, dirs)
-    return {"core": core, "expect": expect}
+    # click は道具を押す升（撤去で無くなる升を避ける）
+    click = core[1 if any(c[0] == REMOVE for c in core) else 0][3:5]
+    return {"core": core, "expect": expect, "click": click}
 
 
 def all_scenes():
-    out = [(f"{k}-{n}", k, n) for k, cnt in ROTATIONS.items() for n in range(cnt)]
-    return out + [("diag-0", "diag", 0)]
+    return [(f"{k}-{n}", k, n) for k, cnt in ROTATIONS.items() for n in range(cnt)]

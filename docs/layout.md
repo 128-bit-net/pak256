@@ -128,7 +128,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `install_local.py` | 組んだ pak か配布の zip を、テストプレイのフォルダの `pak256/` に入れる（[game-check.md](game-check.md)） |
 | `pakimage.py` | 組んだ pak の画像をゲームを起動せずに取り出して見る（[game-check.md](game-check.md) の「pak の中の画像を見る」）。Pillow が要る |
 | `test_pakimage.py` | `pakimage.py` の検査（pak の読み方。makeobj があれば、組んで取り出した画素が元の PNG と合うことも） |
-| `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
+| `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`tool/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
 | `check_zip.py` | 配布の zip の実物の中身と、起動に要る道・`simuconf.tab` の道路名の検査（下の「配布の zip の検査」。CI で流す） |
 | `source_zip.py` | `build/dat/`・`build/dat_infra/` の dat と PNG を、makeobj だけで pak を組める zip にまとめる（下の「makeobj だけで組む zip」） |
 | `source_readme.txt` | makeobj だけで組む zip の `readme.txt` の元 |
@@ -590,7 +590,7 @@ python -X utf8 tools/source_zip.py <版の名前> --check
 
 - `dist/source/pak256-<版の名前>-source.zip` を作る。`dist/` の直下に置かないのは、artifact `pak256-zip`（`dist/*.zip`）に混ざらないようにするため。
 - 中身は、`build/dat/`（`objects/` の下）と `build/dat_infra/`（`infra/` の下）の dat と PNG、全部の pak を組む `build.bat`・`build.sh`、`readme.txt`（`tools/source_readme.txt`）、許諾の文と作者の一覧。
-- `config/`・`text/`・`sound/`・`demo.sve` は入れない。pak に組まないファイルで、配布の zip にある。
+- `config/`・`text/`・`sound/`・`tool/`・`demo.sve` は入れない。pak に組まないファイルで、配布の zip にある。
 - スクリプトは `build.py` と同じく、`.dat` を名前の順に渡し、`Warning`・`ERROR` の行で止まる。
 - `--check` は zip を空のフォルダに広げて組み、`build/pak/` とバイトまで比べる。CI ではタグのときだけ付ける。PR では `test_source_zip.py` が小さい物で同じことを見る。
 - CI の artifact は `pak256-source-zip`。大きさは約 160MB（2026-12-29。ほとんどが描いたシートの PNG）。
