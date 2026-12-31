@@ -12,6 +12,7 @@ text/                 物の名前の訳と街の名前（#10）
 sound/                車両と産業の効果音と sound.tab（sound.md。#175）
 demo/                 初期マップ demo.sve（下の「初期マップ」。#79）
 left_traffic/         左側通行用の差し替えの絵（配布の zip に入れない。下の「左側通行の差し替え pak」。#1553）
+tool/                 ゲームで使うスクリプトの道具（配布の zip の pak256/tool/。大型の路肩は airport.md。#1632）
 tools/                道具（下の「道具」）
 docs/                 文書（README に載せる画像は docs/images/）
 site/                 公開する説明書のサイトの元（下の「公開のサイト」。#200）
@@ -554,6 +555,7 @@ pak256/*.pak            build/pak/ の pak（objects/ と infra/ の物）
 pak256/config/          config/ の中身
 pak256/text/            text/ の中身
 pak256/sound/           sound/ の中身
+pak256/tool/            tool/ の中身（ゲームのスクリプトの道具）
 pak256/demo.sve         demo/demo.sve（初期マップ）
 pak256/readme.txt       遊ぶ人向けの説明（tools/zip_readme.txt）
 pak256/LICENSE.md

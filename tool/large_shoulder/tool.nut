@@ -145,9 +145,9 @@ function plan(cores) {
       }
     }
   }
-  // 曲がりの外側の端（内の隅は、上の列のつながりでできる）
+  // 曲がりの外側の端（内の隅は、上の列のつながりでできる）。斜めの升は脇の列を持たないので、付くのは斜めの区間の両端で
+  // まっすぐの列から続く側だけ（端が丸く終わる）
   foreach (p in cores) {
-    if (p in diag) continue;
     local r = cell(p).r;
     if (!is_bend(r) || cell(p).n != TAXI) continue;
     foreach (d in DS) {

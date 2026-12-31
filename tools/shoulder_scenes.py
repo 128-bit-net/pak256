@@ -51,11 +51,12 @@ MOUTH = {
                "0,1 rN E", "1,1 rN WS", "3,1 rN ES", "4,1 rN EW", "5,1 rN EW", "6,1 rN W",
                "1,2 tE N", "3,2 tW N", "3,-2 tE S", "5,-2 tW S"],
 }
-# 斜め（曲がりが交互に続く）を含む。斜めの升のまわりの路肩は、まっすぐな所だけ
+# 斜め（曲がりが交互に続く）を含む。路肩はまっすぐな所と、斜めの区間の両端の丸め（外側の端の物）だけ
 DIAG = {
     "core": [(T, 0, 0, 2, 0), (T, 2, 0, 2, 1), (T, 2, 1, 3, 1), (T, 3, 1, 3, 2), (T, 3, 2, 4, 2), (T, 4, 2, 4, 3),
              (T, 4, 3, 5, 3), (T, 5, 3, 5, 4), (T, 5, 4, 8, 4)],
-    "expect": None,  # 表は決めず、shoulder_check.py の「壊さない」の確かめだけをする
+    "expect": ["0,-1 tS E", "1,-1 tS EW", "2,-1 oS W", "0,1 tN E", "1,1 tN W",
+               "6,3 tS E", "7,3 tS EW", "8,3 tS W", "5,5 oN E", "6,5 tN EW", "7,5 tN EW", "8,5 tN W"],
 }
 
 BASE = {"straight": STRAIGHT, "bend": BEND, "tee": TEE, "cross": CROSS, "mouth": MOUTH}
