@@ -639,7 +639,10 @@ push の前に、次の 1 行で流す物を選んで流す（名前からは分
 python -X utf8 tools/pick_tests.py
 ```
 
-- 選ぶのは、変えたテスト・名前の合うテスト・そのファイルを読むテスト（表 `tools/pick_tests_reads.json`）・いつも流す `test_doc_code.py`・`test_text.py` と、記録の画像の大きさ・docs-lint・初期マップの街の車の値。dat や pak を読む道具を変えたときは、pak を組んで `check_names.py` も流す。redraw は流さないので、CI の代わりにはしない。
+- 選ぶのは、変えたテスト・名前の合うテスト・そのファイルを読むテスト（表 `tools/pick_tests_reads.json`）・いつも流す `test_doc_code.py`・`test_text.py` と、記録の画像の大きさ・docs-lint・初期マップの街の車の値。redraw は流さないので、CI の代わりにはしない。
+- 物の表・dat（`objects/`・`infra/` の `.yaml`・`.dat`）、`demo/demo.sve`、`config/simuconf.tab`、それを読む道具を変えたときは、pak を 1 回組み、CI の `build` ジョブが組んだ pak で流す検査（`check_names.py`・`check_demo.py`・`package.py` → `check_zip.py`・`source_zip.py`・`load_check.py` の直に読む方）を並べて流す。合わせて約 40 秒（2026-12-31 の手元。`build.py` が 33 秒）。作った zip は消す。絵・文書だけの変更では流さない。
+  - `way.json` だけの変更では流さない。`build.py` は `way.json` を読まず、pak になるのは隣の `.dat` と `.png`。`way.json` と `.dat` の食い違いは `test_ami_way.py` が見る。
+  - `build` ジョブのほかの検査: `lint_config.py`・`left_traffic.py` は同じ名前のテストが実物を見る。`demo_citycar.py` は pak を組まずに流す。`grain_check.py`（警告だけ）と、`load_check.py` の本体に読ませる方（`--sim`。画面なしの Linux の本体が要る）は手元では流さない。`build` ジョブに検査を足したら、`pick_tests.py` の `PAK_CHECKS` か `test_pick_tests.py` の `ELSEWHERE` に書く（書かないと `test_pick_tests.py` が落ちる）。
 - 新しい `obj` の種類を足すときは、`tools/pak_meta.py` の `KINDS`・`tools/checkmap.py` の `PLACED` か `EXCLUDED`・`tools/test_dat_cells.py` の `NOT_PICTURES`（数のキーが絵のキーに見えるとき）も直す。
 - 表は、テストが実際に開いたファイルの記録。テストを足した・読むファイルを広げたときは、`python -X utf8 tools/pick_tests.py --record` で作り直してコミットする（全部のテストを流すので数分かかる）。作り直す前でも、表に無いテストは中身の文字列で選ぶ。
 - 絵・表・描くスクリプトを変えると、広く読むテスト（`test_redraw_select.py`・`test_stations.py` など）も選ばれて、数分かかる。
