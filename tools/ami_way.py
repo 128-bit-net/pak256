@@ -511,6 +511,23 @@ def level_sheet(sheet, mask=None, level=greys.level_steps, outside=None):
     Image.fromarray(out).save(sheet)
 
 
+def tint_sheet(sheet, mask):
+    """シートの、部品のマスク mask（ami_way_deck.own_mask の白）の画素を会社の色にする（playercolor.tint）。"""
+    import numpy as np
+    from PIL import Image
+
+    import playercolor
+
+    if not os.path.isfile(mask):
+        die(f"会社の色のマスクが描かれていない: {mask}")
+    with Image.open(sheet) as img:
+        rgb = np.asarray(img.convert("RGB"))
+    with Image.open(mask) as img:
+        own = np.asarray(img.convert("RGB"))
+    own = (own[..., 0] >= 128) & (own[..., 0] == own[..., 2])   # 透明の色（231,255,255）は白に近いので除く
+    Image.fromarray(playercolor.tint(rgb, own)).save(sheet)
+
+
 def level_broad(rgb):
     """坑口の部品の灰色をそろえる関数（level_sheet の level に渡す）。広い坑口の行（4 行目から。0 始まり。#1007）は、そろえた点の端数も
     周りに合わせる（口の中のなめらかな床で点に見える）。1 マスの坑口の行は、端数をそのまま残して画素を変えない。"""
@@ -830,6 +847,7 @@ def render(ami, env, blender, name, found):
             level_sheet(stage, level=ami_way_hooks.level_track)
         if spec["kind"] in ("catenary", "tram_catenary") and "look" in spec:  # 柱と線の灰色（#955）
             level_sheet(stage, level=ami_way_hooks.level_track)
+            tint_sheet(stage, os.path.join(out, "src256", name + "_player.png"))  # 柱と腕の会社の色（#1708）。色をそろえた後
         if spec["kind"] == "canal" and "look" in spec:  # 笠石の灰色と、水面の青（#988）
             level_sheet(stage, level=ami_way_hooks.level_canal)
         if level and not level_first:  # 路面と敷石の灰色（#988）

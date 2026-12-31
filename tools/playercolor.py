@@ -72,3 +72,24 @@ class Mask:
                     color = tuple(round(a * (1 - c) + b * c) for a, b in zip(color, KEEP_COLOR))
                 px[x, y] = color + (255,) if img.mode == "RGBA" else color
         return img
+
+
+# 描いた後の灰色の部品を色1の段に置き換える（架線柱。#1708。高架・橋も使う）。面の向きで違う明るさを段で残し、同じ面の細かい濃淡
+# （汚れの点と線）は 1 つの段にまとめる。明るい段は白い雪と灰の会社で浮くので、暗い段を主にする（docs/player-color.md の「部品への塗り方」）
+TINT_CUTS = (101, 126)    # 元の画素の明るさ（R・G・B の平均）の境。下から影の面・中ほど・日の当たる面
+TINT_STEPS = (1, 2, 3)    # 境で分けた 3 つの面の、色1の段
+
+
+def tint(rgb, mask, steps=TINT_STEPS, cuts=TINT_CUTS, clear=(231, 255, 255)):
+    """rgb（H×W×3 の配列）の、mask（True が会社の色にする所）の不透明な画素を、元の明るさに応じた色1の段にする。ほかの画素は変えない。
+    mask は rgb より行が少なくてもよい（描いた後に下の行を足すシート）。"""
+    import numpy as np
+
+    own = np.zeros(rgb.shape[:2], bool)
+    own[:mask.shape[0], :mask.shape[1]] = mask
+    own &= (rgb != np.array(clear, rgb.dtype)).any(axis=2)
+    band = np.digitize(rgb.astype(float).mean(axis=2), cuts)
+    colors = np.array([PC1[s] for s in steps], rgb.dtype)
+    out = rgb.copy()
+    out[own] = colors[band[own]]
+    return out
