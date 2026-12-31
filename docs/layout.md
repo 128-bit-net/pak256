@@ -12,6 +12,7 @@ text/                 物の名前の訳と街の名前（#10）
 sound/                車両と産業の効果音と sound.tab（sound.md。#175）
 demo/                 初期マップ demo.sve（下の「初期マップ」。#79）
 left_traffic/         左側通行用の差し替えの絵（配布の zip に入れない。下の「左側通行の差し替え pak」。#1553）
+tool/                 ゲームで使うスクリプトの道具（配布の zip の pak256/tool/。大型の路肩は airport.md。#1632）
 tools/                道具（下の「道具」）
 docs/                 文書（README に載せる画像は docs/images/）
 site/                 公開する説明書のサイトの元（下の「公開のサイト」。#200）
@@ -123,10 +124,11 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `build.py` | 物を dat にして pak に組む（下の「組み方」） |
 | `layouts.py`・`test_layouts.py` | 建物と産業の向きの数を数える道具と、[directions.md](directions.md) の表と合うことの検査（#1418） |
 | `datgen.py` | 表（YAML）から dat を作る。`build.py` が使う。1 ファイルだけ試すときは `python -X utf8 tools/datgen.py <表>` |
+| `shoulder_check.py`・`shoulder_scenes.py` | 大型の路肩の道具（`tool/large_shoulder/`。[airport.md](airport.md)）を、ゲームで場面ごとに流して、手で書いた形の表・費用・Ctrl で外すこと・ほかの物の脇を確かめる道具（#1632） |
 | `install_local.py` | 組んだ pak か配布の zip を、テストプレイのフォルダの `pak256/` に入れる（[game-check.md](game-check.md)） |
 | `pakimage.py` | 組んだ pak の画像をゲームを起動せずに取り出して見る（[game-check.md](game-check.md) の「pak の中の画像を見る」）。Pillow が要る |
 | `test_pakimage.py` | `pakimage.py` の検査（pak の読み方。makeobj があれば、組んで取り出した画素が元の PNG と合うことも） |
-| `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
+| `package.py` | `build/` の pak と `config/`・`text/`・`sound/`・`tool/`・`demo/demo.sve`・許諾の文を配布の zip にまとめる（下の「配布の zip と CI」） |
 | `check_zip.py` | 配布の zip の実物の中身と、起動に要る道・`simuconf.tab` の道路名の検査（下の「配布の zip の検査」。CI で流す） |
 | `source_zip.py` | `build/dat/`・`build/dat_infra/` の dat と PNG を、makeobj だけで pak を組める zip にまとめる（下の「makeobj だけで組む zip」） |
 | `source_readme.txt` | makeobj だけで組む zip の `readme.txt` の元 |
@@ -556,6 +558,7 @@ pak256/*.pak            build/pak/ の pak（objects/ と infra/ の物）
 pak256/config/          config/ の中身
 pak256/text/            text/ の中身
 pak256/sound/           sound/ の中身
+pak256/tool/            tool/ の中身（ゲームのスクリプトの道具）
 pak256/demo.sve         demo/demo.sve（初期マップ）
 pak256/readme.txt       遊ぶ人向けの説明（tools/zip_readme.txt）
 pak256/LICENSE.md
@@ -590,7 +593,7 @@ python -X utf8 tools/source_zip.py <版の名前> --check
 
 - `dist/source/pak256-<版の名前>-source.zip` を作る。`dist/` の直下に置かないのは、artifact `pak256-zip`（`dist/*.zip`）に混ざらないようにするため。
 - 中身は、`build/dat/`（`objects/` の下）と `build/dat_infra/`（`infra/` の下）の dat と PNG、全部の pak を組む `build.bat`・`build.sh`、`readme.txt`（`tools/source_readme.txt`）、許諾の文と作者の一覧。
-- `config/`・`text/`・`sound/`・`demo.sve` は入れない。pak に組まないファイルで、配布の zip にある。
+- `config/`・`text/`・`sound/`・`tool/`・`demo.sve` は入れない。pak に組まないファイルで、配布の zip にある。
 - スクリプトは `build.py` と同じく、`.dat` を名前の順に渡し、`Warning`・`ERROR` の行で止まる。
 - `--check` は zip を空のフォルダに広げて組み、`build/pak/` とバイトまで比べる。CI ではタグのときだけ付ける。PR では `test_source_zip.py` が小さい物で同じことを見る。
 - CI の artifact は `pak256-source-zip`。大きさは約 160MB（2026-12-29。ほとんどが描いたシートの PNG）。

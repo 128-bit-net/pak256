@@ -1,0 +1,7 @@
+# 大型の路肩を敷く道具のカーソル（0）とアイコン（1）。スクリプトの道具は Name でこの絵を引く
+Obj=cursor
+Name=pak256_large_shoulder_tool
+copyright=pak256.LongScale チーム
+cell_size=256
+Image[0]=cursor_large_shoulder.0.0
+Image[1]=> cursor_large_shoulder.0.1
