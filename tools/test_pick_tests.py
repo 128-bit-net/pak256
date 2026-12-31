@@ -7,6 +7,7 @@ import contextlib
 import functools
 import io
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -34,6 +35,15 @@ FAILURES = (
 IMAGES = (("#1435", "docs/records/2026-12-28_city-rules/compare-plans.png"),
           ("#1482", "docs/records/2026-12-28_cobble-tram-screens/final-day.png"))
 
+# CI の build ジョブが流す物のうち、PAK_CHECKS に入れない物と理由
+ELSEWHERE = {
+    "lint_config.py": "test_lint_config.py が config/ の実物を見る。config/*.tab で選ばれる",
+    "demo_citycar.py": "doc_checks が simuconf.tab・demo.sve で選ぶ（pak は要らない）",
+    "left_traffic.py": "test_left_traffic.py が同じ手で組む。信号の表と絵で選ばれる",
+    "grain_check.py": "警告だけで、CI は落ちない",
+    "load_check.py": "画面なしの Linux の本体が要る",
+}
+
 
 def _git(root, *args):
     return subprocess.run(["git", "-C", root, *args], capture_output=True, check=True).stdout.decode("utf-8")
@@ -52,11 +62,24 @@ class FailedCaseTest(unittest.TestCase):
             with self.subTest(pr):
                 self.assertIn("記録の画像の大きさ", _would(path))
 
-    def test_dat_changes_check_names(self):
-        # 新しい種類の節の足し忘れは check_names.py だけが見る。dat・pak を読む道具を変えたら流す（#1603）
-        for path in ("objects/industry/x/field.yaml", "tools/pak_meta.py"):
-            self.assertIn("check_names", _would(path), path)
-        self.assertNotIn("check_names", _would("docs/a.md"))
+    def test_what_builds_the_pak(self):
+        # 新しい種類の節の足し忘れ・消した物は、組んだ pak を見る検査だけが分かる（#1603・#1647）
+        for path in ("objects/industry/x/field.yaml", "infra/road/x/x.dat", "tools/pak_meta.py", "tools/removed_names.txt",
+                     "demo/demo.sve", "config/simuconf.tab"):
+            self.assertIn(P.PAK_JOB, _would(path), path)
+        # way.json は build.py が読まない（dat との食い違いは test_ami_way.py が見る）
+        for path in ("docs/a.md", "objects/industry/x/x.png", "infra/road/x/way.json", "infra/road/x/x.png", "config/menuconf.tab"):
+            self.assertNotIn(P.PAK_JOB, _would(path), path)
+        self.assertIn("test_ami_way.py", P.select(["infra/road/pak256_road/way.json"])[0])
+
+    def test_every_check_of_the_ci_build_job_has_a_place(self):
+        """CI の build ジョブに検査を足したら、手元で流すか、流さない理由をここに書く（#1647）。"""
+        with open(os.path.join(P.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
+            job = re.search(r"(?ms)^  build:\n(.*?)^  \w+:\n", f.read())[1]
+        found = set(re.findall(r"python3? -X utf8 tools/(\S+\.py)", job))
+        here = {"build.py"} | {c[0] for chain in P.PAK_CHECKS for c in chain}
+        self.assertEqual(found, here | set(ELSEWHERE))
+        self.assertEqual(here & set(ELSEWHERE), set())
 
     def test_big_image_fails(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(P, "ROOT", tmp):
@@ -65,6 +88,48 @@ class FailedCaseTest(unittest.TestCase):
             ok, out = P.image_sizes(["a.png"])
             self.assertFalse(ok)
             self.assertIn("a.png", out)
+
+
+class PakChecksTest(unittest.TestCase):
+    """pak を組む検査は、道具を呼ぶ所を差し替えて、順と結果だけを見る。"""
+
+    def run_with(self, fail=()):
+        calls = []
+
+        def tool(script, *args):
+            calls.append(script)
+            return script not in fail, f"{script} のログ\n"
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(P, "ROOT", tmp), mock.patch.object(P, "run_tool", side_effect=tool):
+            for path in P.PAK_ZIPS:
+                os.makedirs(os.path.dirname(os.path.join(tmp, path)), exist_ok=True)
+                open(os.path.join(tmp, path), "wb").close()
+            ok, out = P.pak_checks()
+            left = [path for path in P.PAK_ZIPS if os.path.exists(os.path.join(tmp, path))]
+        return ok, out, calls, left
+
+    def test_builds_once_and_removes_the_zips(self):
+        ok, out, calls, left = self.run_with()
+        self.assertTrue(ok)
+        self.assertEqual((calls[0], calls.count("build.py"), out, left), ("build.py", 1, "", []))
+        self.assertEqual(sorted(calls[1:]), sorted(c[0] for chain in P.PAK_CHECKS for c in chain))
+        self.assertLess(calls.index("package.py"), calls.index("check_zip.py"))
+
+    def test_each_failure_is_told_and_the_others_still_run(self):
+        ok, out, calls, left = self.run_with(("check_names.py", "package.py"))
+        self.assertFalse(ok)
+        self.assertIn("check_names.py のログ", out)
+        self.assertIn("package.py のログ", out)
+        self.assertNotIn("check_demo.py のログ", out)
+        self.assertIn("check_demo.py", calls)
+        self.assertNotIn("check_zip.py", calls)  # zip が無いので流さない
+        self.assertEqual(left, [])
+
+    def test_failed_build_stops(self):
+        ok, out, calls, _ = self.run_with(("build.py",))
+        self.assertFalse(ok)
+        self.assertIn("build.py のログ", out)
+        self.assertEqual(calls, ["build.py"])
 
 
 def _would(path):
@@ -140,7 +205,7 @@ class SelectTest(unittest.TestCase):
     def test_exit_code(self):
         for ok, code in ((True, 0), (False, 1)):
             with mock.patch.object(P, "run_test", return_value=(ok, "")), mock.patch.object(P, "docs_lint", return_value=(True, "")), \
-                    mock.patch.object(P, "check_names", return_value=(True, "")):
+                    mock.patch.object(P, "pak_checks", return_value=(True, "")):
                 with contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO(), encoding="utf-8")):
                     self.assertEqual(P.main(["--files", "objects/goods/goods.yaml", "--jobs", "1"]), code)
 
