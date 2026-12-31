@@ -12,7 +12,7 @@ pak128 など、ほかの pak セットの保存データは持ち越せませ�
 
 **α版**です。動くことを確かめるための版です。
 
-配っている版は [Releases](https://github.com/128-bit-net/pak256/releases) の一覧にあります。一覧の上の版が新しく、「Pre-release」と付く版は確認中の版です。版ごとの中身・変更点・既知の問題は、各版の Release の説明にあります。
+配っている版は [Releases](https://github.com/128-bit-net/pak256/releases) の一覧にあります。一覧の上の版が新しく、「Pre-release」と付く版は確認中の版です。版ごとの中身と変更点は各版の Release の説明にあり、分かっている問題は [既知の問題](./known-issues.md) にまとめています。
 
 絵は、仮の絵を一通り描き直しました。
 
@@ -55,7 +55,7 @@ pak128 など、ほかの pak セットの保存データは持ち越せませ�
 
 ## 不具合を知らせる
 
-遊んでいておかしいと思ったら、[不具合を知らせる](https://github.com/128-bit-net/pak256/issues/new?template=01-play-problem.md) から書いてください。GitHub のアカウントが要ります。
+遊んでいておかしいと思ったら、[不具合を知らせる](https://github.com/128-bit-net/pak256/issues/new?template=01-play-problem.md) から書いてください。GitHub のアカウントが要ります。分かっている問題は [既知の問題](./known-issues.md) にまとめています。
 
 ## 使用許諾
 
