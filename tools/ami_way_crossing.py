@@ -28,6 +28,7 @@ UP = Vector((0, 0, 1))
 # AMI に無い部品の大きさ（m）
 DISC_D, DISC_T, LAMP_T = 0.84, 0.18, 0.12  # 灯の後ろの丸い板の直径と厚さ、板の面から灯の面まで
 CABINET, CABINET_OFF = (1.05, 0.65, 1.66), 2.4  # 制御の箱（幅・奥行き・屋根の上端）と、警報機の柱から道路と反対の側への距離
+NEAR_EXT = 0.8  # 下の道を見せる踏切の、踏板の手前の縁を広げる量（m。#1638）
 PIVOT_DROP = 0.13  # 遮断かんの軸の、箱の上端からの下がり
 MAST_ARM_H = 0.21  # 架線の腕の高さ（縦の太さ。横は dims の catenary.beam_t）
 
@@ -79,11 +80,14 @@ def beam(a, b, w, h=None):
 class Crossing:
     """踏切 1 つの部品を作る。scope は AMI の crossing.py の名前の表"""
 
-    def __init__(self, scope, look, lined=True):
+    def __init__(self, scope, look, lined=True, below_half=None):
         if look not in CROSSINGS:
             raise SystemExit(f"[ami_way] 踏切の look は {'・'.join(CROSSINGS)}: {look}")
         self.s, self.name, self.look = scope, look, CROSSINGS[look]
         self.lined = lined  # 停止線を引くか（白線の無い道には引かない）
+        # 下地の路面を写さず、下の道の絵を見せる踏切（way.json の road_below。#1638）の、踏板の半幅（線路の道床の裾。描く単位）。
+        # None なら、今までどおり道路のセルを写す
+        self.below_half = below_half
         self.road = None  # 下地の道路のセルの、絵のある所
         self.lit = self.split = 0
 
@@ -106,7 +110,12 @@ class Crossing:
         if snow:
             base = snowy(base, 0.15)
         panel = self.paint("gap_snow" if snow else "gap", base, 0.9)
-        obs = [s["_strip"](track_path, -half, half, top, top + 0.3, panel, "crossing_panel")]
+        # ext は踏板の横の端（n の向きの正・負の側）。下の道を見せる踏切は、画面の手前の側だけ広げる
+        # （道床の手前の斜面が、踏板の下に細い帯で残る。#1638）
+        ext = {1: half, -1: half}
+        if self.below_half is not None:
+            ext[1 if n.x - n.y > 0 else -1] = half + NEAR_EXT * M
+        obs = [s["_strip"](track_path, -ext[-1], ext[1], top, top + 0.3, panel, "crossing_panel")]
         faces = {}  # 材質 → [(s0, s1, u0, u1, 高さの段)]
 
         def put(rgb, s0, s1, u0, u1, level=1):
@@ -115,9 +124,9 @@ class Crossing:
                 rgb = snowy(rgb, 0.80 if abs(at) > 7.0 or s1 - s0 > 20 else 0.14 if self.worn(at) else 0.36)
             faces.setdefault((rgb, level), []).append((s0 * M, s1 * M, u0 * M, u1 * M))
 
-        a, b, w = rail[0] / M, rail[1] / M, half / M
+        a, b = rail[0] / M, rail[1] / M
         groove = s["FLANGE_W"] / M
-        self.deck_concrete(put, a - groove, b, w)
+        self.deck_concrete(put, a - groove, b, {k: v / M for k, v in ext.items()})
         for side in (-1, 1):
             put(grey(0.010), -20, 20, *sorted((side * (a - groove), side * a)), 4)
         for (rgb, level), quads in faces.items():
@@ -144,16 +153,16 @@ class Crossing:
         return 3.6 < abs(at) < 6.2
 
     def deck_concrete(self, put, a, b, w):
-        """明るいコンクリートの板。外の縁にさびた鋼のアングル。車輪の通る所は少しだけ暗い"""
+        """明るいコンクリートの板。外の縁にさびた鋼のアングル。車輪の通る所は少しだけ暗い。w は横の端 {1: m, -1: m}"""
         rnd, size = random.Random(9552), 2.2
-        for u0, u1 in ((-w + 0.22, -b), (-a, a), (b, w - 0.22)):
+        for u0, u1 in ((-w[-1] + 0.22, -b), (-a, a), (b, w[1] - 0.22)):
             for i in range(-6, 6):
                 x = i * size
                 # 描いた明るさが、本体の 8 段きざみの段の真ん中に来る値（段の境だと、1 枚の板の中にむらが出る）
                 v = rnd.choice((0.232, 0.232, 0.271) if self.worn(x + size / 2) else (0.271, 0.314, 0.360))
                 put(grey(v), x + 0.12, x + size - 0.12, u0, u1)
         for side in (-1, 1):
-            put((0.095, 0.060, 0.042), -20, 20, *sorted((side * (w - 0.22), side * w)), 2)
+            put((0.095, 0.060, 0.042), -20, 20, *sorted((side * (w[side] - 0.22), side * w[side])), 2)
 
     def stop_lines(self, assemblies):
         """停止線。線路の両側に、道の幅いっぱい（両方の路側線まで）に引く（#1555）。位置・太さ・白は AMI と同じ（分け方は ami_way_hooks.stop_line_boxes）"""
@@ -272,6 +281,9 @@ class Crossing:
         erase = s["_erase_center"]
 
         def road_cell(cell, *args):
+            if self.below_half is not None:  # 下の道の絵が見えるように、何も写さない（#1638）
+                self.road = np.zeros(cell.shape[:2], bool)
+                return np.zeros_like(cell)
             self.road = cell[..., 3] > 0
             return erase(cell, *args)
 
@@ -285,6 +297,16 @@ class Crossing:
             return obs
 
         s.update(_deck=self.deck, _stop_lines=self.stop_lines, _assembly=assembly, _layer=self.layer(s["_layer"]), _erase_center=road_cell)
+        if self.below_half is not None:
+            over = s["_over"]
+
+            def clear_over(dst, src):  # 透明な所の上では、重ねる絵の色のまま（黒と混ぜると、停止線の縁が暗くなる。#1638）
+                out = over(dst, src)
+                empty = dst[..., 3] == 0
+                out[empty, :3] = src[empty, :3]
+                return out
+
+            s.update(_over=clear_over, PANEL_HALF=self.below_half)
 
         def check():
             if self.lit != 8:  # 夏と雪 × 2 向き × 奥と手前の、閉じた絵
