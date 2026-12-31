@@ -119,7 +119,9 @@ CLIMATES = {"desert": 1, "tropic": 2, "mediterran": 3, "temperate": 4, "tundra":
 # OTRP の simworld.cc の recalc_season_snowline の month_to_season の写し
 MONTH_TO_SEASON = (2, 2, 2, 3, 3, 0, 0, 0, 0, 1, 1, 2)
 SEASON_MONTHS = {"summer": 6, "autumn": 9, "winter": 0, "spring": 3}  # 季節ごとの絵を撮るのに使う月（0 始まり）
-MONTH_SPEED = 64  # 月を進めるときの速さ
+MONTH_SPEED = 200  # 月を進めるときの速さ（#1665。1 か月が実時間で数秒になるので、過ぎていないかを wait_month が見る）
+BUILD_SPEED = 16  # 建設中の絵を終わらせるときの速さ（BUILD_TICKS が約 0.3 秒。月はほとんど進まない）
+BUILD_TICKS = 5100  # 建設中の絵が終わるまでのゲームの時刻（本体の gebaeude_t::sync_step は 5000 tick を超えたら終える。#1665）
 # 本体が止まるときに出す文の印。"FATAL ERROR: …"（log.cc の fatal）と "FATAL ERROR during reading of …"（loadsave.cc）、
 # FATAL ERROR を出さずに通知の窓で止まる "dr_fatal_notify: ERROR: …"（simsys.cc の dr_fatal_notify。pak やフォントが無いときなど。#142）
 FATAL_MARKS = (b"FATAL ERROR", b"dr_fatal_notify: ERROR:")
@@ -1460,31 +1462,64 @@ class Game:
             time.sleep(0.5)
         self._park_mouse()
 
-    def wait_month(self, target, timeout=420, speed=MONTH_SPEED, poll=0.4):
+    def _month_count(self):
+        """西暦 0 年 1 月からの月の数（年をまたいでも増え続けるので、月を過ぎたかが分かる）。"""
+        return int(self.sq("local t = world.get_time(); return t.year * 12 + t.month"))
+
+    def wait_month(self, target, timeout=420, speed=MONTH_SPEED, poll=0.2):
         """ゲームを進めて、月が target（0〜11。0 = 1 月）になったら速さを 1 に戻す。既にその月なら何もしない。
 
         季節の絵の確認に使う（季節と月は MONTH_TO_SEASON・SEASON_MONTHS）。同じ月の中の日付はそろえられない。
         木などの絵は月が変わってから少し遅れて入れ替わるので、撮る前に数秒待つ。timeout は実時間の秒。
+        速さを戻す前に target の月を過ぎたら、翌年まで進めずに RuntimeError（#1665）。
         """
         if not isinstance(target, int) or isinstance(target, bool) or not 0 <= target <= 11:
             raise ValueError(f"月は 0〜11（0 = 1 月）を渡す: {target!r}")
-        if self.month() == target:
+        now = self._month_count()
+        want = now + (target - now) % 12
+        if now == want:
             return
         end = time.monotonic() + timeout
-        self.sq(f"debug.set_game_speed({int(speed)}); return 1")
         try:
-            while time.monotonic() < end:
-                if self.month() == target:
-                    return
+            self.sq(f"debug.set_game_speed({int(speed)}); return 1")
+            while now < want:
+                if time.monotonic() >= end:
+                    raise RuntimeError(f"{timeout} 秒たっても月 {target} にならなかった（今は月 {now % 12}）")
                 time.sleep(poll)
-            raise RuntimeError(f"{timeout} 秒たっても月 {target} にならなかった")
+                now = self._month_count()
+        finally:
+            self.sq("debug.set_game_speed(1); return 1")
+        now = self._month_count()  # 月を読んでから速さを戻すまでの間に、次の月へ進んでいないか
+        if now != want:
+            raise RuntimeError(f"速さを戻す前に月 {target} を過ぎた（今は月 {now % 12}）。もう一度流すか、speed を下げる")
+
+    def wait_built(self, timeout=60, speed=BUILD_SPEED, poll=0.1):
+        """今ある建物の建設中の絵（工事中の敷地）が終わるまで、ゲームの時刻で待って、速さを 1 に戻す（#1665）。
+
+        建物（車庫・停留所など）を置いた後、撮る前に呼ぶ。待つのは BUILD_TICKS だけなので、車両を走らせたり街を育てたりする
+        時間には使わない（それは settle）。timeout は実時間の秒で、それまでに時刻が進まなければ RuntimeError。
+        待つ間も settle と同じに game.log を見て、本体が止まったら GameFatalError。
+        """
+        def ticks():
+            return int(self.sq("return world.get_time().ticks"))
+        start = ticks()
+        end = time.monotonic() + timeout
+        try:
+            self.sq(f"debug.set_game_speed({int(speed)}); return 1")
+            while (now := ticks()) - start <= BUILD_TICKS:
+                if now < start:  # 本体は時刻が上限に近づくと小さい値へ戻す
+                    start = now
+                if time.monotonic() >= end:
+                    raise RuntimeError(f"{timeout} 秒たっても建設中の絵が終わらなかった（ゲームの時刻が {now - start} しか進まない）")
+                time.sleep(poll)
+                self.check_fatal()
         finally:
             self.sq("debug.set_game_speed(1); return 1")
 
     def settle(self, seconds=15, speed=SETTLE_SPEED):
-        """建設中の絵（工事中の敷地）が終わるまでゲームを進めて、速さを 1 に戻す（速さ 1 のままだと終わらない。#58）。
+        """決めた実時間の秒だけゲームを速く進めて、速さを 1 に戻す（車両を走らせる・街を育てる・建てた物を落ち着かせる）。
 
-        建物（車庫・停留所など）を置いた後、撮る前に呼ぶ。seconds は実時間の秒。
+        建設中の絵が終わるのを待つだけなら、早く終わる wait_built を使う（#1665）。seconds は実時間の秒。
         待つ間も game.log を FATAL_POLL 秒ごとに見て、本体が止まったら秒数を待ち切らずに GameFatalError（#142）。
         """
         self.sq(f"debug.set_game_speed({int(speed)}); return 1")
@@ -1526,7 +1561,7 @@ class Game:
 
 # --- 開いたままのゲームへ命令を流す（#85） ---
 # 作業フォルダの inbox/ に <番号>.cmd を置くと、見張っている側（--interactive）が流して <番号>.out に結果を書く。
-# .out の 1 行目は ok か error、2 行目以降が結果。命令は Squirrel か、行頭が @ の指示（@capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前か番号>・@settle [秒]・@month <月>・
+# .out の 1 行目は ok か error、2 行目以降が結果。命令は Squirrel か、行頭が @ の指示（@capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前か番号>・@settle [秒]・@built・@month <月>・
 # @night・@player <番号> <Squirrel>・@quit）。命令を流している間は inbox/busy にその 1 行目を置き、順番が来なかった送りがそれを理由にする（#142）。
 INBOX = "inbox"
 BUSY = "busy"
@@ -1567,6 +1602,9 @@ def run_command(g, text):
     if name == "settle":
         g.settle(float(arg) if arg else 15)
         return "settled"
+    if name == "built":
+        g.wait_built()
+        return "built"
     if name == "night":
         return f"夜で一時停止した（明るさ {g.pause_at_night():.0f}）"
     if name == "month":
@@ -1574,7 +1612,7 @@ def run_command(g, text):
             raise ValueError("@month には月（0〜11。0 = 1 月）を渡す")
         g.wait_month(int(arg))
         return str(int(arg))
-    raise ValueError(f"知らない指示: @{name}（@capture・@capture_at・@dialog・@settle・@month・@night・@player・@quit）")
+    raise ValueError(f"知らない指示: @{name}（@capture・@capture_at・@dialog・@settle・@built・@month・@night・@player・@quit）")
 
 
 def write_result(out, body):
@@ -1730,7 +1768,7 @@ def main():
     ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
     ap.add_argument("--interactive", action="store_true", help="起動して、命令を待つ（--send で流す）。@quit・無音・Ctrl+C で閉じる")
     ap.add_argument("--idle-limit", type=int, default=IDLE_LIMIT, help="--interactive で命令が来ない秒（超えたら閉じる）")
-    ap.add_argument("--send", help="見張っているゲーム（--port）へ流す命令。Squirrel か @capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前>・@settle [秒]・@month <月>・@night・@player <番号> <Squirrel>・@quit")
+    ap.add_argument("--send", help="見張っているゲーム（--port）へ流す命令。Squirrel か @capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前>・@settle [秒]・@built・@month <月>・@night・@player <番号> <Squirrel>・@quit")
     ap.add_argument("--player-nr", type=int, help=f"Squirrel（--script・--send・--send-file）を流すプレーヤー（公共は {PUBLIC_PLAYER}。省くと 0）")
     ap.add_argument("--send-file", help="--send の代わりに、Squirrel のファイルを流す")
     ap.add_argument("--timeout", type=int, default=120, help="--send の答えを待つ秒")
