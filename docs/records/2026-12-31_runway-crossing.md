@@ -24,21 +24,13 @@
 
 ## 画面
 
-直す前と後（昼の夏・雪、夜）:
+直す前と後（昼の夏）:
 
 ![夏](2026-12-31_runway-crossing/summer.png)
 
-![雪](2026-12-31_runway-crossing/snow.png)
+雪・夜、前の道具からの流し直しと手で敷いた形、誘導路との分かれ目:
 
-![夜](2026-12-31_runway-crossing/night.jpg)
-
-前の道具で敷いた交差に新しい道具を流し直した形と、手で敷いた形:
-
-![流し直しと手敷き](2026-12-31_runway-crossing/hand.png)
-
-誘導路との分かれ目は、前後で違う画素が 0:
-
-![分かれ目](2026-12-31_runway-crossing/mouth.png)
+![ほかの確かめ](2026-12-31_runway-crossing/others.jpg)
 
 ツールバーのアイコンとカーソル:
 
