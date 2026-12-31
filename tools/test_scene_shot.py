@@ -131,6 +131,22 @@ class SheetTest(unittest.TestCase):
         self.assertTrue(game.call_args.kwargs["night"])
         self.assertEqual(game.call_args.kwargs["simuconf_extra"], ["show_names = 1", "show_names = 0"])
 
+    def test_month_is_fast_only_without_a_city(self):
+        """街を置く場面と、街や車両があるかもしれない別の保存データでは、月を速く進めない（#1665）。"""
+        def speed(*scenes, opts=()):
+            game = mock.MagicMock()
+            g = game.return_value.__enter__.return_value
+            g.sq.return_value = "ok"
+            g.capture_at.side_effect = RuntimeError("stop")     # 月を進めた後の、最初の撮影で止める
+            with tempfile.TemporaryDirectory() as d, mock.patch.object(ss, "Game", game), \
+                    mock.patch.object(ss, "load_table", return_value=list(scenes)), self.assertRaisesRegex(SystemExit, "stop"):
+                ss.main([d, "47801", "--out", d, *opts])
+            return g.wait_month.call_args.kwargs["speed"]
+        way, town = scene("a", ("way", 1, 1, 2, 1, "r")), scene("b", ("way", 1, 1, 2, 1, "r"), ("city", 5, 5))
+        self.assertEqual(speed(way), ss.SHOT_MONTH_SPEED)
+        self.assertEqual(speed(way, town), ss.MONTH_SPEED)
+        self.assertEqual(speed(way, opts=("--save", "demo")), ss.MONTH_SPEED)
+
     def test_failure_leaves_no_old_output(self):
         with tempfile.TemporaryDirectory() as d:
             old = os.path.join(d, "group_stations.png")
