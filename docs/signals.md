@@ -2,14 +2,14 @@
 
 pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256/issues/73)。2026-11-26、ユーザーの決定: pak256 は基本のアドオンを自分で作る。[roadmap.md](roadmap.md) の「進め方」）。絵は Blender で形を作って描いた物で（[#856](https://github.com/128-bit-net/pak256/issues/856)。[blender-art.md](blender-art.md)）、pak128 の絵は使っていない。
 
-線路の信号は、実物に寄せた 2 つの形で 5 種類ずつと、選択の終わりの標識がある（[#500](https://github.com/128-bit-net/pak256/issues/500)。2026-12-12、ユーザーの決定）。モノレール・狭軌・広軌は色灯式の 5 種と選択の終わりの標識がある（[#1279](https://github.com/128-bit-net/pak256/issues/1279)）。一方通行の標識は線路・モノレール・狭軌・広軌にある。路面電車は色灯式の閉塞信号だけ（[#482](https://github.com/128-bit-net/pak256/issues/482)）。
+線路の信号は、実物に寄せた 2 つの形で 5 種類ずつと、選択の終わりの標識がある（[#500](https://github.com/128-bit-net/pak256/issues/500)。2026-12-12、ユーザーの決定）。モノレール・狭軌・広軌は色灯式の 5 種と選択の終わりの標識がある（[#1279](https://github.com/128-bit-net/pak256/issues/1279)）。狭軌・広軌は腕木式の 5 種もある（[#1674](https://github.com/128-bit-net/pak256/issues/1674)）。一方通行の標識は線路・モノレール・狭軌・広軌にある。路面電車は色灯式の閉塞信号だけ（[#482](https://github.com/128-bit-net/pak256/issues/482)）。
 
-置き場は `objects/signal/` の `rail_signal/`（色灯式と標識）・`rail_semaphore/`（腕木式）・`tram_signal/`・`monorail_signal/`・`narrow_signal/`（狭軌。#635）・`wide_signal/`（広軌。#656）。種類・値・立つ位置・シートの並びは `signal_layout.py`、表（`.yaml`）は `rail_signal/draw_signal.py`、絵（PNG）は `blender/`（どれも MIT）が書き出す。
+置き場は `objects/signal/` の `rail_signal/`（色灯式と標識）・`rail_semaphore/`（腕木式）・`tram_signal/`・`monorail_signal/`・`narrow_signal/`（狭軌。#635）・`wide_signal/`（広軌。#656）・`narrow_semaphore/`・`wide_semaphore/`（狭軌・広軌の腕木式。#1674）。種類・値・立つ位置・シートの並びは `signal_layout.py`、表（`.yaml`）は `rail_signal/draw_signal.py`、絵（PNG）は `blender/`（どれも MIT）が書き出す。
 
 - 絵を直すときは `python -X utf8 objects/signal/blender/render_signals.py`（Blender が要る。名前で絞れる。GPU があれば速い）。モデルは `blender/signals.py`、柱・台座・はしご・背板・灯り・腕・目印の板の部品は `blender/parts_signal.py`。
 - 形の案は 2 つあり、`render_signals.py` の `STYLE` で切り替える。`b`（本番）は、ひさし・はしご・作業台・配線の箱・格子の柱を足した物。`a` は、前の数式の絵の形を立体にしただけの物。大きさと位置は 2 つで同じ。
 - 点いている灯りは、光と影に左右されない発光の面で、決まった普通の色（赤 (240, 40, 34)・黄 (250, 196, 20)・緑 (34, 214, 108)）。灯の芯は、描いた後に夜も同じ色で光る特別な色（赤 `FF211D`・黄 `FFFF53`・緑 `01DD01`）に置き換える（`render_signals.py` の `glow`。縁のにじんだ画素は描いた色のまま。昼は緑がやや鮮やか、黄がレモン色寄りになる。[#964](https://github.com/128-bit-net/pak256/issues/964)、[記録](records/2026-12-23_signal-station-port-night-lights.md)）。
-- モノレール・狭軌・広軌の信号と標識の絵は、線路の色灯式の絵の使い回し（道具の絵は地の色だけが違う）。
+- モノレール・狭軌・広軌の信号と標識の絵は、線路の色灯式の絵の使い回し（道具の絵は地の色だけが違う）。狭軌・広軌の腕木式の絵も、線路の腕木式の使い回し。
 - 値を直すときは `signal_layout.py` を直して `python -X utf8 objects/signal/rail_signal/draw_signal.py`。
 
 | `name` | `obj` | `waytype` | 種類 | 画面の名前（ja / en） |
@@ -27,23 +27,33 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 | `pak256_rail_end_of_choose` | `roadsign` | `track` | 選択の終わりの標識（`end_of_choose=1`。灯りなし） | 選択の終わりの標識 / End of Choose Signal Area |
 | `pak256_tram_signal` | `roadsign` | `tram_track` | 閉塞信号・色灯式 | 路面電車の信号 / Tram Signal |
 | `pak256_monorail_signal` | `roadsign` | `monorail_track` | 閉塞信号・色灯式 | モノレールの信号 / Monorail Signal |
-| `pak256_narrow_signal` | `roadsign` | `narrowgauge_track` | 閉塞信号・色灯式 | 狭軌の信号 / Narrow Gauge Signal |
-| `pak256_wide_signal` | `roadsign` | `maglev_track` | 閉塞信号・色灯式 | 広軌の信号 / Broad Gauge Signal |
+| `pak256_narrow_signal` | `roadsign` | `narrowgauge_track` | 閉塞信号・色灯式 | 狭軌の信号（色灯式） / Narrow Gauge Signal |
+| `pak256_wide_signal` | `roadsign` | `maglev_track` | 閉塞信号・色灯式 | 広軌の信号（色灯式） / Broad Gauge Signal |
 | `pak256_monorail_presignal` | `roadsign` | `monorail_track` | 先行信号・色灯式 | モノレールの先行信号 / Monorail Pre-signal |
 | `pak256_monorail_prioritysignal` | `roadsign` | `monorail_track` | 優先信号・色灯式 | モノレールの優先信号 / Monorail Priority Signal |
 | `pak256_monorail_longblocksignal` | `roadsign` | `monorail_track` | 長閉塞信号・色灯式 | モノレールの長閉塞信号 / Monorail Long Block Signal |
 | `pak256_monorail_choosesignal` | `roadsign` | `monorail_track` | 選択信号・色灯式 | モノレールの選択信号 / Monorail Choose Signal |
 | `pak256_monorail_end_of_choose` | `roadsign` | `monorail_track` | 選択の終わりの標識 | モノレールの選択の終わりの標識 / Monorail End of Choose Signal Area |
-| `pak256_narrow_presignal` | `roadsign` | `narrowgauge_track` | 先行信号・色灯式 | 狭軌の先行信号 / Narrow Gauge Pre-signal |
-| `pak256_narrow_prioritysignal` | `roadsign` | `narrowgauge_track` | 優先信号・色灯式 | 狭軌の優先信号 / Narrow Gauge Priority Signal |
-| `pak256_narrow_longblocksignal` | `roadsign` | `narrowgauge_track` | 長閉塞信号・色灯式 | 狭軌の長閉塞信号 / Narrow Gauge Long Block Signal |
-| `pak256_narrow_choosesignal` | `roadsign` | `narrowgauge_track` | 選択信号・色灯式 | 狭軌の選択信号 / Narrow Gauge Choose Signal |
+| `pak256_narrow_presignal` | `roadsign` | `narrowgauge_track` | 先行信号・色灯式 | 狭軌の先行信号（色灯式） / Narrow Gauge Pre-signal |
+| `pak256_narrow_prioritysignal` | `roadsign` | `narrowgauge_track` | 優先信号・色灯式 | 狭軌の優先信号（色灯式） / Narrow Gauge Priority Signal |
+| `pak256_narrow_longblocksignal` | `roadsign` | `narrowgauge_track` | 長閉塞信号・色灯式 | 狭軌の長閉塞信号（色灯式） / Narrow Gauge Long Block Signal |
+| `pak256_narrow_choosesignal` | `roadsign` | `narrowgauge_track` | 選択信号・色灯式 | 狭軌の選択信号（色灯式） / Narrow Gauge Choose Signal |
 | `pak256_narrow_end_of_choose` | `roadsign` | `narrowgauge_track` | 選択の終わりの標識 | 狭軌の選択の終わりの標識 / Narrow Gauge End of Choose Signal Area |
-| `pak256_wide_presignal` | `roadsign` | `maglev_track` | 先行信号・色灯式 | 広軌の先行信号 / Broad Gauge Pre-signal |
-| `pak256_wide_prioritysignal` | `roadsign` | `maglev_track` | 優先信号・色灯式 | 広軌の優先信号 / Broad Gauge Priority Signal |
-| `pak256_wide_longblocksignal` | `roadsign` | `maglev_track` | 長閉塞信号・色灯式 | 広軌の長閉塞信号 / Broad Gauge Long Block Signal |
-| `pak256_wide_choosesignal` | `roadsign` | `maglev_track` | 選択信号・色灯式 | 広軌の選択信号 / Broad Gauge Choose Signal |
+| `pak256_wide_presignal` | `roadsign` | `maglev_track` | 先行信号・色灯式 | 広軌の先行信号（色灯式） / Broad Gauge Pre-signal |
+| `pak256_wide_prioritysignal` | `roadsign` | `maglev_track` | 優先信号・色灯式 | 広軌の優先信号（色灯式） / Broad Gauge Priority Signal |
+| `pak256_wide_longblocksignal` | `roadsign` | `maglev_track` | 長閉塞信号・色灯式 | 広軌の長閉塞信号（色灯式） / Broad Gauge Long Block Signal |
+| `pak256_wide_choosesignal` | `roadsign` | `maglev_track` | 選択信号・色灯式 | 広軌の選択信号（色灯式） / Broad Gauge Choose Signal |
 | `pak256_wide_end_of_choose` | `roadsign` | `maglev_track` | 選択の終わりの標識 | 広軌の選択の終わりの標識 / Broad Gauge End of Choose Signal Area |
+| `pak256_narrow_semaphore` | `roadsign` | `narrowgauge_track` | 閉塞信号・腕木式 | 狭軌の信号（腕木式） / Narrow Gauge Semaphore Block Signal |
+| `pak256_narrow_semaphore_presignal` | `roadsign` | `narrowgauge_track` | 先行信号・腕木式 | 狭軌の先行信号（腕木式） / Narrow Gauge Semaphore Pre-signal |
+| `pak256_narrow_semaphore_prioritysignal` | `roadsign` | `narrowgauge_track` | 優先信号・腕木式 | 狭軌の優先信号（腕木式） / Narrow Gauge Semaphore Priority Signal |
+| `pak256_narrow_semaphore_longblocksignal` | `roadsign` | `narrowgauge_track` | 長閉塞信号・腕木式 | 狭軌の長閉塞信号（腕木式） / Narrow Gauge Semaphore Long Block Signal |
+| `pak256_narrow_semaphore_choosesignal` | `roadsign` | `narrowgauge_track` | 選択信号・腕木式 | 狭軌の選択信号（腕木式） / Narrow Gauge Semaphore Choose Signal |
+| `pak256_wide_semaphore` | `roadsign` | `maglev_track` | 閉塞信号・腕木式 | 広軌の信号（腕木式） / Broad Gauge Semaphore Block Signal |
+| `pak256_wide_semaphore_presignal` | `roadsign` | `maglev_track` | 先行信号・腕木式 | 広軌の先行信号（腕木式） / Broad Gauge Semaphore Pre-signal |
+| `pak256_wide_semaphore_prioritysignal` | `roadsign` | `maglev_track` | 優先信号・腕木式 | 広軌の優先信号（腕木式） / Broad Gauge Semaphore Priority Signal |
+| `pak256_wide_semaphore_longblocksignal` | `roadsign` | `maglev_track` | 長閉塞信号・腕木式 | 広軌の長閉塞信号（腕木式） / Broad Gauge Semaphore Long Block Signal |
+| `pak256_wide_semaphore_choosesignal` | `roadsign` | `maglev_track` | 選択信号・腕木式 | 広軌の選択信号（腕木式） / Broad Gauge Semaphore Choose Signal |
 | `pak256_rail_oneway` | `roadsign` | `track` | 一方通行の標識（`single_way=1`。灯りなし） | 線路の一方通行の標識 / Rail One-way Sign |
 | `pak256_monorail_oneway` | `roadsign` | `monorail_track` | 一方通行の標識（`single_way=1`。灯りなし） | モノレールの一方通行の標識 / Monorail One-way Sign |
 | `pak256_narrow_oneway` | `roadsign` | `narrowgauge_track` | 一方通行の標識（`single_way=1`。灯りなし） | 狭軌の一方通行の標識 / Narrow Gauge One-way Sign |
@@ -89,7 +99,7 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 
 ## 値
 
-- 登場年と引退年（ゲームの中の区切り。実物の年ではない）: 腕木式は 1900〜1960、色灯式は 1950 から。引退年（1960 年の 1 月）からは新しく建てられない（建てた信号は残る）。年代を使わない地図では両方がツールバーに並ぶ。路面電車・狭軌・広軌の信号、選択の終わりの標識、一方通行の標識は 1900 から（モノレールは 1930 から。#1646）。
+- 登場年と引退年（ゲームの中の区切り。実物の年ではない）: 線路の腕木式は 1900〜1960、線路・狭軌・広軌の色灯式は 1950 から。引退年（1960 年の 1 月）からは新しく建てられない（建てた信号は残る）。年代を使わない地図では両方がツールバーに並ぶ。狭軌・広軌の腕木式は 1900 から引退しない（色灯式が出るまではこれしか無く、後も残せるように、線路の腕木式とはそろえない。[#1674](https://github.com/128-bit-net/pak256/issues/1674)）。路面電車の信号、選択の終わりの標識、一方通行の標識は 1900 から（モノレールは 1930 から。#1646）。
 - 建設費 `cost` と維持費 `maintenance` は pak128 の同じ種類の信号と同じ（[#349](https://github.com/128-bit-net/pak256/issues/349)。[値を合わせた記録](records/2026-12-03_industry-station-values.md)）: 閉塞 500、先行 1000、優先 1000、長閉塞 2000、選択 4000、選択の終わり 4000、一方通行の標識 250。値は pak128 の信号の dat（`infrastructure/rail_signals/`）を読んだもの。`cost` はクレジット、`maintenance` は 1/100 クレジットで書く。
 - 立てる側: **進む向きの右**。pak の既定は右側通行（`drive_left = 0`）で、信号も右（`signals_on_left = 0`。どちらも `config/simuconf.tab`）。pak256 は日本を下敷きにした pak ではないので右側通行にそろえる（2026-12-01、ユーザーの決定。[#221](https://github.com/128-bit-net/pak256/issues/221)）。
 - `offset_left=6`: 信号を左に立てる設定（`signals_on_left = 1`）の地図で、線路の反対の脇に移って重ならないようにする値。ユーザーが指定した値ではない。決め方と確かめは[記録](records/2026-12-01_signal-right-side.md)。
@@ -99,9 +109,10 @@ pak256 の信号は自前で作る（[#73](https://github.com/128-bit-net/pak256
 - 選択の終わりの標識は、置くと両側を向いた 2 本の柱になり、置き直しても片方向にはできない（本体の `simtool.cc`。片方向にできるのは一方通行の標識と選択の標識だけ）。
 - カーソルは置く絵を 28px 下げてセルに描き、表の位置指定で置く絵の上へ逃がす（決まりはサイトの [信号](../site/spec/signal.md) の「カーソルをずらす」。量は `tools/tool_art.py` の `cursor_above` が絵から計算する）。セルの下の端から 28px 以内に絵があると切れるので、描くスクリプト（`tools/tool_art.py` の `raised_apart`）が止まる。
 
-## 路面電車・モノレール・狭軌・広軌の信号（#482・#635・#656・#1279）
+## 路面電車・モノレール・狭軌・広軌の信号（#482・#635・#656・#1279・#1674）
 
-- 値（建設費・維持費）は線路の同じ種類の信号・標識と同じ（上の「値」）。登場年はモノレールが 1930、ほかは 1900（#1646）で、引退しない。道具の絵の地の色だけが違う（線路は青、路面電車は紫、モノレールは茶、狭軌の信号は緑、広軌の信号は赤茶）。
+- 値（建設費・維持費）は線路の同じ種類の信号・標識と同じ（上の「値」）。登場年はモノレールが 1930、狭軌・広軌の色灯式が 1950、ほかは 1900（#1646・#1674）で、引退しない。道具の絵の地の色だけが違う（線路は青、路面電車は紫、モノレールは茶、狭軌の信号は緑、広軌の信号は赤茶）。
+- **狭軌・広軌の腕木式**: 位置・形・`offset_left`・値は線路の腕木式の同じ種類と同じ。
 - **路面電車**: 柱は軌道の中心から 9.4m（架線柱の列。c = 0.856 と 0.144。路側の線は 8.65m）。線路の信号の位置（4.75〜5.3m）は道路の車線の上になる。`offset_left=11`（信号を左に立てる地図で横 88px 移る）。
   - 東西の直線の奥側の信号は、架線柱と同じ位置の近くに立ち、柱が信号の頭と台座に重なる。
   - 斜め用の 4 枚は、柱の中心がタイルの外に少し出る（v/u = −0.022 か 1.022）。今の絵は切れていないが、`side` や台座を大きくすると切れる（`render_signals.py` はセルの端に届くと止まる）。

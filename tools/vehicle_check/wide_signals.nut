@@ -20,7 +20,9 @@ local depot_desc = null;
 foreach (d in building_desc_x.get_building_list(building_desc_x.depot)) if (d.get_name() == "pak256_wide_rail_depot") depot_desc = d;
 if (depot_desc == null) return s + "no wide depot";
 local sig = null;
-foreach (d in sign_desc_x.get_available_signs(wt_maglev)) if (d.get_name() == SIG) sig = d;
+// 色灯式は 1950 年から。それより前の年の地図では腕木式を置く（#1674）
+foreach (name in ["pak256_wide_semaphore", SIG])
+  foreach (d in sign_desc_x.get_available_signs(wt_maglev)) if (d.get_name() == name) sig = d;
 if (sig == null) return s + "no signal";
 function stations(x, y, n, dx, dy) { for (local i = 0; i < n; i++) r("station " + (x + dx * i) + "," + (y + dy * i), command_x(tool_build_station).work(pl, coord3d(x + dx * i, y + dy * i, Z), STOP)); }
 function twice(x, y) {

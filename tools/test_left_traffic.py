@@ -1,6 +1,6 @@
 """左側通行の差し替え pak（tools/left_traffic.py。#1553）の検査。
 
-左用の絵（left_traffic/rail_semaphore/）が、今の腕木式の信号の絵と柱の位置は同じで、腕だけが反対へ出ていること、
+左用の絵（left_traffic/<物のフォルダ>/）が、今の腕木式の信号の絵と柱の位置は同じで、腕だけが反対へ出ていること、
 表が今の表とカーソルの高さのほか同じこと、zip が addons/pak256/ の形になることを見る。pak を組む検査は makeobj が要る。
 """
 import os
@@ -50,15 +50,15 @@ def post(c):
 
 class LeftArtTest(unittest.TestCase):
     def test_covers_every_semaphore(self):
-        self.assertEqual(sorted(f[:-4] for f in os.listdir(left_traffic.ART) if f.endswith(".png")),
-                         sorted(s["key"] for s in left_traffic.SPECS))
-        self.assertEqual(len(left_traffic.SPECS), 5)
+        found = sorted(f[:-4] for _, _, files in os.walk(left_traffic.ART) for f in files if f.endswith(".png"))
+        self.assertEqual(found, sorted(s["key"] for s in left_traffic.SPECS))
+        self.assertEqual(len(left_traffic.SPECS), 15)
 
     def test_only_the_arm_side_changes(self):
         """置く絵の全部で、柱の足元は同じで、腕は柱の反対の側へ出る（背中の向きは白い板なので、色でなく、片方にだけある画素の位置で見る）。"""
         for spec in left_traffic.SPECS:
             right = load(os.path.join(L.HERE, spec["folder"]), spec["key"])
-            left = load(left_traffic.ART, spec["key"])
+            left = load(os.path.join(left_traffic.ART, spec["folder"]), spec["key"])
             self.assertEqual(left.shape, right.shape, spec["key"])
             for row, col, *_ in L.cells(spec):
                 a, b = cell(right, row, col), cell(left, row, col)
@@ -87,7 +87,7 @@ class LeftArtTest(unittest.TestCase):
             return codes & set(specialcolors.SPECIAL_COLORS)
 
         for spec in left_traffic.SPECS:
-            self.assertEqual(used(left_traffic.ART, spec["key"]), used(os.path.join(L.HERE, spec["folder"]), spec["key"]), spec["key"])
+            self.assertEqual(used(os.path.join(left_traffic.ART, spec["folder"]), spec["key"]), used(os.path.join(L.HERE, spec["folder"]), spec["key"]), spec["key"])
 
 
 class StageTest(unittest.TestCase):
@@ -97,7 +97,7 @@ class StageTest(unittest.TestCase):
             dst = left_traffic.stage(tmp)
             for spec in left_traffic.SPECS:
                 key = spec["key"]
-                art = os.path.join(left_traffic.ART, f"{key}.png")
+                art = left_traffic.art_path(spec)
                 with open(os.path.join(dst, f"{key}.png"), "rb") as a, open(art, "rb") as b:
                     self.assertEqual(a.read(), b.read(), key)
                 with open(os.path.join(dst, f"{key}.dat"), encoding="utf-8") as f:
@@ -117,7 +117,7 @@ class TableTest(unittest.TestCase):
         for spec in left_traffic.SPECS:
             with open(os.path.join(L.HERE, spec["folder"], f"{spec['key']}.yaml"), encoding="utf-8") as f:
                 right = yaml.safe_load(f)
-            left = yaml.safe_load(draw_signal.table(spec, os.path.join(left_traffic.ART, f"{spec['key']}.png")))
+            left = yaml.safe_load(draw_signal.table(spec, left_traffic.art_path(spec)))
             right.pop("cursor")
             left.pop("cursor")
             self.assertEqual(left, right, spec["key"])
