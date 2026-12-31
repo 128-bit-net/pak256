@@ -108,6 +108,22 @@ BUILDINGS = {
         dat={"type": "tow", "build_time": 0, "passengers": 12, "chance": 100},
         note="役場。街が最初に建てる（住民 0 のとき）。3 階建て、屋上 13.2m、時計塔まで約 20m",
     ),
+    "townhall_2": dict(
+        name="pak256_townhall_2",
+        layouts=4,
+        cell=512,
+        lit=True,
+        dat={"type": "tow", "build_time": 1000, "passengers": 24, "chance": 100},
+        note="役場の段 2。街の内部の値が 1000（表示の人口 約 2,000）で建て替わる。5 階建て、中央の時計塔まで約 34m",
+    ),
+    "townhall_3": dict(
+        name="pak256_townhall_3",
+        layouts=4,
+        cell=512,
+        lit=True,
+        dat={"type": "tow", "build_time": 4000, "passengers": 48, "chance": 100},
+        note="役場の段 3。街の内部の値が 4000（表示の人口 約 7,000）で建て替わる。低い基壇と中央の時計塔、約 51m",
+    ),
     "house_small": dict(
         name="pak256_house_small",
         layouts=8,   # 道に正面を向ける 4 つと、角の 4 つ（#1051）

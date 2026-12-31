@@ -10,6 +10,7 @@ import yaml
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import test_vehicle_rail  # noqa: E402
 from test_vehicle_rail import CELL, RailChecks  # noqa: E402
 from vehicle_testlib import (  # noqa: E402
     V, VEHICLE_DIR, assert_docs_values, assert_night_lights, assert_translated, docs_names, doc_of, load_module,
@@ -22,6 +23,9 @@ class TestWideVehicles(RailChecks):
     """広軌の車両（ディーゼル機関車・気動車・混載貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
 
     waytype = "maglev_track"
+
+    # 混載貨車の荷の行は、空と荷ごとの絵が違う（#1607）
+    test_loaded_rows_differ_from_empty_and_from_each_other = test_vehicle_rail.TestRailVehicles.test_loaded_rows_differ_from_empty_and_from_each_other
 
     @classmethod
     def setUpClass(cls):
@@ -93,7 +97,7 @@ class TestWideVehicles(RailChecks):
             self.assertEqual(spec["engine_type"], "diesel")  # 架線の要らない種類（広軌は架線を作らない）
         self.assertNotIn("engine_type", wagon)
         self.assertEqual((loco["freight"], loco["payload"]), ("None", 0))
-        self.assertEqual(self.mod.rows_of(wagon), 2)  # 空の絵と積んだ絵
+        self.assertEqual(self.mod.rows_of(wagon), 3)  # 空の絵と、家具・加工食品の積んだ絵
 
     def test_generation_2_is_the_standard_gauge_pair_scaled_by_the_length_ratio(self):
         # 広軌の 2 形（#726）: 標準軌の 2 形の出力・積載・重さ・費用を長さ比 1.25 で拡げた値（速さ・gear・登場年は同じ）。

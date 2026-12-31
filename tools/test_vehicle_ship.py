@@ -150,7 +150,7 @@ class TestShips(unittest.TestCase):
             if spec["name"] == "pak256_cargo_ship":
                 self.assertIn("freightimage", table, spec["name"])
             if spec["name"] in ("pak256_cargo_ship", "pak256_barge_bulk"):
-                self.assertEqual(table["freightimagetype"], {0: "Kohle", 1: "Eisenerz"})   # 鉄鉱石に石炭の黒い山を出さない（#1185）
+                self.assertEqual(table["freightimagetype"], {0: "Kohle", 1: "Eisenerz", 2: "grain"})   # 鉄鉱石に石炭の黒い山を出さない（#1185）
             if spec["name"] == "pak256_barge_log":
                 self.assertEqual(table["freightimagetype"], {0: "Holz", 1: "Bretter"})
             if spec.get("role") == "barge" or spec["name"] in ("pak256_mail_ship", "pak256_freighter"):

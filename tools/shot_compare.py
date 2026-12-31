@@ -4,7 +4,7 @@
 
 場面の .py は 2 つを持つ（docs/game-check.md の「前と後を撮って並べる」）。
 
-    def setup(g):      # g は game.Game。物を置く（建物があれば最後に g.settle()）
+    def setup(g):      # g は game.Game。物を置く（建物があれば最後に g.wait_built()）
         g.road(100, 100, 108, 100)
     SHOTS = [("road", 104, 100, 3), ("road_near", 104, 100, 0, (800, 600))]
     #        (名前, x, y, 拡大[, 並べる絵に切り抜く幅と高さ])

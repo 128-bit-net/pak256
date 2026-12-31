@@ -1,0 +1,56 @@
+# 産業。この表は draw_food_chain.py が書き出す（絵は Blender）。直すときはスクリプトを直して流し直す。
+# 1 タイル = 26.4m の縮尺（docs/industry.md）。
+obj: factory
+name: pak256_grain_farm
+copyright: pak256.LongScale チーム
+# 穀物の農場。2x2 タイル。農地を持つ。値は pak128 の grain_farm_w_fields が目安
+location: Land
+mapcolor: 31
+distributionweight: 1
+outputgood: [grain]
+outputcapacity: [800]
+productivity: 225
+range: 80
+electricity_amount: 0
+electricity_boost: 0
+mail_demand: 0
+mail_boost: 0
+passenger_demand: 8
+passenger_boost: 500
+fields: pak256_grain_field
+production_per_field: 5
+min_fields: 8
+start_fields: 12
+max_fields: 12
+probability_to_spawn: 0
+needs_ground: 1
+intro_year: 1870
+sound: pak256_threshing.wav
+sound_interval: 8000
+dims: 2,2,4
+backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_food_chain.py が書く
+  0:
+    0: {0: {0: {0: {0: grain_farm.0.0, 1: grain_farm.2.0}}}, 1: {0: {0: {0: grain_farm.0.1, 1: grain_farm.2.1}}}}
+    1: {0: {0: {0: {0: grain_farm.1.0, 1: grain_farm.3.0}}}, 1: {0: {0: {0: grain_farm.1.1, 1: grain_farm.3.1}}}}
+  1:
+    0: {0: {0: {0: {0: grain_farm.8.0, 1: grain_farm.10.0}}}, 1: {0: {0: {0: grain_farm.8.1, 1: grain_farm.10.1}}}}
+    1: {0: {0: {0: {0: grain_farm.9.0, 1: grain_farm.11.0}}}, 1: {0: {0: {0: grain_farm.9.1, 1: grain_farm.11.1}}}}
+  2:
+    0: {0: {0: {0: {0: grain_farm.16.0, 1: grain_farm.18.0}}}, 1: {0: {0: {0: grain_farm.16.1, 1: grain_farm.18.1}}}}
+    1: {0: {0: {0: {0: grain_farm.17.0, 1: grain_farm.19.0}}}, 1: {0: {0: {0: grain_farm.17.1, 1: grain_farm.19.1}}}}
+  3:
+    0: {0: {0: {0: {0: grain_farm.24.0, 1: grain_farm.26.0}}}, 1: {0: {0: {0: grain_farm.24.1, 1: grain_farm.26.1}}}}
+    1: {0: {0: {0: {0: grain_farm.25.0, 1: grain_farm.27.0}}}, 1: {0: {0: {0: grain_farm.25.1, 1: grain_farm.27.1}}}}
+frontimage:       # 夜の灯り（半透明の光る色。tools/lights.py）。添字は backimage と同じ
+  0:
+    0: {0: {0: {0: {0: grain_farm.4.0, 1: grain_farm.6.0}}}, 1: {0: {0: {0: grain_farm.4.1, 1: grain_farm.6.1}}}}
+    1: {0: {0: {0: {0: grain_farm.5.0, 1: grain_farm.7.0}}}, 1: {0: {0: {0: grain_farm.5.1, 1: grain_farm.7.1}}}}
+  1:
+    0: {0: {0: {0: {0: grain_farm.12.0, 1: grain_farm.14.0}}}, 1: {0: {0: {0: grain_farm.12.1, 1: grain_farm.14.1}}}}
+    1: {0: {0: {0: {0: grain_farm.13.0, 1: grain_farm.15.0}}}, 1: {0: {0: {0: grain_farm.13.1, 1: grain_farm.15.1}}}}
+  2:
+    0: {0: {0: {0: {0: grain_farm.20.0, 1: grain_farm.22.0}}}, 1: {0: {0: {0: grain_farm.20.1, 1: grain_farm.22.1}}}}
+    1: {0: {0: {0: {0: grain_farm.21.0, 1: grain_farm.23.0}}}, 1: {0: {0: {0: grain_farm.21.1, 1: grain_farm.23.1}}}}
+  3:
+    0: {0: {0: {0: {0: grain_farm.28.0, 1: grain_farm.30.0}}}, 1: {0: {0: {0: grain_farm.28.1, 1: grain_farm.30.1}}}}
+    1: {0: {0: {0: {0: grain_farm.29.0, 1: grain_farm.31.0}}}, 1: {0: {0: {0: grain_farm.29.1, 1: grain_farm.31.1}}}}

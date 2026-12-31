@@ -41,6 +41,8 @@ def grey(v, tint=WARM):
     return tuple(v * t for t in tint)
 
 
+FLAT_HEAD_K = 1.8  # 画面で横向きのレールの頭の幅の倍率
+
 SIDE_RGB = (0.155, 0.075, 0.042)  # レールの腹（さび）
 HEAD = ("pak256_rail_head", (0.92, 0.91, 0.88), 0.4)  # 車輪で磨かれた頭。踏切・路面軌道のレールの頭（AMI）と同じ色
 
@@ -768,6 +770,10 @@ class Track:
         """車輪で磨かれた頭。上の面と、その両脇の肩"""
         a, b = self.rail
         m, half, z0, z1 = (a + b) / 2, (b - a) / 2 * self.look.get("head_k", 1.0), self.top - 0.024, self.top
+        d = path[-1] - path[0]
+        # 画面で横向きの経路（曲がりの北と南・斜め）は、横幅が半分に縮んで奥のレールの頭が砂利に紛れるので、頭を太くする（#1585）。スラブは紛れない
+        if not self.look.get("slab") and d.x * d.y > 0 and abs(abs(d.x) - abs(d.y)) < 0.01:
+            half *= FLAT_HEAD_K
         ring = [(-half, z0), (half, z0), (half, z1 - 0.007), (half - 0.006, z1), (-half + 0.006, z1), (-half, z1 - 0.007)]
         return self.R.merge([self.R.sweep(path, [(side * (m * k + u), z) for u, z in ring][::side]) for side in (1, -1)])
 

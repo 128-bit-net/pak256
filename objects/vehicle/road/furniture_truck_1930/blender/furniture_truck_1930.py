@@ -1,6 +1,6 @@
 """ボンネット型の混載用のトラック（pak256_furniture_truck_1930）の Blender モデル（#1290）。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel、向きは V.DIRECTIONS）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel・canned_food、向きは V.DIRECTIONS）。
 - 1930 年に買える戦前の形: 鼻のある運転台（tools/blender/bonnet_parts.py の bonnet_cab。石炭のトラックと同じ、明るい枠の放熱器と
   踏み板まで流れる泥よけ）と、平らな板の荷台。
   この車の見分け: 横に張った板の床と低い枠だけで、支柱の無い荷台（1 代目の furniture_truck と同じ）。
@@ -9,6 +9,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
  運転台は鼻の先から 4.93m（描く長さ）、荷台はその後ろ全部。
 - 運転台と鼻は会社の色1（戸は 2 段下。泥よけ・荷台・積み荷は元の色）。夜の灯りは前照灯と尾灯だけ。
 """
+import food_boxes
 import vehicles as V
 from bonnet_parts import bonnet_cab, bonnet_chassis, truck_materials
 from common import box, mat
@@ -17,7 +18,7 @@ from wagon_parts import furniture, load_materials
 
 CELL = 256
 ORIGIN_Y = 192
-ROWS = ("empty", "Moebel")
+ROWS = ("empty", "Moebel", "canned_food")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 L = 7.0                              # 実物の長さ（m）
@@ -54,4 +55,6 @@ def build(variant):
     headboard(P, m, m["edge"], bed - 0.01, HW, Z_DECK, 2.0)   # 高くすると、真後ろから運転台の会社の色が見えなくなる
     if row == "Moebel":
         furniture(P, m, L, Z_DECK, LOADS)
+    elif row == "canned_food":   # 家具の 3 つの箱の範囲と、一番高い箱の高さ
+        food_boxes.stack(P, "mix1930", -LOADS[0][0] * L, -LOADS[-1][1] * L, LOADS[-1][2], Z_DECK, Z_DECK + LOADS[-1][3], SCALE)
     return P

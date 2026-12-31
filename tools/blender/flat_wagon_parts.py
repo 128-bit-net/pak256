@@ -11,6 +11,7 @@
 import math
 import random
 
+import food_boxes
 import steel_loads
 import vehicles as V
 from body_parts import stack
@@ -228,6 +229,9 @@ def goods_bed(P, m, row):
         box(f"endpost{tag}", xa + 0.01, xb - 0.01, -0.07, 0.07, top - 0.02, r0 + 0.01, m["fence"], parent=P)
     tail_light(P, m, 1.0)
     if row == "empty":
+        return
+    if row == "canned_food":              # 雑貨の積み荷の範囲と、一番高い箱（松の木箱）の高さ
+        food_boxes.stack(P, "flat", -3.74, -6.53, 0.86, top, top + 1.02, SCALE)
         return
     m["stave"] = mat("flat_stave", (0.27, 0.115, 0.045), rough=0.55, noise=(9.0, 0.12))
     m["lid"] = mat("flat_lid", (0.40, 0.225, 0.10), rough=0.7)

@@ -25,7 +25,7 @@ scene("st_tram", "stations", "路面電車の停留所", (25, 70), [
 
 # ---- 街の建物と本社 ----
 HOUSES = (("house_small", "戸建て"), ("house_wide", "横長の家"), ("row_house", "長屋"), ("apartment", "集合住宅"), ("shop", "商店"),
-          ("store", "百貨店"), ("office", "事務所"), ("townhall", "役場"), ("workshop", "町工場"), ("warehouse", "倉庫"),
+          ("store", "百貨店"), ("office", "事務所"), ("townhall", "役場"), ("townhall_2", "役場（段 2）"), ("townhall_3", "役場（段 3）"), ("workshop", "町工場"), ("warehouse", "倉庫"),
           ("factory", "工場"))
 for i, (key, label) in enumerate(HOUSES):
     x, y = 104 + 8 * (i % 4), 20 + 8 * (i // 4)

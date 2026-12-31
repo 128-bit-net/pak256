@@ -1,8 +1,8 @@
 """石炭のトラックの 2 代目（pak256_coal_truck_2。1960 年）の Blender モデル（#1088）。MIT License。
 
-鉄のダンプ荷台（赤茶。前の壁が高く、後ろの端が斜めに切れた箱）。積んだ絵は荷台に石炭か鉄鉱石の山（鉱石の材質は tools/blender/bulk_loads.py）。空でも 1 代目の灰の箱と色と形で分かれる。
+鉄のダンプ荷台（赤茶。前の壁が高く、後ろの端が斜めに切れた箱）。積んだ絵は荷台に石炭か鉄鉱石か穀物の山（鉱石の材質は tools/blender/bulk_loads.py）。空でも 1 代目の灰の箱と色と形で分かれる。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz、向きは V.DIRECTIONS）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz・grain、向きは V.DIRECTIONS）。
 運転台と車台は tools/blender/truck_1960_parts.py（3 台で共通）で、このファイルは荷台と積み荷だけ。
 """
 import vehicles as V
@@ -15,7 +15,7 @@ from vehicle_parts import hull, side_y
 
 CELL = 256
 ORIGIN_Y = 192
-ROWS = ("empty", "Kohle", "Eisenerz")
+ROWS = ("empty", "Kohle", "Eisenerz", "grain")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 

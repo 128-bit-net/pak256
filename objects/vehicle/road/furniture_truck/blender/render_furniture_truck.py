@@ -1,7 +1,7 @@
 """Blender で描く混載用のトラック（pak256_furniture_truck）の絵を書き出す（docs/blender-art.md・docs/vehicles.md。#763）。MIT License。
 
-同じフォルダの furniture_truck.py（Blender の中で動くモデル）を 2 行（空・Moebel）× 8 方向描かせ、`--out`（既定は
-objects/vehicle/road/furniture_truck/）の furniture_truck.png（2048x512 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。
+同じフォルダの furniture_truck.py（Blender の中で動くモデル）を 3 行（空・Moebel・canned_food）× 8 方向描かせ、`--out`（既定は
+objects/vehicle/road/furniture_truck/）の furniture_truck.png（2048x768 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。
 表（furniture_truck.yaml）は objects/vehicle/road/draw_vehicles.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import render  # noqa: E402
 
-ROWS = ("empty", "Moebel")
+ROWS = ("empty", "Moebel", "canned_food")
 
 
 def main(argv=None):

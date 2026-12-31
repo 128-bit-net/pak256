@@ -3,6 +3,7 @@ import bz2
 import gzip
 import io
 import os
+import re
 import struct
 import sys
 import subprocess
@@ -568,6 +569,59 @@ class LifecycleTest(Base):
             pass
         self.assertTrue(os.path.isdir(self.work))
 
+    def test_terminate_process_when_taskkill_leaves_game(self):
+        g = self.run_with(lambda self_, code, timeout=30: "1")
+        real_run = game.subprocess.run
+
+        def no_taskkill(cmd, *a, **k):
+            if cmd[0] == "taskkill":  # 終了の途中で固まったゲームの代わり（taskkill では消えない）
+                return game.subprocess.CompletedProcess(cmd, 128, b"", b"")
+            return real_run(cmd, *a, **k)
+        with mock.patch.object(game.subprocess, "run", no_taskkill):
+            with g:
+                pid, proc = g.proc.pid, g.proc
+                real_wait = proc.wait
+                proc.wait = lambda timeout=None: real_wait(timeout=0.2)  # 待つ時間を縮める
+        self.assertFalse(game.alive(pid))
+        self.assertFalse(g.left_over)
+
+    def test_kill_error_does_not_skip_cleanup(self):
+        g = self.run_with(lambda self_, code, timeout=30: "1")
+        real_run = game.subprocess.run
+
+        def no_taskkill(cmd, *a, **k):
+            if cmd[0] == "taskkill":
+                return game.subprocess.CompletedProcess(cmd, 128, b"", b"")
+            return real_run(cmd, *a, **k)
+        with mock.patch.object(game.subprocess, "run", no_taskkill):
+            with g:
+                proc = g.proc
+                real_wait, real_kill = proc.wait, proc.kill
+                proc.wait = lambda timeout=None: real_wait(timeout=0.2)
+                proc.kill = mock.Mock(side_effect=PermissionError("denied"))
+        self.addCleanup(lambda: (real_kill(), real_wait(timeout=10)))
+        self.assertIsNone(g.job)  # 片付けまで進んだ
+        self.assertTrue(g.left_over)  # 残ったことを知らせ、作業フォルダは消さない
+        self.assertTrue(os.path.isdir(self.work))
+
+    def test_ended_game_is_not_killed_again(self):
+        g = self.run_with(lambda self_, code, timeout=30: "1")
+        calls = []
+        real_run = game.subprocess.run
+
+        def spy(cmd, *a, **k):
+            calls.append(cmd[0])
+            return real_run(cmd, *a, **k)
+        with mock.patch.object(game.subprocess, "run", spy):
+            with g:
+                proc = g.proc
+                proc.kill()
+                proc.wait(timeout=10)
+                proc.kill = mock.Mock()
+                calls.clear()
+        self.assertNotIn("taskkill", calls)  # 終わった番号は、別のプログラムに使い回されうる
+        proc.kill.assert_not_called()
+
     def test_failed_start_still_closes_game(self):
         def never(self_, code, timeout=30):
             raise RuntimeError("no answer")
@@ -948,6 +1002,64 @@ class DialogSettleTest(unittest.TestCase):
                 g.settle(600)
         self.assertEqual(len(slept), 3)
 
+    def ticking(self, *ticks):
+        """ticks を順に返す偽のゲーム（最後の値は何度でも返す）。"""
+        g, rest = self.game(), list(ticks)
+
+        def sq(self_, code, timeout=30, player_nr=0):
+            g.sent.append(code)
+            return str(rest.pop(0) if len(rest) > 1 else rest[0]) if code == "return world.get_time().ticks" else "1"
+        patch = mock.patch.object(game.Game, "sq", sq)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return g
+
+    def speeds(self, g):
+        return [int(c.split("(")[1].split(")")[0]) for c in g.sent if c.startswith("debug.set_game_speed")]
+
+    def test_wait_built_waits_game_ticks_then_restores(self):
+        self.assertGreater(game.BUILD_TICKS, 5000)  # 本体は 5000 tick を超えたら建設中の絵を終える
+        g = self.ticking(1000, 3000, 1000 + game.BUILD_TICKS, 1001 + game.BUILD_TICKS)
+        slept = self.clock()
+        g.wait_built()
+        self.assertEqual(len(slept), 2)  # ちょうどの tick ではまだ待つ
+        self.assertEqual(self.speeds(g), [game.BUILD_SPEED, 1])
+        for c in g.sent:
+            game.check_squirrel(c)
+
+    def test_wait_built_counts_again_when_ticks_are_reset(self):
+        g = self.ticking(9000, 100, 200 + game.BUILD_TICKS)
+        slept = self.clock()
+        g.wait_built()
+        self.assertEqual(len(slept), 1)
+
+    def test_wait_built_fails_at_time_limit_and_restores(self):
+        g = self.ticking(1000)  # 時刻が進まない
+        slept = self.clock()
+        with self.assertRaisesRegex(RuntimeError, "5 秒たっても"):
+            g.wait_built(timeout=5)
+        self.assertLess(sum(slept), 6)
+        self.assertEqual(self.speeds(g), [game.BUILD_SPEED, 1])
+
+    def test_wait_built_restores_speed_when_interrupted(self):
+        g = self.ticking(1000)
+        with mock.patch.object(game.time, "sleep", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                g.wait_built()
+        self.assertEqual(self.speeds(g), [game.BUILD_SPEED, 1])
+
+    def test_wait_built_stops_when_fatal(self):
+        g = self.ticking(1000)
+
+        def die(n):
+            if n == 3:
+                g.fatal_message = "FATAL ERROR: x - while building"
+        slept = self.clock(die)
+        with mock.patch.object(g, "fatal", lambda: g.fatal_message):
+            with self.assertRaises(game.GameFatalError):
+                g.wait_built()
+        self.assertEqual(len(slept), 3)
+
 
 class PlayerNrTest(unittest.TestCase):
     """player_nr（公共のプレーヤー）で流す（#142）。"""
@@ -1052,25 +1164,29 @@ class JobObjectTest(unittest.TestCase):
 
 
 class ClimateMonthTest(unittest.TestCase):
-    """気候を塗る手と、月を進める手（#109）。ゲームは偽物。"""
+    """気候を塗る手と、月を進める手（#109・#1665）。ゲームは偽物。"""
 
     def game(self, months=()):
+        """months は読むたびの月。0 = 最初の年の 1 月からの月の数で、12 以上は翌年（最後の値は何度でも返す）。"""
         g = game.Game("e", "m", 47880, work="w", client=__file__)
-        g.sent = []
+        g.sent, g.speeds = [], []   # speeds は本体に入った速さ（月を読む命令の中で決まる分も）
         rest = list(months)
 
         def sq(self_, code, timeout=30, player_nr=0):
             g.sent.append(code)
-            if code == "return world.get_time().month":
-                return str(rest.pop(0) if len(rest) > 1 else rest[0])
-            return "1"
+            if not code.startswith("local t = world.get_time(); "):
+                if m := re.fullmatch(r"debug\.set_game_speed\((\d+)\); return 1", code):
+                    g.speeds.append(int(m[1]))
+                return "1"
+            month = 1930 * 12 + (rest.pop(0) if len(rest) > 1 else rest[0])
+            if m := re.search(r"set_game_speed\(m >= (\d+) \? 1 : m >= (\d+) \? (\d+) : (\d+)\); return m$", code):
+                want, near, slow, fast = map(int, m.groups())
+                g.speeds.append(1 if month >= want else slow if month >= near else fast)
+            return str(month)
         patch = mock.patch.object(game.Game, "sq", sq)
         patch.start()
         self.addCleanup(patch.stop)
         return g
-
-    def speeds(self, g):
-        return [c for c in g.sent if c.startswith("debug.set_game_speed")]
 
     def test_climate_paints_rectangle(self):
         g = self.game()
@@ -1096,29 +1212,60 @@ class ClimateMonthTest(unittest.TestCase):
         for name, nr in (("summer", 0), ("autumn", 1), ("winter", 2), ("spring", 3)):
             self.assertEqual(game.MONTH_TO_SEASON[game.SEASON_MONTHS[name]], nr, name)
 
+    NORMAL = "debug.set_game_speed(1); return 1"
+
     def test_wait_month_advances_then_restores_speed(self):
         g = self.game([3, 4, 5, 6])
         with mock.patch.object(game.time, "sleep"):
             g.wait_month(6)
-        self.assertEqual(self.speeds(g), ["debug.set_game_speed(64); return 1", "debug.set_game_speed(1); return 1"])
-        self.assertEqual(g.sent[-1], "debug.set_game_speed(1); return 1")
+        self.assertEqual(g.speeds, [64, 64, 1])
+        self.assertEqual(len(g.sent), 4)  # 月を読む命令が速さも戻す（読んでから戻すまでに月が進まない）
+        for c in g.sent:
+            game.check_squirrel(c)
+
+    def test_wait_month_speed_for_shots(self):
+        # 速く進めるのは 2 か月前に入るまで。PC が混んで読みが遅れても、撮る月を過ぎないように（#1665）
+        for months, want in (([1, 2, 3, 4, 5, 6], [200, 200, 64, 64, 1]), ([5, 5, 6], [64, 1]), ([2, 3, 3, 6], [200, 200, 1])):
+            g = self.game(months)
+            with mock.patch.object(game.time, "sleep"):
+                g.wait_month(6, speed=game.SHOT_MONTH_SPEED)
+            self.assertEqual(g.speeds, want, months)
+        g = self.game([4, 5, 6])
+        with mock.patch.object(game.time, "sleep"):
+            g.wait_month(6, speed=16)   # 遅い速さを渡したときは、目的の月の前も速くしない
+        self.assertEqual(g.speeds, [16, 1])
+
+    def test_wait_month_goes_to_next_year(self):
+        g = self.game([9, 10, 11, 12])
+        with mock.patch.object(game.time, "sleep"):
+            g.wait_month(0)
+        self.assertEqual(g.speeds, [64, 64, 1])
+
+    def test_wait_month_fails_when_month_is_passed(self):
+        # 読みが遅れて月を飛び越した。翌年まで進めず、速さを戻して失敗にする（#1665）
+        for months in ([4, 5, 7], [4, 4, 8], [10, 11, 13]):
+            g = self.game(months)
+            target = 0 if months[0] == 10 else 6
+            with mock.patch.object(game.time, "sleep"), self.assertRaisesRegex(RuntimeError, "過ぎた", msg=months):
+                g.wait_month(target)
+            self.assertEqual(g.speeds, [64, 1], months)
 
     def test_wait_month_does_nothing_when_already_there(self):
         g = self.game([6])
         g.wait_month(6)
-        self.assertEqual(self.speeds(g), [])
+        self.assertEqual(g.speeds, [])
 
     def test_wait_month_restores_speed_on_timeout_and_interrupt(self):
         g = self.game([1])
         with mock.patch.object(game.time, "sleep"), mock.patch.object(game.time, "monotonic", side_effect=[0, 0, 999]):
-            with self.assertRaises(RuntimeError):
+            with self.assertRaisesRegex(RuntimeError, "10 秒たっても"):
                 g.wait_month(6, timeout=10)
-        self.assertEqual(g.sent[-1], "debug.set_game_speed(1); return 1")
+        self.assertEqual(g.sent[-1], self.NORMAL)
         g.sent.clear()
         with mock.patch.object(game.time, "sleep", side_effect=KeyboardInterrupt):
             with self.assertRaises(KeyboardInterrupt):
                 g.wait_month(6)
-        self.assertEqual(g.sent[-1], "debug.set_game_speed(1); return 1")
+        self.assertEqual(g.sent[-1], self.NORMAL)
 
     def test_wait_month_rejects_bad_month(self):
         g = self.game([1])
@@ -1152,6 +1299,9 @@ class InboxTest(unittest.TestCase):
 
         def settle(self, sec):
             self.calls.append(("settle", sec))
+
+        def wait_built(self):
+            self.calls.append(("built",))
 
         def wait_month(self, month):
             self.calls.append(("month", month))
@@ -1204,8 +1354,9 @@ class InboxTest(unittest.TestCase):
         game.run_command(g, "@dialog finances")
         game.run_command(g, "@settle")
         game.run_command(g, "@settle 3")
+        self.assertEqual(game.run_command(g, "@built"), "built")
         self.assertEqual(g.calls[1:], [("capture", "a.png"), ("dialog", 5), ("dialog", "finances"),
-                                       ("settle", 15), ("settle", 3)])
+                                       ("settle", 15), ("settle", 3), ("built",)])
         with self.assertRaises(ValueError):
             game.run_command(g, "@nothing")
         with self.assertRaises(ValueError):
