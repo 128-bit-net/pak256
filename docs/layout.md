@@ -205,6 +205,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
 | `test_stone_arch.py` | 石のアーチの道路橋（`pak256_road_bridge_stone`）の検査。引退年が今の道路橋の登場年と同じで、値が決めた値で、今の道路橋の絵の指定を全部持ち、アイコンがシートと合うこと |
+| `test_curb_flat.py` | 高架・橋の床の縁石の東西の帯を下げる計算（`ami_way_hooks.curb_cuts`・`curb_lowered`）。T 字で通り抜ける帯に高い頂点が残らないこと・十字で南北の帯が下がらないこと（[#1589](https://github.com/128-bit-net/pak256/issues/1589)） |
 | `test_bridge_wall.py` | 橋（運河・モノレールを除く）のシートで、端の手前の絵に欄干の下の壁が入っていること（[#1556](https://github.com/128-bit-net/pak256/issues/1556)） |
 | `test_trestle.py` | 谷を渡る鉄橋（`pak256_*_rail_bridge_trestle`）の検査。dat の値が今の橋と同じ（標準軌だけは速さと値段が低速の橋の値。#1645）こと、狭軌は橋脚のセル（夏の 2 つと雪の 2 つ）のほかは今の橋のシートの画素を青い鋼の塗り替えだけで使うこと、標準軌は床の線路が低速の線路とつながり灰色がそろっていること、青い鋼が残らないこと、桁と塔が描かれていること、アイコンがシートと合うこと |
 | `vehicle_art.py`・`test_vehicle_art.py` | 車両を描くスクリプト（`objects/vehicle/`）の共通の部品（描く面と仕上げ・試験の印・dat の動力と音と積んだ絵の行・試し描きの引数 `--marker`・`--out`・`--only`。飛行機の `draw_aircraft.py` は絵を書かないので `--out`・`--only` だけ）と、その検査 |
@@ -377,6 +378,7 @@ python -X utf8 tools/build.py
 - makeobj が警告（`Warning`）か誤り（`ERROR`）を出したら止まる。綴りの違うキーも makeobj の警告で分かる。
 - makeobj は `PATH` にあるものを使う。別の場所のときは環境変数 `MAKEOBJ` で渡す。
 - makeobj には、フォルダでなく `.dat` を名前の順に並べて渡す。フォルダを渡すと、Linux の makeobj は読み出し順（`readdir`）で `.dat` を読み、並べ替えない。順が組むたびに変わり、pak の中の物の並びが変わる（物のバイト列は同じで、zip の SHA-256 だけが変わる）。
+- 物ごとに並べて組む（`--jobs`。既定は CPU の数、多くて 8。[#1633](https://github.com/128-bit-net/pak256/issues/1633)）。並べる数を変えても pak は 1 バイトも変わらない。ログの物の順は終わった順になる。1 つでも失敗したら、残りを始めずに止まる。
 - 配布の形と CI は下の「配布の zip と CI」。
 
 ## 自前のインフラ
@@ -565,7 +567,7 @@ CI は `.github/workflows/ci.yml`。文書の検査（docs-lint）は別の `.gi
 
 - PR と main への push では、`changes` のジョブの後に、次の 3 つのジョブが並んで走る（待ちを縮めるため。[#312](https://github.com/128-bit-net/pak256/issues/312)）。
   - `build`: `tools/lint_config.py`（設定の書き方）→ `tools/build.py`（pak を組む）→ `tools/check_demo.py`（初期マップの物）→ `tools/check_names.py`（前の版から消えた物の名前）→ `tools/demo_citycar.py`（初期マップの街の車の値）→ `tools/package.py` → `tools/check_zip.py`（下の「配布の zip の検査」） → `tools/source_zip.py`（下の「makeobj だけで組む zip」） → `tools/left_traffic.py`（下の「左側通行の差し替え pak」）。配布の zip は artifact `pak256-zip`、makeobj だけで組む zip は `pak256-source-zip`、左側通行の差し替え pak の zip は `pak256-left-traffic-zip` に置く。最後に、組んだ pak を画面なしの本体に読ませる（下の「本体に読ませる確かめ」）。
-  - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 2 組に分けて 2 本のジョブ（`test (1)`・`test (2)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。`--shard` の分母はジョブの数（`strategy.job-total`）で、組を増やすときは `ci.yml` の matrix に番号を足す。#746）。
+  - `test`: `tools/test_*.py` の検査（`test_datgen.py` など）を `tools/run_tests.py` で、ファイルごとに並べて流す。待ちを縮めるため、ファイルを 3 組に分けて 3 本のジョブ（`test (1)`〜`test (3)`）で流す（`--shard`。組は見つかった全部のファイルから作るので、新しいファイルもどれかに入る。`--shard` の分母はジョブの数（`strategy.job-total`）で、組を増やすときは `ci.yml` の matrix に番号を足す。#746・#1633）。
   - `redraw`: `tools/redraw_check.py --content` で全部描き直して差を確かめる（上の「全部を描き直して差を確かめる」）。描き直しが `.md` を開いたら失敗にする。
 - **文書だけの変更**（[#1184](https://github.com/128-bit-net/pak256/issues/1184)）: 変わったのが、足すか直した `.md` と `docs/records/` の画像だけのときは、`build` と `redraw` を飛ばし、`test` は文書を読む検査だけを流す（`run_tests.py --docs`。どれが読むかはコードから拾い、漏れは全部を流すときに落ちる）。決めるのは `changes` のジョブ（`tools/ci/docs_only.py`）。名前の変更・削除が混じるとき、変更の一覧が取れないとき、タグの push は、全部を流す。`docs-lint.yml` はいつも走る。このとき main への push では zip の artifact ができない。
 - `test` が落ちても、`build` は zip を artifact に置く（main に必須のチェックの設定は無く、PR はマージする人が全部のジョブの成功を確かめてからマージするので、zip を止めなくてよい）。Release は `build` と `test` の両方が通ったときだけ作る。
@@ -612,7 +614,7 @@ python -X utf8 tools/left_traffic.py <版の名前>
 
 - **直に読む**: 途中で切れた pak、参照先の無い参照、種類と名前の同じ物。
 - **本体に読ませる**（`--sim`・`--data`。Linux だけ）: `demo.sve` を読み込むシナリオを流し、終わりの行まで進むこと、誤りの行（`ERROR`・`FATAL ERROR`・スクリプトの誤り・`is overlaid` など）、pak から数えた名前が本体で全部引けることを見る。名前を引けない種類（街の車・歩行者・地面の物・踏切・煙・地面や道具の絵）は、直に読む方と誤りの行だけで見る。
-- 本体は `ci.env` の `OTRP_TAG` の公開版の Linux 版（zip を SHA-256 で確かめる。`tools/ci/setup_otrp.sh`）と、そのコミット（`OTRP_COMMIT`）の `simutrans/` のフォルダ。画面と音は SDL の `dummy` にする。実行に要る `libsdl2-2.0-0`・`libminiupnpc17` は、runner の ubuntu-24.04 の apt から入れる（版は固定しない）。ソースからは組まない。版を上げるときは 3 つを一緒に変える（`tools/game.py` の `EXE` とそろえる）。`ubuntu-24.04` で組まれた物なので、`build` ジョブの runner もこの版に固定する。
+- 本体は `ci.env` の `OTRP_TAG` の公開版の Linux 版（zip を SHA-256 で確かめる。`tools/ci/setup_otrp.sh`）と、そのコミット（`OTRP_COMMIT`）の `simutrans/` のフォルダ。画面と音は SDL の `dummy` にする。実行に要る `libsdl2-2.0-0`・`libminiupnpc17` は、runner の ubuntu-24.04 の apt から入れる（版は固定しない）。ソースからは組まない。版を上げるときは 3 つを一緒に変える（`tools/game.py` の `EXE` とそろえる）。`ubuntu-24.04` で組まれた物なので、`build` ジョブの runner もこの版に固定する。プレリリースの版は、配布物が差し替わる・消えることがある。そのときは SHA-256 の不一致か取得の失敗で `setup_otrp.sh` が止まり、CI は落ちる（2026-12-30、`curl` を偽物に差し替えて、中身の違う zip で終了コードが 0 でないことを確かめた。#1568）。
 - 本体の動き（OTRP v64_3、2026-12-29 に壊した pak で確かめた。[記録](records/2026-12-29_load-check.md)）:
   - **必須でない参照の切れは、何も出ない**（連結の相手などが黙って空になる）。直に読む方だけが見つける。
   - 必須の参照の切れは `FATAL ERROR` を出して、終わらずに残る。道具はこの行を見たら止める。
@@ -793,7 +795,7 @@ OTRP の fork の `simmain.cc` を読み、v64 で起動して確かめた（202
 
 ### 作り方
 
-1. OTRP v64_3 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
+1. OTRP v64_3_1 と、今の pak（`tools/install_local.py` で入れた物）で地図を作る。
 2. 後で消すつもりの物（仮の停留所・駅・見本の物）を置かない。pak から消すと、地図のその物が欠ける。
 3. 建てた直後の建物は、ゲームを進めて建設中の絵が終わってから保存する。
 4. 映したい場所に画面を合わせ、保存の前に `debug.set_game_speed(1)` で等速に戻して、画面の右下が `T=1.00` であることを確かめる（`set_game_speed(0)` は止まらずに 1/16 になり、速さは保存データに入る。#1581）。

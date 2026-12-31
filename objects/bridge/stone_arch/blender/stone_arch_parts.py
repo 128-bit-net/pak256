@@ -328,10 +328,10 @@ def arch(k):
     k.prism([(-HALF, -SEAM), (-HALF, low), (-half, low)] + arc + [(half, low), (HALF, low), (HALF, -SEAM)], -FACE, FACE, wall)
     count = 23
     tones = [k.plain(f"ring{i}", tuple(c * f for c in PALE), .1) for i, f in enumerate((1.0, .86))]
-    for i in range(count):                                       # 輪石（真ん中は、少し大きい要石）
+    for i in range(count):                                       # 輪石（真ん中は、上と横へ少し大きい要石。下の縁は輪石とそろえる。下へ出すと弧に段が出る。#1589）
         t0, t1 = (a0 * ((i + e) / count * 2 - 1) for e in (.05, .95))
         key = i == count // 2
-        r0, r1 = r - (.12 if key else 0), r + RING + (.14 if key else 0)
+        r0, r1 = r, r + RING + (.14 if key else 0)
         ring = [(q * math.sin(t), cz + q * math.cos(t)) for q, t in ((r0, t0), (r0, t1), (r1, t1), (r1, t0))]
         for s in (-1, 1):
             k.prism(ring, *span(s, FACE - .5, FACE + (.32 if key else .2)), tones[0 if key else i % 2])
