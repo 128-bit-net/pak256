@@ -28,6 +28,26 @@ class VehicleListTest(unittest.TestCase):
     def test_page_matches_the_tables(self):
         self.assertEqual(L.differences(self.page, self.source.blocks()), [], f"頁と元が違う。{L.COMMAND} で書き直す")
 
+    def test_food_table_in_play_page(self):
+        """はじめての遊び方の「食品を運ぶ」の車両の表は、道路・線路・運河の穀物と加工食品の車両の全部で、年が表と同じ（#1724）。"""
+        with open(os.path.join(L.ROOT, "site", "play.md"), encoding="utf-8") as f:
+            body = f.read().split("<!-- 食品の車両の表 -->")[1].split("<!-- 食品の車両の表の終わり -->")[0]
+        have = []
+        for line in body.splitlines():
+            if line.startswith(("| 穀物 |", "| 加工食品 |")):
+                goods, name, way, intro, retire = [c.strip() for c in line.strip("|").split("|")]
+                have.append((goods, name.split("（")[0], way, intro, retire))
+        ways = {"road": "道路", "track": "線路", "water": "運河"}
+        s = self.source
+        want = []
+        for goods in ("穀物", "加工食品"):
+            freights = {g for g in s.goods if g != "None" and s.ja(g) == goods}
+            catg = {s.goods[g]["catg"] for g in freights}
+            want += [(goods, s.ja(v["name"]), ways[v["waytype"]], L.when(v, "intro"), L.when(v, "retire"))
+                     for v in s.vehicles.values()
+                     if v["waytype"] in ways and int(v.get("payload", 0)) and s.goods[v["freight"]]["catg"] in catg]
+        self.assertEqual(sorted(have), sorted(want))
+
     def test_every_vehicle_is_listed_once(self):
         """道具の読み方に頼らず、表と dat の文字から数えた車両が、1 行ずつ載っている。"""
         found = []
