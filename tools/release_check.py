@@ -7,6 +7,8 @@ zip の中身だけで右側通行の場面（land・ship・freight。確かめ�
 
     python -X utf8 tools/release_check.py --env <検証環境> --new <確かめる版の zip> --prev <前の版の zip> --port <ポート>
 
+別の本体で流し、前の版の本体が保存した地図を読ませるときは、--prev-saves にその作業フォルダの saves/ を渡す（元は書き換えない）。
+
 段ごとに別のプロセスで流し、済んだ段は飛ばす（zip・実行ファイル・前の段の保存データが変われば流し直す）。止まっても、同じ呼び出しで
 その段から続く。--jobs の数の段を並べて流す（既定 3。ポートは --port から --jobs の数だけ使う）。load-* は同じ場面の prev-* の後、
 summary は最後に流す。全部で 25 分ほどかかるので、背景で流すか --only で分ける。
@@ -272,10 +274,12 @@ def sha(path):
 
 
 class Work:
-    """作業フォルダの中の置き場と、済んだ印。印には、その段の元になったファイルの SHA-256 を書く。"""
+    """作業フォルダの中の置き場と、済んだ印。印には、その段の元になったファイルの SHA-256 を書く。
+    prev_saves は、前の版の保存データ（prev_<場面>.sve）を読むフォルダ。無ければ、この作業フォルダの prev-* が作る物を読む。"""
 
-    def __init__(self, root, zips, exe_path, gone=()):
+    def __init__(self, root, zips, exe_path, gone=(), prev_saves=None):
         self.gone = list(gone)
+        self.prev_saves = os.path.abspath(prev_saves) if prev_saves else None
         self.root = os.path.abspath(root)
         self.zips = {side: os.path.abspath(z) for side, z in zips.items()}
         self.zip_sha = {side: sha(z) for side, z in self.zips.items()}
@@ -291,6 +295,18 @@ class Work:
     def save(self, side, scene):
         return self.path("saves", f"{side}_{scene}.sve")
 
+    def load_save(self, scene):
+        """load-* が読む保存データ。gone は、置いた物の一覧が要るので、いつもこの作業フォルダの物。"""
+        if self.prev_saves and scene != "gone":
+            return os.path.join(self.prev_saves, f"prev_{scene}.sve")
+        return self.save("prev", scene)
+
+    def saved(self, scene):
+        """load-* が読む保存データがそろっているか。"""
+        if self.prev_saves and scene != "gone":
+            return os.path.isfile(self.load_save(scene))
+        return self.done(f"prev-{scene}")
+
     def result(self, name):
         return self.path("results", name + ".json")
 
@@ -303,7 +319,7 @@ class Work:
         elif kind == "load":
             side, scene = rest
             key[side] = self.zip_sha[side]
-            save = self.save("prev", scene)
+            save = self.load_save(scene)
             key["save"] = sha(save) if os.path.isfile(save) else None
         elif kind == "demo":
             key[rest[0]] = self.zip_sha[rest[0]]
@@ -496,7 +512,7 @@ def run_load(work, step, args):
         return run_load_gone(work, step, args)
     env = work.env_copy(args.env, step)
     save = f"prev_{scene}"
-    shutil.copyfile(work.save("prev", scene), os.path.join(env, "save", save + ".sve"))
+    shutil.copyfile(work.load_save(scene), os.path.join(env, "save", save + ".sve"))  # 読むのは写し
     name = f"load_{side}_{scene}"
     # 道路名の書き換えは止める（遊ぶ人の読み込みと同じ）
     with launch(work, step, env, save, args.port, side, rewrite_roads=False, extra_args=FLAGS) as g:
@@ -597,6 +613,11 @@ def summary_text(work):
     lines = [f"exe SHA-256 {work.exe_sha[:12]}"]
     for side in SIDES:
         lines.append(f"{side}: {os.path.basename(work.zips[side])} SHA-256 {work.zip_sha[side][:12]}")
+    if work.prev_saves:
+        for scene in SCENES:
+            path = work.load_save(scene)
+            digest = sha(path)[:12] if os.path.isfile(path) else "無い"
+            lines.append(f"読んだ前の版の保存データ（--prev-saves）: {os.path.basename(path)} SHA-256 {digest}")
     missing = [s for s in steps(bool(work.gone)) if s != "summary" and not work.done(s)]
     if missing:
         lines.append(f"済んでいない段（以下の比べは、ある物だけ）: {', '.join(missing)}")
@@ -653,6 +674,8 @@ def parser():
     ap.add_argument("--prev", required=True, help="比べる前の版の配布の zip")
     ap.add_argument("--port", type=int, help=f"MCP のポートの先頭（必須。割り当ての中から。{game.PORT_MIN}〜{game.PORT_MAX}。"
                                              "ここから --jobs の数だけ使う）")
+    ap.add_argument("--prev-saves", help="前の版の保存データ（prev_<場面>.sve）を読むフォルダ（例: 前の版の本体で流した作業フォルダの saves/）。"
+                                         "渡すと load-* はこの写しを読む（元は書き換えない）。gone の段には使わない")
     ap.add_argument("--jobs", type=int, default=JOBS, help=f"並べて流す段の数（既定 {JOBS}。1 は 1 段ずつ）")
     ap.add_argument("--work", default=os.path.join(game.ROOT, "work", "release_check"), help="作業フォルダ")
     ap.add_argument("--gone", help="版で消える物の名前（, で並べる）。前の版で置いて保存し、両方の版で読む段（gone）を足す")
@@ -665,14 +688,15 @@ def parser():
 
 def child_command(args, step, port):
     return [sys.executable, "-X", "utf8", os.path.abspath(__file__), "--env", args.env, "--new", args.new,
-            "--prev", args.prev, "--port", str(port), "--work", args.work, "--step", step] + (["--gone", args.gone] if args.gone else [])
+            "--prev", args.prev, "--port", str(port), "--work", args.work, "--step", step] + (["--gone", args.gone] if args.gone else []) + (
+                ["--prev-saves", args.prev_saves] if args.prev_saves else [])
 
 
 def waits_for(step, chosen):
     """step の前に終わっていなければならない、今回流す段。"""
     if step == "summary":
         return [s for s in chosen if s != "summary"]
-    if step.startswith("load-"):
+    if step.startswith("load-"):  # --prev-saves を渡したときも、置く段の結果を先にそろえる
         return [s for s in chosen if s == "prev-" + step.rsplit("-", 1)[-1]]
     return []
 
@@ -736,7 +760,7 @@ def run_all(work, args, chosen, run=subprocess.run):
                 if step != "summary" and not args.redo and work.done(step):
                     print(f"[release_check] {step}: 済み（飛ばす）", flush=True)
                     finished.add(step)
-                elif step.startswith("load-") and not work.done(f"prev-{step.rsplit('-', 1)[-1]}"):
+                elif step.startswith("load-") and not work.saved(step.rsplit("-", 1)[-1]):
                     print(f"[release_check] {step}: prev-{step.rsplit('-', 1)[-1]} が済んでいないので流せない", flush=True)
                     finished.add(step)
                     failed.add(step)
@@ -757,6 +781,7 @@ def main(argv=None):
     if not args.env:
         sys.exit("[release_check] --env か PAK256_GAME_ENV で検証環境を渡す")
     args.env, args.work = os.path.abspath(args.env), os.path.abspath(args.work)
+    args.prev_saves = os.path.abspath(args.prev_saves) if args.prev_saves else None
     args.new, args.prev = os.path.abspath(args.new), os.path.abspath(args.prev)
     exe = os.path.join(args.env, game.EXE)
     for path in (args.new, args.prev, exe):
@@ -766,7 +791,18 @@ def main(argv=None):
         chosen = select(args.only, gone=bool(release_gone.names_of(args.gone)))
     except ValueError as e:
         sys.exit(f"[release_check] {e}")
-    work = Work(args.work, {"new": args.new, "prev": args.prev}, exe, gone=release_gone.names_of(args.gone))
+    work = Work(args.work, {"new": args.new, "prev": args.prev}, exe, gone=release_gone.names_of(args.gone),
+                prev_saves=args.prev_saves)
+    if work.prev_saves:
+        own = os.path.normcase(os.path.realpath(work.path("saves")))
+        if os.path.normcase(os.path.realpath(work.prev_saves)) == own:
+            sys.exit("[release_check] --prev-saves に、この作業フォルダの saves/ は渡せない（prev-* の段が書き換える）")
+        # 段を流す子のプロセスには --only が渡らないので、自分の段だけを見る
+        lacking = [work.load_save(s) for s in SCENES
+                   if any(step.startswith("load-") and step.endswith("-" + s) for step in ([args.step] if args.step else chosen))
+                   and not os.path.isfile(work.load_save(s))]
+        if lacking:
+            sys.exit(f"[release_check] --prev-saves に保存データが無い: {', '.join(lacking)}")
     if args.step:
         run_step(work, args.step, args)
         return

@@ -11,6 +11,8 @@
                                                                              … 添付する zip に手元のパスや名前が無く、ゲームで開けるか
     python -X utf8 tools/checkmap.py --env <検証環境> --port <ポート> --version v0.20.0 --reuse [保存データ] --drive left --shots 48 c3
                                                                              … 地図を作り直さず、出力を残して、保存データから撮る
+    python -X utf8 tools/checkmap.py --env <検証環境> --port <ポート> --version v0.20.0 --reuse --night --names pak256_canal_tunnel
+                                                                             … 保存データから、物を名前で選んで撮る
 
 出力は work/checkmap/<版>/。置けなかった物が 1 件でもあれば終了コード 1。
 """
@@ -1159,6 +1161,49 @@ def shoot_combos(a, sve, name, out, only=(), reuse=False):
         shutil.rmtree(dest, ignore_errors=True)
 
 
+def name_rows(rows, names):
+    """{物の名前: その物の升}。00 の区画（足した物・変えた物の写し）でなく、本来の区画の升を使う。無い名前は ValueError。"""
+    out, unknown = {}, []
+    for n in names:
+        out[n] = [r for r in rows if r["item"]["name"] == n and r["key"] != "changed" and r["call"]]
+        if not out[n]:
+            unknown.append(n)
+    if unknown:
+        raise ValueError(f"--names に無い物（置けない物も含む）: {' '.join(unknown)}（index.tsv の名前の列）")
+    return out
+
+
+def name_shots(g, picked, shots):
+    """名前で選んだ物を 1 升ずつ撮る。name_<名前>[-<何升目>].png と、雪の側のある物は _snow。
+    升の番号を - で区切るのは、_2 で終わる別の物（townhall_2 など）の画像と重ねないため。"""
+    for n, rows in picked.items():
+        # 升が減ったときに、前の画像が今の画面に見えないように消す
+        old = re.compile(rf"name_{re.escape(n)}(-\d+)?(_snow)?\.png")
+        for f in os.listdir(shots):
+            if old.fullmatch(f):
+                os.remove(os.path.join(shots, f))
+        for k, r in enumerate(rows, 1):
+            stem = f"name_{n}" + (f"-{k}" if len(rows) > 1 else "")
+            x, y, zoom = shot_view([r])
+            for suffix, dx in zip(("", "_snow"), (dx for _, dx in sides(r))):
+                g.capture_at(os.path.join(shots, stem + suffix + ".png"), x + dx, y, zoom=zoom)
+
+
+def reuse_names(a, sve, name, out, picked):
+    """--names: 保存データを開いて、名前で選んだ物を撮る。名札は物に重なるので消す。a.night なら夜。"""
+    dest = load_env(a.env, os.path.join(ROOT, "work", "checkmap", "shoot"), sve)
+    try:
+        with game.Game(dest, name, a.port, client=a.mcp_client, port_range=a.port_range, pak_dir=a.pak,
+                       rewrite_roads=False, simuconf_extra=["show_names = 0"], night=a.night, drive=a.drive) as g:
+            g.sq("gui.close_all_windows(); return 1")
+            shots = reuse_shots_dir(g, a, out)
+            if a.night:
+                g.pause_at_night()
+            name_shots(g, picked, shots)
+    finally:
+        shutil.rmtree(dest, ignore_errors=True)
+
+
 def reuse_shoot(a, sve, name, out, rows):
     """--reuse: 作り直さずに、保存データ sve を開いて a.shots の区画を撮る（空なら全部）。
     作り直すときと同じく、全部の物の区画は名札を出したまま、組み合わせの区画は名札を消して撮る。
@@ -1493,7 +1538,8 @@ def main():
     ap.add_argument("--pak", help="build/pak/ の代わりに入れる pak のフォルダ（配布の zip を展開した pak256/ など）")
     ap.add_argument("--no-build", action="store_true", help="pak を組み直さない（組んだ直後だけ）")
     ap.add_argument("--shots", nargs="*", metavar="区画", help="画面も撮る。区画の番号（例 00 48 c5。組み合わせは c1〜c10。踏切の区画は crossing）を渡すと、その区画だけ。c だけを渡し、保存データがあれば、作り直さずに撮る")
-    ap.add_argument("--night", action="store_true", help="組み合わせの区画を夜にして shots_night/ に撮る（--shots に c の番号だけを渡す）")
+    ap.add_argument("--night", action="store_true", help="夜にして shots_night/ に撮る（--shots に c の番号だけか、--names を渡す）")
+    ap.add_argument("--names", nargs="+", metavar="物", help="--reuse で、物の名前（例 pak256_canal_tunnel）で選んで 1 升ずつ、温暖と雪の側を撮る")
     ap.add_argument("--reuse", nargs="?", const="", metavar="保存データ",
                     help="地図を作り直さず、出力を消さずに、保存データを開いて --shots の区画を撮る。パスを省くと work/checkmap/<版>/ の物")
     ap.add_argument("--drive", choices=game.DRIVE_SIDES, help="--reuse で撮るときの通行の向き（省くと保存データのまま）")
@@ -1504,11 +1550,13 @@ def main():
         ap.error("--env と --port か、--plan が要る")
     if not re.fullmatch(r"\w[\w.\-]*", a.version):
         ap.error("--version はフォルダの名前に使える字だけ（英数字・_・.・-）")
-    if a.night and (a.plan or a.zip or a.check_zip or not a.shots
-                    or not all(re.fullmatch(r"c\d+", n) for n in a.shots)):
-        ap.error("--night は撮るときの組み合わせの区画だけ（--shots c1 c5 のように c の番号を渡す。--plan・--zip・--check-zip とは使わない）")
-    if a.reuse is not None and (a.plan or a.zip or a.check_zip or a.shots is None):
-        ap.error("--reuse は --shots と一緒に使う（--plan・--zip・--check-zip とは使わない）")
+    if a.night and (a.plan or a.zip or a.check_zip or not (a.shots or a.names) or a.shots == []
+                    or not all(re.fullmatch(r"c\d+", n) for n in a.shots or ())):
+        ap.error("--night は撮るときの組み合わせの区画と名前で選んだ物だけ（--shots c1 c5 のように c の番号か、--names を渡す。--plan・--zip・--check-zip とは使わない）")
+    if a.reuse is not None and (a.plan or a.zip or a.check_zip or a.shots is None and not a.names):
+        ap.error("--reuse は --shots か --names と一緒に使う（--plan・--zip・--check-zip とは使わない）")
+    if a.names and a.reuse is None:
+        ap.error("--names は --reuse と一緒に使う（保存データを作ってから撮る）")
     if a.drive and a.reuse is None:
         ap.error("--drive は --reuse と一緒に使う（地図を作るときは右側通行）")
     if a.check_zip:
@@ -1542,11 +1590,20 @@ def main():
     unknown = sorted(set(a.shots or ()) - {r["section"] for r in rows} - {f"c{n}" for n, _, _, _ in combos()})
     if unknown:
         ap.error(f"--shots に無い区画の番号: {' '.join(unknown)}（index.md の番号。全部の物の区画は 2 桁、組み合わせは c1〜c10）")
+    picked = {}
+    if a.names:
+        try:
+            picked = name_rows(rows, a.names)
+        except ValueError as ex:
+            ap.error(str(ex))
     ja = ja_names()
     name = save_name(a.version)
     sve = os.path.join(out, name + ".sve")
     if a.reuse is not None:
-        reuse_shoot(a, *source, out, rows)
+        if a.shots is not None:
+            reuse_shoot(a, *source, out, rows)
+        if picked:
+            reuse_names(a, *source, out, picked)
         print(f"[checkmap] 作り直さずに撮った（{time.monotonic() - start:.0f} 秒）。出力: {os.path.relpath(out, ROOT)}")
         return 0
     if not a.plan and only_combos(a.shots) and os.path.isfile(sve):

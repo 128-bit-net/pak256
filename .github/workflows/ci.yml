@@ -281,13 +281,11 @@ jobs:
           name: pak256-left-traffic-zip
           path: dist/left_traffic
 
-      # 下書きで作る。説明は手で書いてから公開する。タグに - が付くもの（v0.0.0-test など）はプレリリースにする
+      # 下書きで作る。説明は手で書いてから公開する。いつもプレリリースにする。正式版にするときだけ手で切り替える
       - name: Release を作る
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          pre=""
-          case "$TAG" in *-*) pre="--prerelease" ;; esac
-          gh release create "$TAG" dist/*.zip dist/source/*.zip dist/left_traffic/*.zip -R "$GITHUB_REPOSITORY" --draft $pre --verify-tag \
+          gh release create "$TAG" dist/*.zip dist/source/*.zip dist/left_traffic/*.zip -R "$GITHUB_REPOSITORY" --draft --prerelease --verify-tag \
             --title "$TAG" --notes "【要編集】説明を手で書いてから公開する"
