@@ -84,7 +84,7 @@ import package  # noqa: E402
 
 # 本体の実行ファイルの名前（検証環境の直下）。前の版と比べる・前の版でそろえ続けるときは、環境変数 EXE_ENV で替える（#1531）
 EXE_ENV = "PAK256_GAME_EXE"
-EXE = os.environ.get(EXE_ENV) or "sim-WinGDI64-OTRPv64_3.exe"
+EXE = os.environ.get(EXE_ENV) or "sim-WinGDI64-OTRPv64_3_1.exe"
 # 検証環境から写す物（フォルダ）。pak128 などの絵と addons/ は写さない。pak の側は install_pak で入れる
 ENV_DIRS = ("config", "font", "themes", "text", "script", "music")
 PAK_DIR = "pak"
@@ -1505,10 +1505,16 @@ class Game:
                 try:
                     self.proc.wait(timeout=10)
                 except subprocess.TimeoutExpired:
-                    pass
+                    # 終了の途中で固まったゲームは、taskkill が「見つからない」と返しても残る。TerminateProcess を直に呼ぶと閉じる（#1568）。
+                    # kill() は起動した時に得たハンドルに呼ぶので、番号が使い回された別のプログラムは閉じない
+                    try:
+                        self.proc.kill()
+                        self.proc.wait(timeout=10)
+                    except (OSError, subprocess.TimeoutExpired):  # 閉じられなくても、残りの片付けと知らせは続ける
+                        pass
             self.left_over = alive(pid)
             print(f"[game] stopped pid={pid}" if not self.left_over else
-                  f"[game] pid={pid} が残っている（Windows を再起動するまで消えないことがある。{self.work} は消せない）", flush=True)
+                  f"[game] pid={pid} が残っている（taskkill と TerminateProcess の後も消えない。{self.work} は消せない）", flush=True)
             self.proc = None
         if self.job is not None:
             self.job.close()

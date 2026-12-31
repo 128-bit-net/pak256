@@ -12,6 +12,8 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 
 起動 → Squirrel（`--script` は何本でも。順に流す）→ 撮影 → PID で閉じる → 作業フォルダを消す、まで行う。
 
+**撮る前後で `debug.pause()` を 2 回呼んで、止めて戻すことはできない**（2 回目で動き出さず、車が動くのを待つループが時間切れになる。戻し方は下の「車両を決まった位置に置いて撮る」。[#1589](https://github.com/128-bit-net/pak256/issues/1589)）。
+
 **ブランチを切り替えた後・基点を取り込んだ後は、撮る前に `tools/build.py` で組み直す。** `build/pak/` は前に組んだときのままで、直す前の絵が写る（2026-12-22、[#922](https://github.com/128-bit-net/pak256/issues/922) の作業で古い煙が写った）。
 
 出力を `> work/…log` に残すときは、先に `mkdir -p work` する。作業フォルダの `work/` は `game.py` が自分で作るが、リダイレクトの先はシェルが `game.py` より前に開くので、作ったばかりの worktree（`work/` が無い）ではゲームが起動しない。後ろに別のコマンドを続けていると、全体の終了コードは 0 に見える（#109・#119）。
@@ -107,7 +109,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 ## やること・やらないこと
 
 - 検証環境から写すのは、実行ファイル・DLL・`config/`・`font/`・`themes/`・`text/`・`script/`・`music/` と、指定した保存データだけ。**`settings.xml` は写さない**（本体が送信用の記録を持ち、起動のたびに使用状況を外へ送るため）。`pak128` などの絵・`addons/` も写さない。検証環境には書かない。
-- 本体の実行ファイルの名前は `game.EXE`（`sim-WinGDI64-OTRPv64_3.exe`）。前の版と比べる・前の版でそろえ続けるときは、環境変数 `PAK256_GAME_EXE` に検証環境の中の別の実行ファイル名を渡す（`release_check.py`・`checkmap.py`・`title_shot.py`・`install_local.py` にも効く。1 つの比べに版を混ぜない）。
+- 本体の実行ファイルの名前は `game.EXE`（`sim-WinGDI64-OTRPv64_3_1.exe`）。前の版と比べる・前の版でそろえ続けるときは、環境変数 `PAK256_GAME_EXE` に検証環境の中の別の実行ファイル名を渡す（`release_check.py`・`checkmap.py`・`title_shot.py`・`install_local.py` にも効く。1 つの比べに版を混ぜない）。
 - 手元で組んだ pak（`build/pak/` の物。`--pak` を付けたときはそのフォルダの pak）と `config/`・`text/`・`sound/` を、作業フォルダの `pak/` に入れる（配布の zip の `pak256/` と同じ中身）。
 - `config/simuconf.tab`（本体の物と pak の物の両方）の末尾に `day_night_shift = 0` を足し、昼夜の切り替えを止める。昼まで早送りして撮り直さない。`--night` のときは、代わりに夜を固定する 2 行を先頭に足す（下の「夜の画面」）。
 - 写した保存データの街の道路・街どうしの道路の名前を、pak の `config/simuconf.tab` の指定に書き換える（下の「保存データの道路名」）。
@@ -668,6 +670,7 @@ time.sleep(8)                            # 木などの絵が季節に合わせ�
 - **気候は地形の後に塗る。** 地形を変える（`grid_raise`・`grid_lower`・水位）と、気候が高さで決まり直して、塗った気候が消える（#101 で湖の水位を上げた後に塗り直した。[記録](records/2026-11-26_climate-ground-screens.md)）。
 - **雪のトンネルの口は、降雪の台地（高さ 8）に丘を作って掘れば塗り直し無しで雪になる**（2026-12-15、#569。`flat_1024_left_3`）。本体の口の絵は「高さが雪線以上か、升の気候が arctic」で雪の絵になる（`obj/tunnel.cc`）。雪線より低い所に雪の口を出すときは、丘とトンネルを作った後に口のまわりを `arctic` に塗り直す（`grid_raise` で気候が高さに合わせて決まり直す。2026-12-10、#426）。
 - 気候の番号は 1 砂漠・2 熱帯・3 地中海・4 温帯・5 ツンドラ・6 岩・7 雪（名前は `desert`・`tropic`・`mediterran`・`temperate`・`tundra`・`rocky`・`arctic`。`game.CLIMATES`）。0（水）は塗る手では扱わない（地面が水になる・水の上を塗ると水位が下がる）。水は `tool_change_water_height` で入れる。
+- **橋脚の雪の季節の確かめは、雪線が月ごとに動く `flat_1024_left_2`（夏 13・冬 7）の台地で行う**（`flat_1024_left_3` は雪線が一年中 7）。橋脚の雪の絵が別にあるのはトレッスル橋の 2 件だけで、v64_3 までは 1 月に架けた塔が 7 月も雪のまま（逆も同じ）、v64_3_1 からは切り替わる（[teamhimeh/simutrans#880](https://github.com/teamhimeh/simutrans/pull/880)。2026-12-30、#1568）。
 - **橋を架けた後に気候を塗っても、浮いた橋桁の絵はすぐには変わらない**（本体は地面しか描き直さない。雪線が動くか、読み直すまで残る）。橋桁の雪の絵を撮るときは、塗ってから架ける（[記録](records/2026-12-27_river-bridge-snow.md)、#1356）。
 - 本体は 1 タイルも変わらなくても成功を返すので、塗れたかは画面で見る。塗るのは道具 `tool_set_climate`（矩形）。
 - 月は 0 始まり（0 = 1 月）。`world.get_time().month` で読める。本体の季節は月だけで決まり（OTRP の `simworld.cc` の `month_to_season`。`game.MONTH_TO_SEASON`）、スクリプトから季節を直に指定する手が無いので、目的の月まで早送りする。
