@@ -187,8 +187,8 @@ def default_client():
 # --- 作業フォルダの用意（ゲームを使わない。検査できる） ---
 
 def _is_runtime(rel):
-    """配布の zip の pak256/ の中の相対パスのうち、ゲームが読む物（最上段の *.pak・demo.sve・config/・text/・sound/）か。"""
-    return (rel.endswith(".pak") and "/" not in rel) or rel == package.DEMO or rel.split("/", 1)[0] in package.SETTING_DIRS
+    """配布の zip の pak256/ の中の相対パスのうち、ゲームが読む物（最上段の *.pak・compat.tab・demo.sve・config/・text/・sound/）か。"""
+    return (rel.endswith(".pak") and "/" not in rel) or rel in (package.DEMO, package.COMPAT) or rel.split("/", 1)[0] in package.SETTING_DIRS
 
 
 VERSION_FILE = "VERSION"  # install_local.py が書く版の名前のファイル（入れ替えのとき一緒に消す）
@@ -203,7 +203,7 @@ def _is_license(rel):
 
 
 def clean_pak(dest, license=False):
-    """dest の中の、入れる種類の物（最上段の *.pak・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
+    """dest の中の、入れる種類の物（最上段の *.pak・compat.tab・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
 
     license があれば、許諾の文（LICENSE.md・CREDITS.md・LICENSES/。前の版の ami_license.txt も）も消す。
     """
@@ -211,7 +211,7 @@ def clean_pak(dest, license=False):
         return
     for name in os.listdir(dest):
         path = os.path.join(dest, name)
-        if os.path.isfile(path) and (name.endswith(".pak") or name in (VERSION_FILE, package.DEMO)
+        if os.path.isfile(path) and (name.endswith(".pak") or name in (VERSION_FILE, package.DEMO, package.COMPAT)
                                      or (license and (name in package.LICENSE_FILES or name == OLD_LICENSE))):
             os.remove(path)
         elif os.path.isdir(path) and (name in package.SETTING_DIRS or (license and name == package.LICENSE_DIR)):
@@ -259,6 +259,9 @@ def pak_dir_sources(pak_dir, root=ROOT):
     else:
         base, demo = root, os.path.join(root, "demo", package.DEMO)
     sources += [(arc.split("/", 1)[1], src) for arc, src in package.collect_settings(base)]
+    compat = os.path.join(base, package.COMPAT)
+    if os.path.isfile(compat):
+        sources.append((package.COMPAT, compat))
     if os.path.isfile(demo):
         sources.append((package.DEMO, demo))
     return sources
@@ -285,14 +288,14 @@ def game_options(args):
 
 
 def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=False, pak_dir=None, license=False):
-    """pak と config/・text/・demo.sve を dest（本体の pak のフォルダ）に入れる。
+    """pak と config/・text/・compat.tab・demo.sve を dest（本体の pak のフォルダ）に入れる。
 
     dest の中身は配布の zip の pak256/ と同じ形（*.pak・config・text・demo.sve。license があれば許諾の文も。無ければ入れない）。
     license は、許諾の文（LICENSE.md・CREDITS.md・LICENSES/）も入れる（clean のときは古い物も消す）。
     zip のときは zip にある物だけ、build/pak/ のときは root と build にある物だけ（検査はしない）。pak_dir のときは入れない。
     zip_path があれば（root・build は使わない）、その zip（Release の物を含む配布の zip）から取る。無ければ手元で組んだ build/pak/ と config/・text/ から取る
     （配布用の許諾の検査は通さない。package.collect_runtime）。
-    clean は、入れる前に dest の古い *.pak・demo.sve・config/・text/ を消す（テストプレイのフォルダの入れ替え。ほかの物は残す）。
+    clean は、入れる前に dest の古い *.pak・compat.tab・demo.sve・config/・text/ を消す（テストプレイのフォルダの入れ替え。ほかの物は残す）。
     extra は、足りない物を別の pak から借りるときのファイル（試験のときだけ。コミットしない）。
     pak_dir があれば、build/pak/ の代わりにそのフォルダから取る（pak_dir_sources。zip_path とは一緒に渡せない）。
     ゲームの作業フォルダ（Game）も、テストプレイのフォルダに入れる道具（tools/install_local.py。#38）も、これで入れる。

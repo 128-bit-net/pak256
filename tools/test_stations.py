@@ -735,7 +735,8 @@ class StationTest(unittest.TestCase):
                         continue
                     # 屋根の縁（屋根の面は灰の折板）で、柱や歩道は塗らない。屋根は絵の上寄り
                     if row == 2:  # 道具の絵は大きさと切り出しが違うので、あることだけを見る
-                        self.assertGreater(len(roof), 500 if name == "truck_stop_brick" else 1000, name)
+                        # 木造の路面電車の停留所は、小屋 2 つを入れて小さく写るので少ない（#1637）
+                        self.assertGreater(len(roof), 500 if name in ("truck_stop_brick", "tram_stop_wood") else 1000, name)
                         continue
                     self.assertTrue(low <= len(roof) <= high, f"{name} {row} 行 {col} 列: {len(roof)} 画素")
                     body = [y for y in range(256) for x in range(256) if px[x, y] != (0xE7, 0xFF, 0xFF)]

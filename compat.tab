@@ -1,0 +1,7 @@
+# 前の版の地図にある、消した物の読み替え（古い名前、新しい名前の 2 行で 1 組。docs/layout.md の「物を消す・名前を変えるとき」）。
+pak256_heliport
+pak256_runway
+pak256_heliport_stop
+pak256_heliport_single
+pak256_heliport_through
+pak256_heliport_single
