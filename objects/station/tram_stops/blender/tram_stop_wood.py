@@ -32,7 +32,7 @@ def near(variant):
         mid = (a0 + a1) / 2
         k.eave_lamp(mid, 12.72, ze - 0.24)
         s.glow(mid, 12.9, WZ, height=0.2)
-    k.sign(1.0, parts_near.SIGN_C, WZ, "sgreen")
+    k.sign(1.0, parts_near.SIGN_C, WZ)
     s.planter(-2.4, -0.2)
     return s.finish()
 
@@ -55,5 +55,5 @@ def build(variant):
         k.bench(mid, -11.5, WZ + 0.06, 1.5)
         k.eave_lamp(mid, RC1 - 0.04, ze - 0.24)
         s.glow(mid, -9.5, WZ)
-    k.sign(0.1, RC1 - 0.05, WZ, "sgreen")
+    k.sign(0.1, RC1 - 0.05, WZ)
     return s.P

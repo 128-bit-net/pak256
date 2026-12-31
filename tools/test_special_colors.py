@@ -174,7 +174,7 @@ ALLOWED = {
     "objects/signal/wide_signal/wide_presignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/wide_signal/wide_prioritysignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/wide_signal/wide_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
-    "objects/station/ports/pier.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x4D4D4D, 0x57656F, 0xC9C9C9, 0xB3B3B3, 0xFFFF53),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）、丸板の標識の灯り（#1028）
+    "objects/station/ports/pier.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x4D4D4D, 0x57656F, 0xC9C9C9, 0xB3B3B3),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）、丸板の標識の白の灯り（#1028・#1727）
     "objects/station/ports/quay.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # 上屋の屋根の会社の色1 と下の帯の色2（#849）、荷役口の上と柱の頭の灯の夜の灯り（#964）、倉庫の窓（#1210）
     "objects/station/ports/quay_brick_cursor.png": (0x244B67, 0x395E7C, 0x4C7191, 0x8E6F04, 0xB49D07, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # 同上（暗い段の会社の色）
     "objects/station/ports/quay_busy.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # 岸壁に部品を足した絵（#1258）
@@ -182,7 +182,7 @@ ALLOWED = {
     "objects/station/ports/quay_crane_cursor.png": (0x4D4D4D, 0x57656F),  # 同上
     "objects/station/ports/quay_crane_glow.png": (0x4D4D4D,),  # 同上
     "objects/station/ports/quay_moor.png": (0xC9C9C9,),  # 柱の頭の灯の夜の灯り（#1289。quay.py の灯と同じ）
-    "objects/station/ports/canal_wharf.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x57656F, 0xC9C9C9, 0xB3B3B3, 0xFFFF53),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）、丸板の標識の灯り（#1028）
+    "objects/station/ports/canal_wharf.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x57656F, 0xC9C9C9, 0xB3B3B3),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）、丸板の標識の白の灯り（#1028・#1727）
     "objects/station/ports/large_berth.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）
     "objects/station/ports/large_berth_busy.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 大型船の船着き場に部品を足した絵（#1258）
     "objects/station/ports/large_jetty.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xC9C9C9),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）、照明の灯具の夜の灯り（#964）
@@ -263,20 +263,20 @@ ALLOWED = {
     "objects/station/wide_stops/wide_train_station_open_both_wood.png": (0xC6B408, 0xD9CB0A, 0xC9C9C9),  # 木造の屋根の無いホームの駅（#1524）。名板の文字・街灯などの夜の灯り
     "objects/station/wide_stops/wide_train_station_wait_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
     "objects/station/wide_stops/wide_train_station_wait_both_wood.png": _RAIL_OLD + (0x4D4D4D, 0x57656F, 0xC9C9C9,),  # 木造の待合室のあるホームの駅（#1524）。待合室の窓・名板・街灯の夜の灯り
-    "objects/station/road_stops/bus_stop_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 木造のバス停（#1476）。今のバス停と同じ夜の灯り
-    "objects/station/road_stops/bus_stop_both_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 同上の升を組んだ物
-    "objects/station/road_stops/truck_stop_brick.png": _STOP_ROOF + (0x57656F, 0x4D4D4D, 0xFFFF53),  # れんがの荷役所の窓と黄の標識の夜の灯り（#1476）
-    "objects/station/tram_stops/tram_stop_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 木造の路面電車の停留所（#1476）
-    "objects/station/tram_stops/tram_stop_both_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 同上の升を組んだ物
+    "objects/station/road_stops/bus_stop_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x57656F, 0x4D4D4D),  # 木造のバス停（#1476）。今のバス停と同じ夜の灯り
+    "objects/station/road_stops/bus_stop_both_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x57656F, 0x4D4D4D),  # 同上の升を組んだ物
+    "objects/station/road_stops/truck_stop_brick.png": _STOP_ROOF + (0x57656F, 0x4D4D4D),  # れんがの荷役所の窓と標識の灯籠の夜の灯り（#1476）
+    "objects/station/tram_stops/tram_stop_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x57656F, 0x4D4D4D),  # 木造の路面電車の停留所（#1476）
+    "objects/station/tram_stops/tram_stop_both_wood.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x57656F, 0x4D4D4D),  # 同上の升を組んだ物
     "objects/station/ports/quay_brick.png": (0x244B67, 0x395E7C, 0x4C7191, 0x8E6F04, 0xB49D07, 0xC9C9C9, 0x57656F, 0x4D4D4D),  # れんがの上屋の屋根の会社の色1 と帯の色2、夜の灯り（#1476）
     "objects/station/road_stops/bus_stop_wood_glow.png": (0x4D4D4D,),  # 床の灯り（#1476）
     "objects/station/tram_stops/tram_stop_wood_glow.png": (0x4D4D4D,),  # 床の灯り（#1476）
     "objects/station/ports/quay_brick_glow.png": (0x4D4D4D,),  # 床の灯り（#1476）
-    "objects/station/road_stops/bus_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # バス停の升を組んだ物（#1319）
-    "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0xFF211D),  # 標識の板の白と赤い印の夜の灯り（#964）
+    "objects/station/road_stops/bus_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3),  # バス停の升を組んだ物（#1319）
+    "objects/station/road_stops/bus_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3),  # 標識の板の白の夜の灯り（#964。赤い印は光らない。#1727）
     "objects/station/road_stops/truck_stop.png": _STOP_ROOF + (0x57656F,),  # 事務所の戸のガラスの夜の灯り（#964）
-    "objects/station/tram_stops/tram_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 路面電車の停留所の升を組んだ物（#1320）
-    "objects/station/tram_stops/tram_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3, 0x01DD01),  # 標識の板の白と緑の印の夜の灯り（#964）
+    "objects/station/tram_stops/tram_stop_both.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3),  # 路面電車の停留所の升を組んだ物（#1320）
+    "objects/station/tram_stops/tram_stop.png": _STOP_ROOF + (0xC9C9C9, 0xB3B3B3),  # 標識の板の白の夜の灯り（#964。緑の印は光らない。#1727）
     "objects/citycar/citycars/small.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）
     "objects/citycar/citycars/sedan.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）
     "objects/citycar/citycars/large.png": (0xC9C9C9, 0xFF211D),  # 夜の前照灯・尾灯（tools/lights.py。#963）
