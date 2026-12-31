@@ -1926,6 +1926,13 @@ class HooksTest(unittest.TestCase):
         for line in ("                pixels[..., 3] = 0\n", '    override(func, {"_road_cell": water_off})\n'):
             self.assertIn(line, text)
 
+    def test_drawbridge_deck_hook_is_wired(self):
+        """道路の跳ね橋で、床を専用の物に差し替えて、当たったことを確かめる（#1657。描き直すまでシートの検査には出ない）。"""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ami_way_blender.py"), encoding="utf-8") as f:
+            lines = [line.strip() for line in f.read().splitlines()]
+        self.assertEqual(sum(line.startswith("check_deck = ami_way_crossing.deck_cells(R.canal_crossing_sheet)") for line in lines), 1)
+        self.assertEqual(lines.count("check_deck()"), 1)
+
     def test_drawbridges_leave_the_water_to_the_way_below(self):
         """コミットした跳ね橋のシート: 踏切は水の way の種類だけで選ばれ川にも出るので、下地に水を持たない（#496）。"""
         from PIL import Image

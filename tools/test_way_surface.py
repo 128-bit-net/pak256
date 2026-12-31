@@ -542,15 +542,19 @@ class CommittedPavementTest(unittest.TestCase):
                 self.assertEqual([v >> 3 for v in top], [11, 11, 11], (name, row, col))
 
     def test_lowered_deck(self):
-        """下りた跳ね橋の床は道の種類によらない灰色（夏は 96 の 12 の段がいちばん多く、白線が無い。#1657）"""
+        """下りた跳ね橋の床は道の種類によらない灰色 96（夏と雪。夏は白線が無い）で、奥の端（絵の上半分）に継ぎ目の板 128 がある（#1657）"""
         for road in ("city", "inter"):
             name = f"pak256_crossing_road_{road}_canal"
             with Image.open(os.path.join(ROOT, "infra", "crossing", name, name + ".png")) as image:
                 sheet = image.convert("RGB")
-            for col in (0, 2):  # 奥の絵の下りた床（南北・東西）
-                colors = [(n, c) for n, c in sheet.crop((col * CELL, 0, (col + 1) * CELL, CELL)).getcolors(CELL * CELL) if c != CLEAR]
-                self.assertEqual(max(colors)[1], (96, 96, 96), (name, col))
-                self.assertEqual(sum(n for n, c in colors if min(c) > 200), 0, (name, col))
+            for row, col in ((0, 0), (0, 2), (2, 0), (2, 2)):  # 奥の絵の下りた床（夏・雪 × 南北・東西）
+                cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
+                colors = [(n, c) for n, c in cell.getcolors(CELL * CELL) if c != CLEAR]
+                self.assertEqual(max(colors)[1], (96, 96, 96), (name, row, col))
+                if row == 0:
+                    self.assertEqual(sum(n for n, c in colors if min(c) > 200), 0, (name, col))
+                    far = cell.crop((0, 0, CELL, CELL // 2)).getcolors(CELL * CELL)
+                    self.assertGreater(sum(n for n, c in far if c == (128, 128, 128)), 100, (name, col))
 
     def test_canal_water_is_as_bright_on_slopes(self):
         """運河の水面は、坂（橋の端も）の途中でも平らな升と同じ明るさ（違うと、坂の上と下の境が線に見える。#1276）"""

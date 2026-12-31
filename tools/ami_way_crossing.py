@@ -348,7 +348,7 @@ DECK_SNOW = 232  # 雪の色（道の雪の絵の濃さに合わせて混ぜる�
 
 def deck_texture(shape, way_dir):
     """道路の跳ね橋の床（鋼板に薄い舗装。白線なし）。道の種類によらず同じ床にする（橋は速さで選ばれ、道を見分けられない。#1657）。
-    タイルの座標（タイル 1 辺 = 10）は drawbridge_track と同じ換算で、道路のセルの中心の行は shape の半分より 1px 上"""
+    タイルの座標の縮尺（タイル 1 辺 = 10）は drawbridge_track と同じ（南北の s は符号が逆で、手前が正）。道路のセルの中心の行は shape の半分より 1px 上"""
     h, w = shape
     py, px = np.mgrid[0:h, 0:w]
     sx, sy = px + 0.5 - w / 2, py + 0.5 - (h / 2 - 1)
@@ -378,24 +378,27 @@ def deck_cells(func):
             return out
         filled = (img[..., 3] == 0) & (out[..., 3] > 0)
         outer = filled & ~np.roll(filled, 2, axis=0)
+        if not outer.any():
+            return out
         now = out[outer][:, :3].astype(np.float32).mean(-1)
         snow_left = np.clip((DECK_SNOW - now) / (DECK_SNOW - DECK), 0, 1)  # 雪の積もった分は板も白いまま
         joint = np.round((now + (DECK_JOINT - DECK) * snow_left) / DECK_GRAIN) * DECK_GRAIN
         out[..., :3][outer] = joint[:, None].astype(out.dtype)
-        done.add("far")
+        done.add(("far", way_dir))
         return out
 
     original = func.__globals__["_road_cell"]
+    snow_rows = func.__globals__["CANAL_SNOW_ROWS"]
 
     def cell(path, row, col, stamp=None):
         pixels = original(path, row, col, stamp)
         if col not in (2, 3) or "_road_" not in os.path.basename(path):
             return pixels
-        snow = row >= 4
+        snow = row >= snow_rows
         way_dir = "ns" if col == 2 else "ew"
         deck = deck_texture(pixels.shape[:2], way_dir).astype(np.float32)
         if snow:
-            summer = original(path, row - 4, col, [])[..., :3].astype(np.float32).mean(-1)
+            summer = original(path, row - snow_rows, col, [])[..., :3].astype(np.float32).mean(-1)
             now = pixels[..., :3].astype(np.float32).mean(-1)
             weight = np.clip((now - summer) / np.maximum(DECK_SNOW - summer, 1), 0, 1)
             deck = deck + weight * (DECK_SNOW - deck)
@@ -409,7 +412,7 @@ def deck_cells(func):
     func.__globals__["_fill_far_edge"] = far_edge
 
     def check():
-        if len(done) != 5:  # 夏と雪 × 2 向きのセルと、奥の端
+        if len(done) != 6:  # 夏と雪 × 2 向きのセルと、2 向きの奥の端
             raise SystemExit(f"[ami_way] 道路の跳ね橋の床の差し替えが当たらない: {sorted(map(str, done))}")
 
     return check
