@@ -1,6 +1,6 @@
 """Blender で描くモノレールの石炭のホッパー車（#1174）の絵を書き出す（docs/blender-art.md）。MIT License。
 
-このフォルダの hopper_wagon.py（Blender の中で動くモデル）を描き、物のフォルダの hopper_wagon.png（256 のセル・8 方向 × 3 行（0 行 = 空、1 行 = 石炭、2 行 = 鉄鉱石）の RGBA）に書く。
+このフォルダの hopper_wagon.py（Blender の中で動くモデル）を描き、物のフォルダの hopper_wagon.png（256 のセル・8 方向 × 4 行（0 行 = 空、1 行 = 石炭、2 行 = 鉄鉱石、3 行 = 穀物）の RGBA）に書く。
 表（.yaml）は書かない（#1080）。引数と書き方は tools/blender/render.py の vehicle()。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH。書き出した PNG は git に入れる）:
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "..", "..", "tools", "bl
 import render  # noqa: E402
 
 KEYS = ("hopper_wagon",)
-ROWS = ("empty", "Kohle", "Eisenerz")
+ROWS = ("empty", "Kohle", "Eisenerz", "grain")
 
 
 def main(argv=None):

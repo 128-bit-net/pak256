@@ -1,7 +1,7 @@
 """露岩（斜面から出た岩盤の面）の形と描き方（numpy と Pillow）。MIT License。
 
 岩盤を、地面からの高さの面 1 枚で持つ（板や石の組み合わせにしない）。面が草の高さより上に出た所だけが岩に見え、輪郭は不定形になる。
-- 岩の帯は等高線に沿い、升の辺の真ん中を、どの坂でも同じ幅と高さで通る。平地は辺に届かない丸い岩の床。雑音は升で一周するので、隣の升の帯と形も色もつながる。
+- 岩の帯は坂を横切り、高さの違う升の辺の真ん中を、どの坂でも同じ幅と高さで通る。平地は辺に届かない丸い岩の床。雑音は升で一周するので、隣の升の帯と形も色もつながる。
 - 肌の色は地形の崖の壁（ground_art.cliff）と同じ。暗い所も崖の壁の暗い所で止める。
 - 光と影は ground_decor.shade と同じ向き。地面は透け、影は半透明の黒（shadow.alpha）。
 
@@ -36,7 +36,6 @@ SNOW_SUN, SNOW_SHADE = np.array((192, 202, 217.)), np.array((158, 172, 194.))
 AMBIENT = 0.62
 EDGE = 0.70                           # 升の辺での帯の太り（升の中が 1）。どの坂も同じにして隣とそろえる
 COST = 500                            # 置くときと撤去のときの費用
-CLIMATES = "temperate,mediterran,tropic,desert,tundra,rocky,arctic"
 
 
 # ---------------------------------------------------------------- 升で一周する面
@@ -89,9 +88,11 @@ def facets(count, seed, lean, step, soft):
 def bands(slope):
     """岩の帯の (中心の線から下る向きへの距離 m, 線に沿った位置 0〜1) の並び。始めが大きい面。
 
-    坂の帯は高さの真ん中の等高線。1 つの角だけ高さが違う坂は、その角を中心にした円の弧で、どの坂も辺の真ん中を直角に通る。"""
+    1 段の坂の帯は高さの真ん中の等高線。2 段の角がある坂は steep_bands。1 つの角だけ高さが違う坂は、その角を中心にした円の弧で、どの坂も辺の真ん中を直角に通る。"""
     sw, se, ne, nw = G.corners(slope)
     x, y = grid()
+    if max(sw, se, ne, nw) > 1:
+        return steep_bands((sw, se, ne, nw), x, y)
     if slope == 0:                                  # 平地の岩は丸い床（shape の patch）。ここは割れ目の向きだけに使う
         a, b = (x - y) / np.sqrt(2), (x + y - TILE) / np.sqrt(2)
         return [(b - 0.5 + 0.12 * a, a / 21 + 0.5)]
@@ -108,6 +109,35 @@ def bands(slope):
             r = np.hypot(dx, dy) - TILE / 2
             out.append((r if odd else -r, np.arctan2(dy, dx) / (np.pi / 2)))
     return out
+
+
+def steep_bands(h, x, y):
+    """2 段の角がある坂の bands。h は sw, se, ne, nw（隣り合う順）の高さ。
+
+    帯は高さの違う辺の真ん中を 1 回ずつ通り、同じ高さの辺は通らない（隣の升の帯とつながる）。違う辺が 3 本の坂は帯が 2 つに分かれる。"""
+    def arc(i):                                     # 角 i を中心にした円の弧。角が高ければ外へ、低ければ角へ下る
+        cx, cy = ((0, 1), (1, 1), (1, 0), (0, 0))[i]
+        dx, dy = np.abs(x - cx * TILE), np.abs(y - cy * TILE)
+        r = np.hypot(dx, dy) - TILE / 2
+        return (r if h[i] > h[i - 1] else -r), np.arctan2(dy, dx) / (np.pi / 2)
+
+    def line(e):                                    # 辺 e（角 e と e+1）に平行な帯。低い側へ下る
+        out, along = ((y - TILE / 2, x), (x - TILE / 2, y), (TILE / 2 - y, x), (TILE / 2 - x, y))[e]
+        return (out if h[e] < h[e - 1] else -out), along / TILE
+
+    same = [e for e in range(4) if h[e] == h[(e + 1) % 4]]
+    if len(same) == 2:
+        if same[1] - same[0] == 2:
+            return [line(same[0])]
+        return [arc(next(i for i in range(4) if i not in same and (i - 1) % 4 not in same))]
+    if len(same) == 1:
+        e = same[0]
+        c, d = (e + 2) % 4, (e + 3) % 4
+        if h[e] == 1:
+            return [arc(c), arc(d)]
+        return [line(e), arc(c if h[c] == 2 - h[e] else d)]
+    first = 0 if all((h[i] - h[i - 1]) * (h[i] - h[(i + 1) % 4]) > 0 for i in (0, 2)) else 1     # 両隣より高いか低い角の対
+    return [arc(first), arc(first + 2)]
 
 
 def rim(h, out):
@@ -345,7 +375,7 @@ def pair(slope):
 
 
 def sheet():
-    """夏と雪の 15 の形。並びは ground_decor.open_sheet と同じ。"""
+    """夏と雪の坂の形ごと。並びは ground_decor.open_sheet と同じ。"""
     out = Image.new("RGBA", (CELL * G.COLUMNS, CELL * G.SLOPE_ROWS * 2), G.CLEAR + (0,))
     with ProcessPoolExecutor(min(8, os.cpu_count() or 1)) as pool:
         for i, images in enumerate(pool.map(pair, G.SLOPES)):
@@ -366,7 +396,7 @@ def main():
         return
     header = "# 斜面に置く岩（露岩）。この表と PNG は outcrop_art.py が書き出す。直すときはスクリプトを直して流し直す。"
     with open(os.path.join(HERE, "rock_outcrop.yaml"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(G.table("pak256_rock_outcrop", "rock_outcrop", COST, CLIMATES, header, trees_on_top=1))
+        f.write(G.table("pak256_rock_outcrop", "rock_outcrop", COST, header, trees_on_top=1))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""地面の飾り（ground_obj）を、1 升ぶんの模様から平地と 1 段の坂 14 種の絵にする部品（numpy と Pillow）。MIT License。
+"""地面の飾り（ground_obj）を、1 升ぶんの模様から本体で作れる坂の全部（65 種）の絵にする部品（numpy と Pillow）。MIT License。
 
 模様は升の地面の座標 (u, v) の上で作る。u は北西の角から北東へ（画面の右下）、v は北西から南西へ（画面の左下）で、
 どちらも 0〜1 が 1 升。模様は両方向に 1 周期にする（隣の升と続けて 1 枚に見える）。模様の関数は次の 2 つの面を返す。
@@ -12,6 +12,7 @@
 同じ明るさを面ごとに掛ける。点で渡す物は、呼ぶ側が光を付けた色と地面の影を作る（坂の向きの明るさは stand が掛けるので、
 呼ぶ側は掛けない）。坂の面の割り方は objects/ground/temperate/draw_ground.py の lightmap と同じ。
 """
+import functools
 import os
 import sys
 
@@ -35,11 +36,16 @@ PX_UP = 5.94                  # 高さ 1m の画面の px
 STEP = draw_ground.STEP       # 地面の高さ 1 段の画面の px
 CLEAR = (231, 255, 255)
 COPYRIGHT = "pak256.LongScale チーム"
-# 坂の番号 = sw + 3*se + 9*ne + 27*nw。平地と 1 段の坂 14 種（全部の角が上がる形は使わない）
+# 本体に無い気候の名前。どの気候のくじにも入らないので、重みのある飾りのアドオンを足しても勝手に生えない。
+# 手で置くには menuconf.tab の引数の先頭を 10,（気候を見ない）にする（docs/scenery.md）。
+CLIMATES = "hidden"
+# 坂の番号 = sw + 3*se + 9*ne + 27*nw。本体で作れる 65 種（各隅 0〜2 で、全部の角が上がる形を除く）
 SLOPES = tuple(sorted(sw + 3 * se + 9 * ne + 27 * nw
-                      for sw in (0, 1) for se in (0, 1) for ne in (0, 1) for nw in (0, 1) if not (sw and se and ne and nw)))
+                      for sw in range(3) for se in range(3) for ne in range(3) for nw in range(3) if min(sw, se, ne, nw) == 0))
+# 平地と 1 段の坂の 15 種。畑の手前の縁の抜き方は、この中だけの共通部分で決める（前に出した絵と同じになる）
+ONE_STEP = tuple(s for s in SLOPES if all(c < 2 for c in (s % 3, s // 3 % 3, s // 9 % 3, s // 27)))
 COLUMNS = 5                   # シートの横のマスの数
-SLOPE_ROWS = 3                # 季節 1 つの行の数（15 の形）
+SLOPE_ROWS = (len(SLOPES) + COLUMNS - 1) // COLUMNS   # 季節 1 つの行の数（65 の形で 13）
 
 
 def corners(slope):
@@ -97,47 +103,71 @@ def shade(colour, height, ambient=0.64, soft=0.3):
     return colour * (ambient * SKY_TINT * sky[..., None] + (1 - ambient * SKY_TINT) * sun[..., None])
 
 
+def average(front, colour):
+    """細かい画素（CELL * SS 四方）ごとの、見えている点の番号 front（-1 は無し）と、点の色から、画面の画素の
+    (色の平均, 埋まった細かい画素の数) を作る。色は、足す順で小数の丸めが変わるので、左上から 1 行ずつ足す。"""
+    front = front.reshape(CELL, SS, CELL, SS).transpose(0, 2, 1, 3).reshape(CELL * CELL, SS * SS)
+    cover = np.count_nonzero(front >= 0, axis=1)
+    drawn = np.nonzero(cover)[0]
+    colour = np.concatenate((colour, np.zeros((1, 3))))  # 番号 -1（最後の行）は黒
+    total = np.zeros((len(drawn), 3))
+    for part in front[drawn].T:
+        total += np.take(colour, part, axis=0)      # colour[part] と同じ（速い）
+    rgb = np.zeros((CELL * CELL, 3))
+    rgb[drawn] = total / cover[drawn, None]
+    return rgb.reshape(CELL, CELL, 3), cover.reshape(CELL, CELL)
+
+
+BLOCK = 16                    # project がまとめて計算する奥行きの段の数。多くしても遅くなる（docs/scenery.md の「作り方」）
+
+
+@functools.lru_cache(maxsize=1)
+def rays():
+    """project がたどる点。画面の列（細かい画素）ごとに、手前の端から奥の端まで。どの坂でも同じ。
+    返すのは BLOCK 段ごとの (s, u, v, 模様の升目の番号) の並びで、どれも (段, 列) の配列。"""
+    xs = (np.arange(CELL * SS) + 0.5) / SS
+    d = (xs - 128) / 128.0                              # u - v
+    lo, hi = np.abs(d), 2 - np.abs(d)                   # u + v の奥の端と手前の端
+    steps = int(2 * 64 * SS * 2) + 1
+    out = []
+    for start in range(0, steps, BLOCK):
+        k = np.arange(start, min(start + BLOCK, steps))[:, None]
+        s = hi - (hi - lo) * k / (steps - 1)
+        u = np.clip((s + d) / 2, 0, 1 - 1e-6)
+        v = np.clip((s - d) / 2, 0, 1 - 1e-6)
+        out.append((s, u, v, (v * N).astype(int) * N + (u * N).astype(int)))
+    return out
+
+
 def project(colour, height, slope):
     """光を付けた模様（色と高さ m）を、坂の形の 1 マスの絵にする。返すのは (色 H×W×3 の小数, 不透明かの面)。
 
     画面の列ごとに手前から奥へたどり、手前の点が隠していない行だけを塗る（高い所は奥の地面を隠し、升の奥の辺から上に出る）。
     """
-    xs = (np.arange(CELL * SS) + 0.5) / SS
-    d = (xs - 128) / 128.0                              # u - v
-    lo, hi = np.abs(d), 2 - np.abs(d)                   # u + v の奥の端と手前の端
-    steps = int(2 * 64 * SS * 2) + 1
-    out = np.zeros((CELL * SS, CELL * SS, 3))
-    done = np.zeros((CELL * SS, CELL * SS), bool)
-    ybuf = None
-    rows = np.arange(CELL * SS)[:, None]
-    for k in range(steps):
-        s = hi - (hi - lo) * k / (steps - 1)
-        u = np.clip((s + d) / 2, 0, 1 - 1e-6)
-        v = np.clip((s - d) / 2, 0, 1 - 1e-6)
+    size = CELL * SS
+    colour, lift = colour.reshape(-1, 3), height.ravel() * PX_UP * SS
+    front = np.full((size, size), -1, np.int32)         # 細かい画素ごとの、見えている点の番号
+    seen, total = [np.zeros((0, 3))], 0                 # 見えている点の色と、その数
+    edge = None                                         # 列ごとの、これまでに塗った一番上の行
+    for s, u, v, at in rays():
         g, gu, gv = faces(slope, u, v)
         ground_y = (128 + 64 * s - STEP * g) * SS
-        iu, iv = (u * N).astype(int), (v * N).astype(int)
-        top = ground_y - height[iv, iu] * PX_UP * SS
-        if ybuf is None:
-            ybuf = np.round(ground_y).astype(int)
-        t = np.clip(np.round(top).astype(int), 0, CELL * SS)
-        span = ybuf - t
-        cols = np.nonzero(span > 0)[0]
-        if not len(cols):
+        top = np.clip(np.round(ground_y - np.take(lift, at)).astype(int), 0, size)
+        if edge is None:
+            edge = np.minimum(np.round(ground_y[0]).astype(int), size)
+        ends = np.minimum.accumulate(np.concatenate((edge[None], top)), axis=0)
+        edge = ends[-1]
+        count = ends[:-1] - ends[1:]                    # 点ごとの、新しく塗る行の数
+        k, x = np.nonzero(count)
+        if not len(k):
             continue
-        c = np.clip(colour[iv[cols], iu[cols]] * light_factor(gu[cols], gv[cols])[:, None], 0, 255)
-        low = int(t[cols].min())
-        high = int(ybuf[cols].max())
-        block = rows[low:high]
-        mask = (block >= t[cols]) & (block < ybuf[cols])
-        r, j = np.nonzero(mask)
-        out[r + low, cols[j]] = c[j]
-        done[r + low, cols[j]] = True
-        ybuf = np.minimum(ybuf, t)
-    cover = done.reshape(CELL, SS, CELL, SS).sum((1, 3))
-    total = out.reshape(CELL, SS, CELL, SS, 3).sum((1, 3))
-    rgb = total / np.maximum(cover, 1)[..., None]
-    return rgb, cover
+        count = count[k, x]
+        seen.append(np.clip(np.take(colour, at[k, x], axis=0) * light_factor(gu[k, x], gv[k, x])[:, None], 0, 255))
+        j = np.repeat(np.arange(len(k)), count)         # 塗る細かい画素ごとの、点の番号
+        r = ends[k, x][j] - 1 - (np.arange(len(j)) - (np.cumsum(count) - count)[j])
+        front[r, x[j]] = j + total
+        total += len(k)
+    return average(front, np.concatenate(seen))
 
 
 def layers(colour, height, slope):
@@ -172,23 +202,27 @@ REACH = 6                     # 辺から出る葉を見る高さ（px）
 
 
 def cells(colour, height, fray=False):
-    """15 の形の絵を {坂: 絵} で返す。
+    """坂の形ごとの絵を {坂: 絵} で返す。
 
     fray は、手前の 2 辺を不ぞろいにする。手前の升に同じ飾りがあれば、その升の葉が必ずかぶさる画素だけを透明に抜く。
     並べた中では 1 画素も変わらず、草の地面と接する辺だけに、下の地面が入り込む。
+    平地と 1 段の坂の絵は、その 15 種だけの共通部分で抜く。2 段の坂の絵は、全部の坂の共通部分で抜く。
     """
     parts = {s: layers(colour, height, s) for s in SLOPES}
     if fray:
         spans = {s: np.ceil(draw_ground.column_span(*corners(s))).astype(int) for s in SLOPES}
-        over = {}                                   # (奥の辺の左右, 辺の傾き) -> どの坂でも葉がかぶさる画素
+        one, every = {}, {}                         # (奥の辺の左右, 辺の傾き) -> どの坂でも葉がかぶさる画素
         for s in SLOPES:
             sw, se, ne, nw = corners(s)
             for side, tilt in ((0, nw - sw), (1, ne - nw)):
-                xs = range(side * 128, side * 128 + 128)
-                up = np.array([[parts[s][2][spans[s][x][0] - k, x] if spans[s][x][0] >= k else False
-                                for k in range(1, REACH + 1)] for x in xs])
-                over[side, tilt] = over.get((side, tilt), True) & up
+                xs = np.arange(side * 128, side * 128 + 128)[:, None]
+                rows = spans[s][xs, 0] - np.arange(1, REACH + 1)
+                up = parts[s][2][np.maximum(rows, 0), xs] & (rows >= 0)
+                every[side, tilt] = every.get((side, tilt), True) & up
+                if s in ONE_STEP:
+                    one[side, tilt] = one.get((side, tilt), True) & up
         for s in SLOPES:
+            over = one if s in ONE_STEP else every
             sw, se, ne, nw = corners(s)
             opaque = parts[s][1]
             # 右下の辺（ne-se）は手前の升の左上の辺（nw-sw）、左下の辺（sw-se）は手前の升の右上の辺（nw-ne）
@@ -202,7 +236,7 @@ def cells(colour, height, fray=False):
 
 
 def sheet(pattern, light=lambda snow: {}, fray=False):
-    """pattern(snow) -> (colour, height) から、夏と雪の 15 の形のシートを作る。light(snow) は shade に渡す光の割合。"""
+    """pattern(snow) -> (colour, height) から、夏と雪の坂の形ごとのシートを作る。light(snow) は shade に渡す光の割合。"""
     out = Image.new("RGB", (CELL * COLUMNS, CELL * SLOPE_ROWS * 2), CLEAR)
     for season, snow in enumerate((False, True)):
         colour, height = pattern(snow)
@@ -215,8 +249,9 @@ def sheet(pattern, light=lambda snow: {}, fray=False):
 
 # ---------------------------------------------------------------- 地面が透ける飾り（茂み・下草）
 
+@functools.lru_cache(maxsize=None)
 def ground_points(slope):
-    """画素ごとの、坂の地面の点 (u, v)（升の外は nan）。"""
+    """画素ごとの、坂の地面の点 (u, v)（升の外は nan）。覚えておいて使い回すので、書き換えられない配列で返す。"""
     centre = np.arange(CELL) + 0.5
     t = np.linspace(0, 1, 513)
     out = np.full((2, CELL, CELL), np.nan)
@@ -226,6 +261,7 @@ def ground_points(slope):
         y = 128 + 64 * s - STEP * faces(slope, u, v)[0]
         at = np.interp(centre, y, s, np.nan, np.nan)
         out[:, :, i] = (at + d) / 2, (at - d) / 2
+    out.flags.writeable = False
     return out
 
 
@@ -254,25 +290,55 @@ def stand(points, slope, solid=0.5):
     fx, fy = px + 0.5 - x, py + 0.5 - y
     reach = int(np.ceil(r.max()))
     size = CELL * SS
-    front = np.full(size * size, -1)                   # 細かい画素ごとの、一番手前の点の番号
+    # 塗る面は、まわりに 2 * reach の余白を付けて、点ごとにはみ出しを調べなくて済むようにする
+    n = np.nonzero((px >= -reach) & (px < size + reach) & (py >= -reach) & (py < size + reach))[0].astype(np.int32)
+    wide = size + 4 * reach
+    at = (py[n] + 2 * reach) * wide + px[n] + 2 * reach
+    fx, fy, r2 = fx[n], fy[n], r[n] ** 2
+    front = np.full(wide * wide, -1, np.int32)         # 細かい画素ごとの、一番手前の点の番号
+    rings = {}                                         # 点から届くのに要る半径の 2 乗 -> その位置 (i, j) の並び
     for j in range(-reach, reach + 1):
         for i in range(-reach, reach + 1):
-            cx, cy = px + i, py + j
-            hit = np.nonzero(((fx + i) ** 2 + (fy + j) ** 2 <= r ** 2) & (cx >= 0) & (cx < size) & (cy >= 0) & (cy < size))[0]
-            at = cy[hit] * size + cx[hit]
-            win = hit > front[at]
-            front[at[win]] = hit[win]                  # 同じ画素に重なれば、後の（手前の）点が残る
-    done = front >= 0
-    out = np.where(done[:, None], colour[front], 0)
-    cover = done.reshape(CELL, SS, CELL, SS).sum((1, 3))
-    rgb = out.reshape(CELL, SS, CELL, SS, 3).sum((1, 3)) / np.maximum(cover, 1)[..., None]
+            rings.setdefault(max(abs(i) - 0.5, 0) ** 2 + max(abs(j) - 0.5, 0) ** 2, []).append((i, j))
+    for need in sorted(rings):                         # 内側から。届かない小さい点を除きながら進む
+        keep = r2 >= need
+        n, at, fx, fy, r2 = n[keep], at[keep], fx[keep], fy[keep], r2[keep]
+        for i, j in rings[need]:
+            hit = np.nonzero((fx + i) ** 2 + (fy + j) ** 2 <= r2)[0]
+            to, who = at[hit] + j * wide + i, n[hit]
+            win = who > front[to]
+            front[to[win]] = who[win]                  # 同じ画素に重なれば、後の（手前の）点が残る
+    inside = slice(2 * reach, 2 * reach + size)
+    rgb, cover = average(front.reshape(wide, wide)[inside, inside], colour)
     return rgb, cover >= solid * SS * SS
+
+
+def overhang(opaque, bottom):
+    """不透明な画素が、列ごとの地面の下の端より下へ出る px の最大（菱形の左右の端の 16 列は見ない）。"""
+    lowest = CELL - opaque[::-1].argmax(0)
+    return int(np.where(opaque.any(0), lowest - bottom, 0)[16:CELL - 16].max())
+
+
+def shrink(points, k):
+    """点の並びの位置と根元を、升の中心へ k 倍に寄せる（高さと半径は変えない）。"""
+    if not len(points["u"]):
+        return points
+    moved = dict(points)
+    for key in ("u", "v", "root"):
+        moved[key] = 0.5 + (points[key] - 0.5) * k
+    return moved
 
 
 def open_cell(points, dark, slope, solid=0.5):
     """地面が透ける 1 マス（RGBA）。dark は 1 升の地面に落ちる影の濃さ（行が v、列が u。0.05 未満は影なし、shadow.CAP で頭打ち）。
     影は木と同じ半透明の黒で、升の中だけ。"""
     rgb, opaque = stand(points, slope, solid)
+    if max(corners(slope)) == 2:                # 急な坂は、辺をまたぐ株が地面の下へ出すぎることがある。内へ寄せて収める
+        bottom = np.ceil(draw_ground.column_span(*corners(slope))).astype(int)[:, 1]
+        for k in range(99, 89, -1):
+            if overhang(opaque, bottom) <= STEP // 2:
+                break
+            rgb, opaque = stand(shrink(points, k / 100), slope, solid)
     u, v = ground_points(slope)
     inside = ~np.isnan(u)
     n = len(dark)
@@ -287,7 +353,7 @@ def open_cell(points, dark, slope, solid=0.5):
 
 
 def open_sheet(pattern, solid=0.5):
-    """pattern(snow) -> (points, dark) から、地面が透ける飾りの、夏と雪の 15 の形のシート（RGBA）を作る。並びは sheet と同じ。"""
+    """pattern(snow) -> (points, dark) から、地面が透ける飾りの、夏と雪の坂の形ごとのシート（RGBA）を作る。並びは sheet と同じ。"""
     out = Image.new("RGBA", (CELL * COLUMNS, CELL * SLOPE_ROWS * 2), CLEAR + (0,))
     for season, snow in enumerate((False, True)):
         points, dark = pattern(snow)
@@ -297,14 +363,14 @@ def open_sheet(pattern, solid=0.5):
     return out
 
 
-def table(name, png, cost, climates, comment, trees_on_top=0):
+def table(name, png, cost, comment, trees_on_top=0):
     """地面の飾り 1 つの表（YAML）。絵の無い番号は '-'。trees_on_top=1 は、同じ升に木も生える。"""
     lines = [
         comment,
         "obj: ground_obj",
         f"name: {name}",
         f"copyright: {COPYRIGHT}",
-        f"climates: {climates}",
+        f"climates: {CLIMATES}",
         "distributionweight: 0",
         f"trees_on_top: {trees_on_top}",
         f"cost: {cost}",

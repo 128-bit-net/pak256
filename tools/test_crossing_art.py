@@ -55,7 +55,7 @@ class CrossingArtTest(unittest.TestCase):
         self.assertIn("ami_way_crossing.py", ami_way.TOOL_FILES)  # 直したら描き直しの対象になる
         text = source("tools", "ami_way_crossing.py")
         found = sheets(*WAY_KINDS)
-        self.assertEqual(len(found), 13)
+        self.assertEqual(len(found), 18)
         for name, spec, _ in found:
             start = text.index(f"\n{WAY_KINDS[spec['kind']]} = {{")
             names = re.findall(r'"(\w+)": dict\(', text[start:text.index("\n\n\n", start)])
@@ -64,7 +64,7 @@ class CrossingArtTest(unittest.TestCase):
     def test_lamps_glow_only_in_closed_pictures(self):
         """閉じた絵（夏・雪 × 2 向き × 奥・手前）には警報灯の光る赤があり、開いた絵には無い"""
         found = sheets("crossing")
-        self.assertEqual(len(found), 6)
+        self.assertEqual(len(found), 9)
         for name, _, png in found:
             with self.subTest(name), Image.open(png) as image:
                 sheet = image.convert("RGB")
@@ -76,6 +76,20 @@ class CrossingArtTest(unittest.TestCase):
                             self.assertGreater(count, 8, (row, col))
                         else:
                             self.assertEqual(count, 0, (row, col))
+
+    def test_open_front_pictures_hold_only_the_near_posts(self):
+        """開いた絵の手前の絵は、道の手前の 2 基だけ（南北の道路は画面の右半分、東西の道路は左半分。#1555）。線路で分けると左右の両方に出る"""
+        found = sheets("crossing")
+        self.assertEqual(len(found), 9)
+        half = CELL // 2
+        for name, _, png in found:
+            with self.subTest(name), Image.open(png) as image:
+                sheet = image.convert("RGB")
+                for row in (1, 3):
+                    for col, empty in zip(OPEN_COLUMNS, (0, half)):
+                        left, top = col * CELL, row * CELL
+                        self.assertEqual(colors(sheet.crop((left + empty, top, left + empty + half, top + CELL))),
+                                         [(half * CELL, CLEAR)], (name, row, col))
 
     def test_grey_wires_and_masts_stay_grey(self):
         for name, _, png in sheets("catenary", "tram_catenary"):
@@ -98,6 +112,28 @@ class CrossingArtTest(unittest.TestCase):
                         bad, total = count(colors(sheet.crop((0, top, 4 * CELL, top + 2 * CELL))))
                         self.assertGreater(total, 5000)
                         self.assertLess(bad / total, 0.01, f"{bad}/{total}")
+
+    def test_road_below_crossings_do_not_copy_the_road(self):
+        """街の道路の踏切（road_below）は道路の下地を写さない。踏板の外は透明で、下の道の way の絵（土の道・石畳の道も）が見える（#1638）。
+        奥の絵が道路の直線の画素を覆う割合で見る（踏板は約 3 割。下地を写す踏切は全部）"""
+        found = [f for f in sheets("crossing") if f[1].get("road_below")]
+        parts = source("tools", "ami_way_crossing.py")
+        for line in ("NEAR_EXT = 0.8 ", "= half + NEAR_EXT * M", "PANEL_HALF=self.below_half"):  # 踏板を広げないと道床の裾が帯で残る
+            self.assertIn(line, parts)
+        self.assertEqual([name for name, _, _ in found], [f"pak256_crossing_{g}_road_city" for g in ("narrow", "rail", "wide")])
+        for name, spec, png in found:
+            self.assertFalse(os.path.exists(os.path.splitext(png)[0] + ".road_cells.txt"), name)  # 写さないので控えは無い
+            road = os.path.normpath(os.path.join(os.path.dirname(png), spec["ways"][0]))
+            with Image.open(png) as a, Image.open(os.path.join(road, os.path.basename(road) + ".png")) as b:
+                sheet, plain = a.convert("RGB"), b.convert("RGB")
+            for row, road_row in ((0, 0), (2, 4)):  # 夏・雪の奥の絵
+                for column, road_column in enumerate((2, 2, 3, 3)):  # way のシートの列 2 は南北、列 3 は東西の直線
+                    box = lambda r, c: (c * CELL, r * CELL, (c + 1) * CELL, (r + 1) * CELL)
+                    crossing, cell = sheet.crop(box(row, column)).load(), plain.crop(box(road_row, road_column)).load()
+                    seen = [(x, y) for y in range(CELL) for x in range(CELL) if cell[x, y] != CLEAR]
+                    with self.subTest(name, row=row, column=column):
+                        self.assertGreater(len(seen), 3000)
+                        self.assertLess(sum(crossing[p] != CLEAR for p in seen) / len(seen), 0.5)
 
     def test_drawbridge_banks_reach_the_far_edge(self):
         """上がった跳ね橋（狭軌・広軌は床が上がらないので、下りた絵）の奥の岸の路面・線路（夏）に、隣の升との境で欠けが無い（1 列欠けると、下の地面が点々と透ける）。

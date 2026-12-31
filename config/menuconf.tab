@@ -268,24 +268,28 @@ toolbar[6][0]=ways(8,0)
 toolbar[6][1]=ways(8,1)
 toolbar[6][2]=bridges(8)
 toolbar[6][3]=tunnels(8)
-toolbar[6][4]=signs(8)
-toolbar[6][5]=general_tool[17],58,,8
-toolbar[6][6]=general_tool[46],47,,8
-toolbar[6][7]=buildings(33,8)
-toolbar[6][8]=buildings(34,8)
-toolbar[6][9]=buildings(35,8)
+toolbar[6][4]=wayobjs(8)
+toolbar[6][5]=signs(8)
+toolbar[6][6]=general_tool[17],58,,8
+toolbar[6][7]=general_tool[33],,,8
+toolbar[6][8]=general_tool[46],47,,8
+toolbar[6][9]=buildings(33,8)
+toolbar[6][10]=buildings(34,8)
+toolbar[6][11]=buildings(35,8)
 
 # ---- 広軌（pak256 の広軌の道。本体の waytype は maglev で、リニアではなく広軌として使う。橋・高架・トンネル・信号・車庫・駅の入口。物が無い間は並ばない。docs/records/2026-12-18_widegauge-plan.md）----
 toolbar[7][0]=ways(6,0)
 toolbar[7][1]=ways(6,1)
 toolbar[7][2]=bridges(6)
 toolbar[7][3]=tunnels(6)
-toolbar[7][4]=signs(6)
-toolbar[7][5]=general_tool[17],60,,6
-toolbar[7][6]=general_tool[46],47,,6
-toolbar[7][7]=buildings(33,6)
-toolbar[7][8]=buildings(34,6)
-toolbar[7][9]=buildings(35,6)
+toolbar[7][4]=wayobjs(6)
+toolbar[7][5]=signs(6)
+toolbar[7][6]=general_tool[17],60,,6
+toolbar[7][7]=general_tool[33],,,6
+toolbar[7][8]=general_tool[46],47,,6
+toolbar[7][9]=buildings(33,6)
+toolbar[7][10]=buildings(34,6)
+toolbar[7][11]=buildings(35,6)
 
 # ---- モノレール（pak256 の軌道・高架・橋・トンネル・信号・車庫・駅）----
 toolbar[8][0]=ways(5,0)
@@ -321,6 +325,8 @@ toolbar[10][3]=general_tool[17],53,,16
 toolbar[10][4]=buildings(33,16)
 toolbar[10][5]=buildings(34,16)
 toolbar[10][6]=buildings(35,16)
+# 大型の路肩をまとめて敷くスクリプトの道具（tool/large_shoulder の description.tab の menu=airport。#1632）
+toolbar[10][7]=scripts(airport)
 
 # ---- 特殊（プレイヤーの切り替え・木・目印・街の建物の購入・スクリプト・送電）----
 toolbar[11][0]=buildings(35,0)
@@ -381,16 +387,16 @@ toolbar[13][13]=dialog_tool[39]
 toolbar[13][14]=dialog_tool[40]
 
 # ---- 景観（地面の飾り。docs/scenery.md）----
-toolbar[14][0]=general_tool[44],66,,00,pak256_field_greens_rise
-toolbar[14][1]=general_tool[44],67,,00,pak256_field_greens_fall
+toolbar[14][0]=general_tool[44],66,,10,pak256_field_greens_rise
+toolbar[14][1]=general_tool[44],67,,10,pak256_field_greens_fall
 # 手で置く古い建物（#1488・#1544）。名所なので撤去は公共プレーヤーだけ。向きは置くたびに乱数（A）
 toolbar[14][2]=general_tool[22],68,,0Apak256_farmhouse
 toolbar[14][3]=general_tool[22],72,,0Apak256_barn
 # 茂みと丈の高い草（#1486）。密とまばら
-toolbar[14][4]=general_tool[44],76,,00,pak256_bush_broadleaf
-toolbar[14][5]=general_tool[44],77,,00,pak256_bush_broadleaf_sparse
-toolbar[14][6]=general_tool[44],78,,00,pak256_undergrowth_grass
-toolbar[14][7]=general_tool[44],79,,00,pak256_undergrowth_grass_sparse
-toolbar[14][8]=general_tool[44],80,,00,pak256_rock_boulders
-toolbar[14][9]=general_tool[44],81,,00,pak256_rock_boulders_scattered
-toolbar[14][10]=general_tool[44],82,,00,pak256_rock_outcrop
+toolbar[14][4]=general_tool[44],76,,10,pak256_bush_broadleaf
+toolbar[14][5]=general_tool[44],77,,10,pak256_bush_broadleaf_sparse
+toolbar[14][6]=general_tool[44],78,,10,pak256_undergrowth_grass
+toolbar[14][7]=general_tool[44],79,,10,pak256_undergrowth_grass_sparse
+toolbar[14][8]=general_tool[44],80,,10,pak256_rock_boulders
+toolbar[14][9]=general_tool[44],81,,10,pak256_rock_boulders_scattered
+toolbar[14][10]=general_tool[44],82,,10,pak256_rock_outcrop

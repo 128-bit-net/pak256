@@ -23,6 +23,7 @@ IRON_MINE = dict(
         "electricity_amount": 400, "electricity_boost": 800,
         "mail_demand": 0, "mail_boost": 0, "passenger_demand": 40, "passenger_boost": 500,
         "needs_ground": 1, "intro_year": 1600,
+        "sound": "pak256_coal_mine.wav", "sound_interval": 8000,
     },
     note="鉄鉱山。3x3 タイル。値は pak128 の Erzbergwerk に合わせた（足跡は 5x5 から 3x3）",
 )
@@ -47,6 +48,7 @@ STEEL_MILL = dict(
         "smoke": "pak256_smoke_chimney",
         "smoketile": art.smoke_places(STACK, 4, 4)[0], "smokeoffset": art.smoke_places(STACK, 4, 4)[1],
         "smokeuplift": 14, "smokelifetime": 6000,
+        "sound": "pak256_steel_mill.wav", "sound_interval": 10000,
     },
     note="製鉄所。4x4 タイル。値は pak128 の steel_mill に合わせた（置き場所は郊外）",
 )
@@ -61,6 +63,7 @@ def yard(key, name, intro, retire, note):
         "electricity_amount": 10, "electricity_boost": 100,
         "mail_demand": 20, "mail_boost": 500, "passenger_demand": 50, "passenger_boost": 1200,
         "needs_ground": 1, "intro_year": intro,
+        "sound": "pak256_yard.wav", "sound_interval": 12000,
     }
     if retire:
         dat["retire_year"] = retire

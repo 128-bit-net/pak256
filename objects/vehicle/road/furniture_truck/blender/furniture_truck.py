@@ -1,6 +1,6 @@
 """混載用のトラック（pak256_furniture_truck）の Blender モデル（#763）。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel・canned_food）。
 - 1930 年代の前の平らな運転台（青）と、平らな板の荷台。運転台の後ろに荷台の前の板。
 - 積んだ絵（Moebel）: 前から、茶の衣装だんす（扉の板と上の飾りの縁）・緑の布張りの長椅子（背もたれと肘掛け）・
   赤茶の木箱 2 段（縁の枠）。前の PIL の絵の 3 つの箱と同じ色・位置・高さ（2.5m・2.0m・2.6m）。
@@ -9,13 +9,14 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 夜の灯り（#963）: 前照灯と尾灯だけを光らせる（road_vehicle_parts.lit_lamps）。運転台の窓は光らせない。尾灯は後ろの端の横梁に足した。
 - 部品は tools/blender/road_vehicle_parts.py（道路の車両の共通部品）。
 """
+import food_boxes
 import vehicles as V
 from common import box, mat, player_paint
 from road_vehicle_parts import base_materials, detail_materials, flat_deck, headboard, lin, lit_lamps, paint, place, split_variant, tail_lamps, truck_1930
 
 CELL = 256
 ORIGIN_Y = 192
-ROWS = ("empty", "Moebel")
+ROWS = ("empty", "Moebel", "canned_food")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 L = 7.0
@@ -114,5 +115,7 @@ def build(variant):
         wardrobe(P, m)
         sofa(P, m)
         crates(P, m)
+    elif row == "canned_food":   # 高さは家具の一番高い箱（木箱 2 段）まで
+        food_boxes.stack(P, "mix", WARDROBE[0], CRATES[1], CRATES[2], Z_DECK, CRATES[3], SCALE)
     player_paint(P, {m["body"]: 0, m["door"]: -2, m["doorline"]: -1})   # 運転台を会社の色1 に（荷台・積み荷は元の色。#821）
     return P

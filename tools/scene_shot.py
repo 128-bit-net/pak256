@@ -20,7 +20,7 @@ import runpy
 import sys
 
 import shot_compare as sc
-from game import Game, add_drive_arguments, add_pak_argument, game_options
+from game import MONTH_SPEED, SHOT_MONTH_SPEED, Game, add_drive_arguments, add_pak_argument, game_options
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -199,6 +199,12 @@ def clean(out, scenes):
             os.remove(path)
 
 
+def month_speed(scenes, save=sc.DEFAULT_SAVE):
+    """月を進める速さ。街を置く場面があるときと、街や車両があるかもしれない別の保存データでは、その動きが絵に写るので速くしない（#1665）。"""
+    town = save != sc.DEFAULT_SAVE or any(op[0] == "city" for scene in scenes for op in scene["ops"])
+    return MONTH_SPEED if town else SHOT_MONTH_SPEED
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="種類ごと・場面ごとに物を並べて置いて撮る")
     ap.add_argument("env", help="検証環境")
@@ -230,7 +236,7 @@ def main(argv=None):
             failures = place(g, scenes, dx, z)
             if failures:
                 raise PlaceError(f"置けなかった物が {len(failures)} 個ある（撮っていない）:\n  " + "\n  ".join(failures))
-            g.wait_month(args.month)
+            g.wait_month(args.month, speed=month_speed(scenes, args.save))
             g.settle(args.settle)
             if args.night:
                 x, y = scenes[0]["at"]

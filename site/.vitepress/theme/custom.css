@@ -69,3 +69,63 @@
   .known-issues .vp-doc .fixed td:nth-child(2)::before { content: "出た版: "; }
   .known-issues .vp-doc .fixed td:nth-child(3)::before { content: "直った版: "; }
 }
+
+/* 幅 960〜1439px では、ヘッダの項目が右にはみ出して切れるので詰める（#1584・#1539）。
+   1280〜1439px は、左の目次がある頁の分が足りない。 */
+@media (min-width: 960px) and (max-width: 1439px) {
+  .VPNavBarMenuLink {
+    padding: 0 6px !important;
+    font-size: 13px !important;
+  }
+  .VPNavBarSearch .DocSearch-Button-Keys {
+    display: none;
+  }
+}
+@media (min-width: 960px) and (max-width: 1087px) {
+  .VPNavBarMenuLink {
+    padding: 0 4px !important;
+    font-size: 12px !important;
+  }
+  .VPNavBarSearch .DocSearch-Button-Placeholder {
+    display: none;
+  }
+}
+
+/* 値の早見表（spec/values.md）は列が多い。マスの中は折り返さず、名前の列を残して横に動かす（#1559）。 */
+.value-list .vp-doc th,
+.value-list .vp-doc td {
+  white-space: nowrap;
+  padding: 4px 6px;
+  font-size: 13px;
+}
+.value-list .vp-doc th:first-child,
+.value-list .vp-doc td:first-child {
+  position: sticky;
+  left: 0;
+  background-color: var(--vp-c-bg);
+}
+@media (max-width: 639px) {
+  .value-list .vp-doc th:first-child,
+  .value-list .vp-doc td:first-child {
+    white-space: normal;
+    word-break: normal;
+    min-width: 8.5em;
+    max-width: 8.5em;
+  }
+}
+
+/* 幅 768〜959px は、ヘッダの項目が右にはみ出すので、携帯と同じ畳んだメニューにする（#1539）。 */
+@media (min-width: 768px) and (max-width: 959px) {
+  .VPNavBarMenu,
+  .VPNavBarAppearance,
+  .VPNavBarSocialLinks,
+  .VPNavBarExtra {
+    display: none !important;
+  }
+  .VPNavBarHamburger {
+    display: flex !important;
+  }
+  .VPNavScreen {
+    display: block !important;
+  }
+}

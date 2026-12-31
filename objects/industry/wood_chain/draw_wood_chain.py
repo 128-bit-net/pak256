@@ -33,6 +33,7 @@ FOREST = dict(
         "electricity_amount": 0, "electricity_boost": 0,
         "mail_demand": 0, "mail_boost": 0, "passenger_demand": 2, "passenger_boost": 500,
         "needs_ground": 1, "intro_year": 1600,
+        "sound": "pak256_forest.wav", "sound_interval": 8000,
     },
     note="植林地。育ちの違う針葉樹の区画・伐った跡・丸太の積み場・積み込み機とトラック・作業小屋。3x3 タイル。値は pak128 の ForestPlantation を目安にした（畑は付けない）",
 )
@@ -56,6 +57,7 @@ SAWMILL = dict(
         "inputgood": ["Holz"], "inputcapacity": [3000], "inputsupplier": [0], "inputfactor": [125],
         "outputgood": ["Bretter"], "outputcapacity": [500],
         "needs_ground": 1, "intro_year": 1780,
+        "sound": "pak256_sawmill.wav", "sound_interval": 8000,
         # 煙（objects/smoke/。docs/smoke.md）
         "smoke": "pak256_smoke_chimney",
         "smoketile": art.smoke_places(SAW_CHIMNEY, 2, 4)[0],
@@ -81,6 +83,7 @@ FURNITURE_FACTORY = dict(
         "inputgood": ["Bretter"], "inputcapacity": [800], "inputsupplier": [0], "inputfactor": [110],
         "outputgood": ["Moebel"], "outputcapacity": [200],
         "needs_ground": 1, "intro_year": 1836,
+        "sound": "pak256_workshop.wav", "sound_interval": 8000,
     },
     note="家具工場。のこぎり屋根 5 連の棟・2 階建ての事務所・家具の並ぶ荷台・板の束。2x2 タイル。値は pak128 の Moebelfabrik を目安にした",
 )
@@ -102,6 +105,7 @@ FURNITURE_STORE = dict(
         "mail_demand": 20, "mail_boost": 500, "passenger_demand": 70, "passenger_boost": 1200,
         "inputgood": ["Moebel"], "inputcapacity": [800], "inputsupplier": [0], "inputfactor": [100],
         "needs_ground": 1, "intro_year": 1940,
+        "sound": "pak256_shop.wav", "sound_interval": 12000,
     },
     note="家具店。2 階建ての陳列窓の店・奥の倉庫と荷さばき場・大きな椅子の飾り・駐車場。2x2 タイル。値は pak128 の Moebelhaus を目安にした（受けるのは家具だけ）",
 )

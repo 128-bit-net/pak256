@@ -735,7 +735,8 @@ class StationTest(unittest.TestCase):
                         continue
                     # 屋根の縁（屋根の面は灰の折板）で、柱や歩道は塗らない。屋根は絵の上寄り
                     if row == 2:  # 道具の絵は大きさと切り出しが違うので、あることだけを見る
-                        self.assertGreater(len(roof), 500 if name == "truck_stop_brick" else 1000, name)
+                        # 木造の路面電車の停留所は、小屋 2 つを入れて小さく写るので少ない（#1637）
+                        self.assertGreater(len(roof), 500 if name in ("truck_stop_brick", "tram_stop_wood") else 1000, name)
                         continue
                     self.assertTrue(low <= len(roof) <= high, f"{name} {row} 行 {col} 列: {len(roof)} 画素")
                     body = [y for y in range(256) for x in range(256) if px[x, y] != (0xE7, 0xFF, 0xFF)]
@@ -1113,6 +1114,19 @@ class StationHouseTest(unittest.TestCase):
         for _D, _base, key, d in self.load():
             row = [ln for ln in doc.splitlines() if re.match(r"\|\s*`%s`\s*\|" % d["name"], ln)]
             self.assertEqual(len(row), 1, f"{key}: stations.md の表に無い")
+
+
+class CatenaryToolbarTest(unittest.TestCase):
+    """狭軌・広軌の架線と架線の撤去は、menuconf.tab のその waytype のツールバーに行が無いと使えない（#1546）。"""
+
+    def test_gauge_toolbars_have_catenary(self):
+        with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8", errors="replace") as f:
+            menu = f.read()
+        for waytype in (6, 8):
+            with self.subTest(waytype=waytype):
+                bar = re.search(r"(?m)^(toolbar\[\d+\])\[\d+\]=wayobjs\(%d\)\s*$" % waytype, menu)
+                self.assertIsNotNone(bar, "wayobjs の行が無い")
+                self.assertRegex(menu, r"(?m)^%s\[\d+\]=general_tool\[33\],,,%d\s*$" % (re.escape(bar[1]), waytype))
 
 
 class ExtensionToolbarTest(unittest.TestCase):

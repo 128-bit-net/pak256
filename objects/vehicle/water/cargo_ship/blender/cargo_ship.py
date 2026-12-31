@@ -1,7 +1,7 @@
 """貨物船（pak256_cargo_ship。前の仮の絵（Pillow）を #765 で描き直す）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz、向きは V.DIRECTIONS）。
-シートは 0 行 = 空（開いた倉）、1・2 行 = 積んだ絵（倉の中の石炭・鉄鉱石の山。鉱石の材質は tools/blender/bulk_loads.py。dat の freightimage）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz・grain、向きは V.DIRECTIONS）。
+シートは 0 行 = 空（開いた倉）、1〜3 行 = 積んだ絵（倉の中の石炭・鉄鉱石・穀物の山。鉱石の材質は tools/blender/bulk_loads.py。dat の freightimage）。
 置き方は前の仮の絵（objects/vehicle/water/draw_ships.py）と同じ: 胴の真ん中が基準点で水路の中心、喫水線が z = 0。
 512 のセルの (256, 320) が原点。船は実物比例（docs/standards.md の 4 章）。
 大きさ・位置は draw_ships.py の VEHICLES の pak256_cargo_ship の値: 長さ length_units(36) × 1.65 = 36.3m・幅 8m、
@@ -28,7 +28,7 @@ import parts_ship as S  # noqa: E402
 
 CELL = 512
 ORIGIN_Y = 320
-ROWS = ("empty", "Kohle", "Eisenerz")
+ROWS = ("empty", "Kohle", "Eisenerz", "grain")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 REAL_LENGTH_M = 36.0

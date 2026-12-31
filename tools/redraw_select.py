@@ -47,8 +47,8 @@ KNOWN_CALLS = {
     "objects/river/draw_river.py": {
         "importlib.util.spec_from_file_location(name, os.path.join(OBJECTS, *path))",
     },
-    "objects/signal/rail_signal/draw_signal.py": {
-        "Image.open(os.path.join(SIGNAL_ROOT, spec['folder'], f'{key}.png'))",
+    "objects/signal/rail_signal/draw_signal.py": {   # カーソルの高さを測るシート（自分の物のフォルダの PNG。左側通行用は tools/left_traffic.py が渡す。#1553）
+        "Image.open(sheet_path or os.path.join(SIGNAL_ROOT, spec['folder'], f'{key}.png'))",
     },
     "objects/signal/road_sign/draw_road_sign.py": {
         "Image.open(os.path.join(HERE, f'{key}.png'))",
@@ -150,7 +150,7 @@ KNOWN_CALLS = {
         "Image.open(os.path.join(work, f'{v}_raw.png'))",
     },
     "objects/signal/blender/render_signals.py": {   # --icons-only が読むのは自分の書くシート（変われば出力の対応で選ばれる）
-        "Image.open(os.path.join(SIGNAL_ROOT, s['folder'], f\"{s['key']}.png\"))",
+        "Image.open(os.path.join(current, f\"{s['key']}.png\"))",
     },
     "objects/station/cargo_yard/blender/render_yard.py": {   # 作業フォルダの途中の絵
         "Image.open(os.path.join(work, f'{v}_glow.png'))",
@@ -173,8 +173,12 @@ KNOWN_CALLS = {
         'Image.open(path)',
     },
     "objects/bridge/trestle/blender/render_trestle.py": {   # 今の橋のシートと dat（INPUTS）
-        'Image.open(sheet_path(source))',
+        'Image.open(source_sheet(k, work))',
         "open(os.path.join(ROOT, source, old + '.dat'), encoding='utf-8')",
+        "open(os.path.join(ROOT, source, 'way.json'), encoding='utf-8')",   # 仮の元の橋の作り方を組むのに読む（INPUTS）
+        "open(os.path.join(ROOT, rail, 'way.json'), encoding='utf-8')",
+        'json.load(f)',
+        'subprocess.run(cmd, check=True, cwd=ROOT)',                      # tools/ami_way.py（INPUTS）
     },
     "objects/bridge/stone_arch/blender/render_stone_arch.py": {   # 作業フォルダの途中の絵と、今の橋の dat・シート、石畳の道のシート（INPUTS）
         "Image.open(os.path.join(work, name + '_raw.png'))",
@@ -310,7 +314,8 @@ KNOWN_CALLS = {
 # 組み立てた名前・外の道具で読む、リポジトリのファイル。{読む .py: (ファイルの型（fnmatch。* は / もまたぐ）, ...)}
 INPUTS = {
     # 谷を渡る鉄橋は、今の橋の dat とシートに部材を重ねる（#1445）
-    "objects/bridge/trestle/blender/render_trestle.py": ("infra/rail/pak256_rail_bridge/*", "infra/narrow/pak256_narrow_rail_bridge/*"),
+    "objects/bridge/trestle/blender/render_trestle.py": ("infra/rail/pak256_rail_bridge/*", "infra/narrow/pak256_narrow_rail_bridge/*", "infra/rail/pak256_rail_light/*",
+                                                           "infra/ami.env", "tools/ami_way*.py"),
     # 石のアーチの道路橋は、今の道路の橋の dat とシート、床は石畳の道のシートを読む（#1512）
     "objects/bridge/stone_arch/blender/render_stone_arch.py": ("infra/road/pak256_road_bridge/*", "infra/road/pak256_road_cobble/*"),
     # Blender を使わない側: Blender の描くスクリプトが書いた PNG を、組み立てた名前で読む（#1376）
@@ -336,6 +341,7 @@ OUTPUTS = {
     "objects/bridge/trestle/blender/render_trestle.py": (
         "infra/narrow/pak256_narrow_rail_bridge_trestle", "infra/rail/pak256_rail_bridge_trestle"),
     "objects/bridge/stone_arch/blender/render_stone_arch.py": ("infra/road/pak256_road_bridge_stone",),
+    "objects/signal/blender/render_signals.py": ("left_traffic",),
     "objects/station/rail_stops/blender/render_rail.py": (
         "objects/station/monorail_stops", "objects/station/narrow_stops", "objects/station/wide_stops"),
 }
@@ -350,9 +356,10 @@ IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".
            # 中身の無い置き場の印と、ゲーム内の確認・建物の割合の集計だけが読む物（描くスクリプトが読めば closure に出る）
            "objects/*/.gitkeep", "tools/checkmap*.nut", "tools/town_mix_sets.yaml")
 
-# ci.env の値のうち、絵に関わらない物（makeobj は pak を組むだけ、docs-lint と Node は文書とサイト）。
+# ci.env の値のうち、絵に関わらない物（makeobj は pak を組むだけ、docs-lint と Node は文書とサイト、OTRP は組んだ pak を読ませる本体）。
 # 載せていない値（BPY_VERSION・PYTHON_VERSION と、新しく足す値）が変われば全部を選ぶ
-ENV_NOT_DRAWING = ("MAKEOBJ_TAG", "MAKEOBJ_FALLBACK_URL", "DOCS_LINT_REF", "NODE_VERSION")
+ENV_NOT_DRAWING = ("MAKEOBJ_TAG", "MAKEOBJ_FALLBACK_URL", "DOCS_LINT_REF", "NODE_VERSION",
+                   "OTRP_TAG", "OTRP_COMMIT", "OTRP_LINUX_SHA256")
 
 # 道具が使うライブラリの版の一覧。どのスクリプトも読まないので、中身が変わると全部を選ぶ
 REQUIREMENTS = "tools/requirements.txt"

@@ -30,6 +30,10 @@ ALLOWED = {
     "objects/industry/wood_chain/furniture_factory.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・看板・荷台の作業灯（#975・#1004）
     "objects/industry/wood_chain/furniture_store.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の店の窓・看板（#975）
     "objects/industry/wood_chain/furniture_store_b.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・作業灯・街灯の頭（#1332）
+    "objects/industry/food_chain/food_factory.png": (0x57656F, 0x4D4D4D, 0xFF211D),  # 夜の窓・作業灯・煙突の赤い灯（#1605）
+    "objects/industry/food_chain/grain_farm.png": (0x57656F, 0x4D4D4D),  # 夜の窓・作業灯（#1604）
+    "objects/industry/food_chain/food_store.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の店の窓・入口・街灯の頭（#1606）
+    "objects/industry/food_chain/food_store_1900.png": (0x57656F, 0x4D4D4D, 0xC9C9C9),  # 夜の窓・入口・街灯の頭（#1606）
     "objects/industry/oil_chain/gas_station_a.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の窓・給油機の灯り・看板（#1087）
     "objects/industry/oil_chain/gas_station_b.png": (0x57656F, 0x4D4D4D, 0x9B9B9B),  # 夜の店の窓・計器の窓・看板（#1087）
     "objects/industry/oil_chain/refinery.png": (0x57656F, 0x4D4D4D, 0xFF211D),  # 夜の窓・作業灯・塔と煙突の赤い灯（#1087）
@@ -67,6 +71,8 @@ ALLOWED = {
     "objects/city/town_buildings/house_wide.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/row_house.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/townhall.png": (0x57656F, 0x4D4D4D, 0xC1B1D1),
+    "objects/city/town_buildings/townhall_2.png": (0x57656F, 0x4D4D4D, 0xC1B1D1),
+    "objects/city/town_buildings/townhall_3.png": (0x57656F, 0x4D4D4D, 0xC1B1D1),
     "objects/city/town_buildings/factory.png": (0x57656F, 0x4D4D4D),
     "objects/city/town_buildings/workshop.png": (0x57656F,),
     "objects/city/town_buildings/warehouse.png": (0x57656F, 0x4D4D4D),
@@ -95,7 +101,8 @@ ALLOWED = {
     "infra/road/pak256_road_depot/pak256_road_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC6B408, 0xD9CB0A),  # 会社の色1（屋根の縁・戸・帯と、看板の色2）、夜に灯る窓 57656F（#956）
     "infra/tram/pak256_tram_depot/pak256_tram_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（腰のタイル・帯・軒）、夜に灯る窓 57656F（#956）
     **{f"infra/crossing/pak256_crossing_{n}/pak256_crossing_{n}.png": (0xFF211D,)  # 閉じた踏切の警報灯（#955）
-       for n in ("rail_road_city", "rail_road_inter", "narrow_road_city", "narrow_road_inter", "wide_road_city", "wide_road_inter")},
+       for n in ("rail_road_city", "rail_road_inter", "narrow_road_city", "narrow_road_inter", "wide_road_city", "wide_road_inter",
+                 "rail_road_concrete", "narrow_road_concrete", "wide_road_concrete")},
     "infra/rail/pak256_rail/pak256_rail.png": (0xE3E3FF,),  # 車止めの白い灯り（AMI の track_parts.py の light_white。32 画素）
     "infra/rail/pak256_rail_light/pak256_rail_light.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品。#1511）
     "infra/rail/pak256_rail_overlay/pak256_rail_overlay.png": (0xE3E3FF,),  # 車止めの白い灯り（標準軌と同じ部品。#364）
@@ -112,9 +119,7 @@ ALLOWED = {
     "objects/vehicle/air/cargo_drone/cargo_drone.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 胴の覆いと箱の帯の会社の色1 と灯り（#1081）
     "objects/vehicle/air/cargo_drone_heavy/cargo_drone_heavy.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 胴の覆いと帯の会社の色1 と灯り（#1169）
     "objects/vehicle/air/helicopter/helicopter.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾と帯の会社の色1 と夜の窓・灯り（旅客機と同じ。#1081）
-    "objects/airport/heliport/heliport.png": (0xFFFF53,),  # 縁の低い灯（#1081）
-    "objects/airport/heliport_stop/heliport_stop.png": (0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 屋根の縁の会社の色1 とひさしの色2、窓と灯具の夜の灯り、吹き流しの柱の赤い灯（#1081）
-    "objects/airport/heliport_through/heliport_through.png": (0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 行き止まりの乗り場と同じ（#1168）
+    "objects/airport/heliport_single/heliport_single.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # ほかの乗り場と同じ。縁の低い灯は窓と同じ色（#1197）
     "objects/airport/air_depot/air_depot.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 扉・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
     "objects/airport/air_tower/air_tower.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0xFF211D),  # 軸の上の帯の会社の色1、夜の窓と入口の淡い光 4D4D4D・57656F、屋根の赤い障害灯（#1451）
     "objects/airport/air_tower/air_tower_cursor.png": (0x7497BD, 0x88ABD3, 0xFF211D),  # 同上（道具の絵）
@@ -131,6 +136,7 @@ ALLOWED = {
     "objects/airport/terminal/air_terminal_pier_cursor.png": (0x7497BD, 0x88ABD3),  # 同上（道具の絵）
     "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
     "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
+    "objects/gui/cursor_marked.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x9CBEE9),  # 目印の看板の板（持ち主の会社の色）
     "objects/gui/sym_coloroptions.png": (0x6084A7, 0xB49D07),  # 会社の色を選ぶ窓の記号
     "objects/power/power_source.png": (0x57656F, 0x4D4D4D, 0x01DD01),  # 動いている変電所の、夜の窓・作業灯・緑の表示灯（#1275）
     "objects/power/power_dest.png": (0x4D4D4D, 0x01DD01),  # 動いている変電所の、夜の作業灯・緑の表示灯（#1275）

@@ -251,6 +251,36 @@ class ComboWiringTest(unittest.TestCase):
             self.assertEqual(g.paused, was, (was, fail))
             self.assertTrue(g.during and all(g.during), (was, fail, g.during))
 
+    def test_save_map_keeps_the_game_paused_until_saved(self):
+        """数えた後に時間を進めてから保存すると、その間に消えた車が食い違いになる（#1580）。"""
+        for was, saved in ((False, "None"), (False, "失敗"), (True, "None")):
+            class Game(FakeGame):
+                paused = was
+                at_save = None
+
+                def sq(self, code, player_nr=0, timeout=60):
+                    super().sq(code, player_nr, timeout)
+                    if "is_paused" in code:
+                        return "1" if self.paused else "0"
+                    if "debug.pause()" in code:
+                        self.paused = True
+                    elif "set_game_speed(1)" in code:
+                        self.paused = False
+                    elif "save_game" in code:
+                        self.at_save = (self.paused, sum("set_game_speed" in c for c, _ in self.calls))
+                        return saved
+                    return ""
+
+            g = Game()
+            if saved == "None":
+                self.assertEqual(checkmap.save_map(g, [], "x"), ({}, {}, {}))
+            else:
+                with self.assertRaises(RuntimeError):
+                    checkmap.save_map(g, [], "x")
+            # 保存の時点で停止していて、数えてから保存までに一度も時間を進めていない
+            self.assertEqual(g.at_save, (True, 0), (was, saved))
+            self.assertEqual(g.paused, was, (was, saved))
+
     def test_reopen_reports_unknown_citycar_in_log(self):
         line = "Warning: private_car_t::rdwr(): Object 'x' not found in table, trying random stadtauto object type"
         with tempfile.TemporaryDirectory() as d:
@@ -394,6 +424,169 @@ class ReshootTest(unittest.TestCase):
             self.assertEqual(checkmap.main(), 0)
         self.assertEqual(shoot.call_args.args[1:], (sve, "pak256_checkmap_test_reshoot", out, ["c3"]))
         self.assertTrue(os.path.isfile(sve))
+
+
+class ReuseTest(unittest.TestCase):
+    """--reuse（#1579）。何を消すか・何を残すかと、保存データと通行の向きの渡し方。"""
+    VERSION = "test_reuse"
+
+    def setUp(self):
+        self.out = os.path.join(checkmap.ROOT, "work", "checkmap", self.VERSION)
+        shutil.rmtree(self.out, ignore_errors=True)
+        self.addCleanup(shutil.rmtree, self.out, True)
+        self.sve = os.path.join(self.out, f"pak256_checkmap_{self.VERSION}.sve")
+        self.kept = [self.sve] + [os.path.join(self.out, *p.split("/")) for p in
+                                  ("index.md", "index.tsv", "shots/overview.png", "shots/48_01.png", "shots/combo_3.png",
+                                   "shots_left/combo_4.png", "shots_night/combo_3.png")]
+        for path in self.kept:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w") as f:
+                f.write("前の出力")
+        self.opened, self.removed, self.copied = [], [], []
+        tmp = tempfile.TemporaryDirectory()  # load_env の写しの代わり（実物の work/checkmap/shoot を消さない）
+        self.addCleanup(tmp.cleanup)
+        self.copy = os.path.join(tmp.name, "env_copy")
+
+    def run_main(self, rest, on_left):
+        opened = self.opened
+
+        class Shooting:
+            def __init__(self, env, save, port, **kwargs):
+                opened.append((save, kwargs))
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def pause_at_night(self):
+                pass
+
+            def sq(self, code, **kwargs):
+                return ("true" if on_left else "false") if "get_drive_on_left" in code else "1"
+
+            def capture_at(self, path, x, y, zoom=3):
+                with open(path, "w") as f:
+                    f.write("新しい画面")
+
+        rmtree = shutil.rmtree
+
+        def record(path, *args, **kwargs):
+            self.removed.append("写し" if path == self.copy else os.path.relpath(path, checkmap.ROOT).replace(os.sep, "/"))
+            rmtree(path, *args, **kwargs)
+
+        def load_env(env, dest, sve):
+            self.copied.append((os.path.relpath(dest, checkmap.ROOT).replace(os.sep, "/"), sve))
+            return self.copy
+
+        argv = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", self.VERSION] + rest
+        with mock.patch.object(sys, "argv", argv), mock.patch.object(checkmap, "load_env", load_env), \
+                mock.patch.object(checkmap.game, "Game", Shooting), mock.patch.object(checkmap.shutil, "rmtree", record):
+            return checkmap.main()
+
+    def read(self, path):
+        with open(path) as f:
+            return f.read()
+
+    def files(self):
+        return {os.path.relpath(os.path.join(d, n), self.out).replace(os.sep, "/")
+                for d, _, names in os.walk(self.out) for n in names}
+
+    def test_left_shots_keep_every_earlier_output(self):
+        before = self.files()
+        items = checkmap.read_items(checkmap.stage_dats(checkmap.ROOT, os.path.join(checkmap.ROOT, "work", "checkmap", "dat")))
+        rows = checkmap.layout(checkmap.sections(items, {}), items)
+        crossing = checkmap.shot_sections(["crossing"], rows)[0]
+        self.assertEqual(self.run_main(["--reuse", "--drive", "left", "--shots", crossing, "c3"], on_left=True), 0)
+        for path in self.kept:
+            self.assertEqual(self.read(path), "前の出力", path)
+        new = self.files() - before
+        self.assertIn(f"shots_left/{crossing}_01.png", new)
+        self.assertIn("shots_left/combo_3.png", new)
+        self.assertEqual({n.split("/")[0] for n in new}, {"shots_left"})
+        self.assertEqual(set(self.removed), {"work/checkmap/dat", "写し"})
+        self.assertEqual(self.copied, [("work/checkmap/shoot", self.sve)] * 2)
+        self.assertEqual([(s, k["drive"], k["rewrite_roads"]) for s, k in self.opened],
+                         [(f"pak256_checkmap_{self.VERSION}", "left", False)] * 2)
+
+    def test_reshoot_in_the_same_direction_replaces_only_the_chosen_combo(self):
+        self.assertEqual(self.run_main(["--reuse", "--shots", "c3"], on_left=False), 0)
+        self.assertEqual(self.read(os.path.join(self.out, "shots", "combo_3.png")), "新しい画面")
+        for path in self.kept:
+            if not path.endswith(os.path.join("shots", "combo_3.png")):
+                self.assertEqual(self.read(path), "前の出力", path)
+        self.assertIsNone(self.opened[0][1]["drive"])  # 省けば保存データのまま
+
+    def assert_kept(self, *replaced):
+        for path in self.kept:
+            if os.path.relpath(path, self.out).replace(os.sep, "/") not in replaced:
+                self.assertEqual(self.read(path), "前の出力", path)
+
+    def test_left_save_without_drive_keeps_the_right_side_shots(self):
+        before = self.files()
+        self.assertEqual(self.run_main(["--reuse", "--shots", "c3"], on_left=True), 0)
+        self.assert_kept()
+        self.assertEqual({n.split("/")[0] for n in self.files() - before}, {"shots_left"})
+
+    def test_night_and_left_signals_have_their_own_folders(self):
+        for rest, on_left, folder, replaced in ((["--night"], False, "shots_night", ["shots_night/combo_3.png"]),
+                                                (["--night"], True, "shots_night_left", []),
+                                                (["--drive", "left-signals"], True, "shots_left_signals", [])):
+            with self.subTest(rest=rest, on_left=on_left):
+                self.setUp()
+                before = self.files()
+
+                self.assertEqual(self.run_main(["--reuse", "--shots", "c3"] + rest, on_left=on_left), 0)
+                self.assert_kept(*replaced)
+                if replaced:
+                    self.assertEqual(self.read(os.path.join(self.out, folder, "combo_3.png")), "新しい画面")
+                    self.assertEqual({n.split("/")[0] for n in self.files() - before}, {folder})
+                else:
+                    self.assertIn(f"{folder}/combo_3.png", self.files() - before)
+                    self.assertEqual({n.split("/")[0] for n in self.files() - before}, {folder})
+
+    def test_no_numbers_shoots_the_sections_and_the_combos(self):
+        with mock.patch.object(checkmap, "shoot") as sections, mock.patch.object(checkmap, "shoot_combos") as combos:
+            self.assertEqual(self.run_main(["--reuse", "--shots"], on_left=False), 0)
+        self.assertEqual(sections.call_args.args[3], [])
+        self.assertEqual(combos.call_args.args[4], [])
+
+    def test_given_save_is_loaded_by_its_name(self):
+        with tempfile.TemporaryDirectory() as d:
+            other = os.path.join(d, "left_map.sve")
+            open(other, "w").close()
+            self.assertEqual(self.run_main(["--reuse", other, "--shots", "c3"], on_left=True), 0)
+            self.assertEqual([p for _, p in self.copied], [other])
+        self.assertEqual([s for s, _ in self.opened], ["left_map"])
+
+    def test_bad_arguments_stop_before_deleting_anything(self):
+        inside = os.path.join(checkmap.ROOT, "work", "checkmap", "shoot", "test_reuse_inside.sve")
+        os.makedirs(os.path.dirname(inside), exist_ok=True)
+        open(inside, "w").close()
+        self.addCleanup(os.remove, inside)
+        base = ["checkmap.py", "--env", "env", "--port", "1", "--no-build", "--version", self.VERSION]
+        gone = [os.path.join(checkmap.ROOT, "work", *p, "test_reuse_inside.sve")
+                for p in (("checkmap", "dat"), ("checkmap", "old"), ("game",))]
+        dotted = os.path.join(self.out, "a.b.sve")
+        for path in gone + [dotted]:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            open(path, "w").close()
+            self.addCleanup(lambda p=path: os.path.isfile(p) and os.remove(p))
+        cases = (["--reuse"], ["--reuse", "--plan", "--shots", "c3"], ["--reuse", "--zip", "--shots", "c3"],
+                 ["--reuse", "--check-zip", "--shots", "c3"], ["--drive", "left", "--shots", "c3"],
+                 ["--reuse", "no_such.sve", "--shots", "c3"], ["--reuse", inside, "--shots", "c3"],
+                 ["--reuse", self.kept[1], "--shots", "c3"], ["--reuse", dotted, "--shots", "c3"],
+                 *(["--reuse", p, "--shots", "c3"] for p in gone))
+        for rest in cases:
+            with self.subTest(rest=rest), mock.patch.object(sys, "argv", base + rest), \
+                    mock.patch.object(checkmap.shutil, "rmtree", side_effect=AssertionError("消している")), \
+                    mock.patch.object(checkmap.game, "Game", side_effect=AssertionError("起動している")), \
+                    mock.patch.object(sys, "stderr", new_callable=io.StringIO):
+                with self.assertRaises(SystemExit) as caught:
+                    checkmap.main()
+                self.assertEqual(caught.exception.code, 2)
+        self.assertTrue(os.path.isfile(inside))
 
 
 class CallTest(unittest.TestCase):

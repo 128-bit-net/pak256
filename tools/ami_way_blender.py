@@ -376,6 +376,29 @@ def road_profile(name, **extra):
     return profile
 
 
+def flatten_curb_sides(ob):
+    """縁石のメッシュの、道に沿う向きが x の帯（dat の ew の向きの道）の高さをほぼ 0 にする（pak256 #1589）。0.15m の縦の面は画面で
+    1px に満たず、ew の手前の縁石で点の列になる。ns の向きの帯は線に見えるので残す。分岐の角は 2 つの帯が頂点を共有するので、
+    角の近くで切ってから下げる。どこを切ってどの頂点を下げるかは ami_way_hooks.curb_cuts・curb_lowered。下げた長い面の数を返す。"""
+    import bmesh
+
+    def mesh(bm):
+        bm.verts.index_update()
+        return [tuple(v.co) for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces]
+
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for x in ami_way_hooks.curb_cuts(*mesh(bm)):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(x, 0, 0), plane_no=(1, 0, 0))
+    new, count = ami_way_hooks.curb_lowered(*mesh(bm))
+    bm.verts.ensure_lookup_table()
+    for i, z in new.items():
+        bm.verts[i].co.z = z
+    bm.to_mesh(ob.data)
+    bm.free()
+    return count
+
+
 def deck_curb():
     """差し替え: 高架・橋の道路の床に、舗装の端の縁石と歩道を描く（pak256 #423。規格は site/spec/elevated.md の「断面」: 縁石 8.8〜9.0、
     縁石の外 9.0〜12.0 が歩道）。AMI の paved_edge・road_curb は壁の無い地上の道路だけで、壁のある描き分け（高架・橋）の
@@ -384,6 +407,7 @@ def deck_curb():
     scope = R.road_sheet.__globals__
     build = scope["build_road"]
     done = []
+    flattened = []
 
     state = {"snow": False}
 
@@ -394,7 +418,9 @@ def deck_curb():
         if prof is not None:
             kw["prof"] = dict(prof, paved_edge=True, road_curb=True, edge_line=False)
             done.append(1)
-        return build(*args, **kw)
+        obs = build(*args, **kw)
+        flattened.extend(flatten_curb_sides(ob) for ob in obs if ob.name.startswith("edge_curb"))
+        return obs
 
     scope["build_road"] = with_curb
     # AMI の assemble は舗装の端より外を、壁を含む全部の部品から削る。壁（欄干。床の端 12.0）は残し、舗装と縁石だけを削る
@@ -427,7 +453,7 @@ def deck_curb():
     scope["build_base"] = snow_base
 
     def check():
-        if not (done and trimmed and based):
+        if not (done and trimmed and based and sum(flattened)):
             raise SystemExit("[ami_way] 床の縁石の差し替えが当たらない（AMI の build_road・_trim_outside・build_base の呼び方が変わった）")
 
     return check
@@ -1006,13 +1032,20 @@ SIDEWALK_SNOW = ("deck_sidewalk_snow", (0.828, 0.905, 0.985))
 
 def crossing(name):
     """線路 × 道路の踏切。下地は道路のシート、レールは線路の way と同じ寸法・下げ幅。"""
-    (road, _), (_, rail) = way_specs()
+    (road, way), (_, rail) = way_specs()
+    lined = ami_way_hooks.road_lined(way.get("look"))
     override(R.crossing_sheet, {k: (lambda v, m=m: m / UNIT_M) for k, m in SIGN_M.items()})
     override(R.crossing_sheet, {k: (lambda v, m=m: tuple(x / UNIT_M for x in m)) for k, m in SIGN_BOX_M.items()})
     override(R.crossing_sheet, {"SIGN_ANGLE": lambda v: SIGN_ANGLE_DEG})
-    override(R.crossing_sheet, {"_ASSEMBLIES": ami_way_hooks.right_hand})
+    override(R.crossing_sheet, {"_ASSEMBLIES": lambda v: ami_way_hooks.both_sides(v, ami_way_hooks.POST_NUDGE_M / UNIT_M)})
     override(R.crossing_sheet, {"_M_RAIL_HEAD": lambda v: ami_way_rail.rail_colors(rail)[0]})
-    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"]).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
+    below_half = None
+    if SPEC.get("road_below"):  # 下の道の絵を見せる踏切（#1638）。踏板は、下の線路の道床の裾まで
+        if "look" not in SPEC:
+            raise SystemExit("[ami_way] road_below は look のある踏切だけ")
+        rail_json = os.path.normpath(os.path.join(os.path.dirname(HERE_SPEC), SPEC["ways"][1], "way.json"))
+        below_half = ami_way_hooks.dims_of(rail, rail_json)["rail.ballast_bottom_half"] / UNIT_M
+    lit = ami_way_crossing.Crossing(R.crossing_sheet.__globals__, SPEC["look"], lined, below_half).install() if "look" in SPEC else lambda: None  # 部品の差し替え（#955）
     check = trim_deck(way_specs()[0][1]["dims"]["road.paved_half"])
     datum = R.Datum(rail["drop"], 0)
 
@@ -1025,17 +1058,66 @@ def crossing(name):
     return draw
 
 
+ZOOM_BLOCK = 4  # 線路の交差で、レールのまわりを写す升目（px）。本体の 1/2・1/4 の縮小が混ぜる範囲（#1667）
+
+
 def rail_crossing(name):
-    """狭軌 × 標準軌の直角の交差。絵は、上に描かれる狭軌の道床に隠れる下の標準軌（ways[0]）のレールだけ（AMI の rail_crossing_sheet）。
-    レールの寸法と下げ幅は標準軌の way と同じ。描き直す長さは、狭軌の道床の裾の半幅（rail.ballast_bottom_half。pak256 は標準軌と同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。"""
-    (_, rail), _ = way_specs()
+    """線路どうしの直角の交差。絵は、上に描かれる道の道床に隠れる下の道（ways[0]。waytype の番号の小さい方）のレールだけ。
+    AMI の rail_crossing_sheet と同じ並びで、色は下の道の直線のセルから写し、レールの形（ami_way_rail.Track の腹と頭）は型にだけ使う。
+    AMI の形を塗ると交差の中だけ暗く見え、pak256 の形を塗っても、雪では砂利と混ざらない分だけ暗い（#1667）。行 0 が夏、行 1 が雪。
+    レールは上の道の絵がある所だけに描き、そのまわり（4px の升目）には上の道の直線の画素を写す。下に見えている物と同じなので等倍は変わらず、
+    本体が縮めるときにレールだけが残らず、まわりと混ざる（レールだけだと 1/2 で交差の中が明るく浮く）。
+    型の長さは、上の道の道床の裾の半幅（rail.ballast_bottom_half。pak256 はどの軌間も同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。
+    写したセルは控え（.road_cells.txt）に書き、どちらかの道を描き直して交差を描き忘れると test_ami_way.py が止める。"""
+    (way, rail), (upper, _) = way_specs()
     datum = R.Datum(rail["drop"], 0)
-    head, side_rgb = ami_way_rail.rail_colors(rail)
-    override(R.rail_crossing_sheet, {"_M_RAIL_HEAD": lambda v: head})
+    track = ami_way_rail.Track(R, render, rail.get("look", "standard"))
+    g = R.rail_crossing_sheet.__globals__
+    need = ("set_anchor", "GROUND_CY", "straight", "_TILE_EDGE", "NARROW_RAIL_CROSSING_COLS", "WAY_SNOW_ROWS", "ROAD_STAMP_SUFFIX",
+            "_road_cell", "_core", "_s", "clear_models", "mesh_object", "make_material", "datum_move", "clip_to_tile", "_layer",
+            "save_rgba", "make_sheet", "Vector")
+    missing = [k for k in need if k not in g]
+    if missing:
+        raise SystemExit(f"[ami_way] 線路の交差の描画が使う名前が AMI に無い: {' '.join(missing)}")
 
     def draw():
-        R.rail_crossing_sheet(name, {"bed": datum, "rail": datum}, rail=(render.RAIL_IN, render.RAIL_OUT, render.RAIL_Z1),
-                              reach=render._BALLAST_BOTTOM + 0.2, side_rgb=side_rgb)
+        g["set_anchor"](g["GROUND_CY"])
+        flat = g["make_material"](("pak256_rail_crossing_mask", (0.5, 0.5, 0.5), 0.8), "rail_mask")
+        move = g["datum_move"](datum)
+        reach = render._BALLAST_BOTTOM + 0.2
+        way_png, upper_png = (os.path.join(g["_core"].SRC, n + ".png") for n in (way, upper))
+        cells, stamp = {}, []
+        for over_dir, under_dir, under_axis, way_col, upper_col in (("ns", "ew", ("w", "e"), 3, 2), ("ew", "ns", ("s", "n"), 2, 3)):
+            if g["_core"].ONLY and over_dir not in g["_core"].ONLY:
+                continue
+            col = g["NARROW_RAIL_CROSSING_COLS"][under_dir]
+            unit = g["Vector"](g["_TILE_EDGE"][under_axis[1]]).normalized()
+            path = g["straight"](-unit * reach, unit * reach, 0)
+            g["clear_models"]()
+            obs = [g["mesh_object"]("rail_side", *track.rail_side(s)(path, 1), flat) for s in (-1, 1)]
+            obs.append(g["mesh_object"]("rail_head", *track.rail_head(path, 1), flat))
+            for ob in obs:
+                if move is not None:
+                    for v in ob.data.vertices:
+                        v.co += move
+                g["clip_to_tile"](ob)
+            mask = g["_layer"](f"{name}_{over_dir}", obs, obs, alpha=100)[..., 3] > 0
+            for row, way_row in ((0, 0), (1, g["WAY_SNOW_ROWS"])):
+                img = g["_road_cell"](way_png, way_row, way_col, stamp)
+                over = g["_road_cell"](upper_png, way_row, upper_col, stamp)
+                core = mask & (over[..., 3] > 0) & (img[..., 3] > 0)
+                h, w = core.shape
+                n = ZOOM_BLOCK
+                blocks = core.reshape(h // n, n, w // n, n).any(axis=(1, 3)).repeat(n, axis=0).repeat(n, axis=1)
+                over[..., 3] = over[..., 3] * (blocks & ~core)
+                over[core] = img[core]
+                img = over
+                png = os.path.join(g["_s"].WORK, f"{name}_{over_dir}_{row}_full.png")
+                g["save_rgba"](png, img)
+                cells[(row, col)] = png
+        g["make_sheet"](cells, 2, 2, os.path.join(g["_s"].SRC, name + ".png"))
+        with open(os.path.join(g["_s"].SRC, name + g["ROAD_STAMP_SUFFIX"]), "w", encoding="utf8", newline="\n") as f:
+            f.write("".join(line + "\n" for line in stamp))
 
     return draw
 
@@ -1208,6 +1290,7 @@ def canal_crossing(name):
 
         return draw
     check_water = water_from_way(canal + ".png")
+    check_deck = ami_way_crossing.deck_cells(R.canal_crossing_sheet) if "look" in SPEC else lambda: None  # 道の絵の代わりに橋の床（#1657）
     # AMI の桁の縁の塗り直し（_paint_deck_edge。#1297）は、列ごとにいちばん近い道路の画素の色を写すので、256 では縁の白線と舗装が
     # 交互に写って手前の面が縦じまになる。pak256 は塗らず、前の絵（暗い縁）のままにする
     painted = []
@@ -1218,6 +1301,7 @@ def canal_crossing(name):
         if not painted:
             raise SystemExit("[ami_way] 跳ね橋の桁の縁の塗り直しを止める差し替えが当たらない（AMI の _paint_deck_edge の呼び方が変わった）")
         check_water()
+        check_deck()
 
     return draw_road
 

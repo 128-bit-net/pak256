@@ -1,6 +1,6 @@
 """広軌の混載貨車（pak256_wide_mixed_wagon。#762）の Blender モデル。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel、向きは V.DIRECTIONS）。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel・canned_food、向きは V.DIRECTIONS）。
 形は標準軌・広軌・狭軌の混載用の貨車で共有（tools/blender/wagon_parts.py の build_mixed）。ここは大きさと家具の高さだけを持つ:
 - 低い側板（床の上 0.45m）と四隅の柱の平らな板の貨車。走り装置は 2 軸台車 2 つ。
 - 積んだ絵（Moebel）: 前から衣装だんす・長椅子・木箱 2 段（今の絵の 3 つの箱と同じ位置・高さ・色。道路の混載用のトラックと同じ材質）。
@@ -11,7 +11,7 @@ from wagon_parts import build_mixed
 
 CELL = 512
 ORIGIN_Y = 320
-ROWS = ("empty", "Moebel")
+ROWS = ("empty", "Moebel", "canned_food")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 
 # 実物の大きさ（辞書と同じ値。HEIGHT_M は柱の上、FLOOR_M は床の下面）

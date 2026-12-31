@@ -1,6 +1,6 @@
 """荷馬車（pak256_horse_wagon）の Blender モデル（#1410）。MIT License。
 
-tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz、向きは V.DIRECTIONS）。馬は歩く姿勢。
+tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Kohle・Eisenerz・grain、向きは V.DIRECTIONS）。馬は歩く姿勢。
 
 2 頭立ての深い荷台の車。石炭などのばら荷を 2t くらい（荷台は約 4.5m³で、山盛りの絵は 2t より多い）。
 - 実物 6.67m（馬を含む。荷台 3.4m）× 2.0m（車輪のこしきを入れて 2.15m）× 2.75m（御者の帽子まで。荷台の縁は 1.75m）。拡大はバスと同じで、描く長さ 8.25m = `length` 5。
@@ -16,7 +16,7 @@ from vehicle_parts import hull
 
 CELL = 256
 ORIGIN_Y = 192
-ROWS = ("empty", "Kohle", "Eisenerz")
+ROWS = ("empty", "Kohle", "Eisenerz", "grain")
 VARIANTS = tuple(f"{r}_{d}" for r in ROWS for d in V.DIRECTIONS)
 SCALE = (9 * V.M_PER_UNIT / 12.0, 1.22, 1.30)
 L = 5 * V.M_PER_UNIT / SCALE[0]          # 6.67m

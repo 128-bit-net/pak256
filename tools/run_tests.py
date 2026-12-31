@@ -2,7 +2,7 @@
 
     python -X utf8 tools/run_tests.py
     python -X utf8 tools/run_tests.py --jobs 1
-    python -X utf8 tools/run_tests.py --shard 1/2   # 2 組に分けた 1 組目（CI の test はジョブを分けて流す）
+    python -X utf8 tools/run_tests.py --shard 1/3   # 3 組に分けた 1 組目（CI の test はジョブを分けて流す）
     python -X utf8 tools/run_tests.py --docs        # 文書を読む検査だけ（文書だけの変更の CI が流す）
 
 - 流すのは tools/test_*.py の全部（unittest discover -s tools と同じ検査）。1 ファイルを 1 プロセスで流すので、
@@ -12,11 +12,14 @@
   tools の部品に、"docs"・"site"・"….md" などの文字列があるか。説明文は数えない）。読まない物が混じるのはかまわない。
 - 拾い漏れは、流すときに止める: 開いた .md を tools/ci/doc_trace/sitecustomize.py で記録し、拾っていないファイルが開いていたら失敗にする
   （--docs を付けない CI は全部を流すので、文書を読む検査を足した PR で落ちる）。
+- 検査は並べて流すので、git が追跡しているファイルに書いた検査も失敗にする（同じ記録。書いている間は空なので、同時に読んだ別の検査が
+  落ちる。中身が同じに戻ると git の差分には出ない。#1672）。書く先は一時フォルダにする。
 - 並べる数は --jobs（既定は CPU の数）。出力はファイルごとに、終わってから出す。
-- 最後の行に、流した検査の数と飛ばした数の合計を出す。検査が 0 件のファイル・失敗・時間切れ・文書の拾い漏れがあれば終了コード 1。
+- 最後の行に、流した検査の数と飛ばした数の合計を出す。検査が 0 件のファイル・失敗・時間切れ・文書の拾い漏れ・追跡しているファイルへの書き込みがあれば終了コード 1。
 """
 import argparse
 import ast
+import functools
 import glob
 import os
 import re
@@ -29,16 +32,20 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TIMEOUT = 600  # 1 ファイルの上限の秒
-TRACE_DIR = os.path.join(HERE, "ci", "doc_trace")  # 開いた .md を記録する sitecustomize の置き場
+TRACE_DIR = os.path.join(HERE, "ci", "doc_trace")  # 開いた .md と書いたファイルを記録する sitecustomize の置き場
 # 時間の掛かるファイルのおよその秒（CI の 4 並列のログの値）。先に流す順と、--shard の組の分け方に使う
-# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2026-12-25、#1147）
-WEIGHTS = {"test_stations.py": 151, "test_rail_art.py": 110, "test_greys.py": 100, "test_ami_way.py": 97,
-           "test_air_large.py": 91, "test_redraw_select.py": 56, "test_air.py": 48, "test_special_colors.py": 36,
-           "test_vehicle_art.py": 36, "test_gui.py": 33, "test_dat_cells.py": 31, "test_headquarters.py": 37,
-           "test_ground.py": 30, "test_signals.py": 26, "test_deck_art.py": 25, "test_pavement.py": 23,
-           "test_vehicle_rail.py": 22, "test_blender_art.py": 21, "test_cells.py": 18, "test_trees.py": 16,
-           "test_large_buildings.py": 15, "test_vehicle_shot.py": 15, "test_way_icons.py": 14, "test_tool_art.py": 13,
-           "test_way_surface.py": 13, "test_frames.py": 12, "test_game.py": 12}
+# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2026-12-31、#1633 で 6 回の中央値に測り直した）
+WEIGHTS = {"test_stations.py": 218, "test_ami_way.py": 203, "test_vehicle_road.py": 144,
+           "test_redraw_select.py": 108, "test_trestle.py": 84, "test_air_large.py": 81, "test_greys.py": 71,
+           "test_scenery.py": 68, "test_special_colors.py": 63, "test_signals.py": 60, "test_air.py": 59,
+           "test_tool_art.py": 54, "test_dat_cells.py": 53, "test_way_surface.py": 53,
+           "test_vehicle_art.py": 48, "test_gui.py": 42, "test_industry.py": 41, "test_headquarters.py": 39,
+           "test_station_cursors.py": 38, "test_way_icons.py": 30, "test_deck_art.py": 30,
+           "test_pavement.py": 29, "test_blender_art.py": 29, "test_vehicle_rail.py": 27,
+           "test_vehicle_ship.py": 27, "test_bridge_wall.py": 24, "test_rail_art.py": 22, "test_cells.py": 17,
+           "test_trees.py": 16, "test_vehicle_shot.py": 15, "test_redraw_check.py": 15, "test_frames.py": 15,
+           "test_ground.py": 14, "test_game.py": 14, "test_large_buildings.py": 13, "test_checkmap.py": 13}
+WROTE = "追跡しているファイルに書いた。並べて流す別の検査が書きかけを読むので、一時フォルダに書く"
 RAN_RE = re.compile(r"^Ran (\d+) tests? in ", re.M)
 SKIP_RE = re.compile(r"^(?:OK|FAILED) \(.*?skipped=(\d+)", re.M)
 
@@ -92,27 +99,39 @@ def parse_shard(text):
     return int(m[1]), int(m[2])
 
 
+def _lines(path):
+    """path の行（重なりを除いて並べた物）。無ければ空。"""
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return sorted(set(f.read().splitlines()))
+
+
+@functools.cache
+def tracked():
+    """git が追跡しているファイル（根からのパス）。"""
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout
+    return frozenset(out.decode("utf-8").split("\0"))
+
+
 def run_module(name, folder=HERE, timeout=TIMEOUT):
-    """1 ファイルを流して (名前, 成功したか, 検査の数, 飛ばした数, 秒, 出力, 開いた .md) を返す。"""
+    """1 ファイルを流して (名前, 成功したか, 検査の数, 飛ばした数, 秒, 出力, 開いた .md, 書いた追跡中のファイル) を返す。"""
     cmd = [sys.executable, "-X", "utf8", "-m", "unittest", "discover", "-s", folder, "-p", name]
     start = time.monotonic()
     with tempfile.TemporaryDirectory() as tmp:
-        log = os.path.join(tmp, "docs.txt")
+        log, written = os.path.join(tmp, "docs.txt"), os.path.join(tmp, "writes.txt")
         path = os.pathsep.join(p for p in (TRACE_DIR, os.environ.get("PYTHONPATH")) if p)
-        env = dict(os.environ, PYTHONPATH=path, PAK256_DOC_TRACE=log)
+        env = dict(os.environ, PYTHONPATH=path, PAK256_DOC_TRACE=log, PAK256_WRITE_TRACE=written)
         try:
             r = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
             code, out = r.returncode, r.stdout.decode(errors="replace")
         except subprocess.TimeoutExpired as e:
             code, out = None, (e.stdout or b"").decode(errors="replace") + f"\n{timeout} 秒で終わらない"
-        docs = []
-        if os.path.exists(log):
-            with open(log, encoding="utf-8") as f:
-                docs = sorted(set(f.read().splitlines()))
+        docs, writes = _lines(log), [p for p in _lines(written) if p in tracked()]
     ran = RAN_RE.search(out)
     skipped = SKIP_RE.search(out)
     count = int(ran.group(1)) if ran else 0
-    return name, code == 0 and count > 0, count, int(skipped.group(1)) if skipped else 0, time.monotonic() - start, out, docs
+    return name, code == 0 and count > 0, count, int(skipped.group(1)) if skipped else 0, time.monotonic() - start, out, docs, writes
 
 
 def main(argv=None, folder=HERE):
@@ -131,7 +150,7 @@ def main(argv=None, folder=HERE):
     total, skipped, failed = 0, 0, []
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for future in as_completed([pool.submit(run_module, n, folder) for n in names]):
-            name, ok, count, skip, seconds, out, docs = future.result()
+            name, ok, count, skip, seconds, out, docs, writes = future.result()
             total += count
             skipped += skip
             print(f"[run_tests] {name}: {'ok' if ok else '失敗'} {count} 件（飛ばした {skip}） {seconds:.1f} 秒", flush=True)
@@ -141,12 +160,14 @@ def main(argv=None, folder=HERE):
             if docs and not reads_docs(name, folder):
                 print(f"[run_tests] {name}: 文書を開いたのに --docs で流す物に入らない（{', '.join(docs)}）。"
                       "パスは \"docs\" や \"….md\" の文字列で書くか、reads_docs を直す", flush=True)
-                if ok:
-                    failed.append(name)
+                failed.append(name)
+            if writes:
+                print(f"[run_tests] {name}: {WROTE}（{', '.join(writes)}）", flush=True)
+                failed.append(name)
     part = "" if args.shard == (1, 1) else f"組 {args.shard[0]}/{args.shard[1]}: "
     print(f"[run_tests] {part}{len(names)} ファイル、{total} 件（飛ばした {skipped}）、{args.jobs} 並列、{time.monotonic() - start:.1f} 秒")
     if failed or not names:
-        print(f"[run_tests] 失敗: {', '.join(sorted(failed)) or '検査のファイルが無い'}")
+        print(f"[run_tests] 失敗: {', '.join(sorted(set(failed))) or '検査のファイルが無い'}")
         return 1
     return 0
 

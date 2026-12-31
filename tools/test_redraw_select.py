@@ -412,7 +412,7 @@ class KindTest(unittest.TestCase):
 class CiEnvTest(TempRepo):
     """ci.env は中身を比べる（#1236）。"""
 
-    ENV = "# 道具の版\nMAKEOBJ_TAG=125.0\nPYTHON_VERSION=3.12\nBPY_VERSION=4.5.16\nDOCS_LINT_REF=v1.1.0\nNODE_VERSION=22\n"
+    ENV = "# 道具の版\nMAKEOBJ_TAG=125.0\nPYTHON_VERSION=3.12\nBPY_VERSION=4.5.16\nDOCS_LINT_REF=v1.1.0\nNODE_VERSION=22\nOTRP_TAG=v1\nOTRP_COMMIT=aa\nOTRP_LINUX_SHA256=bb\n"
 
     def setUp(self):
         super().setUp()
@@ -427,6 +427,10 @@ class CiEnvTest(TempRepo):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             return R.pick_changed(self.root, (RENDER_A, RENDER_B), "HEAD")
+
+    def test_otrp_values_select_nothing(self):
+        source = self.ENV.replace("=v1\n", "=v2\n").replace("=aa", "=cc").replace("=bb", "=dd")
+        self.assertEqual(self.picked(source), [])
 
     def test_comments_and_blank_lines_select_nothing(self):
         self.assertEqual(self.picked("# 書き直した\n\n" + self.ENV + "  # BPY_VERSION=9\n"), [])

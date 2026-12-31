@@ -85,7 +85,7 @@ def expected_files(root):
     if not paks:
         raise ValueError("build/pak/ に pak が無い（先に tools/build.py を流す）")
     files = {TOP + os.path.basename(p): p for p in paks}
-    for sub in ("config", "text", "sound", "LICENSES"):
+    for sub in ("config", "text", "sound", "tool", "LICENSES"):
         found = {}
         for dirpath, _, filenames in os.walk(os.path.join(root, sub)):
             for name in filenames:
@@ -97,6 +97,7 @@ def expected_files(root):
         files.update(found)
     for name in ("LICENSE.md", "CREDITS.md"):
         files[TOP + name] = os.path.join(root, name)
+    files[TOP + "compat.tab"] = os.path.join(root, "compat.tab")
     files[TOP + "demo.sve"] = os.path.join(root, "demo", "demo.sve")
     return files
 

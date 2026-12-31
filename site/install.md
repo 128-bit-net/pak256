@@ -2,13 +2,13 @@
 
 ## 要る本体
 
-要る本体は **OTRP の最新版の Windows 版**です。最新版は、配布元の Releases の一覧の一番上の版（プレリリースを含む）を指します。本家の Simutrans と、Windows 以外の環境では確かめていません。
+要る本体は **OTRP の最新版の Windows 版**です。最新版は、配布元の Releases の一覧の一番上の版（プレリリースを含む）を指します。この pak の版は、v64_3 と v65（プレリリース）で版を出すときの確かめ（置く・走らせる・前の版の保存データと初期マップを読む・起動）を全部流しました。v64_3_1 では、起動と、初期マップ・前の版の保存データの読み込みだけを確かめました。v65 は保存形式の番号が上がったので、v65 で保存した地図は、v64_3_1 までの版では読めないものとして扱ってください。本家の Simutrans と、Windows 以外の環境では確かめていません。
 
 OTRP は [配布元の Releases](https://github.com/teamhimeh/simutrans/releases) の一覧の一番上の版を入手します。「Latest」の印が付いた版が、一番上より古いことがあります。本体の入れ方は [OTRP の wiki](https://github.com/teamhimeh/simutrans/wiki/OTRP-Home) など、配布元の案内を見てください。
 
 ## pak を置く
 
-1. [Releases](https://github.com/128-bit-net/pak256/releases) の版の添付から `pak256-<版>.zip` をダウンロードします。`Source code`、`-source.zip`、`-checkmap.zip` はゲームでは使いません。
+1. [Releases](https://github.com/128-bit-net/pak256/releases) の版の添付から `pak256-<版>.zip` をダウンロードします。`Source code`、`-source.zip`、`-checkmap.zip` はゲームでは使いません。`-left-traffic.zip` は、[左側通行で遊ぶ](play.md)人が後から足す zip です。
 2. zip を展開すると `pak256` というフォルダができます。これを、本体の実行ファイルがあるフォルダに置きます。
 
 ```
@@ -20,6 +20,8 @@ OTRP は [配布元の Releases](https://github.com/teamhimeh/simutrans/releases
 │   └─ …
 └─ …
 ```
+
+乗り物や建物を足すアドオンは、pak とは別の場所に置きます。[アドオンの入れ方](./addons.md) を読んでください。
 
 ## ゲームの画面での操作
 
@@ -60,3 +62,7 @@ OTRP は [配布元の Releases](https://github.com/teamhimeh/simutrans/releases
 2. 遊ぶ版で分かっている問題を [既知の問題](./known-issues.md) で確かめます。
 3. どの版の保存データを引き継げるかを [Release の説明](https://github.com/128-bit-net/pak256/releases) で確かめます。使っていた版より後の版の説明を順に読んでください。書いていない版の保存データは、確かめていません。
 4. 古い `pak256` フォルダを消してから（または別の場所に移してから）、新しい zip の `pak256` を置きます。上書きすると、無くなった pak が残ります。
+
+::: warning 前の版でヘリポートを置いた地図
+前の版でヘリポートを置いた地図は、OTRP v64_3_1 以上で開いてください。v64_3 で開くと離着陸場が誘導路に変わり、ヘリが全部止まります。v64_3 で開いた地図は保存せず、元の保存データを残してください。ヘリポートを滑走路なしで作るには v65 が要ります。詳しくは [飛行機の「前の版で作ったヘリポート」](./spec/air.md#前の版-v0-24-0-まで-で作ったヘリポート) にあります。
+:::

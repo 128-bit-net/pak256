@@ -82,6 +82,15 @@ def load_rotorcraft():
     return {s["name"] for s in load_module("list_air", "vehicle", "air", "draw_aircraft.py").ROTORCRAFT}
 
 
+def when(v, prefix):
+    """登場（intro）か引退（retire）の年の書き方。引退の年は、引退しない物を "—" にする。"""
+    year = int(v.get(f"{prefix}_year", NO_RETIRE))
+    if prefix == "retire" and year >= NO_RETIRE:
+        return "—"
+    month = int(v.get(f"{prefix}_month", 1))
+    return f"{year}" if month == 1 else f"{year} 年 {month} 月"
+
+
 class Source:
     """表を作る元。"""
 
@@ -127,7 +136,7 @@ class Source:
         name, way = v["name"], v["waytype"]
         out, engines = [], [name] if self.powered(name) else []
         if way == "air":
-            out.append(f"{self.ja('pak256_heliport')}と乗り場" if name in self.rotorcraft
+            out.append(self.ja('pak256_heliport_single') if name in self.rotorcraft
                        else f"{self.ja('pak256_runway')}と{self.ja('pak256_airport')}")
         else:
             out.append(WAYS[way])
@@ -162,27 +171,26 @@ class Source:
         unit = UNITS[units.pop()]
         return f"{'・'.join(self.ja(g['name']) for g in same)} {amount} {unit}"
 
+    def of_way(self, way):
+        """道の種類 way の車両。頁に並べる順（運ぶ貨物の表の順、次に登場年）。"""
+        order = ["None"] + [n for n in self.goods if n != "None"]  # 機関車など、貨物を積まない物が先
+        return sorted((v for v in self.vehicles.values() if v["waytype"] == way),
+                      key=lambda v: (order.index(v["freight"]), int(v["intro_year"]), v["name"]))
+
     def row(self, v):
-        def when(prefix, year):
-            month = int(v.get(f"{prefix}_month", 1))
-            return f"{year}" if month == 1 else f"{year} 年 {month} 月"
-        retire = int(v.get("retire_year", NO_RETIRE))
         if v["waytype"] not in self.depots:
             raise ListError(f"{v['name']}: {v['waytype']} の車庫が無い")
-        return (self.ja(v["name"]), self.either(self.depots[v["waytype"]]), "<br>".join(self.needs(v)), when("intro", int(v["intro_year"])),
-                "—" if retire >= NO_RETIRE else when("retire", retire), self.cargo(v), f"{int(v['speed'])}km/h")
+        return (self.ja(v["name"]), self.either(self.depots[v["waytype"]]), "<br>".join(self.needs(v)), when(v, "intro"),
+                when(v, "retire"), self.cargo(v), f"{int(v['speed'])}km/h")
 
     def blocks(self):
         """{頁の表の名前: 中身}。"""
         unknown = {v["waytype"] for v in self.vehicles.values()} - set(WAYS)
         if unknown:
             raise ListError(f"知らない道の種類 {sorted(unknown)}。WAYS と頁の節を足す")
-        order = ["None"] + [n for n in self.goods if n != "None"]  # 機関車など、貨物を積まない物が先
         out = {COUNT: f"買える乗り物は、全部で {len(self.vehicles)} 種類です。"}
         for way, label in WAYS.items():
-            group = sorted((v for v in self.vehicles.values() if v["waytype"] == way),
-                           key=lambda v: (order.index(v["freight"]), int(v["intro_year"]), v["name"]))
-            rows = [HEADER, ("---",) * len(HEADER)] + [self.row(v) for v in group]
+            rows = [HEADER, ("---",) * len(HEADER)] + [self.row(v) for v in self.of_way(way)]
             out[label] = "\n".join(f"| {' | '.join(r)} |" for r in rows)
         return out
 

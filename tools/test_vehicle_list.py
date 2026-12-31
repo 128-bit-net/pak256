@@ -68,7 +68,7 @@ class VehicleListTest(unittest.TestCase):
         self.assertIn("線路の架線", needs("pak256_emu_trailer"))       # 引く車両がどれも電気
         self.assertNotIn("線路の架線", needs("pak256_passenger_coach"))  # 電気でない機関車でも引ける
         self.assertEqual(needs("pak256_barge_oil"), ["水路", "後ろに 押し船"])
-        self.assertEqual(needs("pak256_helicopter"), ["ヘリポートの離着陸場と乗り場"])
+        self.assertEqual(needs("pak256_helicopter"), ["ヘリポートの乗り場"])
         self.assertEqual(needs("pak256_airliner"), ["滑走路と空港"])
 
     def test_unknown_sources_stop(self):

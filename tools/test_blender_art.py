@@ -404,7 +404,7 @@ class ModelContractTest(unittest.TestCase):
     """tools/blender/run.py が読むモデルの決まり（docs/blender-art.md）。bpy は読み込まず、構文だけ見る。"""
 
     MODELS = ("house_small.py", "office.py", "house_wide.py", "row_house.py", "workshop.py", "warehouse.py",
-              "factory.py", "apartment.py", "shop.py", "store.py", "townhall.py",
+              "factory.py", "apartment.py", "shop.py", "store.py", "townhall.py", "townhall_2.py", "townhall_3.py",
               "apartment_tile.py", "apartment_gable.py", "store_terrace.py", "store_round.py", "office_stone.py", "office_brick.py",
               "house_bungalow.py", "house_dormer.py", "house_garage.py", "house_split_roof.py", "house_flat_roof.py", "house_solar.py",
               "shop_roadside.py", "shop_convenience.py", "workshop_vault.py",
@@ -807,8 +807,11 @@ class VehicleDrawTest(unittest.TestCase):
             loaded = importlib.util.spec_from_file_location(f"road_script_{i}", path)
             mod = importlib.util.module_from_spec(loaded)
             loaded.loader.exec_module(mod)
-            with mock.patch.object(render, "road_vehicle") as road:
+            # 描いた後にシートを書き直す物がある（oil_truck）。リポジトリの絵に書くと、並べて流す別の検査が書きかけを読むので、保存は偽物にする（#1672）
+            with mock.patch.object(render, "road_vehicle") as road, mock.patch.object(Image.Image, "save") as save:
                 mod.main([])
+            for call in save.call_args_list:
+                self.assertEqual(os.path.realpath(call.args[0]), os.path.join(os.path.realpath(os.path.dirname(os.path.dirname(path))), f"{spec['stem']}.png"))
             (script, _, key, *rows), kwargs = road.call_args
             self.assertEqual((script, key, kwargs), (path, spec["stem"], {"argv": []}), path)
             names = rows[0] if rows and rows[0] else None
@@ -875,7 +878,7 @@ class VehicleDrawTest(unittest.TestCase):
 SHIPS = blender_stems("water")   # Blender で描く船（#765。部品は objects/vehicle/water/blender/parts_ship.py）
 SHIP_DIR = os.path.join(ROOT, "objects", "vehicle", "water")
 # 積んだ絵のある船の行（0 行 = 空、1 行から積んだ絵。dat の emptyimage・freightimagetype の順）。ここに無い船は 1 行だけ
-SHIP_ROWS = {"cargo_ship": ("empty", "Kohle", "Eisenerz"), "barge_bulk": ("empty", "Kohle", "Eisenerz"),
+SHIP_ROWS = {"cargo_ship": ("empty", "Kohle", "Eisenerz", "grain"), "barge_bulk": ("empty", "Kohle", "Eisenerz", "grain"),
              "barge_oil": ("empty", "Oel"), "barge_log": ("empty", "Holz", "Bretter"), "barge_furniture": ("empty", "Moebel"),
              "barge_steel": ("empty", "Stahl"), "mail_ship": ("empty", "Post"), "freighter": ("empty", "Moebel")}
 
@@ -1307,7 +1310,7 @@ class TramMonorailModelTest(unittest.TestCase):
             rows = assigned(tree, "ROWS")   # 貨車（#1114）は行の名前があり、VARIANTS は "<行>_<向き>"（式なので値は見ない）
             self.assertEqual((assigned(tree, "CELL"), assigned(tree, "ORIGIN_Y")), (256, 192), stem)
             if rows:
-                self.assertEqual(rows, ("empty", "Kohle", "Eisenerz") if stem == "hopper_wagon" else ("empty", "Moebel"), stem)
+                self.assertEqual(rows, ("empty", "Kohle", "Eisenerz", "grain") if stem == "hopper_wagon" else ("empty", "Moebel"), stem)
             else:
                 self.assertEqual(assigned(tree, "VARIANTS"), render.V.DIRECTIONS, stem)
             self.assertIn("build", [n.name for n in tree.body if isinstance(n, ast.FunctionDef)], stem)

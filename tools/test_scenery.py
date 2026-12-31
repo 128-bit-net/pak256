@@ -2,7 +2,7 @@
 
 - config/menuconf.tab の地面の飾りの道具（general_tool[44]）の名前が、objects/ の表に全部あること。
   無い名前の行を押すと本体が落ちうるので、欄に書いた名前は pak にある物にする。
-- 地面の飾りの表が、地図に散らばらず（distributionweight 0）、夏と雪の両方で 1 段の坂 14 種と平地の 15 の絵を持つこと。
+- 地面の飾りの表が、地図に散らばらず（distributionweight 0）、夏と雪の両方で本体で作れる坂 65 種の絵を持つこと。
   畑（pak256_field_*）は木が生えないこと（trees_on_top 0）。茂みや岩は 1 でもよい。
 - 表が指す絵の上下の端が、その坂の形の地面に合うこと（行と列の取り違えを見つける）。
 """
@@ -20,13 +20,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # general_tool[44],<アイコン>,<説明>,<引数>,<名前>。引数の 2 文字（気候・向き）の後が名前
 TOOL_LINE = re.compile(r"^\s*toolbar\[\d+\]\[\d+\]\s*=\s*general_tool\[44\]((?:,[^,#]*)*)")
 sys.path.insert(0, os.path.join(ROOT, "objects", "scenery", "decor"))
+sys.path.insert(0, os.path.join(ROOT, "objects", "scenery", "rocks"))
 import ground_decor as G  # noqa: E402
 
 # 本体は引数の 1 文字目を 0 か 1 と読み、4 文字目からを名前にする
 PARAM = re.compile(r"^[01]\d,(.+)$")
-# 絵のある坂の番号（sw + 3*se + 9*ne + 27*nw。全部の角が上がる形は使わない）
+# 絵のある坂の番号（sw + 3*se + 9*ne + 27*nw。各隅 0〜2 で、全部の角が上がる形は使わない）。本体で作れる 65 種
 SLOPES = {sw + 3 * se + 9 * ne + 27 * nw
-          for sw in (0, 1) for se in (0, 1) for ne in (0, 1) for nw in (0, 1) if not (sw and se and ne and nw)}
+          for sw in range(3) for se in range(3) for ne in range(3) for nw in range(3) if min(sw, se, ne, nw) == 0}
 
 
 def tool_names(menuconf):
@@ -57,6 +58,11 @@ def ground_objects():
     return found
 
 
+def missing_slopes(table, season):
+    """表の image で、絵の無い坂の番号（'-' か行が無い物）。"""
+    return sorted(n for n in SLOPES if table["image"].get(n, {}).get(season, "-") == "-")
+
+
 def missing(menuconf, names):
     return sorted(set(tool_names(menuconf)) - set(names))
 
@@ -67,6 +73,15 @@ class SceneryTest(unittest.TestCase):
             menuconf = f.read()
         self.assertTrue(tool_names(menuconf), "menuconf.tab に地面の飾りの欄が無い")
         self.assertEqual(missing(menuconf, ground_objects()), [], "欄の名前が objects/ の地面の飾りに無い")
+
+    def test_menu_places_without_climate_check(self):
+        """飾りの気候は hidden なので、引数の先頭が 00（気候を見る）だと、どこにも置けない。"""
+        with open(os.path.join(ROOT, "config", "menuconf.tab"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        params = [",".join(m.group(1).split(",")[3:]).strip() for m in map(TOOL_LINE.match, lines) if m]
+        params = [p for p in params if p]
+        self.assertTrue(params)
+        self.assertEqual([p for p in params if not p.startswith("1")], [])
 
     def test_broken_name_is_found(self):
         line = "toolbar[11][0]=general_tool[44],10,,00,pak256_no_such_field"
@@ -82,6 +97,8 @@ class SceneryTest(unittest.TestCase):
         for name, d in objects.items():
             with self.subTest(name=name):
                 self.assertEqual(d["distributionweight"], 0)
+                # 本体に無い気候の名前だけ。どの気候のくじにも入らない（重みのある飾りのアドオンを足しても生えない）
+                self.assertEqual(d["climates"], "hidden")
                 self.assertIn(d["trees_on_top"], (0, 1))
                 if name.startswith("pak256_field_"):
                     self.assertEqual(d["trees_on_top"], 0)
@@ -89,7 +106,15 @@ class SceneryTest(unittest.TestCase):
                 images = d["image"]
                 self.assertEqual(sorted(images), list(range(max(SLOPES) + 1)))
                 for season in (0, 1):
+                    self.assertEqual(missing_slopes(d, season), [])
                     self.assertEqual({n for n, v in images.items() if v[season] != "-"}, SLOPES)
+
+    def test_missing_slope_is_found(self):
+        name, d = sorted(ground_objects().items())[0]
+        self.assertEqual(len(SLOPES), 65)
+        for slope in (0, 39, 72, 78):
+            broken = {**d, "image": {**d["image"], slope: {0: "-", 1: "-"}}}
+            self.assertEqual(missing_slopes(broken, 0), [slope], name)
 
     def test_open_tables_point_at_their_own_sheet(self):
         """地面が透ける飾りは、表が自分の名前の PNG を指し、夏が上の段・雪が下の段で、木も生える（site/play.md の説明）。"""
@@ -159,6 +184,55 @@ class SceneryTest(unittest.TestCase):
                         self.assertLessEqual(low[16:G.CELL - 16].max(), G.STEP // 2)
 
 
+class OutcropBandTest(unittest.TestCase):
+    """露岩の帯（outcrop_art.bands）は、高さの違う辺の真ん中だけを通る。隣の升の帯とつながるのは、この決まりだけが理由。"""
+
+    def test_bands_cross_only_sloping_edges(self):
+        import outcrop_art as O  # noqa: E402
+
+        n, mid = O.N, O.N // 2
+        # 辺の真ん中の点（行, 列）と、その辺の両端の角。角は sw, se, ne, nw の順
+        edges = (((n - 1, mid), 0, 1), ((mid, n - 1), 1, 2), ((0, mid), 2, 3), ((mid, 0), 3, 0))
+        for slope in sorted(SLOPES - {0}):              # 平地の岩は辺に届かない丸い床
+            h = G.corners(slope)
+            bands = O.bands(slope)
+            for at, a, b in edges:
+                with self.subTest(slope=slope, edge=(a, b)):
+                    crossing = any(abs(down[at]) < 0.6 for down, _ in bands)
+                    self.assertEqual(crossing, h[a] != h[b])
+
+
+class ProjectTest(unittest.TestCase):
+    """面の模様を坂へ倒す部品 ground_decor.project。"""
+
+    def test_flat_pattern_lands_on_the_ground_of_each_slope(self):
+        at = (np.arange(G.N) + 0.5) / G.N
+        colour = np.stack([*np.meshgrid(at, at), np.ones((G.N, G.N))], -1) * 150      # 赤が u、緑が v、青が明るさ
+        for slope in G.SLOPES[::8]:
+            with self.subTest(slope=slope):
+                rgb, cover = G.project(colour, np.zeros((G.N, G.N)), slope)
+                u, v = G.ground_points(slope)
+                whole = cover == G.SS * G.SS
+                self.assertGreater(int(whole.sum()), 4000)
+                self.assertFalse(np.isnan(u[whole]).any())
+                for channel, want in ((0, u), (1, v)):
+                    off = np.abs(rgb[whole][:, channel] / rgb[whole][:, 2] - want[whole])
+                    self.assertLess(float(off.max()), 0.02)
+
+    def test_high_part_hides_what_is_behind_and_rises_above_the_tile(self):
+        colour, height = np.zeros((G.N, G.N, 3)), np.zeros((G.N, G.N))
+        colour[..., 1] = 100
+        mid = slice(G.N // 2 - 40, G.N // 2 + 40)
+        colour[mid, mid], height[mid, mid] = (100, 0, 0), 4.0
+        rgb, cover = G.project(colour, height, 0)
+        top = 192 - 4.0 * G.PX_UP                         # 升の真ん中の柱の上の面の中心
+        self.assertEqual(tuple(np.round(rgb[int(top), 128])), (100, 0, 0))
+        self.assertEqual(tuple(np.round(rgb[196, 128])), (100, 0, 0))            # 柱の手前の側面
+        self.assertEqual(tuple(np.round(rgb[int(top) - 20, 128])), (0, 100, 0))   # 柱の奥の地面
+        rgb, cover = G.project(colour, np.full((G.N, G.N), 4.0), 0)
+        self.assertEqual(int(np.nonzero(cover[:, 128])[0][0]), round(128 - 4.0 * G.PX_UP))
+
+
 class OpenDecorTest(unittest.TestCase):
     """地面が透ける飾り（茂み・下草）の部品 ground_decor.open_cell・open_sheet。"""
 
@@ -208,6 +282,26 @@ class OpenDecorTest(unittest.TestCase):
             x, y = self.centre(self.cell([near]))
             self.assertGreater(int(img[int(y), int(x), 1]), int(img[int(y), int(x), 0]))
 
+    def test_points_of_any_size_match_painting_one_by_one_even_across_the_cell_edge(self):
+        # 平地に高さ 0 の点を置き、1 点ずつ奥から全部の細かい画素に塗った絵と比べる
+        rng = np.random.default_rng(1664)
+        u, v = rng.uniform(-0.2, 1.2, (2, 60))
+        r, colour = rng.uniform(0.3, 7.0, 60), rng.uniform(0, 250, (60, 3))
+        x, y = 128 + 128 * (u - v), 128 + 64 * (u + v)
+        self.assertTrue((x + r > G.CELL).any() and (x - r < 0).any() and (y + r > G.CELL).any())
+        at = (np.arange(G.CELL * G.SS) + 0.5) / G.SS
+        fine, done = np.zeros((len(at), len(at), 3)), np.zeros((len(at), len(at)), bool)
+        for n in np.argsort(u + v):
+            hit = (at - x[n]) ** 2 + (at[:, None] - y[n]) ** 2 <= r[n] ** 2
+            fine[hit], done[hit] = colour[n], True
+        block = (G.CELL, G.SS, G.CELL, G.SS)
+        cover = done.reshape(block).sum((1, 3))
+        expected = fine.reshape(*block, 3).sum((1, 3)) / np.maximum(cover, 1)[..., None]
+        points = {"u": u, "v": v, "z": np.zeros(60), "root": np.full((60, 2), 0.5), "r": r, "colour": colour}
+        rgb, opaque = G.stand(points, 0)
+        self.assertTrue((opaque == (cover >= G.SS * G.SS / 2)).all())
+        self.assertTrue(np.allclose(rgb, expected))
+
     def test_shadow_follows_u_and_v_and_stays_in_the_tile(self):
         dark = np.zeros((8, 8))
         dark[:, 6:] = 0.4                                  # u の大きい側（画面の右下）だけ
@@ -244,8 +338,8 @@ class OpenDecorTest(unittest.TestCase):
         self.assertGreater(float(opaque[:, 1].mean()), float(opaque[:, 0].mean()))
 
     def test_table_can_allow_trees(self):
-        self.assertIn("trees_on_top: 1", G.table("x", "x", 1, "temperate", "#", trees_on_top=1))
-        self.assertIn("trees_on_top: 0", G.table("x", "x", 1, "temperate", "#"))
+        self.assertIn("trees_on_top: 1", G.table("x", "x", 1, "#", trees_on_top=1))
+        self.assertIn("trees_on_top: 0", G.table("x", "x", 1, "#"))
 
 
 if __name__ == "__main__":

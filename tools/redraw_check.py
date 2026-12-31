@@ -125,6 +125,7 @@ SCRIPTS = (
     "objects/ground/temperate/draw_ground.py",
     "objects/gui/draw_gui.py",
     "objects/industry/coal_chain/draw_industry.py",
+    "objects/industry/food_chain/draw_food_chain.py",
     "objects/industry/oil_chain/draw_oil_chain.py",
     "objects/industry/steel_chain/draw_steel_chain.py",
     "objects/industry/wood_chain/draw_wood_chain.py",
@@ -173,6 +174,7 @@ LIBRARIES = (
     "objects/gui/logo.py",
     "objects/gui/tile_art.py",  # 升に敷く絵（歩道・岩肌・隠した建物の区画）（draw_gui.py・blender/render_construction.py が読む）
     "objects/gui/make_logo_scene.py",  # 手で流す（Blender が要る）。ロゴの絵を固定してあるので、描き直しの検査には入れない（docs/gui.md の「起動のロゴ」）
+    "objects/industry/food_chain/grain_field_art.py",  # 穀物の農場の畑の絵（draw_food_chain.py が読む）
     "objects/industry/industry_art.py",
     "objects/power/power_layout.py",  # 送電線の寸法・電線の高さ（draw_power.py・blender/ のモデルが読む）
     "objects/scenery/decor/ground_decor.py",  # 地面の飾りの坂への投影（fields/ の draw_fields.py が読む）
@@ -217,7 +219,7 @@ LIBRARIES += _MODELS
 OUTPUT_DIRS = ("objects", "sound")
 # 描くスクリプトが物のフォルダの外に書く置き場のうち、redraw_select.OUTPUTS（絵を選ぶのに使う）に無い物。並べて流すときの差の振り分けに使う
 OUTSIDE = {"objects/station/depots/blender/render_depots.py": ("infra",)}
-BLENDER_OUTPUT_DIRS = ("objects", "infra")  # --blender で流すスクリプトが書く場所（infra/ は車庫。#956）
+BLENDER_OUTPUT_DIRS = ("objects", "infra", "left_traffic")  # --blender で流すスクリプトが書く場所（infra/ は車庫 #956、left_traffic/ は信号 #1553）
 TIMEOUT = 600
 # 名前を引数に取り、物ごとに分けて流すスクリプト。{スクリプト: 物の一覧の変数名}。「<スクリプト>:<物>」を 1 本と数える（#1096）
 SPLIT = {"objects/city/town_buildings/blender/render_buildings.py": "KEYS"}

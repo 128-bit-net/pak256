@@ -29,6 +29,8 @@ smoketile: {0: "1,0", 1: "2,1", 2: "1,2", 3: "0,1"}
 smokeoffset: {0: "6,-28", 1: "-4,-27", 2: "-6,-32", 3: "4,-32"}
 smokeuplift: 14
 smokelifetime: 6000
+sound: pak256_refinery.wav
+sound_interval: 10000
 dims: 3,3,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_oil_chain.py が書く
   0:

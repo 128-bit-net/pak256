@@ -244,10 +244,11 @@ class TestRailVehicles(RailChecks):
             for key in ("engine_type", "sound", "smoke"):
                 self.assertNotIn(key, by_name[name], f"{name} {key}")
             self.assertEqual(by_name[name]["power"], 0, name)
-        # 貨車は空の絵と、積んだ絵を持つ。石炭用と長物用は積み荷ごと（Kohle と Eisenerz、Holz と Bretter）、混載用と鋼材は 1 つ
+        # 貨車は空の絵と、積んだ絵を持つ。石炭用と長物用は積み荷ごと（Kohle・Eisenerz・grain、Holz と Bretter）、混載用は家具と加工食品、鋼材は 1 つ
         self.assertEqual({n: self.mod.rows_of(by_name[n]) for n in wagons},
-                         {"pak256_coal_wagon": 3, "pak256_log_wagon": 3, "pak256_mixed_wagon": 2, "pak256_steel_wagon": 2})
-        self.assertEqual(by_name["pak256_coal_wagon"]["freight_types"], ("Kohle", "Eisenerz"))
+                         {"pak256_coal_wagon": 4, "pak256_log_wagon": 3, "pak256_mixed_wagon": 3, "pak256_steel_wagon": 2})
+        self.assertEqual(by_name["pak256_coal_wagon"]["freight_types"], ("Kohle", "Eisenerz", "grain"))
+        self.assertEqual(by_name["pak256_mixed_wagon"]["freight_types"], ("Moebel", "canned_food"))
         self.assertEqual(by_name["pak256_log_wagon"]["freight_types"], ("Holz", "Bretter"))
 
     def test_railcar_gen2(self):

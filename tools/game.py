@@ -16,7 +16,7 @@
     python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port 47900 --interactive   # 起動して待つ（背景で動かす）
     python -X utf8 tools/game.py --port 47900 --send "return 1"            # Squirrel を流して結果を見る
     python -X utf8 tools/game.py --port 47900 --send "@capture_at 100,100 out/b.png"  # 飛んで撮る
-    python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@settle 秒・@month 月・@night・@quit も）
+    python -X utf8 tools/game.py --port 47900 --send "@capture out/a.png"  # 撮る（@dialog 名前・@built・@settle 秒・@month 月・@night・@quit も）
     python -X utf8 tools/game.py --port 47900 --player-nr 1 --send "return 1"  # 公共のプレーヤーで流す（#142）
 
 別の道具（tools/tree_check.py など）から使う（tools/vehicle_check/ の道具は launch.open_game で作る）:
@@ -26,7 +26,7 @@
         g.sq("return 1", player_nr=1)  # 公共のプレーヤーで流す（#142）
         g.city_road(40, 40, 48, 40)  # 歩道つきの街の道路（公共のプレーヤーで敷く）
         g.dialog("finances")   # 財務の窓（番号の表は DIALOGS・docs/game-check.md）
-        g.settle(10)           # 建設中の絵が終わるまで進める
+        g.wait_built()         # 建設中の絵が終わるまで待つ
         g.climate(40, 40, 48, 48, "desert")  # 気候を塗る（地形を変えた後に）
         g.wait_month(0)        # 月を 1 月まで進める（0 始まり）
         g.capture("a.png")
@@ -51,7 +51,7 @@
 - この道具を動かす Python が強制終了されても、ゲームは閉じる（Windows の Job Object。KILL_ON_JOB_CLOSE。#59）。
 - 本体が FATAL ERROR で止まると「PRESS ANY KEY」の画面のまま、起動の前の失敗では通知の窓（dr_fatal_notify）のまま残るので、
   起動のログ（game.log）を見て、どちらかの文が出ていたら待たずに閉じ、エラーの文を出して失敗する
-  （GameFatalError。起動の待ち・Squirrel・撮影・settle・--interactive の見張り。#132・#142）。
+  （GameFatalError。起動の待ち・Squirrel・撮影・settle・wait_built・--interactive の見張り。#132・#142）。
 - Squirrel は呼び出しの player_nr のプレーヤーで流れる（スクリプトの中の player_x(1) では変わらない）。公共は 1。
 - Squirrel の文字列リテラルの中に改行を入れない（Python の通常の文字列のバックスラッシュ n が本物の改行になって、コンパイルが通らない）。入れたら流す前に止める。
 - pak を入れる処理は install_pak（tools/install_local.py のテストプレイのフォルダへ入れる道具と共通。zip も渡せる。#38）。
@@ -84,7 +84,7 @@ import package  # noqa: E402
 
 # 本体の実行ファイルの名前（検証環境の直下）。前の版と比べる・前の版でそろえ続けるときは、環境変数 EXE_ENV で替える（#1531）
 EXE_ENV = "PAK256_GAME_EXE"
-EXE = os.environ.get(EXE_ENV) or "sim-WinGDI64-OTRPv64_3.exe"
+EXE = os.environ.get(EXE_ENV) or "sim-WinGDI64-OTRPv64_3_1.exe"
 # 検証環境から写す物（フォルダ）。pak128 などの絵と addons/ は写さない。pak の側は install_pak で入れる
 ENV_DIRS = ("config", "font", "themes", "text", "script", "music")
 PAK_DIR = "pak"
@@ -112,7 +112,7 @@ DRIVE_BOXES = {"drive_left": 135, "signals_on_left": 157}
 BOX_X = 14
 BOX_ON, BOX_OFF = (96, 144, 184), (248, 248, 248)  # チェックが付いた・付いていない画素
 SETTINGS_MIN_H = 600  # 設定の窓として読む高さの下限（開く途中の小さな窓を読まない）
-SETTLE_SPEED = 64  # 建設中の絵が終わるまで進めるときの速さ（本体の set_game_speed）
+SETTLE_SPEED = 64  # settle で進めるときの速さ（本体の set_game_speed）
 # 塗れる気候の番号（本体の climate）。0 は水で、塗ると地面が水になる・水の上を陸の気候で塗ると水位が下がるので、塗る手では扱わない
 CLIMATES = {"desert": 1, "tropic": 2, "mediterran": 3, "temperate": 4, "tundra": 5, "rocky": 6, "arctic": 7}
 # 本体の季節（0 夏・1 秋・2 冬・3 春）。添字は world.get_time().month（0 始まり）。
@@ -120,6 +120,11 @@ CLIMATES = {"desert": 1, "tropic": 2, "mediterran": 3, "temperate": 4, "tundra":
 MONTH_TO_SEASON = (2, 2, 2, 3, 3, 0, 0, 0, 0, 1, 1, 2)
 SEASON_MONTHS = {"summer": 6, "autumn": 9, "winter": 0, "spring": 3}  # 季節ごとの絵を撮るのに使う月（0 始まり）
 MONTH_SPEED = 64  # 月を進めるときの速さ
+# 撮るだけのときに wait_month へ渡す速さ。走った距離・客・街の育ちを後で読むときと、街や車両が絵の中身になるときは使わない
+# （本体が処理を飛ばす回があり、走った距離が短くなる。測った差は docs/game-check.md の「気候と月」。#1665）
+SHOT_MONTH_SPEED = 200
+BUILD_SPEED = 16  # 建設中の絵を終わらせるときの速さ（BUILD_TICKS が約 0.3 秒。月はほとんど進まない）
+BUILD_TICKS = 5100  # 建設中の絵が終わるまでのゲームの時刻（本体の gebaeude_t::sync_step は 5000 tick を超えたら終える。#1665）
 # 本体が止まるときに出す文の印。"FATAL ERROR: …"（log.cc の fatal）と "FATAL ERROR during reading of …"（loadsave.cc）、
 # FATAL ERROR を出さずに通知の窓で止まる "dr_fatal_notify: ERROR: …"（simsys.cc の dr_fatal_notify。pak やフォントが無いときなど。#142）
 FATAL_MARKS = (b"FATAL ERROR", b"dr_fatal_notify: ERROR:")
@@ -187,8 +192,8 @@ def default_client():
 # --- 作業フォルダの用意（ゲームを使わない。検査できる） ---
 
 def _is_runtime(rel):
-    """配布の zip の pak256/ の中の相対パスのうち、ゲームが読む物（最上段の *.pak・demo.sve・config/・text/・sound/）か。"""
-    return (rel.endswith(".pak") and "/" not in rel) or rel == package.DEMO or rel.split("/", 1)[0] in package.SETTING_DIRS
+    """配布の zip の pak256/ の中の相対パスのうち、ゲームが読む物（最上段の *.pak・compat.tab・demo.sve・config/・text/・sound/）か。"""
+    return (rel.endswith(".pak") and "/" not in rel) or rel in (package.DEMO, package.COMPAT) or rel.split("/", 1)[0] in package.SETTING_DIRS
 
 
 VERSION_FILE = "VERSION"  # install_local.py が書く版の名前のファイル（入れ替えのとき一緒に消す）
@@ -203,7 +208,7 @@ def _is_license(rel):
 
 
 def clean_pak(dest, license=False):
-    """dest の中の、入れる種類の物（最上段の *.pak・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
+    """dest の中の、入れる種類の物（最上段の *.pak・compat.tab・demo.sve・config/・text/・sound/・VERSION）だけを消す。下位のフォルダなどほかの物は残す。
 
     license があれば、許諾の文（LICENSE.md・CREDITS.md・LICENSES/。前の版の ami_license.txt も）も消す。
     """
@@ -211,7 +216,7 @@ def clean_pak(dest, license=False):
         return
     for name in os.listdir(dest):
         path = os.path.join(dest, name)
-        if os.path.isfile(path) and (name.endswith(".pak") or name in (VERSION_FILE, package.DEMO)
+        if os.path.isfile(path) and (name.endswith(".pak") or name in (VERSION_FILE, package.DEMO, package.COMPAT)
                                      or (license and (name in package.LICENSE_FILES or name == OLD_LICENSE))):
             os.remove(path)
         elif os.path.isdir(path) and (name in package.SETTING_DIRS or (license and name == package.LICENSE_DIR)):
@@ -259,6 +264,9 @@ def pak_dir_sources(pak_dir, root=ROOT):
     else:
         base, demo = root, os.path.join(root, "demo", package.DEMO)
     sources += [(arc.split("/", 1)[1], src) for arc, src in package.collect_settings(base)]
+    compat = os.path.join(base, package.COMPAT)
+    if os.path.isfile(compat):
+        sources.append((package.COMPAT, compat))
     if os.path.isfile(demo):
         sources.append((package.DEMO, demo))
     return sources
@@ -285,14 +293,14 @@ def game_options(args):
 
 
 def install_pak(dest, root=ROOT, build=None, extra=(), zip_path=None, clean=False, pak_dir=None, license=False):
-    """pak と config/・text/・demo.sve を dest（本体の pak のフォルダ）に入れる。
+    """pak と config/・text/・compat.tab・demo.sve を dest（本体の pak のフォルダ）に入れる。
 
     dest の中身は配布の zip の pak256/ と同じ形（*.pak・config・text・demo.sve。license があれば許諾の文も。無ければ入れない）。
     license は、許諾の文（LICENSE.md・CREDITS.md・LICENSES/）も入れる（clean のときは古い物も消す）。
     zip のときは zip にある物だけ、build/pak/ のときは root と build にある物だけ（検査はしない）。pak_dir のときは入れない。
     zip_path があれば（root・build は使わない）、その zip（Release の物を含む配布の zip）から取る。無ければ手元で組んだ build/pak/ と config/・text/ から取る
     （配布用の許諾の検査は通さない。package.collect_runtime）。
-    clean は、入れる前に dest の古い *.pak・demo.sve・config/・text/ を消す（テストプレイのフォルダの入れ替え。ほかの物は残す）。
+    clean は、入れる前に dest の古い *.pak・compat.tab・demo.sve・config/・text/ を消す（テストプレイのフォルダの入れ替え。ほかの物は残す）。
     extra は、足りない物を別の pak から借りるときのファイル（試験のときだけ。コミットしない）。
     pak_dir があれば、build/pak/ の代わりにそのフォルダから取る（pak_dir_sources。zip_path とは一緒に渡せない）。
     ゲームの作業フォルダ（Game）も、テストプレイのフォルダに入れる道具（tools/install_local.py。#38）も、これで入れる。
@@ -1006,6 +1014,24 @@ class JobObject:
 
 # --- ゲームの起動と操作 ---
 
+WINDOWS = os.name == "nt"
+
+
+def host_path(path, windows=None):
+    """Git Bash の形のパス（/c/…）を、Windows では C:/… に直す（#1626）。
+
+    Git Bash は、文の中のパス（--send "@capture /c/…"）を直さずに渡す。そのまま abspath にかけると、今いるドライブの
+    E:\\c\\… になる。ドライブの決まらないほかの / 始まり（/tmp/… など）は ValueError。//サーバー/… と Windows の外は
+    そのまま返す。
+    """
+    if not (WINDOWS if windows is None else windows) or not path.startswith("/") or path.startswith("//"):
+        return path
+    m = re.match(r"/([A-Za-z])(?:/|$)", path)
+    if not m:
+        raise ValueError(f"このパスは使えない: {path}（C:/… の形で渡す）")
+    return f"{m.group(1).upper()}:/{path[m.end():]}"
+
+
 class Game:
     """作業フォルダを用意して本体を起動し、MCP で操作し、with を抜けるときに PID で閉じて作業フォルダを消す。"""
 
@@ -1014,6 +1040,8 @@ class Game:
                  rewrite_roads=True, pak_dir=None, sound=None, extra_args=(), drive=None, lang=DEFAULT_LANG, front=None, step_year=False,
                  start_year=None):
         check_port(port, port_range)
+        env, work = host_path(env), work and host_path(work)
+        pak_dir = pak_dir and host_path(pak_dir)
         self.front = resolve_front(front)  # False なら最小化して非アクティブで起動する（#522）
         self.drive, self.lang = check_drive(drive), check_lang(lang)  # drive は起動の後に設定の窓で切り替える（set_drive）
         self.sound, self.extra_args = sound, extra_args
@@ -1269,7 +1297,7 @@ class Game:
 
         夜の明るさは起動の時点で固定してある（NIGHT_FIXED）。Game(night=True) で起動していること。明るさが NIGHT_MAX を
         超えたら RuntimeError。x, y を渡すとそこへ飛んでから（省くと今の画面で）撮る。建設中の絵は進まないので、
-        置いた物がある場面は先に settle する。
+        置いた物がある場面は先に wait_built で待つ。
         """
         if not self.night:
             raise ValueError("pause_at_night は Game(night=True)（--night）で起動したときに使う")
@@ -1293,6 +1321,7 @@ class Game:
         """
         if tries < 1 and not keep_mark:
             raise ValueError(f"tries は 1 以上: {tries!r}")
+        path = host_path(path)
         # 一時の名前に撮り、確かめ終えてから置き換える（途中で止まっても path に欠けた画像が残らない。#398）
         part = path + ".part.png"
         if os.path.isfile(path):
@@ -1368,6 +1397,7 @@ class Game:
 
     def capture_at(self, path, x, y, zoom=3):
         """窓を閉じ、拡大率 zoom で (x, y) へ飛んで path に撮る。戻りは (x, y) の升の中心が来る画面の座標（jump と同じ）。"""
+        path = host_path(path)
         if os.path.isfile(path):
             os.remove(path)  # 飛べなかったときに、古い画像で成功と見誤らない
         center = self.jump(x, y, zoom)
@@ -1435,31 +1465,66 @@ class Game:
             time.sleep(0.5)
         self._park_mouse()
 
-    def wait_month(self, target, timeout=420, speed=MONTH_SPEED, poll=0.4):
+    def _month_count(self):
+        """西暦 0 年 1 月からの月の数（年をまたいでも増え続けるので、月を過ぎたかが分かる）。"""
+        return int(self.sq("local t = world.get_time(); return t.year * 12 + t.month"))
+
+    def wait_month(self, target, timeout=420, speed=MONTH_SPEED, poll=0.2):
         """ゲームを進めて、月が target（0〜11。0 = 1 月）になったら速さを 1 に戻す。既にその月なら何もしない。
 
         季節の絵の確認に使う（季節と月は MONTH_TO_SEASON・SEASON_MONTHS）。同じ月の中の日付はそろえられない。
         木などの絵は月が変わってから少し遅れて入れ替わるので、撮る前に数秒待つ。timeout は実時間の秒。
+        速さを戻す前に target の月を過ぎたら、翌年まで進めずに RuntimeError（#1665）。
+        PC が混むと命令の往復に数秒かかり、速さ 200 の 1 か月（約 2.6 秒）を超えるので、月を読むのと速さを変えるのを 1 つの命令で
+        行い、target の前の 2 か月は MONTH_SPEED より速くしない（命令が 1 回遅れてもよい時間が、速さ 64 と同じ約 8 秒になる）。
         """
         if not isinstance(target, int) or isinstance(target, bool) or not 0 <= target <= 11:
             raise ValueError(f"月は 0〜11（0 = 1 月）を渡す: {target!r}")
-        if self.month() == target:
+        now = self._month_count()
+        want = now + (target - now) % 12
+        if now == want:
             return
+        step = ("local t = world.get_time(); local m = t.year * 12 + t.month; "
+                f"debug.set_game_speed(m >= {want} ? 1 : m >= {want - 2} ? {min(int(speed), MONTH_SPEED)} : {int(speed)}); return m")
         end = time.monotonic() + timeout
-        self.sq(f"debug.set_game_speed({int(speed)}); return 1")
         try:
-            while time.monotonic() < end:
-                if self.month() == target:
-                    return
+            while (now := int(self.sq(step))) < want:
+                if time.monotonic() >= end:
+                    raise RuntimeError(f"{timeout} 秒たっても月 {target} にならなかった（今は月 {now % 12}）")
                 time.sleep(poll)
-            raise RuntimeError(f"{timeout} 秒たっても月 {target} にならなかった")
+        except BaseException:   # 月に着いたときは step が速さを戻している。途中でやめるときだけ、ここで戻す
+            self.sq("debug.set_game_speed(1); return 1")
+            raise
+        if now != want:
+            raise RuntimeError(f"速さを戻す前に月 {target} を過ぎた（今は月 {now % 12}）。もう一度流す。くり返すなら、PC が空いてから流すか、wait_month の speed を下げる")
+
+    def wait_built(self, timeout=60, speed=BUILD_SPEED, poll=0.1):
+        """今ある建物の建設中の絵（工事中の敷地）が終わるまで、ゲームの時刻で待って、速さを 1 に戻す（#1665）。
+
+        建物（車庫・停留所など）を置いた後、撮る前に呼ぶ。待つのは BUILD_TICKS だけなので、車両を走らせたり街を育てたりする
+        時間には使わない（それは settle）。timeout は実時間の秒で、それまでに時刻が進まなければ RuntimeError。
+        待つ間も settle と同じに game.log を見て、本体が止まったら GameFatalError。
+        """
+        def ticks():
+            return int(self.sq("return world.get_time().ticks"))
+        start = ticks()
+        end = time.monotonic() + timeout
+        try:
+            self.sq(f"debug.set_game_speed({int(speed)}); return 1")
+            while (now := ticks()) - start <= BUILD_TICKS:
+                if now < start:  # 本体は時刻が上限に近づくと小さい値へ戻す
+                    start = now
+                if time.monotonic() >= end:
+                    raise RuntimeError(f"{timeout} 秒たっても建設中の絵が終わらなかった（ゲームの時刻が {now - start} しか進まない）")
+                time.sleep(poll)
+                self.check_fatal()
         finally:
             self.sq("debug.set_game_speed(1); return 1")
 
     def settle(self, seconds=15, speed=SETTLE_SPEED):
-        """建設中の絵（工事中の敷地）が終わるまでゲームを進めて、速さを 1 に戻す（速さ 1 のままだと終わらない。#58）。
+        """決めた実時間の秒だけゲームを速く進めて、速さを 1 に戻す（車両を走らせる・街を育てる・建てた物を落ち着かせる）。
 
-        建物（車庫・停留所など）を置いた後、撮る前に呼ぶ。seconds は実時間の秒。
+        建設中の絵が終わるのを待つだけなら、早く終わる wait_built を使う（#1665）。seconds は実時間の秒。
         待つ間も game.log を FATAL_POLL 秒ごとに見て、本体が止まったら秒数を待ち切らずに GameFatalError（#142）。
         """
         self.sq(f"debug.set_game_speed({int(speed)}); return 1")
@@ -1480,10 +1545,16 @@ class Game:
                 try:
                     self.proc.wait(timeout=10)
                 except subprocess.TimeoutExpired:
-                    pass
+                    # 終了の途中で固まったゲームは、taskkill が「見つからない」と返しても残る。TerminateProcess を直に呼ぶと閉じる（#1568）。
+                    # kill() は起動した時に得たハンドルに呼ぶので、番号が使い回された別のプログラムは閉じない
+                    try:
+                        self.proc.kill()
+                        self.proc.wait(timeout=10)
+                    except (OSError, subprocess.TimeoutExpired):  # 閉じられなくても、残りの片付けと知らせは続ける
+                        pass
             self.left_over = alive(pid)
             print(f"[game] stopped pid={pid}" if not self.left_over else
-                  f"[game] pid={pid} が残っている（Windows を再起動するまで消えないことがある。{self.work} は消せない）", flush=True)
+                  f"[game] pid={pid} が残っている（taskkill と TerminateProcess の後も消えない。{self.work} は消せない）", flush=True)
             self.proc = None
         if self.job is not None:
             self.job.close()
@@ -1495,7 +1566,7 @@ class Game:
 
 # --- 開いたままのゲームへ命令を流す（#85） ---
 # 作業フォルダの inbox/ に <番号>.cmd を置くと、見張っている側（--interactive）が流して <番号>.out に結果を書く。
-# .out の 1 行目は ok か error、2 行目以降が結果。命令は Squirrel か、行頭が @ の指示（@capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前か番号>・@settle [秒]・@month <月>・
+# .out の 1 行目は ok か error、2 行目以降が結果。命令は Squirrel か、行頭が @ の指示（@capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前か番号>・@settle [秒]・@built・@month <月>・
 # @night・@player <番号> <Squirrel>・@quit）。命令を流している間は inbox/busy にその 1 行目を置き、順番が来なかった送りがそれを理由にする（#142）。
 INBOX = "inbox"
 BUSY = "busy"
@@ -1536,6 +1607,9 @@ def run_command(g, text):
     if name == "settle":
         g.settle(float(arg) if arg else 15)
         return "settled"
+    if name == "built":
+        g.wait_built()
+        return "built"
     if name == "night":
         return f"夜で一時停止した（明るさ {g.pause_at_night():.0f}）"
     if name == "month":
@@ -1543,7 +1617,7 @@ def run_command(g, text):
             raise ValueError("@month には月（0〜11。0 = 1 月）を渡す")
         g.wait_month(int(arg))
         return str(int(arg))
-    raise ValueError(f"知らない指示: @{name}（@capture・@capture_at・@dialog・@settle・@month・@night・@player・@quit）")
+    raise ValueError(f"知らない指示: @{name}（@capture・@capture_at・@dialog・@settle・@built・@month・@night・@player・@quit）")
 
 
 def write_result(out, body):
@@ -1699,11 +1773,19 @@ def main():
     ap.add_argument("--mcp-client", default=os.environ.get("MCP_CLIENT"))
     ap.add_argument("--interactive", action="store_true", help="起動して、命令を待つ（--send で流す）。@quit・無音・Ctrl+C で閉じる")
     ap.add_argument("--idle-limit", type=int, default=IDLE_LIMIT, help="--interactive で命令が来ない秒（超えたら閉じる）")
-    ap.add_argument("--send", help="見張っているゲーム（--port）へ流す命令。Squirrel か @capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前>・@settle [秒]・@month <月>・@night・@player <番号> <Squirrel>・@quit")
+    ap.add_argument("--send", help="見張っているゲーム（--port）へ流す命令。Squirrel か @capture <PNG>・@capture_at <x,y[,拡大]> <PNG>・@dialog <名前>・@settle [秒]・@built・@month <月>・@night・@player <番号> <Squirrel>・@quit")
     ap.add_argument("--player-nr", type=int, help=f"Squirrel（--script・--send・--send-file）を流すプレーヤー（公共は {PUBLIC_PLAYER}。省くと 0）")
     ap.add_argument("--send-file", help="--send の代わりに、Squirrel のファイルを流す")
     ap.add_argument("--timeout", type=int, default=120, help="--send の答えを待つ秒")
     args = ap.parse_args()
+    try:  # 起動・送信・フォルダ作りより前に直す（#1626）
+        for name in ("env", "work", "capture", "send_file", "pak", "mcp_client"):
+            if getattr(args, name):
+                setattr(args, name, host_path(getattr(args, name)))
+        args.script = [host_path(p) for p in args.script]
+        args.extra_pak = [host_path(p) for p in args.extra_pak]
+    except ValueError as e:
+        sys.exit(f"[game] {e}")
     if (args.send is not None or args.send_file) and args.interactive:
         sys.exit("--interactive（起動）と --send（流す）は別の呼び出しで使う")
     if args.player_nr is not None:
@@ -1744,12 +1826,15 @@ def main():
         if args.send_file:
             with open(args.send_file, encoding="utf-8") as f:
                 text = f.read()
-        if text.lstrip().startswith("@capture "):  # 見張る側の作業フォルダでなく、ここからの相対で読む
-            text = "@capture " + os.path.abspath(text.lstrip()[len("@capture "):].strip())
-        elif text.lstrip().startswith("@capture_at "):
-            view_text, _, path = text.lstrip()[len("@capture_at "):].strip().partition(" ")
-            if path.strip():  # 足りない指定はそのまま送り、見張る側が断る
-                text = f"@capture_at {view_text} {os.path.abspath(path.strip())}"
+        try:
+            if text.lstrip().startswith("@capture "):  # 見張る側の作業フォルダでなく、ここからの相対で読む
+                text = "@capture " + os.path.abspath(host_path(text.lstrip()[len("@capture "):].strip()))
+            elif text.lstrip().startswith("@capture_at "):
+                view_text, _, path = text.lstrip()[len("@capture_at "):].strip().partition(" ")
+                if path.strip():  # 足りない指定はそのまま送り、見張る側が断る
+                    text = f"@capture_at {view_text} {os.path.abspath(host_path(path.strip()))}"
+        except ValueError as e:
+            sys.exit(f"[game] {e}")
         if args.player_nr is not None:
             if text.lstrip().startswith("@"):
                 sys.exit("--player-nr は Squirrel を流すときだけ（@capture などの指示には付けない）")

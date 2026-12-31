@@ -6,7 +6,7 @@
     python -X utf8 tools/pick_tests.py --record         # 全部のテストを流して、表（pick_tests_reads.json）を作り直す（約 6 分）
     オプション: --base <比べる先>（既定 origin/main）、--jobs <並べる本数>
 
-手元の早い気付きのための道具で、CI の代わりにしない。CI は全部を流す。pak 作り・makeobj を使う検査・redraw はここでは流さない。
+手元の早い気付きのための道具で、CI の代わりにしない。CI は全部を流す。redraw と、画面なしの本体に読ませる確かめ（load_check.py の --sim）はここでは流さない。
 1 つでも落ちたら終了コード 1。
 
 選び方:
@@ -17,9 +17,12 @@
      子プロセスの git ls-files で作る一覧は記録できないので、そこは漏れる。
   3. 表に無いテスト（記録の後に足した物）は、中身に変えたファイルの名前か、直下のフォルダの名前が書いてあれば選ぶ。
   4. いつも流す物（ALWAYS）。
-  5. ほかの検査: 足した記録の画像の大きさ（record_image と同じ上限）、docs-lint（文書・その設定）、初期マップの街の車の値。
+  5. ほかの検査: 足した記録の画像の大きさ（record_image と同じ上限）、docs-lint（文書・その設定）、初期マップの街の車の値、
+     組んだ pak の検査（PAK_CHECKS。物の表・dat、初期マップ、simuconf.tab、それを読む道具を変えたとき。pak は 1 回だけ組む）。
+     way.json は build.py が読まない（pak になるのは隣の .dat と .png）ので、pak の検査は選ばない。dat との食い違いは test_ami_way.py が見る。
 """
 import argparse
+import contextlib
 import fnmatch
 import json
 import os
@@ -40,6 +43,21 @@ ROOT = os.path.dirname(HERE)
 READS = os.path.join(HERE, "pick_tests_reads.json")
 TRACE = os.path.join(HERE, "ci", "read_trace")  # --record が使う sitecustomize
 ALWAYS = ("test_doc_code.py", "test_text.py")  # 軽くて、何を変えても落ちうる
+PICK_VERSION = "pick-tests"  # 検査のために作る zip の版の名前。見終わったら消す
+# CI の build ジョブが、組んだ pak で流す検査。中の並びは順に流し、組どうしは並べて流す
+PAK_CHECKS = (
+    (("check_names.py",),),
+    (("check_demo.py",),),
+    (("package.py", PICK_VERSION), ("check_zip.py", f"dist/pak256-{PICK_VERSION}.zip")),
+    (("source_zip.py", PICK_VERSION),),
+    (("load_check.py",),),  # --sim（Linux の本体）を渡さないので、pak を直に読む方だけ
+)
+PAK_ZIPS = (f"dist/pak256-{PICK_VERSION}.zip", f"dist/source/pak256-{PICK_VERSION}-source.zip")
+PAK_FILES = ("demo/demo.sve", "config/simuconf.tab") + tuple("tools/" + n for n in (
+    "build.py", "datgen.py", "pak_meta.py", "pakimage.py", "released_objects.py", "released_objects.json", "removed_names.txt",
+    "check_names.py", "check_demo.py", "package.py", "check_zip.py", "source_zip.py", "load_check.py"))
+PAK_JOB = "pak を組む検査"
+PAK_SECONDS = 40  # build.py が 33 秒、並べた検査が 7 秒（2026-12-31 の手元）
 USES_TABLE = ("test_pick_tests.py",)  # 表そのものの検査。見本のファイル名が中身にあるだけなので、中身の一致では選ばない
 SWEEP = 0.6  # フォルダの下の同じ拡張子のこの割合以上を開くテストは、フォルダの全部を読むと数える
 
@@ -186,7 +204,41 @@ def doc_checks(files, known=None):
     car = [f for f in files if f in ("config/simuconf.tab", "demo/demo.sve")]
     if car:
         jobs.append(("demo_citycar", car[0], demo_citycar))
+    pak = [f for f in files if f in PAK_FILES or (f.startswith(("objects/", "infra/")) and f.endswith((".yaml", ".dat")))]
+    if pak:
+        scripts = "・".join(c[0] for chain in PAK_CHECKS for c in chain)
+        jobs.append((PAK_JOB, f"build.py → {scripts}: {pak[0]}", pak_checks))
     return jobs
+
+
+def run_tool(script, *args):
+    r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, script), *args], cwd=ROOT,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return r.returncode == 0, r.stdout.decode("utf-8", errors="replace")
+
+
+def run_chain(chain):
+    """順に流し、落ちた所で止める。落ちた物のログだけを返す（package.py などは中身の一覧が長い）。"""
+    for script, *args in chain:
+        ok, out = run_tool(script, *args)
+        if not ok:
+            return False, f"--- {script}\n{out}"
+    return True, ""
+
+
+def pak_checks():
+    """CI の build ジョブと同じく、pak を 1 回組んでから、組んだ pak を見る検査を全部流す（1 つ落ちても、ほかの組は流す）。"""
+    ok, out = run_chain((("build.py",),))
+    if not ok:
+        return False, out
+    try:
+        with ThreadPoolExecutor(len(PAK_CHECKS)) as pool:
+            results = list(pool.map(run_chain, PAK_CHECKS))
+    finally:
+        for path in PAK_ZIPS:  # 残すと、引数なしの check_zip.py が dist/ の zip を 1 つに決められない
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(os.path.join(ROOT, path))
+    return all(ok for ok, _ in results), "".join(out for _, out in results)
 
 
 def image_sizes(images):
@@ -209,15 +261,15 @@ def docs_lint():
 
 
 def demo_citycar():
-    r = subprocess.run([sys.executable, "-X", "utf8", os.path.join(HERE, "demo_citycar.py")], cwd=ROOT,
-                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    return r.returncode == 0, r.stdout.decode("utf-8", errors="replace")
+    return run_tool("demo_citycar.py")
 
 
 def run_test(name):
-    _, ok, _, _, _, out, docs = run_tests.run_module(name)
+    _, ok, _, _, _, out, docs, writes = run_tests.run_module(name)
     if docs and not run_tests.reads_docs(name):  # run_tests.py と同じく、CI で落ちる
         return False, out + f"文書を開いたのに run_tests.py --docs で流す物に入らない（{', '.join(docs)}）\n"
+    if writes:
+        return False, out + f"{run_tests.WROTE}（{', '.join(writes)}）\n"
     return ok, out
 
 
@@ -229,7 +281,7 @@ def record(jobs):
     names = sorted(test_names(), key=lambda n: -run_tests.WEIGHTS.get(n, 1))
     table, failed = {}, []
     with ThreadPoolExecutor(jobs) as pool:
-        for name, ok, _, _, seconds, out, seen in pool.map(run_tests.run_module, names):
+        for name, ok, _, _, seconds, out, seen, _ in pool.map(run_tests.run_module, names):
             print(f"  {name} {'ok' if ok else '失敗'} {seconds:.1f} 秒", flush=True)
             if not ok and name not in USES_TABLE:  # 表を見る検査は、作り直す前の表で落ちてよい
                 failed.append(name)
@@ -272,7 +324,7 @@ def main(argv=None):
     known = {p for p in git("ls-files", "-z").split("\0") if p and os.path.exists(os.path.join(ROOT, p))} if args.files else base_files(args.base)
     tests, unknown = select(files, reads, known=known)
     jobs = [(n, why, lambda n=n: run_test(n)) for n, why in tests.items()] + doc_checks(files, None if args.files else known)
-    seconds = {n: reads.get(n, {}).get("seconds", 0) for n, _, _ in jobs}
+    seconds = {n: PAK_SECONDS if n == PAK_JOB else reads.get(n, {}).get("seconds", 0) for n, _, _ in jobs}
     jobs.sort(key=lambda j: -seconds[j[0]])  # 長い物を先に始める
     print(f"変えたファイル {len(files)} 本 -> 流す物 {len(jobs)} 本（テストは全部で {len(test_names())} 本）")
     for name, why, _ in sorted(jobs):
@@ -293,7 +345,7 @@ def main(argv=None):
             if not ok:
                 failed.append(name)
                 print(f"FAILED {name}\n{out}", flush=True)
-    print(f"{len(jobs)} 本を {time.monotonic() - start:.1f} 秒で流した。全部のテスト・pak 作り・redraw は CI が流す")
+    print(f"{len(jobs)} 本を {time.monotonic() - start:.1f} 秒で流した。全部のテスト・redraw・本体に読ませる確かめは CI が流す")
     print(f"FAILED: {' '.join(failed)}" if failed else "OK")
     return 1 if failed else 0
 

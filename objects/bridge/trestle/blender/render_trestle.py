@@ -2,7 +2,9 @@
 
 元の橋のシートに、床の下のトラス桁と鉄の塔の脚（形は trestle_parts.py）を足し、床の縁と欄干の青い鋼を桁と同じ灰緑に塗り替える。
 シートの大きさと並びは元の橋と同じ。線路・道床・コンクリート・雪の画素は元のまま。
-dat は元の橋の dat の名前と絵の指定だけを替えて書き（値は同じ）、アイコン（セル 0.0）は新しい絵から tools/way_icons.py が描く。way.json は持たない。
+標準軌だけは低速の線路用（#1645）なので、元の橋を低速の線路（LIGHT）の見た目にした仮の橋を tools/ami_way.py で描いてから使う。仮の橋は描くときだけ
+infra/ に置いて消し、シートは途中の絵の置き場に残す（配る物もコミットするシートも増やさない）。
+dat は元の橋の dat の名前と絵の指定を替え（標準軌だけは VALUES の速さと値段も替える。#1645）、アイコン（セル 0.0）は新しい絵から tools/way_icons.py が描く。way.json は持たない。
 
     python -X utf8 objects/bridge/trestle/blender/render_trestle.py                 # 標準軌と狭軌（部材は同じ）
     python -X utf8 objects/bridge/trestle/blender/render_trestle.py narrow          # 種類を絞る
@@ -13,8 +15,11 @@ dat は元の橋の dat の名前と絵の指定だけを替えて書き（値�
 CI では流さない（Blender が要る）。
 """
 import argparse
+import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 
 import numpy as np
@@ -23,6 +28,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path[:0] = [os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT, "tools")]
+import ami_way_hooks  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import way_icons  # noqa: E402
@@ -34,6 +40,10 @@ THINGS = {
     "rail": ("infra/rail/pak256_rail_bridge", "infra/rail/pak256_rail_bridge_trestle"),
     "narrow": ("infra/narrow/pak256_narrow_rail_bridge", "infra/narrow/pak256_narrow_rail_bridge_trestle"),
 }
+# 元の橋と違える dat の値（#1645）。標準軌は低速の線路用の橋（狭軌は元の橋と同じ）
+VALUES = {"rail": {"topspeed": 80, "cost": 50000, "maintenance": 1100}}
+# 元の橋の線路の見た目を替える物: 種類 → 線路の見た目を借りる線路（#1645）
+LIGHT = {"rail": "infra/rail/pak256_rail_light"}
 AXES = ("ns", "ew")
 RUST = "2"                       # 錆の強さ（trestle_parts.py の RUSTS）
 STREAK = {"0": 0.0, "1": 0.3, "2": 0.55, "3": 0.9}    # 錆の強さ → 欄干の錆の筋の濃さ
@@ -53,6 +63,46 @@ def draw(work, rust, blender=None):
     os.makedirs(work, exist_ok=True)
     cmd = render.command(render.find_blender(blender), os.path.join(HERE, "trestle_parts.py"), work, names(rust))
     render.run_blender(cmd, os.path.join(work, f"blender_{rust}.log"), choice=("cpu", "2 回流して同じ画素にするため"))
+
+
+def source_sheet(key, work):
+    """部材を重ねる元の橋のシート。LIGHT の物は、仮の橋を描いた途中の絵。"""
+    source = THINGS[key][0]
+    return os.path.join(work, os.path.basename(source) + "_light.png") if key in LIGHT else sheet_path(source)
+
+
+def draw_source(key, work, blender=None):
+    """元の橋の way.json の線路の見た目（look・dims・道床の足し物）を LIGHT の線路の物にした仮の橋を描き、シートを source_sheet に置く。"""
+    source, rail = THINGS[key][0], LIGHT[key]
+    # 仮の橋の名前は「LIGHT の線路の名前 + _bridge」。ami_way.level_ground が末尾の _bridge を落として、床の灰色をそろえる
+    # 地上の線路（#954）を LIGHT の線路にする（ほかの名前だと仮の橋自身が手本になり、雪の床の灰色がそろわない）
+    name = os.path.basename(rail) + "_bridge"
+    folder = os.path.join(ROOT, os.path.dirname(source), name)
+    with open(os.path.join(ROOT, source, "way.json"), encoding="utf-8") as f:
+        spec = json.load(f)
+    with open(os.path.join(ROOT, rail, "way.json"), encoding="utf-8") as f:
+        light = json.load(f)
+    spec["look"] = light["look"]
+    spec["dims"] = os.path.relpath(os.path.join(ROOT, rail, light["dims"]), folder).replace(os.sep, "/")
+    spec["profile"]["bed_fills"] = light["profile"]["bed_fills"]
+    mark = os.path.join(folder, "temporary")   # この道具が作った仮の置き場の印。無いフォルダは消さない
+    if os.path.isdir(folder) and not os.path.isfile(mark):
+        raise SystemExit(f"仮の橋の置き場と同じ名前のフォルダがある: {folder}")
+    shutil.rmtree(folder, ignore_errors=True)
+    if os.path.isfile(source_sheet(key, work)):
+        os.remove(source_sheet(key, work))   # 描けなかったときに、前の途中の絵を --assemble が使わないようにする
+    os.makedirs(folder)
+    try:
+        open(mark, "w").close()
+        with open(os.path.join(folder, "way.json"), "w", encoding="utf-8", newline="\n") as f:
+            json.dump(spec, f, ensure_ascii=False, indent=2)
+        cmd = [sys.executable, "-X", "utf8", os.path.join(ROOT, "tools", "ami_way.py"), "render", name, "--force", "--jobs", "1"]
+        if blender:
+            cmd += ["--blender", blender]
+        subprocess.run(cmd, check=True, cwd=ROOT)
+        shutil.copyfile(os.path.join(folder, name + ".png"), source_sheet(key, work))
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def opaque(rgb):
@@ -120,16 +170,21 @@ def assemble(source, work, rust=RUST):
     return out
 
 
-def write_dat(source, target):
-    """元の橋の dat の名前と絵の指定を新しい名前に替え、雪の脚の指定を雪のセルに向けて書く。"""
+def write_dat(source, target, values=None):
+    """元の橋の dat の名前と絵の指定を新しい名前に替え、雪の脚の指定を雪のセルに向けて書き、書いた文面を返す。"""
     old, new = os.path.basename(source), os.path.basename(target)
     with open(os.path.join(ROOT, source, old + ".dat"), encoding="utf-8") as f:
         lines = [ln for ln in f.read().split("\n") if not ln.startswith("#")]
     text = "\n".join(re.sub(re.escape(old) + r"(?=\.\d)", new, ln).replace(f"name={old}", f"name={new}") for ln in lines)
     text = re.sub(r"(?m)^(backpillar\[[sw]\]\[1\]=.*\.)2(?=\.[01],)", rf"\g<1>{SNOW_PIER_ROW}", text)
+    for key, value in (values or {}).items():
+        text, n = re.subn(rf"(?m)^{key}=.*$", f"{key}={value}", text)
+        if n != 1:
+            raise SystemExit(f"{old} の dat に {key} の行が 1 つでない（{n}）")
     head = f"# {new}: objects/bridge/trestle/blender/render_trestle.py が {old} の dat から書き出す。手で直さない\n"
     with open(os.path.join(ROOT, target, new + ".dat"), "w", encoding="utf-8", newline="\n") as f:
         f.write(head + text)
+    return head + text
 
 
 def main(argv=None):
@@ -147,10 +202,15 @@ def main(argv=None):
         draw(work, RUST, a.blender)
     for k in a.keys or THINGS:
         source, target = THINGS[k]
+        if k in LIGHT and not a.assemble:
+            draw_source(k, work, a.blender)
+        elif k in LIGHT and not os.path.isfile(source_sheet(k, work)):
+            raise SystemExit(f"仮の元の橋のシートが無い（--assemble を外して描く）: {source_sheet(k, work)}")
         path = sheet_path(target)
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        Image.fromarray(assemble(np.array(Image.open(sheet_path(source)).convert("RGB")), work)).save(path, optimize=True)
-        write_dat(source, target)
+        sheet = assemble(np.array(Image.open(source_sheet(k, work)).convert("RGB")), work)
+        sheet = ami_way_hooks.bridge_wall_front(sheet, write_dat(source, target, VALUES.get(k)))  # 桁を足した後の隣に合わせる（#1556）
+        Image.fromarray(sheet).save(path, optimize=True)
         name = os.path.basename(target)
         way_icons.write(path, name, {name: os.path.join(ROOT, target, "way.json")})   # 使うのは置き場のフォルダだけ
         print(f"[trestle] {os.path.relpath(path, ROOT)} を書いた", flush=True)
