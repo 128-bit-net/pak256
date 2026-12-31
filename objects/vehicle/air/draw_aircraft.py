@@ -228,13 +228,27 @@ CARGO_DRONE_HEAVY = dict(
 )
 ROTORCRAFT = (HELICOPTER, CARGO_DRONE, CARGO_DRONE_HEAVY)
 
+# 小型の飛行船（#1713）。旅客機の出る前の空の旅客で、特定の機体は写さない pak256 の機体。
+# pak128 に飛行船は無いので、値は自分で決めた（docs/airport.md の「飛行船」・docs/records/2026-12-31_airship.md）。
+# 停車の位置の補正は、ゴンドラが地面に着くので、回転翼機と同じ値を入れる（胴の位置の分は足さない）。
+AIRSHIP = dict(
+    name="pak256_airship", line="airship", dir="airship", stem="airship", cell=512, engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_head="# 小型の飛行船。この表は ../draw_aircraft.py、PNG は blender/render_airship.py が書き出す（#1713）。直すときはスクリプトを直して流し直す。",
+    yaml_comment="# 布張りの胴とゴンドラ（胴の真ん中が基準点）。pak128 に飛行船は無い。値の決め方は docs/airport.md の「飛行船」。",
+    payload=20, speed=70, power=300, weight=8, gear=50, cost=100000, runningcost=4, intro_year=1910,
+    retire_year=1940,
+    real_length_m=46.2,
+    stop_offset=ROTOR_STOP_OFFSET,
+)
+AIRSHIPS = (AIRSHIP,)
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", help="表の置き場（既定は物のフォルダ）")
     ap.add_argument("--only", action="append", default=[], help="書く機の名前（繰り返せる）")
     args = ap.parse_args()
-    for spec in vehicle_art.select(PRODUCTION + ROTORCRAFT, args.only):
+    for spec in vehicle_art.select(PRODUCTION + ROTORCRAFT + AIRSHIPS, args.only):
         out = args.out or os.path.join(HERE, spec["dir"])
         os.makedirs(out, exist_ok=True)
         path = os.path.join(out, spec["stem"] + ".yaml")

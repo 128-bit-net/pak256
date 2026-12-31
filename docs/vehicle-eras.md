@@ -237,6 +237,8 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 3 | 郵便機（貨物機は貨物の段で） | 1950〜 | pak128 の飛行機は郵便 17 台。空港の「旅客と郵便」（`level` 4。[airport.md](airport.md)）で扱える。貨物機は pak256 に無い貨物（`goods_` など）が多いので貨物の段に従う |
 | 4 | **済（#732）** 広胴機（世代 3）`airliner_dc10`（1971）・`airliner_a300`（1975）。ほかに #732 で、小型の後の初期の世代（`airliner_dc3` 1935・`airliner_constellation` 1942）、ジェットの世代（`airliner_comet` 1952・`airliner_727` 1966）、`airliner_md90`（1993）、`airliner_a350`（2018）を足した。世代の窓は[記録](records/2026-12-19_air-generations.md) | 1970〜1990 | 今の大型旅客機（1998 年）の前の世代。順 1 の次 |
 
+旅客機の前の空の旅客には、小型の飛行船 `airship`（1910〜1940 年。[#1713](https://github.com/128-bit-net/pak256/issues/1713)）がある。飛行機の線は `airship` で、旅客機の世代とは数えない。空港の駅と格納庫は 1930 年からなので（#1646）、今の版で飛ばせるのは 1930 年から。
+
 ### 3.6 モノレール（`monorail_track`）
 
 旅客は今も `monorail` 1 つ（手本 `yoshi_wup1900`、1901〜1950 年）。貨物は `monorail_cargo_motor` と `monorail_container_wagon`（[#1080](https://github.com/128-bit-net/pak256/issues/1080)）・`monorail_coal_wagon`・`monorail_oil_wagon`（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）（どれも 1930 年、引退なし）。下の表は旅客の世代の案。
