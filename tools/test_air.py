@@ -180,6 +180,18 @@ class AirportTest(unittest.TestCase):
                         if u > 1.03 or v > 1.03:
                             self.assertEqual(sheet.getpixel((i * 256 + x, row * 256 + y))[3], 0, (i, row, x, y))
 
+    def test_airship_table_and_stop_offsets(self):
+        """飛行船の表は描くスクリプトと同じで、停車の位置の補正は回転翼機と同じ値（#1713）。"""
+        (spec,) = aircraft.AIRSHIPS
+        text = read(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".yaml")
+        self.assertEqual(text, aircraft.yaml_text(spec))
+        table = yaml.safe_load(text)
+        self.assertEqual((table["length"], table["payload"], table["speed"], table["intro_year"], table["retire_year"]),
+                         (16, 20, 70, 1910, 1940))
+        base = (512 - 256) // 2
+        off = {d: tuple(int(v) + base for v in s.split(",")[1:]) for d, s in table["emptyimage"].items()}
+        self.assertEqual(off, aircraft.ROTOR_STOP_OFFSET)
+
     def test_rotorcraft_stop_offsets(self):
         """回転翼機は、東向き・南向きの絵を後ろへ描いて停まる丸に合わせる（#1168。仮の対応）。飛行機の絵はずらさない。"""
         # ゲームの画面で丸の中に停まるのを確かめた値（docs/records/2026-12-25_heliport-center.md）
