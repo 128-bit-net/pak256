@@ -424,15 +424,230 @@ def level_setts(rgb, clear=(231, 255, 255)):
     return np.where(keep[..., None], v, out).astype(np.uint8)
 
 
-CONCRETE_LOOKS = ("concrete",)  # コンクリート舗装の道路の look（ami_way_surface.MIDS。#1530）。石畳と同じ色ぞろえにする（粒を入れない）
+CONCRETE_LOOKS = ("concrete",)  # コンクリート舗装の道路の look（ami_way_surface.MIDS。#1530）。石畳と同じ色ぞろえの後に、専用の粒を足す（level_concrete）
 DIRT_LOOKS = ("dirt",)  # 土の道の look（ami_way_surface.DIRTS）
 
 
+# 土の道とコンクリートの道の、路面の粒とざらつき（#1616）。描いた後の絵に、8 段きざみの段の数（3 色に同じ量）で足し引きする。色味は変わらない。
+# look ごとに、観点の強さ（0 なし・1 弱・2 強）を選ぶ
+ROAD_GRAIN = {
+    "dirt": dict(grain=2, stone=2),                        # 土の粒・小石
+    "concrete": dict(grain=2, crack=2, chip=2, pit=1),     # 骨材の粒・細いひび・目地の縁の欠け・小さな穴
+}
+# 強さ 1・2 の値。grain は（暗い画素の割合, 明るい画素の割合）を段ごとに（1 段, 2 段）。ほかは（升 1 つあたりの数, 濃さの段）
+ROAD_GRAIN_STEPS = {
+    "dirt": dict(grain=(((0.17, 0.15), (0.0, 0.0)), ((0.27, 0.23), (0.07, 0.05))),
+                 stone=((130, 1), (170, 2))),
+    "concrete": dict(grain=(((0.13, 0.09), (0.0, 0.0)), ((0.21, 0.16), (0.035, 0.0))),
+                     crack=((6, 1), (10, 2)),
+                     chip=((130, 1), (260, 2)),
+                     pit=((45, 2), (90, 3))),
+}
+ROAD_GRAIN_CELL = 512
+ROAD_GRAIN_TILE = (64, 128)  # 隣の升は画面で（縦 64, 横 128）ずれる。表を同じずれで一致させると、升の境で模様が切れない
+
+
+def _tile_noise(seed, fine, broad):
+    """升のずれで一致する濃淡の表（128 × 256、平均 0・標準偏差 1）。fine（px）より細かい濃淡と、broad より大きいしみを抜く。横は縦の倍の長さで見る（broad と、fine が 1 を超えるときの fine）"""
+    import numpy as np
+
+    h, w = ROAD_GRAIN_TILE
+    f = np.random.default_rng(seed).standard_normal((h, 2 * w))
+    f = np.concatenate([f, np.roll(f, w, axis=1)], axis=0)
+    ky, kx = np.fft.fftfreq(2 * h)[:, None], np.fft.fftfreq(2 * w)[None, :]
+    flat = 2 if fine > 1 else 1  # 数 px より大きいむらは、地面に寝て見えるように横長にする
+    low = np.exp(-2 * np.pi ** 2 * fine ** 2 * (ky ** 2 + (flat * kx) ** 2))
+    high = 1 - np.exp(-2 * np.pi ** 2 * broad ** 2 * (ky ** 2 + (2 * kx) ** 2))
+    f = np.fft.ifft2(np.fft.fft2(f) * low * high).real
+    return (f - f.mean()) / f.std()
+
+
+def _tile_steps(noise, shares):
+    """濃淡の表を、割合どおりに段の数へ分ける"""
+    import numpy as np
+
+    out = np.zeros(noise.shape, np.int8)
+    for step, (dark, light) in enumerate(shares, 1):
+        if dark:
+            out[noise <= np.quantile(noise, dark)] = -step
+        if light:
+            out[noise >= np.quantile(noise, 1 - light)] = step
+    return out
+
+
+def _tile_points(seed, count):
+    """升 1 つに散らす点 (縦, 横)。固まりと空きは並べた升でくり返しに見えるので、前の点から遠い候補を選んで散らす"""
+    import numpy as np
+
+    h, w = ROAD_GRAIN_TILE
+    rng, points = np.random.default_rng(seed), []
+    for _ in range(count):
+        found = np.column_stack([rng.integers(0, 2 * h, 6), rng.integers(0, w, 6)])
+        if points:
+            gap = np.abs(found[:, None] - np.array(points)[None])
+            near = [np.hypot(2 * np.minimum(y, 2 * h - y), np.minimum(x, 2 * w - x)) for y, x in
+                    ((gap[..., 0], gap[..., 1]), (np.abs(gap[..., 0] - h), np.abs(gap[..., 1] - w)))]
+            found = found[np.argmax(np.minimum(*near).min(axis=1))][None]
+        points.append(tuple(int(v) for v in found[0]))
+    return points
+
+
+def _tile_dot(table, y, x, step):
+    """表の 1 画素と、升のずれの先の同じ画素に、段の数を置く"""
+    h, w = ROAD_GRAIN_TILE
+    for k in (0, 1):
+        table[(y + k * h) % (2 * h), (x + k * w) % (2 * w)] = step
+
+
+@functools.lru_cache(maxsize=None)
+def road_grain_table(look, aspect, strength):
+    """観点 1 つの段の数の表（128 × 256。512px のセルを割り切る）。乱数の種は固定"""
+    import numpy as np
+
+    value = ROAD_GRAIN_STEPS[look][aspect][strength - 1]
+    if aspect == "grain":
+        return _tile_steps(_tile_noise(16161, 0.45, 3.0), value)
+    count, deep = value
+    table = np.zeros((2 * ROAD_GRAIN_TILE[0], 2 * ROAD_GRAIN_TILE[1]), np.int8)
+    rng = np.random.default_rng(16163)
+    for y, x in _tile_points({"stone": 1, "crack": 2, "chip": 3, "pit": 4}[aspect], count):
+        if aspect == "stone":  # 上の縁が明るい 2〜3px の石と、下と右の影
+            wide, high = ((2, 1), (2, 2), (3, 2))[rng.choice(3, p=(0.45, 0.35, 0.2))]
+            for i in range(wide):
+                _tile_dot(table, y + high, x + i + 1, -deep)
+                for j in range(high):
+                    _tile_dot(table, y + j, x + i, deep + (j == 0))
+        elif aspect == "crack":  # 向きを少しずつ変えながら進む 1px の線
+            turn, py, px = rng.uniform(0, 2 * np.pi), float(y), float(x)
+            for _ in range(int(rng.integers(14, 25))):
+                _tile_dot(table, int(round(py)), int(round(px)), -deep)
+                turn += rng.normal(0, 0.16)
+                py, px = py + 0.5 * np.sin(turn), px + np.cos(turn)
+        elif aspect == "chip":  # 目地の縁にだけ出す 2〜3px の欠け
+            for i in range(int(rng.integers(2, 4))):
+                for j in range(2):
+                    _tile_dot(table, y + j, x + i, -deep)
+        else:  # 1〜2px の穴
+            for i in range(int(rng.integers(1, 3))):
+                _tile_dot(table, y, x + i, -deep)
+    return table
+
+
+def _spread(mask, reach):
+    """真の画素を、縦横に reach px 広げる"""
+    out = mask.copy()
+    for axis in (0, 1):
+        wide = out.copy()
+        for k in range(1, reach + 1):
+            wide |= _shift(out, k, axis) | _shift(out, -k, axis)
+        out = wide
+    return out
+
+
+def _shift(v, k, axis):
+    import numpy as np
+
+    return np.roll(v, k, axis=axis)
+
+
+def _grain_steps(rgb, look):
+    """観点ごとの段の数を、シートの大きさに並べる"""
+    import numpy as np
+
+    h, w = rgb.shape[:2]
+    th, tw = 2 * ROAD_GRAIN_TILE[0], 2 * ROAD_GRAIN_TILE[1]
+    return {k: np.tile(road_grain_table(look, k, s), (h // th + 1, w // tw + 1))[:h, :w].astype(np.int32) for k, s in ROAD_GRAIN[look].items() if s}
+
+
+def _add_steps(rgb, steps, ok):
+    """ok の画素に、段の数 × 8 を 3 色とも足す。アイコンとカーソルのセル（左上の 2 つ）は変えない"""
+    import numpy as np
+
+    ok = ok.copy()
+    ok[:ROAD_GRAIN_CELL, :2 * ROAD_GRAIN_CELL] = False
+    v = rgb.astype(np.int32)
+    low, high = v.min(axis=2) >> 3, v.max(axis=2) >> 3
+    steps = np.clip(steps, np.minimum(3 - low, 0), 31 - high)  # 夜に黒くつぶれる段まで下げない
+    return np.where(ok[..., None], v + 8 * steps[..., None], v).astype(np.uint8)
+
+
+def _snow_rows(rgb):
+    import numpy as np
+
+    return (np.arange(len(rgb)) >= 4 * ROAD_GRAIN_CELL)[:, None]
+
+
+def _cell_medians(v, solid):
+    """各画素に、その 512px のセルの色のある画素の中央値を置く（色の無いセルは 0）"""
+    import numpy as np
+
+    out = np.zeros(v.shape)
+    for y in range(0, v.shape[0], ROAD_GRAIN_CELL):
+        for x in range(0, v.shape[1], ROAD_GRAIN_CELL):
+            cut = (slice(y, y + ROAD_GRAIN_CELL), slice(x, x + ROAD_GRAIN_CELL))
+            if solid[cut].any():
+                out[cut] = np.median(v[cut][solid[cut]])
+    return out
+
+
+def level_dirt(rgb, clear=(231, 255, 255)):
+    """土の道の路面に、土の粒と小石を足す（#1616）。わだちの中は小石を置かず、粒は明るい側も暗い側も 1 段までにして、筋を残す。雪と透明の色は変えない"""
+    import numpy as np
+
+    v = rgb.astype(np.int32)
+    solid = (v != clear).any(axis=2)
+    snow = _snow_rows(rgb)
+    soil = solid & (~snow | ((v[..., 0] - v[..., 2] >= 8) & (v[..., 1] < 124)))
+    steps = _grain_steps(rgb, look="dirt")
+    # 周り 5px の平均の明るさで、わだちを見分ける（地の模様の 1 画素の差に引きずられない）。
+    # 坂はセルごとに地の明るさが違うので、固定の値でなくセルの中央値からの差で分ける
+    g, n = np.where(solid, v[..., 1], 0), solid.astype(np.int32)
+    for axis in (0, 1):
+        g, n = (sum(_shift(a, k, axis) for k in range(-2, 3)) for a in (g, n))
+    mean = g / np.maximum(n, 1)
+    rut = mean < _cell_medians(mean, solid) - np.where(snow, 15, 4)
+    total = steps.get("grain", np.zeros(solid.shape, np.int32))
+    if "stone" in steps:
+        stone = np.where(rut, 0, steps["stone"])
+        total = np.where(stone != 0, stone, total)
+    total = np.where(rut, np.clip(total, -1, 1), np.clip(total, -3, 3))
+    return _add_steps(rgb, total, soil)
+
+
+def level_concrete(rgb, clear=(231, 255, 255)):
+    """コンクリートの道の色をそろえ（level_setts）、骨材の粒・細いひび・目地の縁の欠け・小さな穴を足す（#1616）。目地の線・雪・透明の色は変えない"""
+    import numpy as np
+
+    out = level_setts(rgb, clear)
+    v = out.astype(np.int32)
+    solid = (v != clear).any(axis=2)
+    snow = _snow_rows(rgb)
+    g = v[..., 1]
+    slab = solid & np.where(snow, (g >= 104) & (g < 120) & (v[..., 2] <= g), g >= 112)
+    steps = _grain_steps(rgb, look="concrete")
+    chip = steps.pop("chip", None)
+    total = np.zeros(solid.shape, np.int32)
+    for name, step in steps.items():
+        if name == "grain":
+            total = step.copy()
+        else:
+            if name == "crack":  # 濡れた版は暗く、ひびの線が升ごとに同じ位置の黒い筋に見える（夜はとくに）
+                step = np.where(snow, 0, step)
+            total = np.where(step != 0, np.minimum(total, step), total)
+    if chip is not None:  # 目地は、版より暗く、道の縁（汚れの帯）から離れた画素
+        joint = solid & ~slab & ~_spread(~solid, 4) & (g < 112)
+        total = np.where(_spread(joint, 1), np.minimum(total, chip), total)
+    total = np.where(snow, np.clip(total, -1, 1), total)  # 濡れた版は同じ差でも粗く見えるので 1 段まで
+    return _add_steps(out, total, slab)
+
+
 def road_level(kind, look):
-    """路面の色ぞろえを選ぶ（None は土の道で、灰色をそろえない）。路面軌道の look の "setts" はレールの外だけの敷石なので石畳と読まず、道路の石畳（#1408）と石の軌道（#1464）だけを読む"""
+    """路面の色ぞろえを選ぶ（土の道は灰色をそろえず、粒だけを足す。#1616）。路面軌道の look の "setts" はレールの外だけの敷石なので石畳と読まず、道路の石畳（#1408）と石の軌道（#1464）だけを読む"""
     if kind == "road" and look in DIRT_LOOKS:
-        return None
-    setts = (kind == "road" and look in SETT_LOOKS + CONCRETE_LOOKS) or (kind == "tram" and look in TRAM_SETT_LOOKS)
+        return level_dirt
+    if kind == "road" and look in CONCRETE_LOOKS:
+        return level_concrete
+    setts = (kind == "road" and look in SETT_LOOKS) or (kind == "tram" and look in TRAM_SETT_LOOKS)
     return level_setts if setts else pave
 
 
