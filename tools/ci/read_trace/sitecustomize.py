@@ -42,7 +42,7 @@ def _install():
 def _chain():
     """このフォルダと doc_trace を除いた sys.path で、次の sitecustomize を読む。
 
-    検査が中で run_tests.run_module を呼ぶと doc_trace が先になり、そこからここへ来る。doc_trace を除かないと読み合いになる。
+    run_tests.run_module は記録の置き場を 1 つだけ渡す（#1718）。両方が並んでも読み合いにならないように doc_trace も除く。
     """
     here = os.path.dirname(os.path.abspath(__file__))
     skip = {here, os.path.join(os.path.dirname(here), "doc_trace")}

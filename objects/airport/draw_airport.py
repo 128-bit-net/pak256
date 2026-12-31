@@ -57,12 +57,12 @@ WAYS = {
     # 値は pak128 の初期の滑走路・誘導路（old_runway・old_taxiway）の機能上の数値（docs/airport.md）
     "runway": dict(
         name="pak256_runway", half=0.36, surface=ASPHALT,
-        dat={"system_type": 1, "cost": 175000, "maintenance": 3000, "topspeed": 100, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 1, "cost": 175000, "maintenance": 3000, "topspeed": 100, "max_weight": 20, "intro_year": 1930},
         note="滑走路（system_type=1）。離着陸する道",
     ),
     "taxiway": dict(
         name="pak256_taxiway", half=0.20, surface=ASPHALT_TAXI,
-        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 30, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 30, "max_weight": 20, "intro_year": 1930},
         note="誘導路（system_type=0）。地上を走る道。駅と格納庫は誘導路に置く",
     ),
 }
@@ -293,7 +293,7 @@ def from_open(side, along, across):
 BUILDINGS = {
     "air_stop": dict(
         name="pak256_airport", front=False, lit=True,   # 後ろの絵の 2 枚目が夜の灯り（#964）
-        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1900", "noinfo: 1",
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1930", "noinfo: 1",
              "height_clearance: 1  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）"],
         note="空港の駅（駐機場とターミナル）。誘導路の行き止まりに置く。向き 4 通り",
     ),
@@ -322,7 +322,7 @@ BUILDINGS = {
     ),
     "air_depot": dict(
         name="pak256_hangar", front=True,  # 屋根・手前の壁・扉は 4 つの向きとも飛行機の上（#529・#901）
-        dat=["type: depot", "waytype: air", "intro_year: 1900", "noinfo: 1"],
+        dat=["type: depot", "waytype: air", "intro_year: 1930", "noinfo: 1"],
         note="格納庫（飛行機の車庫）。誘導路の行き止まりに置く。向き 4 通り",
     ),
 }

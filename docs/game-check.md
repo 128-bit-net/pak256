@@ -247,6 +247,8 @@ python -X utf8 tools/title_shot.py --env <検証環境> --out work/title.png --z
 - **`way_desc_x` などは、無い名前でも `null` にならない。** `is_valid()` で確かめる（AMI で確認、pak256 では未確認。#1055）。
 - **失敗の理由が `Call function failed` としか出ないときは、`try` で包んで返す**: `try { return <式> } catch(e) { return "catch: "+e }`（中で `return` しないと、`work` の戻りの失敗の文字列を捨てる）。道具が置くのを断ったときは、例外でなく `work` の戻りの文字列になることがある（下の街の建物・街の車の節）。`tool_build_roadsign` に pak に無い名前を渡すと例外（`Error during initializing tool`）で、`try` が無いと台本がそこで止まる（2026-12-27、#1309）。
 - **1 升だけの道は、始点と終点が同じ `tool_build_way` では敷けない**（空文字が返る）。2 升敷いて、1 升を `command_x(tool_remove_way).work(pl, c, c, "" + wt_air)` で撤去する（滑走路。2026-12-24、#1076）。
+  - ctrl を押した指定（`local t = command_x(tool_build_way); t.set_flags(2)`）にして、名前の後ろに `",0,0,0,0,0,0,0"`（追い越し・道の旗・高さ・車の位置・斜め・1 升の禁止・高さの固定）を付けると、`t.work(pl, c, c, "<name>,0,0,0,0,0,0,0")` で 1 升だけの滑走路の路肩が敷けた（本体は初期の設定で 1 升の道を禁止している。2026-12-31、OTRP v64_3_1、#1691）。
+- **ctrl の要る敷き方は、1 回ごとに新しい `command_x` を作る。** 同じ `command_x(tool_build_way)` で 2 本目を引くと敷かれなかった（2026-12-31、#1691）。
 - **根のテーブルに置いた変数は、次の `run_squirrel` に残らない**（`Call function failed`）。編成は番号を返して控え、次の呼び出しで `world.get_convoy_list()` から番号で探す（2026-12-24、#1076）。
 - `run_squirrel` に渡す文字列の中に改行を入れない。呼ぶ側で書いた `\n` が本物の改行になって、コンパイルが通らない（`Game.sq` は流す前に止める。2026-11-25、#59）。
 - **文字列と数値の連結はエラーにならない**（#586）。`""+5` は `5` になり、小数・`true`・`null`・`coord`・`coord3d`・配列・テーブル・`player_x(0)` も文字列になる。`-` は文字列に使えない（`arith op - on between …` のエラー）。
@@ -799,6 +801,72 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 - **カーソルを撮る手順**（道具のカーソルの絵・置いた物との位置）: (1) 道具のメニューを上のとおり開いて項目を押す。(2) `gui.set_zoom(3); gui.jump(coord3d(x,y,0))` で撮る升へ飛び、その升（飛んだタイルの画面の位置）を `gui.click` で 1 回押してカーソルを出す。(3) `g.capture(path, keep_mark=True)` で撮る。**`keep_mark=True` を付けない既定の `capture` は、世界の外へクリックして印とカーソルの絵を消してしまう**（[マウスの升の印が写らないようにする](#マウスの升の印が写らないようにする265)）。停留所は押した升に建つので、先に道を敷いておく。例: `docs/records/2026-12-17_sign-cursor-apart-screens/shoot.py`（信号・航空の標識。2026-12-17、#610・#617）、`docs/records/2026-12-10_ingame-shots-screens/shoot_bars2.py`（停留所。#426）。これらの台本の上の欄の押す位置は、並び替え（#1504）の前の座標。
 - **地図の回転は `command_x` では起こせない。上のツールバーの回転のボタン（丸い矢印）を `gui.click(1511, 24)` で押す**（1600x900、人のプレーヤー 0。位置は `config/menuconf.tab` の並びで変わるので、撮った画面で確かめる）。回転の道具 `TOOL_ROTATE90` は `SIMPLE_TOOL` で、`command_x` は受けない（`command_x(16 + 0x2000)` は `Invalid tool called`、定数 `tool_rotate90` は無い）。効いたかは画面で見る: **スクリプトの座標は回転しても変わらない**（回した後も、敷いた道は同じ `square_x(x,y)` で見つかる）ので、座標の読みでは分からない。左右非対称の物（L 字の道）を置いて、同じ升へ `gui.jump` して撮り比べる。1 回ごとに絵が 90 度回り、4 回で元の画面（状態の帯とツールバーを除いた範囲）と一致した（#494）。
 - 編集のサブメニュー（`EDITTOOLS`）は公共プレイヤーのときだけ出る。特別のサブメニューのプレイヤーの切り替え（`simple_tool[5]`）を押して公共プレイヤーにしてから開く（#66。記録は `docs/records/2026-11-25_toolbar-icons.md`）。
+
+## 新しい地図を条件を決めて作る（本体の写しを直す、#1646）
+
+起動の引数には、大きさ・街の数・年を決めて地図を作る口が無い。新しい地図でしか見られないこと（地図を作るときの街の道と橋、AI の会社の動き）を測るときは、本体のソースの写しの `simmain.cc` を直して組む。**写しだけを直し、本体の fork には何も commit しない。** 検証の地図で足りるときは使わない。
+
+もとにした本体は OTRP-KUTAv6 の 5826c4586。足す所は `simu_main` の中の 3 つ。
+
+1. 保存データを読む分岐（`if(  scen == NULL && …`）の前で、環境変数があれば `-load` を無視する。
+
+```cpp
+const char *nm = getenv("PAK256_NEWMAP");
+if(  nm  ) {
+	loadgame = "";
+}
+```
+
+2. 同じ分岐の中の `welt->init(&sets,0);` の前で、大きさ・街の数・年を指定し、後で AI の会社を足して有効にする。
+
+```cpp
+if(  nm  ) {
+	int size = 256, cities = 8, year = 1930, seed = 1;
+	sscanf(nm, "%d,%d,%d,%d", &size, &cities, &year, &seed);
+	sets = env_t::default_settings;
+	sets.set_size(size,size);
+	sets.set_city_count(cities);
+	sets.set_factory_count(10);
+	sets.set_use_timeline(1);
+	sets.set_starting_year(year);
+	srand(seed); setsimrand(seed, seed);
+}
+welt->init(&sets,0);
+if(  nm  &&  getenv("PAK256_AI")  ) {
+	welt->init_new_player(2, player_t::AI_GOODS);
+	welt->init_new_player(3, player_t::AI_PASSENGER);
+	for(  int i=2;  i<4;  i++  ) {
+		const bool on = welt->get_player(i)->set_active(true);
+		fprintf(stderr, "PAK256_AI player %d active=%d\n", i, on);
+	}
+}
+```
+
+3. 地図を作った後で、`nm` があるときは `new_world = false` にする（新しい地図の起動の案内が出ると MCP が答えない）。
+
+- 環境変数は `PAK256_NEWMAP=大きさ,街の数,年,種`（例: `256,16,1900,1`）と、AI の会社を置くときの `PAK256_AI=1`。AI は `init_new_player` の後に `set_active(true)` を呼ばないと動かない。旅客の AI は、その年に使えるバスが無いと有効にならない。
+- **種を同じにしても、同じ地図になるとは限らない**（[#1512 の記録](records/2026-12-29_slow-road-bridge.md)）。数は何枚かの傾向として読む。
+- 組むのは **PowerShell から**。Git Bash で `make` を回すと、一時ファイルを作れずに落ちた。
+
+```powershell
+$env:PATH = "C:\msys64\mingw64\bin;C:\msys64\usr\bin;" + $env:PATH
+make -j6
+```
+
+- できる物は `build/default/sim.exe`。検証環境は書き換えず、別のフォルダに検証環境の `config`・`font`・`themes`・`text`・`script`・`music`・DLL と `save/flat_1024_left_3.sve` を写し、`sim.exe` を `sim-WinGDI64-OTRPv64_3_1.exe` の名前で置く（`game.py` が写すのはこの形。保存データは起動の引数に要るだけで、読まれない）。
+- 地図を作って測るのは、環境変数を立ててから `Game` を開くだけ（`PAK256_NEWMAP` はゲームに引き継がれる）。
+
+```python
+import os, sys
+sys.path.insert(0, "tools")
+from game import Game
+
+os.environ["PAK256_NEWMAP"] = "256,16,1900,1"
+with Game("<写した検証環境>", "flat_1024_left_3", 47900) as g:
+    print(g.sq("return world.get_size().x + \",\" + world.get_time().year"))
+```
+
+AI の会社を動かして測るときは、`os.environ["PAK256_AI"] = "1"` を足し、[`Game.wait_month`](#気候と月gameclimategamewait_month109) で月を進める。256×256・街 12 は、手元で 1 年が約 60〜100 秒。
 
 ## 年を進める（`Game.step_years`）
 

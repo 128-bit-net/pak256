@@ -1152,7 +1152,7 @@ class ExtensionToolbarTest(unittest.TestCase):
 class CargoYardTest(unittest.TestCase):
     """港の荷さばき場の部品（#1391）の表とシート。物の一覧とシートの行は cargo_yard/yard_layout.py。"""
 
-    YEARS = {"": 1900, "_containers": 1957, "_goods": 1900, "_lamp": 1900, "_containers_low": 1957, "_tanks": 1900, "_bulk": 1900, "_crane": 1900}
+    YEARS = {"": 1900, "_containers": 1957, "_goods": 1900, "_lamp": 1950, "_containers_low": 1957, "_tanks": 1900, "_bulk": 1900, "_crane": 1900}
 
     def load(self):
         base = os.path.join(ROOT, "objects", "station", "cargo_yard")

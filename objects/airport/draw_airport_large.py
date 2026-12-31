@@ -83,67 +83,80 @@ LINE = 0.014         # 黄色の線の幅の半分（升）
 WAYS = {
     "runway_large": dict(
         name="pak256_runway_large", kind="runway", axis=None, side=None,
-        dat={"system_type": 1, "cost": 175000, "maintenance": 3000, "topspeed": 100, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 1, "cost": 175000, "maintenance": 3000, "topspeed": 100, "max_weight": 20, "intro_year": 1930},
         note="大型の滑走路（system_type=1）。3 升の幅の中央の升。両脇に滑走路の路肩を敷く",
+    ),
+    "runway_large_crossing": dict(
+        name="pak256_runway_large_crossing", kind="rwcross", axis=None, side=None,
+        # topspeed は大型の滑走路より 1 だけ遅くする。旅客の AI は「250 以下で一番速い滑走路」を選ぶので、速くすると AI の滑走路がこの物になる（#1691）
+        dat={"system_type": 1, "cost": 175000, "maintenance": 3000, "topspeed": 99, "max_weight": 20, "intro_year": 1930},
+        note="大型の滑走路どうしの交差の中央。交差の上に Ctrl を押しながら引いて重ねる。黄色の線を描かず、破線は南北の 1 本だけを通す（#1691）",
+    ),
+    "runway_shoulder_corner": dict(
+        name="pak256_runway_shoulder_corner", kind="rwcorner", axis=None, side=None,
+        # topspeed は滑走路の路肩より遅くする。路肩の端の升から隅へ引いたとき、路肩の升が残る（#1691）
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 19, "max_weight": 20, "intro_year": 1930},
+        note="大型の滑走路どうしの交差の四隅の路肩。隅の升を空けて、両隣の路肩の升から隅へ引く（#1691）",
     ),
     "runway_shoulder_ew_n": dict(
         name="pak256_runway_shoulder_ew_n", kind="rwsh", axis="ew", side="back",
-        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1930},
         note="滑走路の路肩（東西の滑走路の北側）。絵のための道で、飛行機の道とはつながない",
     ),
     "runway_shoulder_ew_s": dict(
         name="pak256_runway_shoulder_ew_s", kind="rwsh", axis="ew", side="front",
-        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1930},
         note="滑走路の路肩（東西の滑走路の南側）。絵のための道で、飛行機の道とはつながない",
     ),
     "runway_shoulder_ns_w": dict(
         name="pak256_runway_shoulder_ns_w", kind="rwsh", axis="ns", side="back",
-        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1930},
         note="滑走路の路肩（南北の滑走路の西側）。絵のための道で、飛行機の道とはつながない",
     ),
     "runway_shoulder_ns_e": dict(
         name="pak256_runway_shoulder_ns_e", kind="rwsh", axis="ns", side="front",
-        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1930},
         note="滑走路の路肩（南北の滑走路の東側）。絵のための道で、飛行機の道とはつながない",
     ),
     "taxiway_large": dict(
         name="pak256_taxiway_large", kind="taxiway", axis=None, side=None,
-        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 25, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 25, "max_weight": 20, "intro_year": 1930},
         note="大型の誘導路（system_type=0）。3 升の幅の中央の升。両脇に誘導路の路肩を敷く",
     ),
     "taxiway_shoulder_nw": dict(
         name="pak256_taxiway_shoulder_nw", kind="txsh", axis=None, side="back",
-        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1930},
         note="誘導路の路肩（東西の誘導路の北側・南北の誘導路の西側）。絵のための道で、飛行機の道とはつながない",
     ),
     "taxiway_shoulder_se": dict(
         name="pak256_taxiway_shoulder_se", kind="txsh", axis=None, side="front",
-        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1930},
         note="誘導路の路肩（東西の誘導路の南側・南北の誘導路の東側）。絵のための道で、飛行機の道とはつながない",
     ),
     "taxiway_shoulder_outer_nw": dict(
         name="pak256_taxiway_shoulder_outer_nw", kind="txout", axis=None, side="back",
-        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1930},
         note="誘導路の曲がりの外側の路肩の端（北側か西側の路肩の続き。#613）。曲がりの外側の弧に路肩をつなぐ。絵のための道で、飛行機の道とはつながない",
     ),
     "taxiway_shoulder_outer_se": dict(
         name="pak256_taxiway_shoulder_outer_se", kind="txout", axis=None, side="front",
-        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1930},
         note="誘導路の曲がりの外側の路肩の端（南側か東側の路肩の続き。#613）。曲がりの外側の弧に路肩をつなぐ。絵のための道で、飛行機の道とはつながない",
     ),
     "apron": dict(
         name="pak256_apron", kind="apron", axis=None, side=None,
-        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 15, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 15, "max_weight": 20, "intro_year": 1930},
         note="エプロン（大型の駐機場の周りの 8 升）。どのつながりでも同じ舗装",
     ),
     "apron_line": dict(
         name="pak256_apron_line", kind="apron_line", axis=None, side=None,
-        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 17, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 17, "max_weight": 20, "intro_year": 1930},
         note="誘導線付きのエプロン。舗装はエプロンと同じで、つながる向きに誘導路と同じ黄色の線を描く",
     ),
 }
 FOLDER = {
-    "runway_large": "runway_large", "taxiway_large": "taxiway_large",
+    "runway_large": "runway_large", "runway_large_crossing": "runway_large", "taxiway_large": "taxiway_large",
+    "runway_shoulder_corner": "runway_shoulder",
     "runway_shoulder_ew_n": "runway_shoulder", "runway_shoulder_ew_s": "runway_shoulder",
     "runway_shoulder_ns_w": "runway_shoulder", "runway_shoulder_ns_e": "runway_shoulder",
     "taxiway_shoulder_nw": "taxiway_shoulder", "taxiway_shoulder_se": "taxiway_shoulder",
@@ -283,6 +296,25 @@ def outer_colour(side, r, u, v):
     return None
 
 
+def corner_colour(r, u, v):
+    """滑走路どうしの交差の四隅の路肩（#1691）。つながる向きの反対の 2 辺が、どちらも滑走路の側。
+    どの向きの隅も同じ作りなので、地図を回しても合う。隅でないつながりは、東西の滑走路の北側の路肩と同じ。"""
+    if not is_corner(r):
+        return shoulder_colour("rwsh", "back", "ew", r, u, v)
+    a_ = arms(r)
+    a, b = dist_from(OPP[a_[0]], u, v), dist_from(OPP[a_[1]], u, v)
+    edge_ = RW_W + FILLET
+    if not (a < RW_W or b < RW_W or (a < edge_ and b < edge_ and (a - edge_) ** 2 + (b - edge_) ** 2 >= FILLET ** 2)):
+        return None
+    if a < RW_IN or b < RW_IN:
+        # 2 本の縁の線は、隅で直角に折れる（相手の滑走路の舗装の中には引かない）
+        for p, q in ((a, b), (b, a)):
+            if RW_IN - 0.045 <= p < RW_IN - 0.015 and q >= RW_IN - 0.045:
+                return WHITE
+        return ASPHALT
+    return SHOULDER
+
+
 # ---- 滑走路の番号 ----
 
 # 3 × 5 の数字（上の行から。1 = 塗る）
@@ -323,7 +355,8 @@ def number_colour(open_side, u, v):
 
 # ---- 中央の升 ----
 
-def runway_colour(r, u, v):
+def runway_colour(r, u, v, crossing=False):
+    """crossing は滑走路どうしの交差の中央の物（#1691）: 黄色の線を描かず、十字の破線は南北の 1 本だけを通す。"""
     a_ = arms(r)
     if not a_:
         return ASPHALT if abs(u - 0.5) < 0.4 and abs(v - 0.5) < 0.4 else None
@@ -341,8 +374,10 @@ def runway_colour(r, u, v):
     # 中心の破線
     if (through_ns or (not through_ew and r & (N | S))) and abs(u - 0.5) < 0.02 and (v * 3) % 1 < 0.5:
         return WHITE
-    if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < 0.02 and (u * 3) % 1 < 0.5:
+    if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < 0.02 and (u * 3) % 1 < 0.5 and not (crossing and through_ns and through_ew):
         return WHITE
+    if crossing:
+        return ASPHALT
     # 脇の誘導路へ出る黄色の線（T 字）。滑走路の向きへ曲がる弧（#1467）。十字は、まっすぐ抜ける線も残す
     if (through_ns or through_ew) and da.turn_line(r, u, v, LINE):
         return YELLOW
@@ -387,8 +422,10 @@ def way_colour(key, r, u, v):
         return apron_colour(u, v)
     if o["kind"] == "apron_line":
         return apron_line_colour(r, u, v)
-    if o["kind"] == "runway":
-        return runway_colour(r, u, v)
+    if o["kind"] in ("runway", "rwcross"):
+        return runway_colour(r, u, v, o["kind"] == "rwcross")
+    if o["kind"] == "rwcorner":
+        return corner_colour(r, u, v)
     if o["kind"] == "taxiway":
         return taxiway_colour(r, u, v)
     if o["kind"] == "txout":
@@ -397,7 +434,11 @@ def way_colour(key, r, u, v):
 
 
 def straight_of(key):
-    """道具の絵とカーソルに使う真っすぐの升の向き。"""
+    """道具の絵とカーソルに使う升の向き。交差の 2 物は、交差と隅の形が分かる向き。"""
+    if WAYS[key]["kind"] == "rwcross":
+        return N | E | S | W
+    if WAYS[key]["kind"] == "rwcorner":
+        return S | E
     return E | W if WAYS[key]["axis"] == "ew" else N | S
 
 
@@ -412,13 +453,15 @@ def way_look(key, r):
     colour = functools.partial(way_colour, key, r)
     if is_apron(key):
         return pv.Look(colour, MATERIALS, r, under=pv.APRON)
-    if o["kind"] == "runway":
+    if o["kind"] in ("runway", "rwcross"):
         return pv.Look(colour, MATERIALS, r, da.pave_axis(r), rubber=(0.17, 0.085, 0.05, 0.42))
     axis = None
     if o["kind"] == "taxiway":
         axis = da.pave_axis(r, "arc")
     elif o["kind"] == "rwsh":
         axis = turned(o["side"], o["axis"], r)[1]
+    elif o["kind"] == "rwcorner" and not is_corner(r):
+        axis = turned("back", "ew", r)[1]
     return pv.Look(colour, MATERIALS, r, axis)
 
 
@@ -462,8 +505,20 @@ def shoulder_icon_art(key):
     return out
 
 
+def crossing_icon_art(key):
+    """滑走路の交差の中央の道具の絵の元: 中央の升と四方の滑走路の升を十字に並べる（中央の升だけでは、まっすぐな滑走路と同じ絵に見える。#1691）。"""
+    out = Image.new("RGB", (CELL * 3, CELL * 3), CLEAR)
+    ns, ew = way_tiles("runway_large", N | S)[0], way_tiles("runway_large", E | W)[0]
+    # 西・北（奥）→ 中央 → 南・東（手前）の順に重ねる
+    for tile, at in ((ew, (128, 192)), (ns, (384, 192)), (way_tiles(key, N | E | S | W)[0], (256, 256)),
+                     (ns, (128, 320)), (ew, (384, 320))):
+        out.paste(tile, at, tool_art.mask(tile))
+    return out
+
+
 def way_sheet(key):
-    art = shoulder_icon_art(key) if WAYS[key]["kind"] in ("txsh", "txout") else None
+    kind = WAYS[key]["kind"]
+    art = shoulder_icon_art(key) if kind in ("txsh", "txout") else crossing_icon_art(key) if kind == "rwcross" else None
     return da.lay_ways(functools.partial(way_tiles, key), straight_of(key), large_mark, not is_apron(key), key, art)
 
 
@@ -722,7 +777,7 @@ def building_table(key):
         "level: 1",
         "needs_ground: 1",
         "noinfo: 1",
-        "intro_year: 1900",
+        "intro_year: 1930",
         f"dims: {o['width']},{o['length']},4",
         f"icon: \"> {key}.{rows}.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
@@ -778,18 +833,16 @@ STOPS = {
     "air_stop_large": dict(
         name="pak256_airport_large",
         lit=True,   # 後ろの絵の 2 枚目が夜の灯り（#964）
-        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 4", "intro_year: 1900", "noinfo: 1",
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 4", "intro_year: 1960", "noinfo: 1",
              "height_clearance: 2  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）"],
         note="大型の駐機場の停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く。向き 4 通り",
     ),
 }
 
 
-# 部品の入った別の種類（#1258）。性能は大型の駐機場と同じ
-assert "intro_year: 1900" in STOPS["air_stop_large"]["dat"]
+# 部品の入った別の種類（#1258）。性能と登場年は大型の駐機場と同じ
 STOPS["air_stop_large_busy"] = dict(
     STOPS["air_stop_large"], name="pak256_airport_large_busy",
-    dat=[x.replace("intro_year: 1900", "intro_year: 1950") for x in STOPS["air_stop_large"]["dat"]],
     note="大型の駐機場（作業中）。大型の駐機場にけん引車と階段車を足した物",
 )
 
@@ -830,7 +883,7 @@ def wide_table():
         "level: 1",
         "needs_ground: 1",
         "noinfo: 1",
-        "intro_year: 1900",
+        "intro_year: 1930",
         "dims: 3,3,4",
         f"icon: \"> {key}.6.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
@@ -879,7 +932,7 @@ def bay_table():
         f"copyright: {COPYRIGHT}",
         "type: depot",
         "waytype: air",
-        "intro_year: 1900",
+        "intro_year: 1930",
         "noinfo: 1",
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
