@@ -17,7 +17,7 @@ CLEAR = (231, 255, 255)
 
 # 段をそろえて描く絵（objects/ からの道）。幅は tools/greys.py の表
 ART = (
-    "city/town_buildings/townhall", "city/town_buildings/factory",
+    "city/town_buildings/townhall", "city/town_buildings/townhall_2", "city/town_buildings/townhall_3", "city/town_buildings/factory",
     "station/ports/pier", "station/ports/quay", "station/ports/canal_wharf", "station/ports/large_berth", "station/ports/large_jetty",
     "station/ports/quay_plain", "station/ports/quay_moor", "station/ports/quay_crane", "station/ports/large_berth_busy",
     "station/ports/quay_brick",
