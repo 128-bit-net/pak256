@@ -116,7 +116,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 - 起動は `-singleuser -set_workdir <作業フォルダ> -objects pak/ -load <保存データ> -freeplay -mute -lang ja -mcp-port <ポート> -screensize 1600x900`（言語は `--lang` で替えられる。下の「通行の向きと言語」）。MCP が答えるまで待つ（本体は起動画面の間は答えない。保存データを `-load` で読むので、新しい地図の作成画面は経由しない）。
 - 音は既定で `-mute`。`--sound load`（`Game(sound="load")`）は音を読むだけで鳴らさず、`--sound on` はスピーカーから鳴る（[sound.md](sound.md)）。
 - ゲームは**起動したときの PID で閉じる**（実行ファイルの名前では止めない）。閉じた後に `tasklist` で残りを確かめ、残ったら知らせて終了コード 1 で終わる（その作業フォルダは消せないので残す）。
-- **本体が FATAL ERROR・通知の窓で止まったら、待たずに閉じて失敗で終わる**（[#132](https://github.com/128-bit-net/pak256/issues/132)・[#142](https://github.com/128-bit-net/pak256/issues/142)）。本体は、起動した後の失敗では「PRESS ANY KEY」の画面のまま残って MCP に答えない。起動の途中の失敗（pak が無いなど）では「Fatal Error」の通知の窓（`dr_fatal_notify`）が出る。`game.py` は MCP の答えや `settle`・`wait_built` を待つ間も起動のログ（`game.log`）を見て、`FATAL ERROR` か `dr_fatal_notify: ERROR:` が出ていたら、起動した PID を閉じ、その行から後ろのエラーの文を出して終了コード 1 で終わる。起動の待ち・Squirrel・撮影・`settle`・`--interactive` の見張りで同じ。ほかの道具から `Game` を使うときは `game.GameFatalError`（`RuntimeError` の一種）が上がる。見るのはこの 2 つの文だけ。フォントが無いときなど、ほかの `dr_fatal_notify` は本体のソースを読んで同じ文が出ると見ている（実機で確かめたのは `ground.Outside.pak` を抜いた起動だけ）。
+- **本体が FATAL ERROR・通知の窓で止まったら、待たずに閉じて失敗で終わる**（[#132](https://github.com/128-bit-net/pak256/issues/132)・[#142](https://github.com/128-bit-net/pak256/issues/142)）。本体は、起動した後の失敗では「PRESS ANY KEY」の画面のまま残って MCP に答えない。起動の途中の失敗（pak が無いなど）では「Fatal Error」の通知の窓（`dr_fatal_notify`）が出る。`game.py` は MCP の答えや `settle`・`wait_built` を待つ間も起動のログ（`game.log`）を見て、`FATAL ERROR` か `dr_fatal_notify: ERROR:` が出ていたら、起動した PID を閉じ、その行から後ろのエラーの文を出して終了コード 1 で終わる。起動の待ち・Squirrel・撮影・`settle`・`wait_built`・`--interactive` の見張りで同じ。ほかの道具から `Game` を使うときは `game.GameFatalError`（`RuntimeError` の一種）が上がる。見るのはこの 2 つの文だけ。フォントが無いときなど、ほかの `dr_fatal_notify` は本体のソースを読んで同じ文が出ると見ている（実機で確かめたのは `ground.Outside.pak` を抜いた起動だけ）。
 
 - 画面は `Game.capture`（本体の `capture_screen`）で撮る。PowerShell の画面全体の撮影は真っ黒になる。
 - **作業フォルダは `with` を抜けると消える**（コマンドでは `--keep`、`Game` では `keep=True` で残す）。ゲームの中で保存した物（`world.save_game("名前")` の `save/名前.sve`）を後で読むときは、残す指定をして起動する（[#1520](https://github.com/128-bit-net/pak256/issues/1520)）。
@@ -685,7 +685,7 @@ time.sleep(8)                            # 木などの絵が季節に合わせ�
 | 冬（2） | 11・0〜2（12〜3 月） | 0 |
 | 春（3） | 3〜4（4〜5 月） | 3 |
 
-- `wait_month` は、既にその月なら何もしない。月の中の日付はそろえられない。目的の月が過ぎた直後なら約 1 年分を早送りする（`flat_1024_left_3` の 1 か月は 524288 tick。計算では速さ 1 で約 9 分、速さ 200 で約 3 秒。PC が混むと速さが出ず、1 か月に約 7 秒かかった回がある）。待ちの上限は `timeout`（実時間の秒。既定 420）。月を読むのが遅れて目的の月を過ぎたときは、翌年まで進めずに失敗する（#1665）。街の建物の絵の添字も、この季節の番号（[buildings.md](buildings.md)）。
+- `wait_month` は、既にその月なら何もしない。月の中の日付はそろえられない。目的の月が過ぎた直後なら約 1 年分を早送りする（`flat_1024_left_3` の 1 か月は 524288 tick。計算では速さ 1 で約 9 分、速さ 200 で約 3 秒。実測では、1 か月に約 7 秒かかった回がある）。待ちの上限は `timeout`（実時間の秒。既定 420）。月を読むのが遅れて目的の月を過ぎたときは、翌年まで進めずに失敗する（#1665）。街の建物の絵の添字も、この季節の番号（[buildings.md](buildings.md)）。
 - **速さ 200 で進めても、季節の絵に描き直しの残りは出なかった**（2026-12-31、OTRP v64_3_1、`flat_1024_left_3`、#1665）。木・家・道・駅と地図の端の升を、夏・秋・冬・春で速さ 64 と撮り比べた。月が変わって約 2 秒後と、その 12 秒以上後の絵も、歩行者を除いて同じだった（木の位置と大きさは、起動ごとに変わる）。
 - **早送りの速さを上げると、編成・街・工場・駅の処理が抜けることがある。** 本体は、1 回の処理で 10000 tick を超えて進むと `delta_t (…) out of bounds!` を書いて、その回の処理をせずに戻る（`simworld.cc` の `karte_t::step`）。`game.log` には出ないので、`Game(…, extra_args=("-log", "-debug", "3"))` で起動し、ゲームを閉じる前に、作業フォルダの `simu.log` で数える（閉じると作業フォルダごと消える。残すなら `keep=True`）。速さ 1 から切り替えた直後の 1 回は、速さ 64 でも出ることがある。運んだ量・収支・街の育ちを測る早送りには、`wait_month` の速さ 200 を使わない。
 - 開いたまま使うときは `--send "@month 0" --timeout 480`。気候は Squirrel を直に流す（`command_x(tool_set_climate).work(...)`）。
