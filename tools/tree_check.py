@@ -16,7 +16,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from game import SEASON_MONTHS, Game, add_pak_argument  # noqa: E402
+from game import SEASON_MONTHS, SHOT_MONTH_SPEED, Game, add_pak_argument  # noqa: E402
 
 N = 14          # 区画の一辺（タイル）
 STEP = 22       # 区画の間隔
@@ -104,7 +104,7 @@ def main():
             centers[name] = prepare_plot(g, idx, name, climate, lift)
         g.sq(f"gui.set_zoom({args.zoom}); return 1")
         for season, month in SEASONS:
-            g.wait_month(month)
+            g.wait_month(month, speed=SHOT_MONTH_SPEED)  # 撮るのは林だけ（街も車両も無い）
             time.sleep(8)  # 木の絵が季節に合わせて入れ替わるのを待つ
             for name, (cx, cy) in centers.items():
                 g.sq(f"gui.jump(coord({cx}, {cy})); return 1")

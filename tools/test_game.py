@@ -3,6 +3,7 @@ import bz2
 import gzip
 import io
 import os
+import re
 import struct
 import sys
 import subprocess
@@ -1168,21 +1169,24 @@ class ClimateMonthTest(unittest.TestCase):
     def game(self, months=()):
         """months は読むたびの月。0 = 最初の年の 1 月からの月の数で、12 以上は翌年（最後の値は何度でも返す）。"""
         g = game.Game("e", "m", 47880, work="w", client=__file__)
-        g.sent = []
+        g.sent, g.speeds = [], []   # speeds は本体に入った速さ（月を読む命令の中で決まる分も）
         rest = list(months)
 
         def sq(self_, code, timeout=30, player_nr=0):
             g.sent.append(code)
-            if code == "local t = world.get_time(); return t.year * 12 + t.month":
-                return str(1930 * 12 + (rest.pop(0) if len(rest) > 1 else rest[0]))
-            return "1"
+            if not code.startswith("local t = world.get_time(); "):
+                if m := re.fullmatch(r"debug\.set_game_speed\((\d+)\); return 1", code):
+                    g.speeds.append(int(m[1]))
+                return "1"
+            month = 1930 * 12 + (rest.pop(0) if len(rest) > 1 else rest[0])
+            if m := re.search(r"set_game_speed\(m >= (\d+) \? 1 : m == (\d+) \? (\d+) : (\d+)\); return m$", code):
+                want, last, slow, fast = map(int, m.groups())
+                g.speeds.append(1 if month >= want else slow if month == last else fast)
+            return str(month)
         patch = mock.patch.object(game.Game, "sq", sq)
         patch.start()
         self.addCleanup(patch.stop)
         return g
-
-    def speeds(self, g):
-        return [c for c in g.sent if c.startswith("debug.set_game_speed")]
 
     def test_climate_paints_rectangle(self):
         g = self.game()
@@ -1208,36 +1212,48 @@ class ClimateMonthTest(unittest.TestCase):
         for name, nr in (("summer", 0), ("autumn", 1), ("winter", 2), ("spring", 3)):
             self.assertEqual(game.MONTH_TO_SEASON[game.SEASON_MONTHS[name]], nr, name)
 
-    FAST, NORMAL = "debug.set_game_speed(64); return 1", "debug.set_game_speed(1); return 1"
+    NORMAL = "debug.set_game_speed(1); return 1"
 
     def test_wait_month_advances_then_restores_speed(self):
         g = self.game([3, 4, 5, 6])
         with mock.patch.object(game.time, "sleep"):
             g.wait_month(6)
-        self.assertEqual(self.speeds(g), [self.FAST, self.NORMAL])
-        self.assertNotEqual(g.sent[-1], self.NORMAL)  # 速さを戻した後に、もう一度月を読む
+        self.assertEqual(g.speeds, [64, 64, 1])
+        self.assertEqual(len(g.sent), 4)  # 月を読む命令が速さも戻す（読んでから戻すまでに月が進まない）
         for c in g.sent:
             game.check_squirrel(c)
+
+    def test_wait_month_speed_for_shots(self):
+        # 速く進めるのは前の月に入るまで。PC が混んで読みが遅れても、撮る月を過ぎないように（#1665）
+        for months, want in (([2, 3, 4, 5, 5, 6], [200, 200, 64, 64, 1]), ([5, 5, 6], [64, 1]), ([2, 3, 4, 6], [200, 200, 1])):
+            g = self.game(months)
+            with mock.patch.object(game.time, "sleep"):
+                g.wait_month(6, speed=game.SHOT_MONTH_SPEED)
+            self.assertEqual(g.speeds, want, months)
+        g = self.game([4, 5, 6])
+        with mock.patch.object(game.time, "sleep"):
+            g.wait_month(6, speed=16)   # 遅い速さを渡したときは、前の月も速くしない
+        self.assertEqual(g.speeds, [16, 1])
 
     def test_wait_month_goes_to_next_year(self):
         g = self.game([9, 10, 11, 12])
         with mock.patch.object(game.time, "sleep"):
             g.wait_month(0)
-        self.assertEqual(self.speeds(g), [self.FAST, self.NORMAL])
+        self.assertEqual(g.speeds, [64, 64, 1])
 
     def test_wait_month_fails_when_month_is_passed(self):
-        # 読みが遅れて月を飛び越した・速さを戻す間に次の月へ進んだ。どちらも翌年まで進めず、速さを戻して失敗にする（#1665）
-        for months in ([4, 5, 7], [4, 5, 6, 7], [10, 11, 13]):
+        # 読みが遅れて月を飛び越した。翌年まで進めず、速さを戻して失敗にする（#1665）
+        for months in ([4, 5, 7], [4, 4, 8], [10, 11, 13]):
             g = self.game(months)
             target = 0 if months[0] == 10 else 6
             with mock.patch.object(game.time, "sleep"), self.assertRaisesRegex(RuntimeError, "過ぎた", msg=months):
                 g.wait_month(target)
-            self.assertEqual(self.speeds(g), [self.FAST, self.NORMAL], months)
+            self.assertEqual(g.speeds, [64, 1], months)
 
     def test_wait_month_does_nothing_when_already_there(self):
         g = self.game([6])
         g.wait_month(6)
-        self.assertEqual(self.speeds(g), [])
+        self.assertEqual(g.speeds, [])
 
     def test_wait_month_restores_speed_on_timeout_and_interrupt(self):
         g = self.game([1])
