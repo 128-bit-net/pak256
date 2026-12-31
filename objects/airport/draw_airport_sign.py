@@ -89,7 +89,7 @@ def table():
         "single_way: 1",
         "no_foreground: 1",
         "offset_left: 0",
-        "intro_year: 1900",
+        "intro_year: 1930",
         "cost: 500",
         "maintenance: 500",
         f'icon: "> {NAME}.1.0"',
