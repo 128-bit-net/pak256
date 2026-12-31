@@ -48,7 +48,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/vehicle/wide/` | 広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形（ディーゼル機関車 2 形・気動車 2 形）・客車。[vehicles.md](vehicles.md)） | #658 |
 | `objects/station/narrow_stops/` | 狭軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #635 |
 | `objects/station/wide_stops/` | 広軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #656 |
-| `objects/bridge/stone_arch/blender/` | 石のアーチの道路橋（1900〜1930 年）のモデルと、今の橋のシートの並びに組むスクリプト（表は無い。絵と dat の置き場は `infra/road/pak256_road_bridge_stone/`。下の「自前のインフラ」） | #1512 |
+| `objects/bridge/stone_arch/blender/` | 石のアーチの道路橋（1900 年から）のモデルと、今の橋のシートの並びに組むスクリプト（表は無い。絵と dat の置き場は `infra/road/pak256_road_bridge_stone/`。下の「自前のインフラ」） | #1512 |
 | `objects/bridge/trestle/blender/` | 谷を渡る鉄橋の桁と塔のモデルと、今の橋のシートに重ねるスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_rail_bridge_trestle/`。下の「自前のインフラ」） | #1445 |
 | `objects/station/depots/blender/` | 車庫 8 種の絵のモデルと描くスクリプト（表は無い。絵と dat の置き場は `infra/<種類>/pak256_*_depot/`。下の「自前のインフラ」） | #956 |
 | `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車・モノレール・狭軌・広軌は閉塞信号。狭軌は `narrow_signal/`、広軌は `wide_signal/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
@@ -206,7 +206,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `way_icons.py`・`test_way_icons.py`・`icons_config.json` | 道と車庫のアイコン（48px）を置き場のシートに描く道具（[gui.md](gui.md)。#553。`ami_way.py` の描画の最後にも呼ばれる）と、その検査と、アイコン・カーソルの設定（下の「自前のインフラ」） |
 | `vehicles.py` | 車両の長さと描画位置の決まり（[standards.md](standards.md) の 4 章）の計算。車両を描くスクリプトと検査が使う |
 | `specialcolors.py`・`test_special_colors.py` | makeobj が特別な色として読む色の表（描くスクリプト・pak を読む道具・検査が読み込む）と、コミット済みの `objects/`・`infra/` の全 PNG に許可の一覧に無い特別な色が無いことの検査 |
-| `test_stone_arch.py` | 石のアーチの道路橋（`pak256_road_bridge_stone`）の検査。引退年が今の道路橋の登場年と同じで、値が決めた値で、今の道路橋の絵の指定を全部持ち、アイコンがシートと合うこと |
+| `test_stone_arch.py` | 石のアーチの道路橋（`pak256_road_bridge_stone`）の検査。引退せず、値が決めた値で（維持費は今の道路橋より高い）、今の道路橋の絵の指定を全部持ち、アイコンがシートと合うこと |
 | `test_curb_flat.py` | 高架・橋の床の縁石の東西の帯を下げる計算（`ami_way_hooks.curb_cuts`・`curb_lowered`）。T 字で通り抜ける帯に高い頂点が残らないこと・十字で南北の帯が下がらないこと（[#1589](https://github.com/128-bit-net/pak256/issues/1589)） |
 | `test_bridge_wall.py` | 橋（運河・モノレールを除く）のシートで、端の手前の絵に欄干の下の壁が入っていること（[#1556](https://github.com/128-bit-net/pak256/issues/1556)） |
 | `test_trestle.py` | 谷を渡る鉄橋（`pak256_*_rail_bridge_trestle`）の検査。dat の値が今の橋と同じ（標準軌だけは速さと値段が低速の橋の値。#1645）こと、狭軌は橋脚のセル（夏の 2 つと雪の 2 つ）のほかは今の橋のシートの画素を青い鋼の塗り替えだけで使うこと、標準軌は床の線路が低速の線路とつながり灰色がそろっていること、青い鋼が残らないこと、桁と塔が描かれていること、アイコンがシートと合うこと |
