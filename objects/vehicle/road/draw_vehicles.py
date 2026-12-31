@@ -420,7 +420,7 @@ VEHICLES = [
         "real_length_m": 8.0, "width_m": 2.0, "standards": "乗合馬車",
         "target_px": (68, 18, 19), "length": 6, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Passagiere", "payload": 20, "power": 6, "speed": 12, "gear": 100,
-        "weight": 1, "cost": 80000, "runningcost": 21, "intro_year": 1900, "retire_year": 1920,
+        "weight": 1, "sound": "pak256_horse.wav", "cost": 80000, "runningcost": 21, "intro_year": 1900, "retire_year": 1920,
         "boxes_rows": OMNIBUS_PARTS,
         "player_body": True,  # 窓の下の胴を会社の色1 にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（horse_omnibus/blender/render_horse_omnibus.py）
@@ -431,7 +431,7 @@ VEHICLES = [
         "real_length_m": 6.67, "width_m": 2.0, "standards": "荷馬車",
         "target_px": (56, 18, 17), "length": 5, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Kohle", "payload": 2, "power": 6, "speed": 10, "gear": 100,
-        "weight": 1, "cost": 12000, "runningcost": 6, "intro_year": 1900, "retire_year": 1925,
+        "weight": 1, "sound": "pak256_horse.wav", "cost": 12000, "runningcost": 6, "intro_year": 1900, "retire_year": 1925,
         "boxes_rows": WAGON_ROWS,
         "freight_types": vehicle_art.BULK_TYPES,
         "player_body": True,  # 荷台の左右と後ろの板を会社の色1 にする
@@ -443,7 +443,7 @@ VEHICLES = [
         "real_length_m": 6.67, "width_m": 2.0, "standards": "荷台違いの荷馬車",
         "target_px": (56, 18, 18), "length": 5, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Holz", "payload": 2, "power": 6, "speed": 10, "gear": 100,
-        "weight": 1, "cost": 22000, "runningcost": 8, "intro_year": 1900, "retire_year": 1925,
+        "weight": 1, "sound": "pak256_horse.wav", "cost": 22000, "runningcost": 8, "intro_year": 1900, "retire_year": 1925,
         "boxes_rows": HORSE_LOG_ROWS,
         "freight_types": ("Holz", "Bretter"),
         "player_body": True,
@@ -455,7 +455,7 @@ VEHICLES = [
         "real_length_m": 6.67, "width_m": 2.0, "standards": "荷台違いの荷馬車",
         "target_px": (56, 18, 18), "length": 5, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Moebel", "payload": 2, "power": 6, "speed": 10, "gear": 100,
-        "weight": 1, "cost": 16000, "runningcost": 7, "intro_year": 1900, "retire_year": 1920,
+        "weight": 1, "sound": "pak256_horse.wav", "cost": 16000, "runningcost": 7, "intro_year": 1900, "retire_year": 1920,
         "boxes_rows": HORSE_GOODS_ROWS,
         "player_body": True,
         "blender": True,  # 絵は Blender で描く（render_horse_goods_wagon.py）
@@ -466,7 +466,7 @@ VEHICLES = [
         "real_length_m": 6.67, "width_m": 2.0, "standards": "荷台違いの荷馬車",
         "target_px": (56, 18, 18), "length": 5, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Stahl", "payload": 2, "power": 6, "speed": 10, "gear": 100,
-        "weight": 1, "cost": 10000, "runningcost": 4, "intro_year": 1900, "retire_year": 1925,
+        "weight": 1, "sound": "pak256_horse.wav", "cost": 10000, "runningcost": 4, "intro_year": 1900, "retire_year": 1925,
         "boxes_rows": HORSE_STEEL_ROWS,
         "player_body": True,
         "blender": True,  # 絵は Blender で描く（render_horse_steel_wagon.py）
@@ -477,7 +477,7 @@ VEHICLES = [
         "real_length_m": 6.67, "width_m": 2.0, "standards": "郵便馬車",
         "target_px": (56, 20, 19), "length": 5, "scale": HORSE_SCALE,
         "engine_type": "bio", "freight": "Post", "payload": 10, "power": 6, "speed": 12, "gear": 100,
-        "weight": 1, "cost": 40000, "runningcost": 10, "intro_year": 1900, "retire_year": 1920,
+        "weight": 1, "sound": "pak256_horse.wav", "cost": 40000, "runningcost": 10, "intro_year": 1900, "retire_year": 1920,
         "boxes_rows": HORSE_MAIL_ROWS,
         "player_sub": True,  # 荷室の車体は会社の色2（郵便のトラックと同じ決まり）
         "player_body": True,

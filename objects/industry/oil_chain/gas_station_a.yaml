@@ -21,6 +21,8 @@ passenger_demand: 50
 passenger_boost: 1200
 needs_ground: 1
 intro_year: 1921
+sound: pak256_gas_station.wav
+sound_interval: 12000
 retire_year: 1970
 dims: 1,1,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_oil_chain.py が書く

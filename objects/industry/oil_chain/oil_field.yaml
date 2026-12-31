@@ -17,6 +17,8 @@ mail_demand: 0
 mail_boost: 0
 passenger_demand: 20
 passenger_boost: 500
+sound: pak256_pumpjack.wav
+sound_interval: 8000
 needs_ground: 1
 intro_year: 1921
 animation_time: 250
