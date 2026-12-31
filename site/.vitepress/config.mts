@@ -16,6 +16,7 @@ export default defineConfig({
       { text: '導入方法', link: '/install' },
       { text: 'はじめての遊び方', link: '/play' },
       { text: '乗り物の一覧', link: '/vehicles' },
+      { text: '既知の問題', link: '/known-issues' },
       { text: 'アドオンを探す', link: 'https://simutrans-portal.128-bit.net/pak256-longscale' },
       { text: '作者向けの仕様', link: '/spec/' },
       { text: 'ダウンロード', link: `${repo}/releases` },
@@ -26,6 +27,7 @@ export default defineConfig({
       { text: 'アドオンの入れ方', link: '/addons' },
       { text: 'はじめての遊び方', link: '/play' },
       { text: '乗り物の一覧', link: '/vehicles' },
+      { text: '既知の問題', link: '/known-issues' },
       {
         text: 'アドオン作者向けの仕様',
         items: [
