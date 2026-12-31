@@ -205,6 +205,14 @@ class SelectTest(unittest.TestCase):
                 self.assertEqual(P.changed_files("main"), ["gone", "moved", "old", "untracked"])
                 self.assertEqual(P.base_files("main"), {"keep"})
 
+    def test_writing_a_tracked_file_fails(self):
+        # CI の run_tests.py と同じく、追跡しているファイルに書いたテストは失敗にする（#1672）
+        for writes, expected in (([], True), (["ci.env"], False)):
+            with mock.patch.object(P.run_tests, "run_module", return_value=("test_a.py", True, 1, 0, 0.1, "", [], writes)):
+                ok, out = P.run_test("test_a.py")
+                self.assertEqual(ok, expected)
+                self.assertEqual("ci.env" in out, not expected)
+
     def test_exit_code(self):
         for ok, code in ((True, 0), (False, 1)):
             with mock.patch.object(P, "run_test", return_value=(ok, "")), mock.patch.object(P, "docs_lint", return_value=(True, "")), \
