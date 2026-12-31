@@ -25,6 +25,8 @@ max_fields: 12
 probability_to_spawn: 0
 needs_ground: 1
 intro_year: 1870
+sound: pak256_threshing.wav
+sound_interval: 8000
 dims: 2,2,4
 backimage:        # backimage[配置][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。表は draw_food_chain.py が書く
   0:
