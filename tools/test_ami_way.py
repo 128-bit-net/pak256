@@ -381,22 +381,27 @@ class CommittedTest(unittest.TestCase):
         self.assertTrue(checked)
 
     @unittest.skipUnless(Image, "Pillow が無い")
-    def test_rail_crossing_rails_match_the_way(self):
-        """線路の交差のレールは、下の道の直線と同じ色（#1667）。透過色でない画素を、下の道のセル（ew は列 3、ns は列 2。雪は 4 行下）と比べる。"""
+    def test_rail_crossing_copies_the_way_pixels(self):
+        """線路の交差の絵は、下の道のレール（ew は列 3、ns は列 2）と、まわりの上の道（反対の列）の画素の写し（#1667）。雪は 4 行下。"""
         clear, size = (231, 255, 255), ami_way.CELL_SIZE
+
+        def cell(path, row, col):
+            with Image.open(path) as im:
+                return list(im.convert("RGB").crop((col * size, row * size, (col + 1) * size, (row + 1) * size)).getdata())
+
         for name, path in ami_way.specs().items():
             spec = ami_way.load_spec(path)
             if spec.get("kind") != "rail_crossing":
                 continue
-            way, folder, _ = ami_way.way_files(path, spec)[0]
-            with Image.open(os.path.join(os.path.dirname(path), name + ".png")) as a, Image.open(os.path.join(folder, way + ".png")) as b:
-                for row in range(2):
-                    for col, way_col in ((0, 3), (1, 2)):
-                        own = a.convert("RGB").crop((col * size, row * size, (col + 1) * size, (row + 1) * size))
-                        under = b.convert("RGB").crop((way_col * size, row * 4 * size, (way_col + 1) * size, (row * 4 + 1) * size))
-                        rail = [(p, q) for p, q in zip(own.getdata(), under.getdata()) if p != clear]
-                        self.assertTrue(rail, (name, row, col))
-                        self.assertEqual([p for p, q in rail if p != q], [], (name, row, col))
+            (way, folder, _), (upper, upper_folder, _) = ami_way.way_files(path, spec)
+            sheet = os.path.join(os.path.dirname(path), name + ".png")
+            for row in range(2):
+                for col, way_col, upper_col in ((0, 3, 2), (1, 2, 3)):
+                    pixels = list(zip(cell(sheet, row, col), cell(os.path.join(folder, way + ".png"), row * 4, way_col),
+                                      cell(os.path.join(upper_folder, upper + ".png"), row * 4, upper_col)))
+                    drawn = [(p, q, u) for p, q, u in pixels if p != clear]
+                    self.assertTrue([p for p, q, u in drawn if p == q and p != u], (name, row, col))  # 下の道のレール
+                    self.assertEqual([p for p, q, u in drawn if p not in (q, u)], [], (name, row, col))
 
     def test_rail_crossing_snow_rows_point_at_the_second_row(self):
         text = "openimage[ns][0]=a.0.1,0,0\nopenimage[ns][1]=a.0.1,0,0\nclosedimage[ns][1]=a.0.1,0,0\n" \

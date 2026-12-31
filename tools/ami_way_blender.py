@@ -1058,13 +1058,18 @@ def crossing(name):
     return draw
 
 
+ZOOM_BLOCK = 4  # 線路の交差で、レールのまわりを写す升目（px）。本体の 1/2・1/4 の縮小が混ぜる範囲（#1667）
+
+
 def rail_crossing(name):
     """線路どうしの直角の交差。絵は、上に描かれる道の道床に隠れる下の道（ways[0]。waytype の番号の小さい方）のレールだけ。
     AMI の rail_crossing_sheet と同じ並びで、色は下の道の直線のセルから写し、レールの形（ami_way_rail.Track の腹と頭）は型にだけ使う。
     AMI の形を塗ると交差の中だけ暗く見え、pak256 の形を塗っても、雪では砂利と混ざらない分だけ暗い（#1667）。行 0 が夏、行 1 が雪。
+    レールは上の道の絵がある所だけに描き、そのまわり（4px の升目）には上の道の直線の画素を写す。下に見えている物と同じなので等倍は変わらず、
+    本体が縮めるときにレールだけが残らず、まわりと混ざる（レールだけだと 1/2 で交差の中が明るく浮く）。
     型の長さは、上の道の道床の裾の半幅（rail.ballast_bottom_half。pak256 はどの軌間も同じ）より 0.2 長い（肩の半幅では、斜面の下のレールが欠ける）。
     写したセルは控え（.road_cells.txt）に書き、下の道を描き直して交差を描き忘れると test_ami_way.py が止める。"""
-    (way, rail), _ = way_specs()
+    (way, rail), (upper, _) = way_specs()
     datum = R.Datum(rail["drop"], 0)
     track = ami_way_rail.Track(R, render, rail.get("look", "standard"))
     g = R.rail_crossing_sheet.__globals__
@@ -1080,9 +1085,9 @@ def rail_crossing(name):
         flat = g["make_material"](("pak256_rail_crossing_mask", (0.5, 0.5, 0.5), 0.8), "rail_mask")
         move = g["datum_move"](datum)
         reach = render._BALLAST_BOTTOM + 0.2
-        way_png = os.path.join(g["_core"].SRC, way + ".png")
+        way_png, upper_png = (os.path.join(g["_core"].SRC, n + ".png") for n in (way, upper))
         cells, stamp = {}, []
-        for over_dir, under_dir, under_axis, way_col in (("ns", "ew", ("w", "e"), 3), ("ew", "ns", ("s", "n"), 2)):
+        for over_dir, under_dir, under_axis, way_col, upper_col in (("ns", "ew", ("w", "e"), 3, 2), ("ew", "ns", ("s", "n"), 2, 3)):
             if g["_core"].ONLY and over_dir not in g["_core"].ONLY:
                 continue
             col = g["NARROW_RAIL_CROSSING_COLS"][under_dir]
@@ -1099,7 +1104,14 @@ def rail_crossing(name):
             mask = g["_layer"](f"{name}_{over_dir}", obs, obs, alpha=100)[..., 3] > 0
             for row, way_row in ((0, 0), (1, g["WAY_SNOW_ROWS"])):
                 img = g["_road_cell"](way_png, way_row, way_col, stamp)
-                img[..., 3] = img[..., 3] * mask
+                over = g["_road_cell"](upper_png, way_row, upper_col, stamp)
+                core = mask & (over[..., 3] > 0) & (img[..., 3] > 0)
+                h, w = core.shape
+                n = ZOOM_BLOCK
+                blocks = core.reshape(h // n, n, w // n, n).any(axis=(1, 3)).repeat(n, axis=0).repeat(n, axis=1)
+                over[..., 3] = over[..., 3] * (blocks & ~core)
+                over[core] = img[core]
+                img = over
                 png = os.path.join(g["_s"].WORK, f"{name}_{over_dir}_{row}_full.png")
                 g["save_rgba"](png, img)
                 cells[(row, col)] = png
