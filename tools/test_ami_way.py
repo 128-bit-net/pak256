@@ -2993,6 +2993,7 @@ class RenderTest(IconFixture):
 
         with mock.patch.object(ami_way, "run_blender", fake), mock.patch.object(ami_way, "draw_icons", icons), \
                 mock.patch.object(ami_way.way_icons, "write", small_icon), mock.patch.object(ami_way, "compose_bridge_walls") as walls, \
+                mock.patch.object(ami_way, "tint_sheet"), mock.patch.object(ami_way, "finish_cursor"), \
                 mock.patch.object(ami_way, "ground_stamp", lambda n, f: "stamp\n" if n.endswith("_bridge") and n.startswith("pak256_rail") else None), \
                 mock.patch("sys.stdout", new_callable=io.StringIO) as shown:
             ami_way.render("ami", {"E": "1"}, "blender", name, self.sheet)
@@ -3084,7 +3085,8 @@ class RenderTest(IconFixture):
         with mock.patch.object(ami_way, "extend_bridge_ends", lambda stage, *_: self.calls.append(("extend", self.read(stage)))), \
                 mock.patch.object(ami_way, "level_sheet", lambda stage, **_: self.calls.append(("level",))):
             self.render("pak256_mono_bridge_x")
-        self.assertEqual([c[0] for c in self.calls], ["blender", "icons", "level", "extend", "way_icons"])  # 写す軌道の絵は、段をそろえた後の色
+        # 写す軌道の絵は、段をそろえた後の色。モノレールの橋は会社の色を塗る前にそろえる（#1709）ので、アイコンより前
+        self.assertEqual([c[0] for c in self.calls], ["blender", "level", "icons", "extend", "way_icons"])
 
     def finishing(self, name):
         """name を描いて、灰色そろえと角の切り取りの呼び出しを記録する。返すのは rail_leveler の偽物と、その返り値。"""
