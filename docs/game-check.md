@@ -12,6 +12,8 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 
 起動 → Squirrel（`--script` は何本でも。順に流す）→ 撮影 → PID で閉じる → 作業フォルダを消す、まで行う。
 
+**撮る前後で `debug.pause()` を 2 回呼んで、止めて戻すことはできない**（2 回目で動き出さず、車が動くのを待つループが時間切れになる。戻し方は下の「車両を決まった位置に置いて撮る」。[#1589](https://github.com/128-bit-net/pak256/issues/1589)）。
+
 **ブランチを切り替えた後・基点を取り込んだ後は、撮る前に `tools/build.py` で組み直す。** `build/pak/` は前に組んだときのままで、直す前の絵が写る（2026-12-22、[#922](https://github.com/128-bit-net/pak256/issues/922) の作業で古い煙が写った）。
 
 出力を `> work/…log` に残すときは、先に `mkdir -p work` する。作業フォルダの `work/` は `game.py` が自分で作るが、リダイレクトの先はシェルが `game.py` より前に開くので、作ったばかりの worktree（`work/` が無い）ではゲームが起動しない。後ろに別のコマンドを続けていると、全体の終了コードは 0 に見える（#109・#119）。
@@ -107,7 +109,7 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 ## やること・やらないこと
 
 - 検証環境から写すのは、実行ファイル・DLL・`config/`・`font/`・`themes/`・`text/`・`script/`・`music/` と、指定した保存データだけ。**`settings.xml` は写さない**（本体が送信用の記録を持ち、起動のたびに使用状況を外へ送るため）。`pak128` などの絵・`addons/` も写さない。検証環境には書かない。
-- 本体の実行ファイルの名前は `game.EXE`（`sim-WinGDI64-OTRPv64_3.exe`）。前の版と比べる・前の版でそろえ続けるときは、環境変数 `PAK256_GAME_EXE` に検証環境の中の別の実行ファイル名を渡す（`release_check.py`・`checkmap.py`・`title_shot.py`・`install_local.py` にも効く。1 つの比べに版を混ぜない）。
+- 本体の実行ファイルの名前は `game.EXE`（`sim-WinGDI64-OTRPv64_3_1.exe`）。前の版と比べる・前の版でそろえ続けるときは、環境変数 `PAK256_GAME_EXE` に検証環境の中の別の実行ファイル名を渡す（`release_check.py`・`checkmap.py`・`title_shot.py`・`install_local.py` にも効く。1 つの比べに版を混ぜない）。
 - 手元で組んだ pak（`build/pak/` の物。`--pak` を付けたときはそのフォルダの pak）と `config/`・`text/`・`sound/` を、作業フォルダの `pak/` に入れる（配布の zip の `pak256/` と同じ中身）。
 - `config/simuconf.tab`（本体の物と pak の物の両方）の末尾に `day_night_shift = 0` を足し、昼夜の切り替えを止める。昼まで早送りして撮り直さない。`--night` のときは、代わりに夜を固定する 2 行を先頭に足す（下の「夜の画面」）。
 - 写した保存データの街の道路・街どうしの道路の名前を、pak の `config/simuconf.tab` の指定に書き換える（下の「保存データの道路名」）。
@@ -668,6 +670,7 @@ time.sleep(8)                            # 木などの絵が季節に合わせ�
 - **気候は地形の後に塗る。** 地形を変える（`grid_raise`・`grid_lower`・水位）と、気候が高さで決まり直して、塗った気候が消える（#101 で湖の水位を上げた後に塗り直した。[記録](records/2026-11-26_climate-ground-screens.md)）。
 - **雪のトンネルの口は、降雪の台地（高さ 8）に丘を作って掘れば塗り直し無しで雪になる**（2026-12-15、#569。`flat_1024_left_3`）。本体の口の絵は「高さが雪線以上か、升の気候が arctic」で雪の絵になる（`obj/tunnel.cc`）。雪線より低い所に雪の口を出すときは、丘とトンネルを作った後に口のまわりを `arctic` に塗り直す（`grid_raise` で気候が高さに合わせて決まり直す。2026-12-10、#426）。
 - 気候の番号は 1 砂漠・2 熱帯・3 地中海・4 温帯・5 ツンドラ・6 岩・7 雪（名前は `desert`・`tropic`・`mediterran`・`temperate`・`tundra`・`rocky`・`arctic`。`game.CLIMATES`）。0（水）は塗る手では扱わない（地面が水になる・水の上を塗ると水位が下がる）。水は `tool_change_water_height` で入れる。
+- **橋脚の雪の季節の確かめは、雪線が月ごとに動く `flat_1024_left_2`（夏 13・冬 7）の台地で行う**（`flat_1024_left_3` は雪線が一年中 7）。橋脚の雪の絵が別にあるのはトレッスル橋の 2 件だけで、v64_3 までは 1 月に架けた塔が 7 月も雪のまま（逆も同じ）、v64_3_1 からは切り替わる（[teamhimeh/simutrans#880](https://github.com/teamhimeh/simutrans/pull/880)。2026-12-30、#1568）。
 - **橋を架けた後に気候を塗っても、浮いた橋桁の絵はすぐには変わらない**（本体は地面しか描き直さない。雪線が動くか、読み直すまで残る）。橋桁の雪の絵を撮るときは、塗ってから架ける（[記録](records/2026-12-27_river-bridge-snow.md)、#1356）。
 - 本体は 1 タイルも変わらなくても成功を返すので、塗れたかは画面で見る。塗るのは道具 `tool_set_climate`（矩形）。
 - 月は 0 始まり（0 = 1 月）。`world.get_time().month` で読める。本体の季節は月だけで決まり（OTRP の `simworld.cc` の `month_to_season`。`game.MONTH_TO_SEASON`）、スクリプトから季節を直に指定する手が無いので、目的の月まで早送りする。
@@ -922,6 +925,12 @@ python -X utf8 tools/checkmap.py --plan --version plan
 **撮り直すだけなら**、同じ `--version` で `--shots c1 c5` のように `c` の番号だけを渡す。保存データがあれば、置き直さずに撮る（置き方と開き直しの確かめもしない。撮るだけで終了コードは 0）。全 8 区画で約 4 分（送電線の区画を足す前）（2026-12-25、手元の PC）。区画の並びや pak を変えたら、出力のフォルダを消すか `--shots` なしで流して、保存データを作り直す。
 
 **夜の灯りを見る**なら、`--night --shots c6 c7` のように `c` の番号に `--night` を足す。保存データを開き直して夜に固定し、画面が暗いことを確かめてから、`shots_night/` に撮る（昼の `shots/` は残る。保存データが無ければ全部を作り直し、昼の画面は撮らない）。前の版と並べるときは、前の版の Release の検証マップの zip の `.sve` を `work/checkmap/<前の版>/` に置き、今の道具に `--version <前の版>` と `--pak <前の版の配布の zip を展開した pak256/>` を足して撮って、同じ名前の画像を左右に並べる（前の版のタグの道具には `--night` が無い。撮る位置は今の並びなので、組み合わせの区画の並びを変えた版との間ではずれる）。
+
+**作り直さずに撮る**（#1579）: `--reuse` を足すと、地図を作り直さず、一覧も保存データも書かず、保存データを開いて `--shots` の区画を撮る（番号を省くと全部）。パスを省くと `work/checkmap/<版>/` の保存データ、渡すとその `.sve`（名前に点を使わない。道具が作り直すフォルダ（`work/checkmap/shoot`・`dat`・`old`、`work/game`）の中の物は受けない）を開く。通行の向きは保存データのままで、`--drive left`（`left-signals` は信号も左、`right`）で切り替える。信号も左の保存データに `--drive left` を渡しても、信号は左のままで、置き場は `shots_left/`。画面は右側通行なら `shots/`、左側通行なら `shots_left/`（`--drive left-signals` は `shots_left_signals/`、夜は `shots_night…/`）に撮り、前の出力は残る。同じ置き場の同じ区画の画面だけは撮り直す。撮る位置は今の dat の並びなので、保存データを作ったときと同じ版・同じ `--prev` で流す。
+
+```
+python -X utf8 tools/checkmap.py --env <検証環境> --port <割り当てのポート> --version v0.20.0 --prev v0.19.0 --reuse --drive left --shots crossing 24
+```
 
 地図の中に名前の看板は立てない（[#1382](https://github.com/128-bit-net/pak256/issues/1382)）。どこに何があるかは、`index.tsv`（区画・番号 `no`・名前・訳・向き・座標 `x`・`y`、雪の側の x は `snow_x`）で引く。座標は物を置き始めるタイルで、物はそこから東と南にある（車両は停車場）。区画の始まりの座標は `index.md` の表にある。トンネルの中だけの道（`system_type` 64）は画面に写らないので、ゲームで地下表示に切り替えて見る。
 
