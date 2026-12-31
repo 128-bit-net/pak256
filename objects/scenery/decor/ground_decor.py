@@ -12,6 +12,7 @@
 同じ明るさを面ごとに掛ける。点で渡す物は、呼ぶ側が光を付けた色と地面の影を作る（坂の向きの明るさは stand が掛けるので、
 呼ぶ側は掛けない）。坂の面の割り方は objects/ground/temperate/draw_ground.py の lightmap と同じ。
 """
+import functools
 import os
 import sys
 
@@ -102,47 +103,71 @@ def shade(colour, height, ambient=0.64, soft=0.3):
     return colour * (ambient * SKY_TINT * sky[..., None] + (1 - ambient * SKY_TINT) * sun[..., None])
 
 
+def average(front, colour):
+    """細かい画素（CELL * SS 四方）ごとの、見えている点の番号 front（-1 は無し）と、点の色から、画面の画素の
+    (色の平均, 埋まった細かい画素の数) を作る。色は、足す順で小数の丸めが変わるので、左上から 1 行ずつ足す。"""
+    front = front.reshape(CELL, SS, CELL, SS).transpose(0, 2, 1, 3).reshape(CELL * CELL, SS * SS)
+    cover = np.count_nonzero(front >= 0, axis=1)
+    drawn = np.nonzero(cover)[0]
+    colour = np.concatenate((colour, np.zeros((1, 3))))  # 番号 -1（最後の行）は黒
+    total = np.zeros((len(drawn), 3))
+    for part in front[drawn].T:
+        total += np.take(colour, part, axis=0)      # colour[part] と同じ（速い）
+    rgb = np.zeros((CELL * CELL, 3))
+    rgb[drawn] = total / cover[drawn, None]
+    return rgb.reshape(CELL, CELL, 3), cover.reshape(CELL, CELL)
+
+
+BLOCK = 16                    # project がまとめて計算する奥行きの段の数（多くすると配列が CPU のキャッシュに入らず遅くなる）
+
+
+@functools.lru_cache(maxsize=1)
+def rays():
+    """project がたどる点。画面の列（細かい画素）ごとに、手前の端から奥の端まで。どの坂でも同じ。
+    返すのは BLOCK 段ごとの (s, u, v, 模様の升目の番号) の並びで、どれも (段, 列) の配列。"""
+    xs = (np.arange(CELL * SS) + 0.5) / SS
+    d = (xs - 128) / 128.0                              # u - v
+    lo, hi = np.abs(d), 2 - np.abs(d)                   # u + v の奥の端と手前の端
+    steps = int(2 * 64 * SS * 2) + 1
+    out = []
+    for start in range(0, steps, BLOCK):
+        k = np.arange(start, min(start + BLOCK, steps))[:, None]
+        s = hi - (hi - lo) * k / (steps - 1)
+        u = np.clip((s + d) / 2, 0, 1 - 1e-6)
+        v = np.clip((s - d) / 2, 0, 1 - 1e-6)
+        out.append((s, u, v, (v * N).astype(int) * N + (u * N).astype(int)))
+    return out
+
+
 def project(colour, height, slope):
     """光を付けた模様（色と高さ m）を、坂の形の 1 マスの絵にする。返すのは (色 H×W×3 の小数, 不透明かの面)。
 
     画面の列ごとに手前から奥へたどり、手前の点が隠していない行だけを塗る（高い所は奥の地面を隠し、升の奥の辺から上に出る）。
     """
-    xs = (np.arange(CELL * SS) + 0.5) / SS
-    d = (xs - 128) / 128.0                              # u - v
-    lo, hi = np.abs(d), 2 - np.abs(d)                   # u + v の奥の端と手前の端
-    steps = int(2 * 64 * SS * 2) + 1
-    out = np.zeros((CELL * SS, CELL * SS, 3))
-    done = np.zeros((CELL * SS, CELL * SS), bool)
-    ybuf = None
-    rows = np.arange(CELL * SS)[:, None]
-    for k in range(steps):
-        s = hi - (hi - lo) * k / (steps - 1)
-        u = np.clip((s + d) / 2, 0, 1 - 1e-6)
-        v = np.clip((s - d) / 2, 0, 1 - 1e-6)
+    size = CELL * SS
+    colour, lift = colour.reshape(-1, 3), height.ravel() * PX_UP * SS
+    front = np.full((size, size), -1, np.int32)         # 細かい画素ごとの、見えている点の番号
+    seen, total = [np.zeros((0, 3))], 0                 # 見えている点の色と、その数
+    edge = None                                         # 列ごとの、これまでに塗った一番上の行
+    for s, u, v, at in rays():
         g, gu, gv = faces(slope, u, v)
         ground_y = (128 + 64 * s - STEP * g) * SS
-        iu, iv = (u * N).astype(int), (v * N).astype(int)
-        top = ground_y - height[iv, iu] * PX_UP * SS
-        if ybuf is None:
-            ybuf = np.round(ground_y).astype(int)
-        t = np.clip(np.round(top).astype(int), 0, CELL * SS)
-        span = ybuf - t
-        cols = np.nonzero(span > 0)[0]
-        if not len(cols):
+        top = np.clip(np.round(ground_y - np.take(lift, at)).astype(int), 0, size)
+        if edge is None:
+            edge = np.minimum(np.round(ground_y[0]).astype(int), size)
+        ends = np.minimum.accumulate(np.concatenate((edge[None], top)), axis=0)
+        edge = ends[-1]
+        count = ends[:-1] - ends[1:]                    # 点ごとの、新しく塗る行の数
+        k, x = np.nonzero(count)
+        if not len(k):
             continue
-        c = np.clip(colour[iv[cols], iu[cols]] * light_factor(gu[cols], gv[cols])[:, None], 0, 255)
-        low = int(t[cols].min())
-        high = int(ybuf[cols].max())
-        block = rows[low:high]
-        mask = (block >= t[cols]) & (block < ybuf[cols])
-        r, j = np.nonzero(mask)
-        out[r + low, cols[j]] = c[j]
-        done[r + low, cols[j]] = True
-        ybuf = np.minimum(ybuf, t)
-    cover = done.reshape(CELL, SS, CELL, SS).sum((1, 3))
-    total = out.reshape(CELL, SS, CELL, SS, 3).sum((1, 3))
-    rgb = total / np.maximum(cover, 1)[..., None]
-    return rgb, cover
+        count = count[k, x]
+        seen.append(np.clip(np.take(colour, at[k, x], axis=0) * light_factor(gu[k, x], gv[k, x])[:, None], 0, 255))
+        j = np.repeat(np.arange(len(k)), count)         # 塗る細かい画素ごとの、点の番号
+        r = ends[k, x][j] - 1 - (np.arange(len(j)) - (np.cumsum(count) - count)[j])
+        front[r, x[j]] = j + total
+        total += len(k)
+    return average(front, np.concatenate(seen))
 
 
 def layers(colour, height, slope):
@@ -190,9 +215,9 @@ def cells(colour, height, fray=False):
         for s in SLOPES:
             sw, se, ne, nw = corners(s)
             for side, tilt in ((0, nw - sw), (1, ne - nw)):
-                xs = range(side * 128, side * 128 + 128)
-                up = np.array([[parts[s][2][spans[s][x][0] - k, x] if spans[s][x][0] >= k else False
-                                for k in range(1, REACH + 1)] for x in xs])
+                xs = np.arange(side * 128, side * 128 + 128)[:, None]
+                rows = spans[s][xs, 0] - np.arange(1, REACH + 1)
+                up = parts[s][2][np.maximum(rows, 0), xs] & (rows >= 0)
                 every[side, tilt] = every.get((side, tilt), True) & up
                 if s in ONE_STEP:
                     one[side, tilt] = one.get((side, tilt), True) & up
@@ -224,8 +249,9 @@ def sheet(pattern, light=lambda snow: {}, fray=False):
 
 # ---------------------------------------------------------------- 地面が透ける飾り（茂み・下草）
 
+@functools.lru_cache(maxsize=None)
 def ground_points(slope):
-    """画素ごとの、坂の地面の点 (u, v)（升の外は nan）。"""
+    """画素ごとの、坂の地面の点 (u, v)（升の外は nan）。覚えておいて使い回すので、書き換えられない配列で返す。"""
     centre = np.arange(CELL) + 0.5
     t = np.linspace(0, 1, 513)
     out = np.full((2, CELL, CELL), np.nan)
@@ -235,6 +261,7 @@ def ground_points(slope):
         y = 128 + 64 * s - STEP * faces(slope, u, v)[0]
         at = np.interp(centre, y, s, np.nan, np.nan)
         out[:, :, i] = (at + d) / 2, (at - d) / 2
+    out.flags.writeable = False
     return out
 
 
@@ -263,18 +290,26 @@ def stand(points, slope, solid=0.5):
     fx, fy = px + 0.5 - x, py + 0.5 - y
     reach = int(np.ceil(r.max()))
     size = CELL * SS
-    front = np.full(size * size, -1)                   # 細かい画素ごとの、一番手前の点の番号
+    # 塗る面は、まわりに 2 * reach の余白を付けて、点ごとにはみ出しを調べなくて済むようにする
+    n = np.nonzero((px >= -reach) & (px < size + reach) & (py >= -reach) & (py < size + reach))[0].astype(np.int32)
+    wide = size + 4 * reach
+    at = (py[n] + 2 * reach) * wide + px[n] + 2 * reach
+    fx, fy, r2 = fx[n], fy[n], r[n] ** 2
+    front = np.full(wide * wide, -1, np.int32)         # 細かい画素ごとの、一番手前の点の番号
+    rings = {}                                         # 点から届くのに要る半径の 2 乗 -> その位置 (i, j) の並び
     for j in range(-reach, reach + 1):
         for i in range(-reach, reach + 1):
-            cx, cy = px + i, py + j
-            hit = np.nonzero(((fx + i) ** 2 + (fy + j) ** 2 <= r ** 2) & (cx >= 0) & (cx < size) & (cy >= 0) & (cy < size))[0]
-            at = cy[hit] * size + cx[hit]
-            win = hit > front[at]
-            front[at[win]] = hit[win]                  # 同じ画素に重なれば、後の（手前の）点が残る
-    done = front >= 0
-    out = np.where(done[:, None], colour[front], 0)
-    cover = done.reshape(CELL, SS, CELL, SS).sum((1, 3))
-    rgb = out.reshape(CELL, SS, CELL, SS, 3).sum((1, 3)) / np.maximum(cover, 1)[..., None]
+            rings.setdefault(max(abs(i) - 0.5, 0) ** 2 + max(abs(j) - 0.5, 0) ** 2, []).append((i, j))
+    for need in sorted(rings):                         # 内側から。届かない小さい点を除きながら進む
+        keep = r2 >= need
+        n, at, fx, fy, r2 = n[keep], at[keep], fx[keep], fy[keep], r2[keep]
+        for i, j in rings[need]:
+            hit = np.nonzero((fx + i) ** 2 + (fy + j) ** 2 <= r2)[0]
+            to, who = at[hit] + j * wide + i, n[hit]
+            win = who > front[to]
+            front[to[win]] = who[win]                  # 同じ画素に重なれば、後の（手前の）点が残る
+    inside = slice(2 * reach, 2 * reach + size)
+    rgb, cover = average(front.reshape(wide, wide)[inside, inside], colour)
     return rgb, cover >= solid * SS * SS
 
 
