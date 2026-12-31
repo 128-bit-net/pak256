@@ -241,7 +241,7 @@ def make_icon(name, sheet, dat, found):
     px = out.load()
     for y in range(ICON):
         for x in range(ICON):
-            company = dat.get("obj") == "building" and px[x, y] in playercolor.PALETTE and px[x, y] == pic.getpixel((x, y))[:3]
+            company = dat.get("obj") in ("building", "way-object") and px[x, y] in playercolor.PALETTE and px[x, y] == pic.getpixel((x, y))[:3]
             if px[x, y] != CLEAR and not company:
                 px[x, y] = shape.rgba(*px[x, y])[:3]
     return out
