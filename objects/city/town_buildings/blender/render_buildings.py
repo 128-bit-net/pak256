@@ -1,4 +1,4 @@
-"""Blender で描く街の建物（役場・住宅・商業・工業・農家の 34 種）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
+"""Blender で描く街の建物（役場・住宅・商業・工業・農家の 37 種）の絵を書き出す（docs/blender-art.md・docs/buildings.md）。MIT License。
 
 このフォルダの <名前>.py（Blender の中で動くモデル）を tools/blender で描かせ、夏・冬の 2 枚並び（512x256。灯りのある物 LIT は、下に front の行を足す）を
 `objects/city/town_buildings/<名前>.png` に書く。高い事務所（CELLS）は 512 のセル（夏・冬で 1024 幅）で、足元は 256 の升を真ん中に置く。
@@ -35,7 +35,8 @@ KEYS = ("house_small", "office", "house_wide", "row_house", "workshop", "warehou
         "office_campanile", "office_slant",
         "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
         "shop_roadside", "shop_convenience", "workshop_vault", "farmhouse", "barn",
-        "house_porch", "house_annex", "house_veranda", "house_hip")
+        "house_porch", "house_annex", "house_veranda", "house_hip",
+        "workshop_prewar", "warehouse_prewar", "factory_prewar")
 SITE_GREYS = (20, 12)  # 敷地の舗装の灰色の段をそろえる幅（tools/greys.py）。れんがの照り返しで赤く寄る所（R−G 9 まで）も直るよう、建物より広い
 SEASONS = ("summer", "winter")  # 左 = 夏、右 = 冬（dat の backimage の添字 0 と 2）
 GREY_KEYS = ("house_small", "office", "row_house", "factory", "apartment", "shop", "store", "townhall", "townhall_2", "townhall_3",
@@ -50,7 +51,8 @@ LIT = {"office": 4, "shop": 1, "store": 1, "apartment": 1, "house_small": 1, "ho
        "office_campanile": 1, "office_slant": 1,
        "house_bungalow": 1, "house_dormer": 1, "house_garage": 1, "house_split_roof": 1, "house_flat_roof": 1, "house_solar": 1,
        "shop_roadside": 1, "shop_convenience": 1, "workshop_vault": 1, "farmhouse": 1, "barn": 1,
-       "house_porch": 1, "house_annex": 1, "house_veranda": 1, "house_hip": 1}
+       "house_porch": 1, "house_annex": 1, "house_veranda": 1, "house_hip": 1,
+       "workshop_prewar": 1, "warehouse_prewar": 1, "factory_prewar": 1}
 # 256 でないセルで描く物: {名前: セルの px}（モデルの CELL と同じ）
 CELLS = {"office_campanile": 512, "office_slant": 512, "townhall_2": 512, "townhall_3": 512}
 
@@ -60,9 +62,10 @@ TURNED = ("row_house", "house_small", "apartment_tile", "apartment_gable", "apar
           "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
           "shop_roadside", "shop_convenience", "workshop_vault", "workshop", "house_wide", "shop", "office",
           "office_brick", "office_stone", "store", "store_round", "store_terrace", "factory", "warehouse", "townhall",
-          "townhall_2", "townhall_3", "farmhouse", "barn", "house_porch", "house_annex", "house_veranda", "house_hip")
+          "townhall_2", "townhall_3", "farmhouse", "barn", "house_porch", "house_annex", "house_veranda", "house_hip",
+          "workshop_prewar", "warehouse_prewar", "factory_prewar")
 FOUR = ("shop", "office", "office_brick", "office_stone", "store", "store_round", "store_terrace", "factory", "warehouse", "townhall",
-        "townhall_2", "townhall_3", "farmhouse", "barn")   # 向きが 4 つだけ（dims 1,1,4。角の形を持たない。#1418・#1432・#1488）
+        "townhall_2", "townhall_3", "farmhouse", "barn", "warehouse_prewar", "factory_prewar")   # 向きが 4 つだけ（dims 1,1,4。角の形を持たない。#1418・#1432・#1488）
 
 
 def layouts_of(key):
