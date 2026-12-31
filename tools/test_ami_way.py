@@ -1893,6 +1893,14 @@ class HooksTest(unittest.TestCase):
             pair = [d for d in crossings if {d.get("waytype[0]"), d.get("waytype[1]")} == {"road", waytype}]
             self.assertLessEqual(min(int(d["intro_year"]) for d in pair), start, waytype)
             self.assertFalse([d["name"] for d in pair if int(d.get("retire_year", 2999)) < 2999 and "gate" not in d["name"]])
+            # 1950 年の境: 門は 1950 年より前、同じ道の今の踏切と土の道の踏切は 1950 年（#1676）
+            intro = {d["name"]: int(d["intro_year"]) for d in pair}
+            gates = [n for n in intro if "_crossing_gate_" in n]
+            self.assertEqual(len(gates), 3, waytype)
+            for n in gates:
+                self.assertLess(intro[n], 1950, n)
+                self.assertEqual(intro[n.replace("_gate_", "_")], 1950, n)
+            self.assertEqual([y for n, y in intro.items() if n.endswith("_road_dirt")], [1950], waytype)
             by_speed = {}
             for d in pair:
                 by_speed.setdefault((d["speed[0]"], d["speed[1]"]), []).append((d["name"], int(d["intro_year"])))
