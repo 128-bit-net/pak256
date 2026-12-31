@@ -7,8 +7,8 @@
 | 穀物の農場 | 脱穀場で唐竿（からざお）を打つ（`pak256_threshing.wav`） | 穀物を空けて袋を下ろす（雑音が続くので、蒸気の音に聞こえうる） |
 | 食品工場 | 缶詰の機械（`pak256_cannery.wav`） | 缶を煮る蒸し釜（蒸気が製油所・発電所の音と似る） |
 
-本番の 2 つの WAV は、聞き比べに使った物とバイト単位で同じ。ほかの WAV は変わらない。
+本番の 2 つの WAV は、聞き比べに使った物とバイト単位で同じ。ほかの WAV は変わらない。大きさは、ほかの産業の音と同じく最大値を 0.7 にそろえた（実効値は脱穀 -24.2dBFS・缶詰 -22.9dBFS で、ほかの産業の音の -25.8〜-15.0dBFS の中）。
 
 ## ゲームでの読み込み
 
-`sim-WinGDI64-OTRPv64_3_1.exe`（SHA256 `7c24527e…`）、`flat_512_left_v64`、このブランチで組んだ pak を、`sound="load"`・`front=True`・`-debug 3` で起動した。ログの `Successfully loaded sound` に `pak256_threshing.wav`・`pak256_cannery.wav`・`pak256_shop.wav` があり、`not found` は環境の音の名前だけだった。
+`sim-WinGDI64-OTRPv64_3_1.exe`（SHA256 `7c24527e…`）、`flat_512_left_v64`、このブランチで組んだ pak を、`sound="load"`・`front=True`・`-debug 3` で起動した。ログの `Successfully loaded sound` に `pak256_threshing.wav`・`pak256_cannery.wav`・`pak256_shop.wav` があり、`not found` は環境の音の名前だけだった。ゲームの中で鳴った音は、耳で聞いていない。
