@@ -112,6 +112,45 @@ class Tiles(unittest.TestCase):
         self.assertEqual(page_shot.part_name(os.path.join("d", "play.png"), 2), os.path.join("d", "play.part2.png"))
 
 
+class Shoot(unittest.TestCase):
+    def test_long_page_writes_parts_with_clip_offsets(self):
+        clips = []
+
+        class FakeCdp:
+            events = []
+
+            def __init__(self, ws):
+                pass
+
+            def call(self, method, **params):
+                if method == "Runtime.evaluate":
+                    return {"result": {"value": json.dumps({"bad": [], "height": 17800, "count": 0})}}
+                if method == "Page.captureScreenshot":
+                    clips.append((params["clip"]["y"], params["clip"]["height"]))
+                    return {"data": "eA=="}
+                return {}
+
+            def wait_event(self, name, timeout):
+                return {}
+
+            def close(self):
+                pass
+
+        class Pages:
+            def new_page(self):
+                return "ws://x"
+
+        saved = (page_shot.Cdp, page_shot.check_status)
+        page_shot.Cdp, page_shot.check_status = FakeCdp, lambda events, url: 200
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                page_shot.shoot(Pages(), "u", os.path.join(d, "play.png"), 390)
+                self.assertEqual(sorted(os.listdir(d)), ["play.part1.png", "play.part2.png"])
+        finally:
+            page_shot.Cdp, page_shot.check_status = saved
+        self.assertEqual(clips, [(0, 16000), (16000, 1800)])
+
+
 class Status(unittest.TestCase):
     @staticmethod
     def ev(status, kind="Document"):
