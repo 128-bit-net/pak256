@@ -158,6 +158,16 @@ ALLOWED = {
     "objects/signal/narrow_signal/narrow_presignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/narrow_signal/narrow_prioritysignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/narrow_signal/narrow_signal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/narrow_semaphore/narrow_semaphore.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/narrow_semaphore/narrow_semaphore_choosesignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/narrow_semaphore/narrow_semaphore_longblocksignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/narrow_semaphore/narrow_semaphore_presignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/narrow_semaphore/narrow_semaphore_prioritysignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/wide_semaphore/wide_semaphore.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/wide_semaphore/wide_semaphore_choosesignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/wide_semaphore/wide_semaphore_longblocksignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/wide_semaphore/wide_semaphore_presignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
+    "objects/signal/wide_semaphore/wide_semaphore_prioritysignal.png": (0x01DD01, 0xFF211D, 0xFFFF53),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/rail_semaphore/rail_semaphore.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/rail_semaphore/rail_semaphore_choosesignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）
     "objects/signal/rail_semaphore/rail_semaphore_longblocksignal.png": (0x01DD01, 0xFF211D),  # 点いた灯（夜も同じ色で光る。#964）

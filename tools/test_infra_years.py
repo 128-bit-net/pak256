@@ -1,4 +1,4 @@
-"""インフラの登場年の順の検査（#1646）。MIT License。
+"""インフラの登場年の順の検査（#1646・#1674）。MIT License。
 
 架線は、同じ道の電気の動力車より後にしない。本体の AI は架線の登場年を見ずに架線を選ぶので、
 車両が先だと AI が張る架線が無い（docs/records/2026-12-31_infra-intro-years.md の 4 章）。
@@ -36,6 +36,26 @@ class CatenaryYearTest(unittest.TestCase):
         for way, year in first.items():
             self.assertIn(way, wires, "電気の動力車がある道に架線が無い")
             self.assertLessEqual(wires[way], year, way)
+
+
+class SignalYearTest(unittest.TestCase):
+    def test_every_kind_is_buyable_from_1900(self):
+        """線路・狭軌・広軌の 5 種の信号は、1900 年からどの年にも建てられる物がある（#1674。色灯式は 1950 年からで、その前は腕木式）。"""
+        spans = {}
+        for t in read("objects/signal/*/*.yaml"):
+            kind = tuple(k for k in ("is_signal", "is_presignal", "is_prioritysignal", "is_longblocksignal", "free_route")
+                         if value(t, k) == "1")
+            if not kind or value(t, "waytype") not in ("track", "narrowgauge_track", "maglev_track"):
+                continue
+            retire = value(t, "retire_year")
+            spans.setdefault((value(t, "waytype"), kind), []).append((int(value(t, "intro_year")), int(retire or 9999)))
+        self.assertEqual(len(spans), 15, spans)
+        for key, found in spans.items():
+            reach = 1900
+            for intro, retire in sorted(found):
+                self.assertLessEqual(intro, reach, (key, found))
+                reach = max(reach, retire)
+            self.assertEqual(reach, 9999, (key, found))
 
 
 class AirportWayYearTest(unittest.TestCase):

@@ -83,6 +83,8 @@ KINDS = {
 # 形ごとの登場年と引退年（ゲームの中の区切り。引退なしは None）
 LIGHT = {"shape": "light", "intro": 1950, "retire": None}
 ARM = {"shape": "arm", "intro": 1900, "retire": 1960}
+# 狭軌・広軌の腕木式は引退しない（#1674。色灯式が出る 1950 年より前はこれしか無く、後も残せるように引退を付けない）
+ARM_KEPT = {**ARM, "retire": None}
 # side は直線の線路の中心（c = 0.5）から柱までの距離（タイル）。offset_left は上の説明。bg は道具の絵の地の色。
 RAIL = {"waytype": "track", "side": 0.18, "offset_left": 6, "bg": (84, 104, 134)}
 TRAM = {"waytype": "tram_track", "side": 9.4 / 26.4, "offset_left": 11, "bg": (126, 90, 134)}
@@ -111,17 +113,17 @@ SIGNALS = (
     _spec("rail_semaphore", "rail_semaphore_choosesignal", "choose", RAIL, ARM, "線路の選択信号（腕木式）"),
     _spec("tram_signal", "tram_signal", "block", TRAM, {**LIGHT, "intro": 1900}, "路面電車の閉塞信号"),
     _spec("monorail_signal", "monorail_signal", "block", MONORAIL, {**LIGHT, "intro": 1930}, "モノレールの閉塞信号"),
-    _spec("narrow_signal", "narrow_signal", "block", NARROW, {**LIGHT, "intro": 1900}, "狭軌の閉塞信号"),
-    _spec("wide_signal", "wide_signal", "block", WIDE, {**LIGHT, "intro": 1900}, "広軌の閉塞信号"),
+    _spec("narrow_signal", "narrow_signal", "block", NARROW, LIGHT, "狭軌の閉塞信号（色灯式）"),
+    _spec("wide_signal", "wide_signal", "block", WIDE, LIGHT, "広軌の閉塞信号（色灯式）"),
 )
 
 
 def _other_tracks():
-    """モノレール・狭軌・広軌の閉塞以外の信号と標識、4 つの軌道の一方通行の標識（#1279）。モノレールは 1930 年から（#1646）、ほかは 1900 年から。引退しない。"""
+    """モノレール・狭軌・広軌の閉塞以外の信号と標識、4 つの軌道の一方通行の標識（#1279）。モノレールは 1930 年から（#1646）。狭軌・広軌の色灯式は線路と同じ 1950 年から（#1674）、標識は 1900 年から。引退しない。"""
     out = []
     for prefix, place, label in (("monorail", MONORAIL, "モノレール"), ("narrow", NARROW, "狭軌"), ("wide", WIDE, "広軌")):
         year = 1930 if prefix == "monorail" else 1900
-        light = {**LIGHT, "intro": year}
+        light = {**LIGHT, "intro": 1930 if prefix == "monorail" else LIGHT["intro"]}
         for suffix, kind, ja in (("presignal", "pre", "先行信号"), ("prioritysignal", "priority", "優先信号"),
                                  ("longblocksignal", "long", "長閉塞信号"), ("choosesignal", "choose", "選択信号")):
             out.append(_spec(f"{prefix}_signal", f"{prefix}_{suffix}", kind, place, light, f"{label}の{ja}"))
@@ -135,6 +137,18 @@ def _other_tracks():
 
 
 SIGNALS += _other_tracks()
+
+
+def _arm_tracks():
+    """狭軌・広軌の腕木式の 5 種（#1674）。形・位置・値は線路の腕木式と同じで、引退しない。"""
+    return tuple(_spec(f"{prefix}_semaphore", f"{prefix}_semaphore{suffix}", kind, place, ARM_KEPT, f"{label}の{ja}（腕木式）")
+                 for prefix, place, label in (("narrow", NARROW, "狭軌"), ("wide", WIDE, "広軌"))
+                 for suffix, kind, ja in (("", "block", "閉塞信号"), ("_presignal", "pre", "先行信号"),
+                                          ("_prioritysignal", "priority", "優先信号"),
+                                          ("_longblocksignal", "long", "長閉塞信号"), ("_choosesignal", "choose", "選択信号")))
+
+
+SIGNALS += _arm_tracks()
 
 
 # ---- 道具の絵の元 ----
