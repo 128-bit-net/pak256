@@ -62,7 +62,7 @@ KINDS = {"road": ("profile",), "track": ("drop",), "elevated": ("drop", "pier", 
          "tram": (), "tram_catenary": ("pole_shift",), "catenary": ("drop", "pole_shift"),
          "crossing": ("ways",), "canal_crossing": ("ways",), "rail_crossing": ("ways",)}
 # 踏切。ways は交わる 2 つの道の物のフォルダ（way.json からの相対。dat の waytype[0]・waytype[1] の順）。
-# rail_crossing は狭軌 × 標準軌の直角の交差（絵は下の標準軌のレールだけ。道路の下地を写さないので、控えの .road_cells.txt は無い。
+# rail_crossing は線路どうしの直角の交差（絵は下の道 ways[0] のレールだけ。道路の下地を写さないので、控えの .road_cells.txt は無い。
 # way.json に road_below がある踏切も同じ。#1638）
 CROSSING_KINDS = ("crossing", "canal_crossing", "rail_crossing")
 # 車庫の base（AMI の車庫の名前）。車庫の形の種類は名前の中ほど（ami_<種類>_depot）
