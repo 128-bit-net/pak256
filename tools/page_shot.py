@@ -1,6 +1,7 @@
 """組んだサイト（`vitepress preview`）のページ全体を撮る道具（docs/layout.md の「サイトのページ全体を撮る」）。MIT License。
 
 Edge の headless を DevTools プロトコルで操り、ページの高さを測って、下端が切れない PNG にする。
+16000px を超えるページは、上から分けて <名前>.part1.png・<名前>.part2.png … に撮る。
 画像が全部読み込まれてから撮り、読み込めなかった画像があれば、その URL を出して失敗にする。
 使い終わった Edge は、自分で起動した PID の木ごと閉じる。標準ライブラリだけで動く（Windows。Edge が要る）。
 
@@ -14,6 +15,7 @@ Edge の headless を DevTools プロトコルで操り、ページの高さを�
 """
 import argparse
 import base64
+import glob
 import json
 import os
 import re
@@ -33,7 +35,8 @@ EDGE = [
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
 ]
 HEIGHT0 = 900  # 測る前の窓の高さ
-MAX_HEIGHT = 16000  # 撮れる高さの上限（Chromium の描画面の大きさに近い値。超えるページは失敗にする。切れた絵を成功と見誤らない）
+TILE_HEIGHT = 16000  # 1 枚に撮る高さの上限（Chromium の描画面の大きさに近い値。超えるページは分けて撮る）
+MAX_HEIGHT = 96000  # ページの高さの上限（これを超えるのは読み違いとみなして失敗にする）
 LOAD_TIMEOUT = 60  # 読み込みを待つ秒
 START_TIMEOUT = 30  # Edge の起動を待つ秒
 
@@ -90,6 +93,17 @@ def check_probe(raw, url, max_height=MAX_HEIGHT):
     if not 0 < r["height"] <= max_height:
         raise RuntimeError(f"ページの高さが撮れる範囲でない: {r['height']}px（{url}。上限 {max_height}px）")
     return r["height"]
+
+
+def tiles(height, tile=TILE_HEIGHT):
+    """高さを上から tile ごとに分けた (y, 高さ) の一覧。"""
+    return [(y, min(tile, height - y)) for y in range(0, height, tile)]
+
+
+def part_name(out, n):
+    """分けて撮るときの n 枚目の名前（a.png → a.part1.png）。"""
+    stem, ext = os.path.splitext(out)
+    return f"{stem}.part{n}{ext}"
 
 
 def check_status(events, url):
@@ -311,13 +325,17 @@ def shoot(browser, url, out, width):
             raise RuntimeError(f"ページを調べられない: {probe['exceptionDetails'].get('text')}")
         height = check_probe(probe["result"]["value"], url)
         # 画像が揃うとレイアウトが変わることがあるので、高さは揃った後のものを使い、窓もその高さにする
-        cdp.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
-        shot = cdp.call("Page.captureScreenshot", format="png", fromSurface=True, captureBeyondViewport=True,
-                        clip={"x": 0, "y": 0, "width": width, "height": height, "scale": 1})
+        cdp.call("Emulation.setDeviceMetricsOverride", width=width, height=min(height, TILE_HEIGHT),
+                 deviceScaleFactor=1, mobile=False)
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-        with open(out, "wb") as f:
-            f.write(base64.b64decode(shot["data"]))
-        print(f"[page_shot] {out}  {width}x{height}", flush=True)
+        parts = tiles(height)
+        for n, (y, h) in enumerate(parts, 1):
+            shot = cdp.call("Page.captureScreenshot", format="png", fromSurface=True, captureBeyondViewport=True,
+                            clip={"x": 0, "y": y, "width": width, "height": h, "scale": 1})
+            path = out if len(parts) == 1 else part_name(out, n)
+            with open(path, "wb") as f:
+                f.write(base64.b64decode(shot["data"]))
+            print(f"[page_shot] {path}  {width}x{h}（上から {y}px）", flush=True)
     finally:
         cdp.close()
 
@@ -341,8 +359,10 @@ def run(jobs, width, browser=None, shooter=None):
     """全ページを撮り、撮れなかった URL の一覧を返す（1 ページの失敗で残りを止めない）。"""
     shooter = shooter or shoot
     for _, o in jobs:  # 古い物で成功と見誤らない
-        if os.path.isfile(o):
-            os.remove(o)
+        stem, ext = os.path.splitext(o)
+        for old in [o] + glob.glob(glob.escape(stem) + ".part*" + ext):
+            if os.path.isfile(old):
+                os.remove(old)
     failed = []
     with (browser or Browser()) as b:
         for url, o in jobs:
