@@ -1215,6 +1215,7 @@ def canal_crossing(name):
 
         return draw
     check_water = water_from_way(canal + ".png")
+    check_deck = ami_way_crossing.deck_cells(R.canal_crossing_sheet) if "look" in SPEC else lambda: None  # 道の絵の代わりに橋の床（#1657）
     # AMI の桁の縁の塗り直し（_paint_deck_edge。#1297）は、列ごとにいちばん近い道路の画素の色を写すので、256 では縁の白線と舗装が
     # 交互に写って手前の面が縦じまになる。pak256 は塗らず、前の絵（暗い縁）のままにする
     painted = []
@@ -1225,6 +1226,7 @@ def canal_crossing(name):
         if not painted:
             raise SystemExit("[ami_way] 跳ね橋の桁の縁の塗り直しを止める差し替えが当たらない（AMI の _paint_deck_edge の呼び方が変わった）")
         check_water()
+        check_deck()
 
     return draw_road
 

@@ -317,13 +317,13 @@ class Crossing:
 
 
 # ---------------------------------------------------------------- 運河の跳ね橋
-LEAF_RGB = (0.0252, 0.0252, 0.0252)  # 起こした桁の路面の、描いた後の色（線形）。わだちと同じ明るさの段（8 段きざみの 5）。道路と同じ 6 だと、折れ目が見えない
+LEAF_RGB = (0.0976, 0.0976, 0.0976)  # 起こした桁の路面の、描いた後の色（線形。画面で 88）。下りた床（96）より 1 段暗くして、折れ目が見えるようにする
 # railing は欄干、girder は縁の桁、thick は欄干の太さ（m。道路は欄干が低いので、太くすると手すりの間が埋まる）
 DRAWBRIDGES = {"concrete": dict(railing=grey(0.56), girder=(0.10, 0.165, 0.225), thick={"road": 0.16, "rail": 0.28})}
 
 
 def leaf_face():
-    """起こした桁の路面の材質。立つと、日の当たる向きは道路より明るく、陰の向きは黒く見えるので、光によらず、道路のわだちと同じ色に描く（#988）"""
+    """起こした桁の路面の材質。立つと、日の当たる向きは道路より明るく、陰の向きは黒く見えるので、光によらず同じ色に描く（#988。色は下りた床に合わせる。#1657）"""
     import bpy
     name = "pak256_surface_leaf"
     found = bpy.data.materials.get(name)
@@ -339,9 +339,85 @@ def leaf_face():
     return m
 
 
+DECK = 96        # 道路の橋の床の明るさ（昼）。石畳の道の平均（約 97）に合わせる（#1657）
+DECK_GRAIN = 8   # 粒の濃淡（8 段きざみの 1 段）
+DECK_SEAM_STEP, DECK_SEAM_W = 3.3, 0.14  # 鋼板の合わせ目の間隔と太さ（タイル 1 辺 = 10）
+DECK_JOINT_FROM, DECK_JOINT = 4.82, 128  # 床の両端の伸縮装置（道と床の切り替わる所）の内側の端と明るさ
+DECK_SNOW = 232  # 雪の色（道の雪の絵の濃さに合わせて混ぜる）
+
+
+def deck_texture(shape, way_dir):
+    """道路の跳ね橋の床（鋼板に薄い舗装。白線なし）。道の種類によらず同じ床にする（橋は速さで選ばれ、道を見分けられない。#1657）。
+    タイルの座標（タイル 1 辺 = 10）は drawbridge_track と同じ換算で、道路のセルの中心の行は shape の半分より 1px 上"""
+    h, w = shape
+    py, px = np.mgrid[0:h, 0:w]
+    sx, sy = px + 0.5 - w / 2, py + 0.5 - (h / 2 - 1)
+    x, y = (sx / 12.8 + sy / 6.4) / 2, (sy / 6.4 - sx / 12.8) / 2
+    s = y if way_dir == "ns" else x  # 道に沿う向き
+    deck = np.full(shape, DECK, np.int16)
+    cx, cy = px // 2, py // 2
+    mix = ((cx * 73856093) ^ (cy * 19349663)) % 997  # 2px の粒。位置だけで決め、描くたびに同じにする
+    deck[mix < 120] = DECK - DECK_GRAIN
+    deck[mix > 900] = DECK + DECK_GRAIN
+    deck[(s % DECK_SEAM_STEP) < DECK_SEAM_W] = DECK - 2 * DECK_GRAIN
+    deck[s > DECK_JOINT_FROM] = DECK_JOINT  # 手前の端だけ。奥の端は deck_cells が埋めた帯の外へ描く
+    return deck
+
+
+def deck_cells(func):
+    """差し替え: 道路の橋が写す道路のセル（_road_cell）の色を、橋の床（deck_texture）に替える。形（不透明な画素）は道のセルのまま。
+    雪のセルは、夏のセルより明るい分（道の雪の付き方）だけ白を混ぜる。
+    奥の端の継ぎ目の板は、AMI が奥の辺の外を手前の画素で埋める帯（_fill_far_edge）の、いちばん外の 2px に描く
+    （セルに描くと帯の内側に残り、奥だけ縁が二重に見える）。返す関数は当たったことを確かめる。"""
+    done = set()
+    fill = func.__globals__["_fill_far_edge"]
+
+    def far_edge(img, way_dir, road=None):
+        out = fill(img, way_dir, road)
+        if road is None:
+            return out
+        filled = (img[..., 3] == 0) & (out[..., 3] > 0)
+        outer = filled & ~np.roll(filled, 2, axis=0)
+        now = out[outer][:, :3].astype(np.float32).mean(-1)
+        snow_left = np.clip((DECK_SNOW - now) / (DECK_SNOW - DECK), 0, 1)  # 雪の積もった分は板も白いまま
+        joint = np.round((now + (DECK_JOINT - DECK) * snow_left) / DECK_GRAIN) * DECK_GRAIN
+        out[..., :3][outer] = joint[:, None].astype(out.dtype)
+        done.add("far")
+        return out
+
+    original = func.__globals__["_road_cell"]
+
+    def cell(path, row, col, stamp=None):
+        pixels = original(path, row, col, stamp)
+        if col not in (2, 3) or "_road_" not in os.path.basename(path):
+            return pixels
+        snow = row >= 4
+        way_dir = "ns" if col == 2 else "ew"
+        deck = deck_texture(pixels.shape[:2], way_dir).astype(np.float32)
+        if snow:
+            summer = original(path, row - 4, col, [])[..., :3].astype(np.float32).mean(-1)
+            now = pixels[..., :3].astype(np.float32).mean(-1)
+            weight = np.clip((now - summer) / np.maximum(DECK_SNOW - summer, 1), 0, 1)
+            deck = deck + weight * (DECK_SNOW - deck)
+        deck = (np.round(deck / DECK_GRAIN) * DECK_GRAIN).astype(pixels.dtype)
+        pixels = pixels.copy()
+        pixels[..., :3] = deck[..., None]
+        done.add((way_dir, snow))
+        return pixels
+
+    func.__globals__["_road_cell"] = cell
+    func.__globals__["_fill_far_edge"] = far_edge
+
+    def check():
+        if len(done) != 5:  # 夏と雪 × 2 向きのセルと、奥の端
+            raise SystemExit(f"[ami_way] 道路の跳ね橋の床の差し替えが当たらない: {sorted(map(str, done))}")
+
+    return check
+
+
 def drawbridge(func, look, road):
-    """跳ね橋の部品の差し替え。形（床の幅・桁の軸・欄干の高さ）は AMI の値のまま、線路の欄干を画面で 2px の太さにし、跳ね上げた桁の裏に横桁と縦桁、
-    道路の桁の表に白線を描く。func は canal_crossing_sheet。返すのは func に渡す引数。"""
+    """跳ね橋の部品の差し替え。形（床の幅・桁の軸・欄干の高さ）は AMI の値のまま、線路の欄干を画面で 2px の太さにし、跳ね上げた桁の裏に横桁と縦桁を描く。
+    道路の橋は、写す道路の絵の代わりに deck_cells の床にする（白線は描かない）。func は canal_crossing_sheet。返すのは func に渡す引数。"""
     if look not in DRAWBRIDGES:
         raise SystemExit(f"[ami_way] 跳ね橋の look は {'・'.join(DRAWBRIDGES)}: {look}")
     s, look = func.__globals__, DRAWBRIDGES[look]
@@ -360,7 +436,7 @@ def drawbridge(func, look, road):
         return img
 
     s["_layer"] = layer
-    return dict(cut_edges=True, under_grid=True, face_lines=road, railing_rgb=look["railing"], girder_rgb=look["girder"])
+    return dict(cut_edges=True, under_grid=True, railing_rgb=look["railing"], girder_rgb=look["girder"])
 
 
 # ---------------------------------------------------------------- 架線の柱

@@ -531,7 +531,7 @@ class CommittedPavementTest(unittest.TestCase):
                 self.assertLess(found.get(ami_way_hooks.RED_AT_NIGHT, 0), sum(found.values()) * 0.01)
 
     def test_raised_leaf(self):
-        """起こした跳ね橋の路面が、粒の無い 5 の段（閉じた道の地より 1 段暗い。白線・欄干・桁を除いて、いちばん多い色）"""
+        """起こした跳ね橋の路面が、粒の無い 11 の段（下りた床 96 より 1 段暗い 88。欄干・桁を除いて、いちばん多い色）"""
         for road in ("city", "inter"):
             name = f"pak256_crossing_road_{road}_canal"
             with Image.open(os.path.join(ROOT, "infra", "crossing", name, name + ".png")) as image:
@@ -539,7 +539,18 @@ class CommittedPavementTest(unittest.TestCase):
             for row, col in ((1, 1), (1, 3), (3, 1), (3, 3)):  # 手前の桁（夏・雪 × 2 向き）
                 cell = sheet.crop((col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL))
                 top = max((n, c) for n, c in cell.getcolors(CELL * CELL) if c != CLEAR)[1]
-                self.assertEqual([v >> 3 for v in top], [5, 5, 5], (name, row, col))
+                self.assertEqual([v >> 3 for v in top], [11, 11, 11], (name, row, col))
+
+    def test_lowered_deck(self):
+        """下りた跳ね橋の床は道の種類によらない灰色（夏は 96 の 12 の段がいちばん多く、白線が無い。#1657）"""
+        for road in ("city", "inter"):
+            name = f"pak256_crossing_road_{road}_canal"
+            with Image.open(os.path.join(ROOT, "infra", "crossing", name, name + ".png")) as image:
+                sheet = image.convert("RGB")
+            for col in (0, 2):  # 奥の絵の下りた床（南北・東西）
+                colors = [(n, c) for n, c in sheet.crop((col * CELL, 0, (col + 1) * CELL, CELL)).getcolors(CELL * CELL) if c != CLEAR]
+                self.assertEqual(max(colors)[1], (96, 96, 96), (name, col))
+                self.assertEqual(sum(n for n, c in colors if min(c) > 200), 0, (name, col))
 
     def test_canal_water_is_as_bright_on_slopes(self):
         """運河の水面は、坂（橋の端も）の途中でも平らな升と同じ明るさ（違うと、坂の上と下の境が線に見える。#1276）"""
