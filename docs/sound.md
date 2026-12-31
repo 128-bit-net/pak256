@@ -35,7 +35,14 @@
 | `pak256_gas_station.wav` | `pak256_gas_station_1930`・`pak256_gas_station` | 呼び鈴と給油ポンプ |
 | `pak256_steel_mill.wav` | `pak256_steel_mill` | 鍛造の槌と炉の唸り |
 
-産業は全部、`sound` と `sound_interval` を持つ（`tools/test_sounds.py` が確かめる）。
+産業は、下の 4 つを除いて全部、`sound` と `sound_interval` を持つ。食品の産業は、合う音がまだ無いので付けていない（#1603）。音を合成して足すときは、この一覧から外す（`tools/test_sounds.py` は、産業のうち音の無い物がこの一覧と同じであることを確かめる）。
+
+<!-- no-sound-factories -->
+- `pak256_grain_farm`（穀物の農場）
+- `pak256_food_factory`（食品工場）
+- `pak256_food_store_1900`（食料品店。1960 年まで）
+- `pak256_food_store`（食料品店。1960 年から）
+<!-- /no-sound-factories -->
 
 音を付けない車両は、動力の無い物（表の `power: 0`。先頭にならない付随車・郵便車・貨車）で、停留所から発車しないため。
 

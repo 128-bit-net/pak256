@@ -1,7 +1,7 @@
 """Blender で描く雑貨の荷馬車（pak256_horse_goods_wagon）の絵を書き出す（docs/blender-art.md・docs/vehicles.md。#1456）。MIT License。
 
-同じフォルダの horse_goods_wagon.py（Blender の中で動くモデル）を 2 行（空・雑貨）× 8 方向描かせ、`--out`（既定は
-objects/vehicle/road/horse_goods_wagon/）の horse_goods_wagon.png（2048x512 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。
+同じフォルダの horse_goods_wagon.py（Blender の中で動くモデル）を 3 行（空・Moebel・canned_food）× 8 方向描かせ、`--out`（既定は
+objects/vehicle/road/horse_goods_wagon/）の horse_goods_wagon.png（2048x768 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。
 表（horse_goods_wagon.yaml）は objects/vehicle/road/draw_vehicles.py が書く（このスクリプトは書かない）。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH）:
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import render  # noqa: E402
 
-ROWS = ("empty", "Moebel")
+ROWS = ("empty", "Moebel", "canned_food")
 
 
 def main(argv=None):

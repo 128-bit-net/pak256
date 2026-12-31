@@ -1,4 +1,4 @@
-"""Blender で描く車両の、ばら積み（分類 2: 石炭・鉄鉱石）の積み荷の材質と山（#1185）。MIT License。
+"""Blender で描く車両の、ばら積み（分類 2: 石炭・鉄鉱石・穀物）の積み荷の材質と山（#1185・#1607）。MIT License。
 
 `blender -b -P tools/blender/run.py -- ...` の中だけで読み込む（bpy が要る。モデルは `from bulk_loads import ...`）。
 線路（標準軌・狭軌・モノレール）・道路・船が共有する。シートの行の名前 = 貨物の名前で、並びは tools/vehicle_art.py の BULK_TYPES（表の freight_types）。
@@ -9,16 +9,42 @@
 from common import mat
 from road_vehicle_parts import mound
 
+def kernels(rgb, cell, tones):
+    """粒の散らし（mat の base_node）: cell（m）の升ごとに、色 rgb に倍率を掛ける。tones = ((割合の始まり, 倍率), ...)"""
+    def node(N, L, tc, sep):
+        vo = N.new("ShaderNodeTexVoronoi")
+        vo.inputs["Scale"].default_value = 1 / cell
+        L.new(tc.outputs["Object"], vo.inputs["Vector"])
+        pick = N.new("ShaderNodeSeparateColor")
+        L.new(vo.outputs["Color"], pick.inputs[0])
+        ramp = N.new("ShaderNodeValToRGB")
+        ramp.color_ramp.interpolation = "CONSTANT"
+        els = ramp.color_ramp.elements
+        while len(els) < len(tones):
+            els.new(0.5)
+        for el, (pos, gain) in zip(els, tones):
+            el.position = pos
+            el.color = (*(min(1.0, c * gain) for c in rgb), 1)
+        L.new(pick.outputs[0], ramp.inputs["Fac"])
+        return ramp.outputs["Color"]
+    return node
+
+
+# 穀物は黄金色に、粒（0.17m の升）の明暗を散らす。色は食品工場の荷受けの山の材質（0.690, 0.430, 0.105）より少し濃い（#1607）
+GOLD = (0.660, 0.375, 0.075)
+
 # 貨物の名前: (材質の名前の後ろ, 色（Blender の線形）, 残りの材質の値)
 # 鉱石は、2 代目の石炭のトラックの赤茶の荷台（tr60_dump）と分かれるように、鉱山の山（parts_steel.py の ORE）より暗く赤い
 BULK = {
     "Kohle": ("coal", (0.006, 0.006, 0.007), dict(rough=0.5, spec=0.35, noise=(30.0, 0.5), bump=(25, 0.8))),
     "Eisenerz": ("ore", (0.19, 0.036, 0.020), dict(rough=0.95, spec=0.08, noise=(9.0, 0.35), bump=(22, 0.8))),
+    "grain": ("grain", GOLD, dict(rough=0.95, spec=0.08, noise=(1.6, 0.10), bump=(16, 0.7),
+                                  base_node=kernels(GOLD, 0.17, ((0.0, 0.76), (0.20, 1.0), (0.78, 1.30))))),
 }
 
 
 def bulk_mat(prefix, row):
-    """貨物 row の積み荷の材質（名前は <prefix>_coal・<prefix>_ore）"""
+    """貨物 row の積み荷の材質（名前は <prefix>_coal・<prefix>_ore・<prefix>_grain）"""
     suffix, rgb, kw = BULK[row]
     return mat(f"{prefix}_{suffix}", rgb, **kw)
 

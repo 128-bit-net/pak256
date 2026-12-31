@@ -64,6 +64,7 @@ class SmokeTest(unittest.TestCase):
             "refinery": "pak256_smoke_chimney",
             "sawmill": "pak256_smoke_chimney",
             "steel_mill": "pak256_smoke_chimney",
+            "food_factory": "pak256_smoke_chimney",
             "railcar": "pak256_smoke_diesel",
             "railcar_2": "pak256_smoke_diesel",
             "diesel_loco": "pak256_smoke_diesel",

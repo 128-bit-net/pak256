@@ -73,7 +73,7 @@ COAL_EMPTY = (
     (0.0, 0.06, 0.0, 1.0, _CZ, COAL_TOP, COAL_BODY, "wall"), (0.94, 1.0, 0.0, 1.0, _CZ, COAL_TOP, COAL_BODY, "wall"),
     (0.06, 0.94, 0.0, 0.06, _CZ, COAL_TOP, COAL_BODY, "wall"), (0.06, 0.94, 0.94, 1.0, _CZ, COAL_TOP, COAL_BODY, "wall"),
 )
-COAL_ROWS = (COAL_EMPTY, *(COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, _CZ + _SLAB, COAL_TOP + 0.15, color, "load"),) for color in (dv.COAL[5], dv.ORE[5])))
+COAL_ROWS = (COAL_EMPTY, *(COAL_EMPTY + ((0.08, 0.92, 0.1, 0.9, _CZ + _SLAB, COAL_TOP + 0.15, color, "load"),) for color in (dv.COAL[5], dv.ORE[5], dv.GRAIN[5])))
 
 # タンク車（#1087）: 台枠・横に倒した円筒（角が空くので、上ほど幅を狭めた箱を重ねる）・上のドームと手すり。積み荷は見えないので 1 行
 OIL_Z, OIL_TOP = 0.92, 3.6  # 台枠の下面と、手すりの上
@@ -111,6 +111,7 @@ MIX_ROWS = (
                  (0.37, 0.64, 0.17, 0.83, _MZ, _MZ + 0.7, dv.MIX_LOAD[1][5], "load"),
                  (0.67, 0.94, 0.14, 0.86, _MZ, _MZ + 1.1, dv.MIX_LOAD[2][5], "load")),
 )
+MIX_ROWS = (*MIX_ROWS, MIX_ROWS[1])  # 空・家具・加工食品の箱（家具の範囲と高さまで。#1607）
 
 # 蒸気機関車（炭水車を含む 1 両）: 前（t=0）から煙室・ボイラー・運転室・炭水車。箱を組んだ物（貨車と同じ組み方）。
 # 位置は車体の長さ・幅の 0〜1、高さは m。煙突・ドーム・石炭の山・動輪（横の黒い円盤の代わりの薄い箱）で蒸気機関車に読ませる。
@@ -405,7 +406,7 @@ VEHICLES = [
         "name": "pak256_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "混載用の貨車", "style": "wagon",
         "real_length_m": 13.2, "standards": "混載用の貨車",
         "width_m": 2.2, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.8,
-        "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS,
+        "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS, "freight_types": vehicle_art.PIECE_TYPES,
         "payload": 20, "power": 0, "speed": 90, "gear": 100, "weight": 16,
         "cost": 999000, "runningcost": 15, "intro_year": 1900,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ

@@ -52,6 +52,12 @@ class FailedCaseTest(unittest.TestCase):
             with self.subTest(pr):
                 self.assertIn("記録の画像の大きさ", _would(path))
 
+    def test_dat_changes_check_names(self):
+        # 新しい種類の節の足し忘れは check_names.py だけが見る。dat・pak を読む道具を変えたら流す（#1603）
+        for path in ("objects/industry/x/field.yaml", "tools/pak_meta.py"):
+            self.assertIn("check_names", _would(path), path)
+        self.assertNotIn("check_names", _would("docs/a.md"))
+
     def test_big_image_fails(self):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(P, "ROOT", tmp):
             with open(os.path.join(tmp, "a.png"), "wb") as f:
@@ -133,7 +139,8 @@ class SelectTest(unittest.TestCase):
 
     def test_exit_code(self):
         for ok, code in ((True, 0), (False, 1)):
-            with mock.patch.object(P, "run_test", return_value=(ok, "")), mock.patch.object(P, "docs_lint", return_value=(True, "")):
+            with mock.patch.object(P, "run_test", return_value=(ok, "")), mock.patch.object(P, "docs_lint", return_value=(True, "")), \
+                    mock.patch.object(P, "check_names", return_value=(True, "")):
                 with contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO(), encoding="utf-8")):
                     self.assertEqual(P.main(["--files", "objects/goods/goods.yaml", "--jobs", "1"]), code)
 

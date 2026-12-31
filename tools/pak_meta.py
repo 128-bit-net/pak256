@@ -17,7 +17,7 @@ import check_zip
 import pakimage
 
 # pak の節の名前 → makeobj list の種類の名前（removed_names.txt と同じ言葉）
-KINDS = {"BRDG": "bridge", "BUIL": "building", "CCAR": "citycar", "CRSS": "crossing", "FACT": "factory",
+KINDS = {"BRDG": "bridge", "BUIL": "building", "CCAR": "citycar", "CRSS": "crossing", "FACT": "factory", "FIEL": "field",
          "GOBJ": "ground_obj", "GOOD": "good", "PASS": "pedestrian", "SIGN": "roadsign", "TREE": "tree",
          "TUNL": "tunnel", "VHCL": "vehicle", "WAY": "way", "WYOB": "way-object"}
 # 名前の一覧に出ない節。地面・GUI・煙の pak
