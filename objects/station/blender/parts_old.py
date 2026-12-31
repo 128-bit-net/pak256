@@ -275,10 +275,10 @@ class Kit:
             self.B(a + q - 0.07, a + q + 0.07, c - 0.3, c + 0.22, z, z + 0.42, "iron", name="leg")
 
     # ---- 標識 ----
-    def sign(self, a, c, z, color, h=3.2):
-        """標識: 木の柱の頭の、暗い鉄のランタン（太い枠・笠・底）。道の先（+a）と道（+c）の面の中ほどの小さい窓だけに色を塗り、夜に灯す（stop_sheet.sign_colors）。
-        枠を白くしたり窓を広げたりすると、昼に建物より先に目に入る。"""
-        face = light_mat(self.M[color], "lamp")
+    def sign(self, a, c, z, h=3.2):
+        """標識: 木の柱の頭の、暗い鉄のランタン（太い枠・笠・底）。道の先（+a）と道（+c）の面の中ほどの小さい窓は、昼は点いていないガラス、夜は暖色に灯る。
+        停留所の種類は灯りの色で分けない（docs/player-color.md の「夜と灯りの色」）。枠を白くしたり窓を広げたりすると、昼に建物より先に目に入る。"""
+        face = light_mat(self.M["glass_hi"], "window")
         self.B(a - 0.11, a + 0.11, c - 0.11, c + 0.11, z, z + h, "timber", name="signpost")
         self.B(a - 0.2, a + 0.2, c - 0.2, c + 0.2, z, z + 0.3, "timber", name="signfoot")
         z0, z1, w = z + h - 1.25, z + h - 0.02, 0.42
@@ -354,7 +354,6 @@ def materials(P):
         sack2=b("sack2", (0.48, 0.39, 0.25), noise=(2.0, 0.10)),
         paper=b("paper", (0.74, 0.70, 0.58), rough=0.9),
         red=b("red", (0.68, 0.022, 0.016), rough=0.4),
-        sgreen=b("sgreen", (0.012, 0.42, 0.10), rough=0.4),
         yellow=b("yellow", (0.80, 0.52, 0.02), rough=0.5),
         lamp=b("lamp", (0.85, 0.76, 0.48), rough=0.3),
         lampglass=b("lampglass", (0.70, 0.70, 0.69), rough=0.4),
