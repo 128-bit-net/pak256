@@ -14,7 +14,7 @@ intro_year=1900
 
 
 def item(cost=100000, intro="1900-01", retire="2999-01", maintenance=20):
-    return {"cost": cost, "maintenance": maintenance, "intro": intro, "retire": retire}
+    return {"cost": cost, "maintenance": maintenance, "intro": intro, "retire": retire, "waytype": "track"}
 
 
 class DatTest(unittest.TestCase):
@@ -31,6 +31,37 @@ class DatTest(unittest.TestCase):
     def test_sign_cost_is_100_times_and_maintenance_follows_month_length(self):
         values = lc.expected("sign", lc.parse_dat(SIGNAL)[0], 1 << 19)
         self.assertEqual((values["cost"], values["maintenance"], values["retire"]), (100000, 20, lc.NEVER))
+
+
+    def test_dates_keep_the_month(self):
+        obj = {"intro_year": "1950", "intro_month": "7"}
+        self.assertEqual(lc.date(obj, "intro", lc.FIRST_INTRO), (1950, 7))
+        self.assertEqual(lc.year_month("1950-07"), (1950, 7))
+        self.assertFalse(lc.available(obj, 1950, 6))
+        self.assertTrue(lc.available(obj, 1950, 7))
+
+    def test_level_and_waytype(self):
+        dock = lc.expected("station", {"type": "dock", "level": "6"}, 1 << 18)
+        stop = lc.expected("station", {"type": "stop", "level": "2", "waytype": "tram_track"}, 1 << 18)
+        self.assertEqual((dock["level"], stop["level"], stop["waytype"]), (5, 2, "tram"))
+        self.assertEqual(lc.expected("vehicle", {}, 1 << 18)["maintenance"], 0)
+        for kind, obj, listed in (("wayobj", {"waytype": "tram_track"}, "track"), ("sign", {"waytype": "tram_track"}, "track"),
+                                  ("way", {"waytype": "track", "system_type": "7"}, "tram"),
+                                  ("way", {"waytype": "tram_track"}, "tram")):
+            self.assertEqual(lc.listed_waytype(kind, obj), listed)
+
+
+class GameTest(unittest.TestCase):
+    def test_check_all_refuses_a_timeline_map(self):
+        class Fake:
+            def sq(self, code):
+                return str(1 << 19)
+
+            def call_tool(self, name, args):
+                return {"use_timeline": True, "count": 0, "addons": []}
+
+        with self.assertRaises(RuntimeError):
+            lc.check_all(Fake(), {})
 
 
 class CompareTest(unittest.TestCase):
@@ -86,6 +117,27 @@ class YearTest(unittest.TestCase):
                     self.assertIn((kind, way), gaps)
         want = {key: [(lc.FIRST_INTRO, (year, 1))] for key, (year, _why) in lc.YEAR_GAPS.items()}
         self.assertEqual({key: found for key, found in gaps.items() if found}, want)
+
+    def test_every_group_is_there(self):
+        """物が 1 つも無くなった組は、空白の表にも出ないので、組があることを見る。"""
+        gaps = lc.year_gaps(self.objects)
+        for key in (("way", "tram_track"), ("way", "air"), ("way", "power"), ("stop", "tram_track"), ("stop", "air"),
+                    ("dock", "water"), ("habour", "water"), ("depot", "tram_track"), ("depot", "air"), ("vehicle", "air"),
+                    ("vehicle", "tram_track"), ("wayobj", "tram_track"), ("signal:is_signal", "tram_track"),
+                    ("signal:free_route", "road"), ("bridge", "power"), ("tunnel", "power")):
+            self.assertIn(key, gaps)
+
+    def test_compared_keys_are_written_in_the_repository(self):
+        """比べる dat のキーの打ち間違いは、比べが黙って抜けるので見る（停留所は値段を書かず level で決まる）。"""
+        for kind, keys in lc.NUMBERS.items():
+            if kind == "station":
+                continue
+            for key in keys.values():
+                self.assertTrue(any(key in obj for (k, _n), obj in self.objects.items() if k == kind), (kind, key))
+
+    def test_names_are_unique(self):
+        found = [(lc.kind_of(o), o["name"]) for o in lc.source_objects() if lc.kind_of(o)]
+        self.assertEqual(len(found), len(set(found)))
 
     def test_excluded_names_exist(self):
         names = {name for _kind, name in self.objects}

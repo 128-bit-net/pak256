@@ -62,6 +62,24 @@ class FreightTest(unittest.TestCase):
         self.assertEqual((wood_run.LOG, wood_run.FURN), before)
 
 
+class ListStepTest(Base):
+    def test_the_step_is_run_and_fails_on_differences(self):
+        self.assertIn("list", rc.steps())
+        args = mock.Mock(env="env", port=47800)
+        with mock.patch.object(rc.list_check, "run", return_value=[]) as run, contextlib.redirect_stdout(io.StringIO()):
+            rc.run_list(self.work, "list", args)
+        self.assertEqual(run.call_args.kwargs["pak_dir"], self.work.pak("new"))
+        with mock.patch.object(rc.list_check, "run", return_value=["違い"]), contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(RuntimeError):
+                rc.run_list(self.work, "list", args)
+
+    def test_done_mark_follows_the_dats(self):
+        with mock.patch.object(rc.list_check, "source_objects", return_value=[{"name": "a"}]):
+            before = self.work.inputs("list")
+        with mock.patch.object(rc.list_check, "source_objects", return_value=[{"name": "b"}]):
+            self.assertNotEqual(self.work.inputs("list"), before)
+
+
 class StepTest(unittest.TestCase):
     def test_select_takes_names_and_prefixes(self):
         self.assertEqual(rc.select(None), rc.steps())

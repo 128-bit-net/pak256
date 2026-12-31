@@ -8,7 +8,6 @@ dat は、このリポジトリの objects/ と infra/ の元（表は dat に�
 """
 import argparse
 import os
-import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -69,6 +68,21 @@ NUMBERS = {
 }
 
 
+# dat の waytype → 一覧の waytype（同じ名前の物はそのまま）
+WAYTYPES = {"tram_track": "tram", "monorail_track": "monorail", "maglev_track": "maglev",
+            "narrowgauge_track": "narrowgauge", "power": "powerline"}
+
+
+def listed_waytype(kind, obj):
+    """一覧に出る道の種類。本体は、路面の架線と標識・信号を線路の物として持ち、system_type=7 の線路を路面の道にする。"""
+    way = obj["waytype"].lower()
+    if kind in ("wayobj", "sign") and way == "tram_track":
+        return "track"
+    if kind == "way" and way == "track" and obj.get("system_type") == "7":
+        return "tram"
+    return WAYTYPES.get(way, way)
+
+
 def parse_dat(text):
     """dat の文を、物ごとの {キー: 値} の並びにする（キーは小文字）。物は '-' の行で分かれる。"""
     out, obj = [], {}
@@ -125,6 +139,13 @@ def year_month(text):
 def expected(kind, obj, ticks_per_month):
     """dat から、一覧の値を作る。dat に無いキーの値は比べない。標識・信号の値段は 100 倍、維持費は月の長さで換算した値で出る。"""
     values = {"intro": date(obj, "intro", FIRST_INTRO), "retire": date(obj, "retire", NEVER)}
+    if obj.get("waytype"):
+        values["waytype"] = listed_waytype(kind, obj)
+    if kind in ("station", "depot"):
+        # 停留所の値段・維持費は level で決まる。makeobj は type=dock（平らな岸の港）だけ level を 1 小さく書く
+        values["level"] = int(obj.get("level", 1)) - (obj.get("type", "").lower() == "dock")
+    if kind == "vehicle":
+        values["maintenance"] = 0  # fixed_cost が無いときの makeobj の既定
     for listed, key in NUMBERS[kind].items():
         if key in obj:
             number = int(obj[key])
@@ -228,13 +249,20 @@ def check_years(g, objects, years=YEARS):
     return problems
 
 
+def closed(g):
+    if g.left_over:
+        raise RuntimeError("ゲームのプロセスが残った")
+
+
 def run(env, port, objects=None, **options):
     """ゲームを 2 回起動して照らし、違いの行を返す。options は game.Game に渡す。"""
     objects = listed_objects(source_objects()) if objects is None else objects
     with game.Game(env, SAVE, port, **options) as g:
         problems = check_all(g, objects)
+    closed(g)
     with game.Game(env, SAVE, port, start_year=YEARS[0], step_year=True, **options) as g:
         problems += check_years(g, objects)
+    closed(g)
     return problems
 
 
