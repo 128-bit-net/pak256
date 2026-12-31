@@ -2,7 +2,9 @@
 import os
 import sys
 import tempfile
+import types
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -42,6 +44,43 @@ class MonthlyTest(unittest.TestCase):
         for name, amount in wood_run.TABLE_PRODUCTIVITY.items():
             self.assertEqual(amount, monthly[name], name)
         self.assertEqual(len(wood_run.TABLE_PRODUCTIVITY), 5)
+
+    def test_balance_run_gives_the_scene_the_monthly_amount(self):
+        class Stop(Exception):
+            pass
+
+        class Fake:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def sq(self, code, **kwargs):
+                return "true" if "use_timeline" in code else "1930"
+
+            def step_years(self, years):
+                pass
+
+        seen = []
+
+        def scene(g, prod):
+            seen.append(prod)
+            raise Stop
+
+        with mock.patch.object(balance_run, "lines", scene), mock.patch.object(balance_run.launch, "require_env"), \
+                mock.patch.object(balance_run.launch, "open_game", return_value=Fake()), mock.patch.object(balance_run, "patch_prepare"), \
+                mock.patch.object(balance_run, "parse_history", return_value=(0, {}, {"maintenance": [0]})):
+            with self.assertRaises(Stop):
+                balance_run.main(["--scene", "lines", "--env", "x", "--port", "47800", "--out", "x.json"])
+        self.assertEqual(seen, [production.monthly(balance_run.ROOT)])
+
+    def test_results_from_before_are_not_reused(self):
+        for scene in ("lines", "wood", "ship"):
+            args = types.SimpleNamespace(save="s", pak=None, drive="right", speed=64, productivity_root=balance_run.ROOT, scene=scene, ship=None)
+            self.assertEqual(balance_run.run_options(args)["production"], "natural", scene)
+        args.scene = "tram"
+        self.assertNotIn("production", balance_run.run_options(args))
 
 
 if __name__ == "__main__":

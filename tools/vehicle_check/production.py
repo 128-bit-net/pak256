@@ -23,6 +23,7 @@ def tables(root):
 
 
 def bits_per_month(root):
+    """config/simuconf.tab の値。ゲームで効くのは保存データの値で、検証の地図（flat_512_left_v64・flat_1024_left_3）は同じ 19。"""
     with open(os.path.join(root, "config", "simuconf.tab"), encoding="utf-8") as f:
         return int(re.search(r"(?m)^\s*bits_per_month\s*=\s*(\d+)", f.read())[1])
 
