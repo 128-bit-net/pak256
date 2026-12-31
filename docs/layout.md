@@ -551,6 +551,22 @@ python -X utf8 tools/game.py --env <検証環境> --save flat_1024_left_3 --port
 - 分岐の追加画像（OTRP の絵の番号 26〜35。AMI は `ex_graft.py` で継ぎ足す）は、AMI の dat にあれば外さずそのまま組む（道路の `ami_road_trunk` 系は #425 で外さなくした。橋・トンネルの dat には無い）。
 - 壁・基盤の way-object は扱わない。踏切にアイコンは無く、跳ね橋の形は AMI のまま（遮断機は無い）。
 
+### 斜めの道が付く丁字路の絵
+
+斜めの道（曲がりを交互に並べた道）が丁字路の枝に付くと、丁字路の升は、いつもの丁字の絵（`image[nse]` など）でなく、**切り替わりの絵**（`image[nse1]`・`image[nse2]` など。雪は `[1]`）で描かれる。斜めの道に限らず、枝の隣の升が曲がりなら同じになる。本体の自動の選び方で、道・線路などの種類を問わない。
+
+| 丁字の形（枝の向き） | 枝の隣の曲がりが向かう先 → 絵 |
+|---|---|
+| `nse`（東） | 北 → `nse2`、南 → `nse1` |
+| `new`（北） | 東 → `new2`、西 → `new1` |
+| `nsw`（西） | 南 → `nsw2`、北 → `nsw1` |
+| `sew`（南） | 西 → `sew2`、東 → `sew1` |
+
+- 枝の隣の升がまっすぐなら `image[nse]` など。切り替わりの絵を持たない dat（`image[new2][0]` などが無い）でも `image[nse]` などで描かれる。
+- 枝の隣の曲がりの升は、その先も斜めに続けば斜めの絵（`diagonal[..]`）になる。丁字の升と斜めの絵の境目でつながっているかも見る。
+- 丁字の升そのものは曲がりでないので、`diagonal[..]` の絵にはならない。
+- 確かめた所（2026-12-31、本体 [`OTRP-KUTAv6` の `5826c458`](https://github.com/128na/simutrans/tree/5826c4586e870deebcf21ed4be9f54726f7984af) のソース。ゲームでは見ていない）: `boden/wege/weg.cc` の `weg_t::select_switch_image`（枝の隣の升を見る）と `weg_t::calc_diagonal`、`descriptor/writer/way_writer.cc` の `ribi_codes`（dat のキーの並び）。
+
 ## 配布の zip と CI
 
 `tools/package.py <版の名前>` が `dist/pak256-<版の名前>.zip` を作る（`dist/` は git に入れない）。先頭のフォルダは `pak256/` で、本体の pak のフォルダにそのまま置ける。
