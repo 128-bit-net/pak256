@@ -800,6 +800,72 @@ python -X utf8 tools/game.py --port 47900 --send "@quit"
 - **地図の回転は `command_x` では起こせない。上のツールバーの回転のボタン（丸い矢印）を `gui.click(1511, 24)` で押す**（1600x900、人のプレーヤー 0。位置は `config/menuconf.tab` の並びで変わるので、撮った画面で確かめる）。回転の道具 `TOOL_ROTATE90` は `SIMPLE_TOOL` で、`command_x` は受けない（`command_x(16 + 0x2000)` は `Invalid tool called`、定数 `tool_rotate90` は無い）。効いたかは画面で見る: **スクリプトの座標は回転しても変わらない**（回した後も、敷いた道は同じ `square_x(x,y)` で見つかる）ので、座標の読みでは分からない。左右非対称の物（L 字の道）を置いて、同じ升へ `gui.jump` して撮り比べる。1 回ごとに絵が 90 度回り、4 回で元の画面（状態の帯とツールバーを除いた範囲）と一致した（#494）。
 - 編集のサブメニュー（`EDITTOOLS`）は公共プレイヤーのときだけ出る。特別のサブメニューのプレイヤーの切り替え（`simple_tool[5]`）を押して公共プレイヤーにしてから開く（#66。記録は `docs/records/2026-11-25_toolbar-icons.md`）。
 
+## 新しい地図を条件を決めて作る（本体の写しを直す、#1646）
+
+起動の引数には、大きさ・街の数・年を決めて地図を作る口が無い。新しい地図でしか見られないこと（地図を作るときの街の道と橋、AI の会社の動き）を測るときは、本体のソースの写しの `simmain.cc` を直して組む。**写しだけを直し、本体の fork には何も commit しない。** 検証の地図で足りるときは使わない。
+
+もとにした本体は OTRP-KUTAv6 の 5826c4586。足す所は `simu_main` の中の 3 つ。
+
+1. 保存データを読む分岐（`if(  scen == NULL && …`）の前で、環境変数があれば `-load` を無視する。
+
+```cpp
+const char *nm = getenv("PAK256_NEWMAP");
+if(  nm  ) {
+	loadgame = "";
+}
+```
+
+2. 同じ分岐の中の `welt->init(&sets,0);` の前で、大きさ・街の数・年を指定し、後で AI の会社を足して有効にする。
+
+```cpp
+if(  nm  ) {
+	int size = 256, cities = 8, year = 1930, seed = 1;
+	sscanf(nm, "%d,%d,%d,%d", &size, &cities, &year, &seed);
+	sets = env_t::default_settings;
+	sets.set_size(size,size);
+	sets.set_city_count(cities);
+	sets.set_factory_count(10);
+	sets.set_use_timeline(1);
+	sets.set_starting_year(year);
+	srand(seed); setsimrand(seed, seed);
+}
+welt->init(&sets,0);
+if(  nm  &&  getenv("PAK256_AI")  ) {
+	welt->init_new_player(2, player_t::AI_GOODS);
+	welt->init_new_player(3, player_t::AI_PASSENGER);
+	for(  int i=2;  i<4;  i++  ) {
+		const bool on = welt->get_player(i)->set_active(true);
+		fprintf(stderr, "PAK256_AI player %d active=%d\n", i, on);
+	}
+}
+```
+
+3. 地図を作った後で、`nm` があるときは `new_world = false` にする（新しい地図の起動の案内が出ると MCP が答えない）。
+
+- 環境変数は `PAK256_NEWMAP=大きさ,街の数,年,種`（例: `256,16,1900,1`）と、AI の会社を置くときの `PAK256_AI=1`。AI は `init_new_player` の後に `set_active(true)` を呼ばないと動かない。旅客の AI は、その年に使えるバスが無いと有効にならない。
+- **種を同じにしても、同じ地図になるとは限らない**（[#1512 の記録](records/2026-12-29_slow-road-bridge.md)）。数は何枚かの傾向として読む。
+- 組むのは **PowerShell から**。Git Bash で `make` を回すと、一時ファイルを作れずに落ちた。
+
+```powershell
+$env:PATH = "C:\msys64\mingw64\bin;C:\msys64\usr\bin;" + $env:PATH
+make -j6
+```
+
+- できる物は `build/default/sim.exe`。検証環境は書き換えず、別のフォルダに検証環境の `config`・`font`・`themes`・`text`・`script`・`music`・DLL と `save/flat_1024_left_3.sve` を写し、`sim.exe` を `sim-WinGDI64-OTRPv64_3_1.exe` の名前で置く（`game.py` が写すのはこの形。保存データは起動の引数に要るだけで、読まれない）。
+- 地図を作って測るのは、環境変数を立ててから `Game` を開くだけ（`PAK256_NEWMAP` はゲームに引き継がれる）。
+
+```python
+import os, sys
+sys.path.insert(0, "tools")
+from game import Game
+
+os.environ["PAK256_NEWMAP"] = "256,16,1900,1"
+with Game("<写した検証環境>", "flat_1024_left_3", 47900) as g:
+    print(g.sq("return world.get_size().x + \",\" + world.get_time().year"))
+```
+
+AI の会社を動かして測るときは、`os.environ["PAK256_AI"] = "1"` を足し、[`Game.wait_month`](#気候と月gameclimategamewait_month109) で月を進める。256×256・街 12 は、手元で 1 年が約 60〜100 秒。
+
 ## 年を進める（`Game.step_years`）
 
 - 「1 年進める」の道具（`TOOL_STEP_YEAR`）は `SIMPLE_TOOL` で、`command_x` が受けない。`Game(step_year=True)` は、作業フォルダの写しの `menuconf.tab` で上のツールバーの左から 2 つ目（`toolbar[0][1]`。元は地図の窓。下の段を参照する `toolbar[0][0]` を消すと、後の下の段も作られない）をこのボタンに替え、`g.step_years(<年数>)` がそこを `gui.click` で押して、年が進んだのを確かめる（[#753](https://github.com/128-bit-net/pak256/issues/753)）。

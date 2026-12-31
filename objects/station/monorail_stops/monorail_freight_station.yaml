@@ -8,7 +8,7 @@ type: stop
 waytype: monorail_track
 enables_ware: 1
 level: 2
-intro_year: 1900
+intro_year: 1930
 height_clearance: 1  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）（2 枚目の絵があると本体は数え直して高くする。#1288）
 noinfo: 1
 allow_underground: 2

@@ -83,62 +83,62 @@ LINE = 0.014         # 黄色の線の幅の半分（升）
 WAYS = {
     "runway_large": dict(
         name="pak256_runway_large", kind="runway", axis=None, side=None,
-        dat={"system_type": 1, "cost": 175000, "maintenance": 3000, "topspeed": 100, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 1, "cost": 175000, "maintenance": 3000, "topspeed": 100, "max_weight": 20, "intro_year": 1930},
         note="大型の滑走路（system_type=1）。3 升の幅の中央の升。両脇に滑走路の路肩を敷く",
     ),
     "runway_shoulder_ew_n": dict(
         name="pak256_runway_shoulder_ew_n", kind="rwsh", axis="ew", side="back",
-        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1930},
         note="滑走路の路肩（東西の滑走路の北側）。絵のための道で、飛行機の道とはつながない",
     ),
     "runway_shoulder_ew_s": dict(
         name="pak256_runway_shoulder_ew_s", kind="rwsh", axis="ew", side="front",
-        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1930},
         note="滑走路の路肩（東西の滑走路の南側）。絵のための道で、飛行機の道とはつながない",
     ),
     "runway_shoulder_ns_w": dict(
         name="pak256_runway_shoulder_ns_w", kind="rwsh", axis="ns", side="back",
-        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1930},
         note="滑走路の路肩（南北の滑走路の西側）。絵のための道で、飛行機の道とはつながない",
     ),
     "runway_shoulder_ns_e": dict(
         name="pak256_runway_shoulder_ns_e", kind="rwsh", axis="ns", side="front",
-        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 20000, "maintenance": 300, "topspeed": 20, "max_weight": 20, "intro_year": 1930},
         note="滑走路の路肩（南北の滑走路の東側）。絵のための道で、飛行機の道とはつながない",
     ),
     "taxiway_large": dict(
         name="pak256_taxiway_large", kind="taxiway", axis=None, side=None,
-        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 25, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 25, "max_weight": 20, "intro_year": 1930},
         note="大型の誘導路（system_type=0）。3 升の幅の中央の升。両脇に誘導路の路肩を敷く",
     ),
     "taxiway_shoulder_nw": dict(
         name="pak256_taxiway_shoulder_nw", kind="txsh", axis=None, side="back",
-        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1930},
         note="誘導路の路肩（東西の誘導路の北側・南北の誘導路の西側）。絵のための道で、飛行機の道とはつながない",
     ),
     "taxiway_shoulder_se": dict(
         name="pak256_taxiway_shoulder_se", kind="txsh", axis=None, side="front",
-        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 10, "max_weight": 20, "intro_year": 1930},
         note="誘導路の路肩（東西の誘導路の南側・南北の誘導路の東側）。絵のための道で、飛行機の道とはつながない",
     ),
     "taxiway_shoulder_outer_nw": dict(
         name="pak256_taxiway_shoulder_outer_nw", kind="txout", axis=None, side="back",
-        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1930},
         note="誘導路の曲がりの外側の路肩の端（北側か西側の路肩の続き。#613）。曲がりの外側の弧に路肩をつなぐ。絵のための道で、飛行機の道とはつながない",
     ),
     "taxiway_shoulder_outer_se": dict(
         name="pak256_taxiway_shoulder_outer_se", kind="txout", axis=None, side="front",
-        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 10000, "maintenance": 150, "topspeed": 9, "max_weight": 20, "intro_year": 1930},
         note="誘導路の曲がりの外側の路肩の端（南側か東側の路肩の続き。#613）。曲がりの外側の弧に路肩をつなぐ。絵のための道で、飛行機の道とはつながない",
     ),
     "apron": dict(
         name="pak256_apron", kind="apron", axis=None, side=None,
-        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 15, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 15, "max_weight": 20, "intro_year": 1930},
         note="エプロン（大型の駐機場の周りの 8 升）。どのつながりでも同じ舗装",
     ),
     "apron_line": dict(
         name="pak256_apron_line", kind="apron_line", axis=None, side=None,
-        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 17, "max_weight": 20, "intro_year": 1900},
+        dat={"system_type": 0, "cost": 8000, "maintenance": 100, "topspeed": 17, "max_weight": 20, "intro_year": 1930},
         note="誘導線付きのエプロン。舗装はエプロンと同じで、つながる向きに誘導路と同じ黄色の線を描く",
     ),
 }
@@ -722,7 +722,7 @@ def building_table(key):
         "level: 1",
         "needs_ground: 1",
         "noinfo: 1",
-        "intro_year: 1900",
+        "intro_year: 1930",
         f"dims: {o['width']},{o['length']},4",
         f"icon: \"> {key}.{rows}.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
@@ -778,18 +778,16 @@ STOPS = {
     "air_stop_large": dict(
         name="pak256_airport_large",
         lit=True,   # 後ろの絵の 2 枚目が夜の灯り（#964）
-        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 4", "intro_year: 1900", "noinfo: 1",
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 4", "intro_year: 1960", "noinfo: 1",
              "height_clearance: 2  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）"],
         note="大型の駐機場の停留所。3×3 の真ん中の升に置き、周りの 8 升にエプロンを敷く。向き 4 通り",
     ),
 }
 
 
-# 部品の入った別の種類（#1258）。性能は大型の駐機場と同じ
-assert "intro_year: 1900" in STOPS["air_stop_large"]["dat"]
+# 部品の入った別の種類（#1258）。性能と登場年は大型の駐機場と同じ
 STOPS["air_stop_large_busy"] = dict(
     STOPS["air_stop_large"], name="pak256_airport_large_busy",
-    dat=[x.replace("intro_year: 1900", "intro_year: 1950") for x in STOPS["air_stop_large"]["dat"]],
     note="大型の駐機場（作業中）。大型の駐機場にけん引車と階段車を足した物",
 )
 
@@ -830,7 +828,7 @@ def wide_table():
         "level: 1",
         "needs_ground: 1",
         "noinfo: 1",
-        "intro_year: 1900",
+        "intro_year: 1930",
         "dims: 3,3,4",
         f"icon: \"> {key}.6.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
@@ -879,7 +877,7 @@ def bay_table():
         f"copyright: {COPYRIGHT}",
         "type: depot",
         "waytype: air",
-        "intro_year: 1900",
+        "intro_year: 1930",
         "noinfo: 1",
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
