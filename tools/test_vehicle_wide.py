@@ -75,6 +75,8 @@ class TestWideVehicles(RailChecks):
         std = {s["name"]: s for s in self.rail.VEHICLES}
         pairs = {"pak256_wide_diesel_loco": "pak256_diesel_loco", "pak256_wide_railcar": "pak256_railcar",
                  "pak256_wide_mixed_wagon": "pak256_mixed_wagon",
+                 "pak256_wide_coal_wagon": "pak256_coal_wagon", "pak256_wide_log_wagon": "pak256_log_wagon",
+                 "pak256_wide_oil_wagon": "pak256_oil_wagon", "pak256_wide_steel_wagon": "pak256_steel_wagon",
                  "pak256_wide_diesel_loco_2": "pak256_diesel_loco_2", "pak256_wide_railcar_2": "pak256_railcar_2",
                  "pak256_wide_passenger_coach": "pak256_passenger_coach_2",
                  "pak256_wide_steam_loco_1900": "pak256_steam_loco_1900", "pak256_wide_wooden_coach": "pak256_passenger_coach"}

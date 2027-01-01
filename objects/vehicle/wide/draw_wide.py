@@ -62,6 +62,35 @@ STEAM_1900_BODY = (
     (0.824, 0.984, 0.03, 0.97, 1.5, 2.8, dt.STEAM_CAB, "wall"),                         # 石炭庫
 ) + dt._wheels(((0.08, 0.12), (0.22, 0.26), (0.35, 0.43), (0.52, 0.60), (0.81, 0.87)), 0.0, 1.9)  # 先輪 2・動輪 2・従輪
 
+# 広軌の貨車 4 両（#1771）の外接の検査の箱。絵は Blender（<名前>/blender/）。荷の行の並びは標準軌の同じ貨車（draw_trains.py）と同じ
+COAL_Z, COAL_TOP = 1.0, 3.2
+_CF = (dt._floor(COAL_Z, dt.dv.INSIDE),
+       (0.0, 0.05, 0.0, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"), (0.95, 1.0, 0.0, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"),
+       (0.05, 0.95, 0.0, 0.06, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"), (0.05, 0.95, 0.94, 1.0, COAL_Z, COAL_TOP, dt.COAL_BODY, "wall"))
+COAL_ROWS = (_CF, *(_CF + ((0.07, 0.93, 0.1, 0.9, COAL_Z + dt._SLAB, COAL_TOP + 0.2, c, "load"),) for c in (dt.dv.COAL[5], dt.dv.ORE[5], dt.dv.GRAIN[5])))
+
+LOG_Z, LOG_TOP = 1.0, 3.1
+_LZ = LOG_Z + dt._SLAB
+_LF = (dt._floor(LOG_Z, dt.LOG_DECK),) + dt._posts(_LZ, LOG_TOP, dt.LOG_DECK) + dt._sides(_LZ, dt.LOG_DECK)
+LOG_ROWS = (
+    _LF,
+    _LF + ((0.033, 0.967, 0.07, 0.93, 1.62, 2.7, dt.dv.LOG_LOGS[0][5], "load"), (0.033, 0.967, 0.28, 0.72, 2.7, 3.25, dt.dv.LOG_LOGS[1][5], "load")),
+    _LF + ((0.033, 0.967, 0.09, 0.91, 1.62, 3.17, dt.dv.LOG_PLANKS[0][5], "load"),),
+)
+
+OIL_Z, OIL_TOP = 1.0, 4.4
+OIL_ROWS = ((
+    (0.0, 1.0, 0.0, 1.0, OIL_Z, 1.34, (40, 40, 44), "floor"),
+    (0.04, 0.455, 0.054, 0.946, 2.0, 3.3, (74, 76, 80), "wall"), (0.545, 0.96, 0.054, 0.946, 2.0, 3.3, (74, 76, 80), "wall"),     # 胴 2 つ
+    (0.05, 0.445, 0.22, 0.78, 3.3, 3.8, (74, 76, 80), "wall"), (0.555, 0.95, 0.22, 0.78, 3.3, 3.8, (74, 76, 80), "wall"),         # 胴の上の丸み
+    (0.2, 0.295, 0.25, 0.75, 3.8, OIL_TOP, (126, 129, 130), "wall"), (0.705, 0.8, 0.25, 0.75, 3.8, OIL_TOP, (126, 129, 130), "wall"),  # ドーム 2 つ
+),)
+
+STEEL_Z, STEEL_TOP = 1.0, 2.0
+_SF = ((0.0, 1.0, 0.0, 1.0, STEEL_Z, 1.45, dt.STEEL_DECK, "floor"),
+       (0.0, 0.01, 0.0, 1.0, STEEL_Z, STEEL_TOP, dt.STEEL_DECK, "wall"), (0.99, 1.0, 0.0, 1.0, STEEL_Z, STEEL_TOP, dt.STEEL_DECK, "wall"))
+STEEL_ROWS = (_SF, _SF + ((0.11, 0.89, 0.13, 0.87, 1.4, 3.15, (150, 154, 160), "load"),))
+
 # 車両の表。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を長さ比（1.25）で拡大した。
 # 速さは標準軌と同じ（広軌の道の上限は 160km/h で、車両はそれより遅い）。
 VEHICLES = [
@@ -125,6 +154,54 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
         "coupler_width_m": 0.52, "coupler_z": (0.90, 1.06),  # 連結器の頭（幅 ±0.26m、高さ wagon_parts.running_gear の ends（床の下面 1.0m − 0.12m + 0.02〜0.18m））
+    },
+    {
+        "name": "pak256_wide_coal_wagon", "role": "wagon", "dir": "coal_wagon", "stem": "coal_wagon", "title": "広軌の石炭の貨車", "style": "wagon",
+        "real_length_m": 9.9, "width_m": WIDTH_M, "height_m": COAL_TOP, "floor_m": COAL_Z, "bogie_width_m": 2.3,
+        "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS, "freight_types": vehicle_art.BULK_TYPES,
+        "payload": 30, "power": 0, "speed": 50, "gear": 100, "weight": 16,
+        "cost": 630000, "runningcost": 12, "intro_year": 1900,  # 値は標準軌の同じ荷の貨車の長さ比 1.25（定員 ×1.2・購入費 ×1.44。docs/balance.md の 6 章）
+        "blender": True,  # 絵は Blender（coal_wagon/blender/render_coal_wagon.py）。このスクリプトは表と外接の検査の箱だけ
+        "player_body": True,  # 側面が会社の色1（docs/player-color.md）
+        "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.02,
+        "coupler_width_m": 0.52, "coupler_z": (0.90, 1.06),
+    },
+    {
+        "name": "pak256_wide_log_wagon", "role": "wagon", "dir": "log_wagon", "stem": "log_wagon", "title": "広軌の長物用の貨車", "style": "wagon",
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": LOG_TOP, "floor_m": LOG_Z, "bogie_width_m": 2.3,
+        "freight": "Holz", "freight_image": True, "boxes_rows": LOG_ROWS, "freight_types": ("Holz", "Bretter"),
+        "payload": 18, "power": 0, "speed": 50, "gear": 100, "weight": 5,
+        "cost": 464400, "runningcost": 9, "intro_year": 1900,  # 値は標準軌の同じ荷の貨車の長さ比 1.25（定員 ×1.2・購入費 ×1.44。docs/balance.md の 6 章）
+        "blender": True,  # 絵は Blender（log_wagon/blender/render_log_wagon.py）。このスクリプトは表と外接の検査の箱だけ
+        "player_body": True,  # 側面が会社の色1（docs/player-color.md）
+        "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.02,
+        "coupler_width_m": 0.52, "coupler_z": (0.90, 1.06),
+    },
+    {
+        "name": "pak256_wide_oil_wagon", "role": "wagon", "dir": "oil_wagon", "stem": "oil_wagon", "title": "広軌の石油のタンク車", "style": "tank",
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": OIL_TOP, "floor_m": OIL_Z, "bogie_width_m": 2.4,
+        "freight": "Oel", "boxes_rows": OIL_ROWS,
+        "payload": 23, "power": 0, "speed": 70, "gear": 100, "weight": 9,
+        "cost": 646200, "runningcost": 9, "intro_year": 1921,  # 値は標準軌の同じ荷の貨車の長さ比 1.25（定員 ×1.2・購入費 ×1.44。docs/balance.md の 6 章）
+        "blender": True,  # 絵は Blender（oil_wagon/blender/render_oil_wagon.py）。このスクリプトは表と外接の検査の箱だけ
+        "player_body": True,  # 側面が会社の色1（docs/player-color.md）
+        "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.02,
+        "coupler_width_m": 0.52, "coupler_z": (0.90, 1.06),
+    },
+    {
+        "name": "pak256_wide_steel_wagon", "role": "wagon", "dir": "steel_wagon", "stem": "steel_wagon", "title": "広軌の鋼材の貨車", "style": "wagon",
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": STEEL_TOP, "floor_m": STEEL_Z, "bogie_width_m": 2.3,
+        "freight": "Stahl", "freight_image": True, "boxes_rows": STEEL_ROWS,
+        "payload": 45, "power": 0, "speed": 70, "gear": 100, "weight": 10,
+        "cost": 882000, "runningcost": 12, "intro_year": 1900,  # 値は標準軌の同じ荷の貨車の長さ比 1.25（定員 ×1.2・購入費 ×1.44。docs/balance.md の 6 章）
+        "blender": True,  # 絵は Blender（steel_wagon/blender/render_steel_wagon.py）。このスクリプトは表と外接の検査の箱だけ
+        "player_body": True,  # 側面が会社の色1（docs/player-color.md）
+        "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.02,
+        "coupler_width_m": 0.52, "coupler_z": (0.90, 1.06),
     },
     # 世代 2（#726）。標準軌の 2 形（pak256_diesel_loco_2・pak256_railcar_2。手本は pak128 の Renfe_Series_316・Evil_P-100）を、世代 1 と同じ決まりで
     # 長さ比 1.25 に拡げた物（出力・積載・重さ・費用は長さ比、速さは標準軌と同じ）。色は標準軌の 2 形と同じ朱と淡い灰（見本の承認 2026-12-19。
