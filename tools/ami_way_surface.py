@@ -981,6 +981,7 @@ def tram_cobble_image(look, paths, k, snow):
     石の並びは、下に敷く石畳の道と同じになるように、升の口の向きから決める。丁字・十字は道の列の分け方、ほかはいちばん長い経路の向き"""
     ends = exits(paths)
     laid = paths if len(ends) > 2 else [max(paths, key=lambda p: math.hypot(p[-1][0] - p[0][0], p[-1][1] - p[0][1]))]
+    laid = [[p[0], p[-1]] for p in laid]  # 弧の石にするのは道だけ。軌道の床の石は、経路の端を結んだ向きに並べる（#1697）
     return paving_setts(SETTS[look["cobble"]], laid, ends, np.zeros_like(X), snow)
 
 
