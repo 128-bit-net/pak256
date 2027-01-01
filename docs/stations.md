@@ -199,7 +199,7 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 小さい無人駅のホーム
 
-山里の無人駅向けの、低くて狭いホーム（[#1698](https://github.com/128-bit-net/pak256/issues/1698)）。土盛りに野石の縁（`train_station_halt`、高さ 0.6m）と、杭の上の板張り（`train_station_halt_plank`、高さ 0.72m）の 2 種で、標準軌と狭軌の片側だけ。広軌は太い線路に小さい無人駅が合わないので、両側の物は無人駅には要らないので作らない。モデルは `rail_stops/blender/parts_platform_halt.py`。
+山里の無人駅向けの、低くて狭いホーム（[#1698](https://github.com/128-bit-net/pak256/issues/1698)）。土盛りに野石の縁（`train_station_halt`、高さ 0.6m）と、杭の上の板張り（`train_station_halt_plank`、高さ 0.72m）の 2 種で、標準軌と狭軌の片側だけ。広軌は太い線路に小さい無人駅が合わないので作らない。両側の物も、無人駅には要らないので作らない。モデルは `rail_stops/blender/parts_platform_halt.py`（[記録](records/2027-01-01_halt-platforms.md)）。
 
 - 線路の側の端は今の駅と同じ（線路の中心から 2.1m）で、線路と反対の側を詰めて奥行きを今の半分ほどにする。今のホーム（0.9m）と続けて置くと段が出る。
 - 置く物は灯 1 本と小さい駅名の板だけで、隣に続く升が無い側の端の升に分けて置く（1 升だけなら両方）。列の端は斜路で地面に下りる。
