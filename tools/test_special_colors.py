@@ -252,6 +252,17 @@ ALLOWED = {
     "objects/station/station_houses/station_house_small.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC1B1D1, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 庇と屋根の縁の会社の色1・名板の色2、窓・時計の夜の灯り（#1086）
     "objects/station/station_houses/station_house_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC1B1D1, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 庇と屋根の縁の会社の色1・名板の色2、窓・時計の夜の灯り（#1086）
     "objects/station/station_houses/station_shelter.png": (0x4D4D4D, 0x57656F),  # 中の灯りの夜の色（#1489）
+    # 階段のカーソルの 0x9B9B9B はシートに無く、地面の印と重ねるときに出る数画素
+    "objects/station/station_stairs/monorail_station_stairs_beam.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/monorail_station_stairs_beam_cursor.png": (0x9B9B9B, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/monorail_station_stairs_deck.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/monorail_station_stairs_deck_cursor.png": (0x9B9B9B, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_cursor.png": (0x9B9B9B, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_old.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_old_cursor.png": (0x9B9B9B, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_elevator.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_elevator_cursor.png": (0x9B9B9B, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
     "objects/station/station_plaza/station_plaza_lamp.png": (0x4D4D4D, 0xC9C9C9),  # 街灯の灯り
     "objects/station/station_plaza/station_plaza_lamp_cursor.png": (0xC9C9C9,),  # 街灯の灯り
     "objects/station/station_plaza/station_plaza_flowerbed_cursor.png": (0x9B9B9B, 0xC9C9C9),  # 足元灯の頭と、足元の光を重ねて出る色（#1421）
@@ -441,17 +452,17 @@ ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
 )})
 
 
-# 高架と鉄道の橋の桁の側面の会社の色1（段 0〜3。#1709）。高架の車止めの灯りなど、上の一覧の色に足す
-for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_bridge", "rail/pak256_rail_fast_elev", "rail/pak256_rail_fast_bridge",
-              "narrow/pak256_narrow_rail_elev", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_elev",
-              "wide/pak256_wide_rail_bridge", "road/pak256_road_elev", "monorail/pak256_monorail_track_elev",
-              "monorail/pak256_monorail_track_bridge"):
+# 高架と鉄道の橋の会社の色1（#1709・#1748）。コンクリートは壁の上の縁の線（段 2）だけ。高架の車止めの灯りなど、上の一覧の色に足す
+for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_fast_elev", "narrow/pak256_narrow_rail_elev", "wide/pak256_wide_rail_elev",
+              "road/pak256_road_elev", "monorail/pak256_monorail_track_elev", "monorail/pak256_monorail_track_bridge"):
     _path = f"infra/{_name}/{_name.split('/')[1]}.png"
-    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x4C7191,)
 
-# 鋼の鉄道の橋（トレッスル）の床の縁・手すり・トラス・脚の会社の色1（段 0〜3。#1710）
-for _name in ("rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
-    ALLOWED[f"infra/{_name}/{_name.split('/')[1]}.png"] = (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+# 鋼の鉄道の橋の主桁と、鉄橋の手すりと床の縁（段 0〜5。#1748）
+for _name in ("rail/pak256_rail_bridge", "rail/pak256_rail_fast_bridge", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_bridge",
+              "rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
+    _path = f"infra/{_name}/{_name.split('/')[1]}.png"
+    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3)
 
 
 def used_colors(img):

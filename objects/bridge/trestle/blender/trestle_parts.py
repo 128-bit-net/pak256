@@ -16,7 +16,7 @@ import common as C
 
 CELL, ORIGIN_Y = 512, 256
 RUSTS = {"0": 0.0, "1": 0.4, "2": 0.65, "3": 0.95, "p": None, "c": "class"}     # 錆の強さ → 錆の色を混ぜる割合の上限。p はむらも錆も無い塗り（会社の色の元）、c は見分け用の絵
-# 見分け用の絵の色: 奥の部材・手前の部材・手前の柱の角の縁・手前の下の弦（render_trestle.py の painted_art が段を決める）
+# 見分け用の絵の色: 奥の部材・手前の部材・手前の柱の角の縁・手前の下の弦（render_trestle.py の steel_art が段を決める）
 CLASSES = {"far": (1, 0, 0), "near": (0, 1, 0), "edge": (0, 0, 1), "chord": (1, 1, 1)}
 VARIANTS = tuple(f"{p}_{ax}_{r}{s}" for r in RUSTS for p in ("under", "pier") for ax in ("ns", "ew") for s in ("", "_snow"))
 

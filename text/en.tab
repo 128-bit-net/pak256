@@ -805,6 +805,16 @@ pak256_station_house_large
 Large Station Building
 pak256_station_shelter
 Waiting Shelter
+pak256_station_stairs
+Elevated Station Stairs
+pak256_station_stairs_old
+Elevated Station Stairs (Iron)
+pak256_station_stairs_elevator
+Elevated Station Elevator
+pak256_monorail_station_stairs_beam
+Elevated Monorail Station Stairs (Track Side)
+pak256_monorail_station_stairs_deck
+Elevated Monorail Station Stairs (Platform Side)
 pak256_station_plaza
 Station Plaza Paving
 pak256_station_plaza_pattern

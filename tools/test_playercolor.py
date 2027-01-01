@@ -110,36 +110,76 @@ class PlayerColorTest(unittest.TestCase):
         self.assertLess(source.index("tint_sheet("), source.index("icons(stage)"))
         self.assertLess(source.index("icons(stage)"), source.index("finish_cursor("))
 
-    def test_top_line_picks_the_bright_edge_pixels_over_painted_ones(self):
-        """壁の上の 1 画素の線: 上が透明・下が塗る所の明るい画素は、マスクの内外を問わず拾う。暗い画素と面の中は拾わない（#1709）。"""
-        rgb = np.full((4, 6, 3), CLEAR, np.uint8)
-        rgb[1:, :] = (110, 110, 110)
-        rgb[1, :3] = (190, 190, 190)
-        rgb[1, 3] = CLEAR                # 透明は、下が塗る所でも拾わない
-        rgb[1, 4] = (190, 190, 190)      # 下が塗らない所の明るい画素は拾わない
-        mask = np.zeros((4, 6), bool)
-        mask[2:, :] = True
-        mask[2, 4] = False
-        mask[1, 0] = True
-        found = playercolor.top_line(rgb, mask, 165, np.s_[0:4, 0:6])
-        self.assertEqual(np.argwhere(found).tolist(), [[1, 0], [1, 1], [1, 2]])
+    def deck(self, size=64):
+        """見本の升: 上の面 1 行・壁 12 行・床の縁 3 行が、横いっぱいにある絵とマスク。"""
+        rgb, mask = np.full((size, size, 3), CLEAR, np.uint8), np.zeros((size, size, 3), np.uint8)
+        mask[:] = CLEAR
+        for rows, part, value in ((slice(10, 11), "top", 190), (slice(11, 23), "wall", 80), (slice(23, 26), "edge", 80)):
+            rgb[rows], mask[rows] = value, playercolor.DECK_PARTS[part]
+        return rgb, mask
 
-    def test_deck_cuts_follow_kind_and_look(self):
-        self.assertEqual(playercolor.deck_cuts("elevated", "rural"), playercolor.deck_cuts("elevated"))
-        self.assertNotEqual(playercolor.deck_cuts("elevated", "slab"), playercolor.deck_cuts("elevated"))
+    def test_deck_line_is_thin_on_the_wall_rim(self):
+        """コンクリート: 壁の上の縁の LINE_WIDTH 画素だけが会社の色。線の下に残った上の面は横の面の色にし、ほかは変えない（#1748）。"""
+        rgb, mask = self.deck()
+        end = 10 + playercolor.LINE_WIDTH
+        rgb[end, ::2], mask[end, ::2] = 190, playercolor.DECK_PARTS["top"]   # 線の下に、上の面が 1 列おきに残る
+        out = playercolor.paint_deck(rgb, mask, "line")
+        self.assertTrue((out[10:end] == playercolor.PC1[playercolor.LINE_STEP]).all())
+        self.assertTrue((out[end:26] == 80).all())
+        self.assertTrue((out[26:] == CLEAR).all() and (out[:10] == CLEAR).all())
+
+    def test_deck_line_skips_a_wall_cut_by_another_part(self):
+        """物に隠れて切れた壁の続きには、線を引かない（#1748）。"""
+        rgb, mask = self.deck()
+        mask[14:17] = 0
+        out = playercolor.paint_deck(rgb, mask, "line")
+        self.assertTrue((out[17] == 80).all())
+
+    def test_deck_line_skips_dark_cover_and_short_scraps(self):
+        """暗い物の下に出た壁の続きと、4 列に満たない切れ端には、線を引かない。線は段 2 の 2 画素（#1748）。"""
+        self.assertEqual((playercolor.LINE_STEP, playercolor.LINE_WIDTH), (2, 2))
+        rgb, mask = self.deck()
+        mask[10:18] = 0
+        rgb[10:18] = 190
+        mask[10, 20:40], mask[11:14, 20:40] = playercolor.DECK_PARTS["top"], playercolor.DECK_PARTS["wall"]
+        rgb[15:18, 20:40] = 40   # 上の壁との間に暗い物
+        out = playercolor.paint_deck(rgb, mask, "line")
+        self.assertTrue((out[18:20, 20:40] == 80).all())
+        self.assertTrue((out[10:12, 20:40] == playercolor.PC1[2]).all())
+        rgb, mask = self.deck()
+        mask[:, 3:] = 0
+        self.assertTrue((playercolor.paint_deck(rgb, mask, "line")[:, :3] == rgb[:, :3]).all())
+
+    def test_deck_relief_shades_rim_ribs_and_flange(self):
+        """鋼の橋: 上の縁が明るく、面の上と下に影、縦の補剛材は偶数の列、床の縁は面と違う段。日の当たる面は 1 段明るい（#1748）。"""
+        r = playercolor.RELIEF
+        for value, web in ((80, r["web"][1]), (120, r["web"][0])):
+            rgb, mask = self.deck(512)
+            rgb[11:23] = value
+            lit = value == 120
+            rgb[11:23, 101::16] = value * (0.7 if lit else 1.3)
+            out = playercolor.paint_deck(rgb, mask, 95)
+            steps = [playercolor.PC1.index(tuple(int(v) for v in out[y, 40])) for y in range(10, 26)]
+            self.assertEqual(steps[:4], [*r["rim"], web + r["under"], web + r["under"]])
+            self.assertEqual((steps[6], steps[11:13], steps[13]), (web, [r["foot"]] * 2, web + r["flange"]))
+            columns = np.nonzero((out[16] == playercolor.PC1[web + r["rib"]]).all(axis=1))[0]
+            self.assertEqual((len(columns) > 20, set((columns % 2).tolist())), (True, {0}))
+
+    def test_deck_style_follows_kind_and_look(self):
+        self.assertEqual(playercolor.deck_style("elevated", "rural"), "line")
+        self.assertNotEqual(playercolor.deck_style("bridge", "slab"), playercolor.deck_style("bridge"))
         for kind in ("road_bridge", "canal_bridge", "canal_elevated", "track", "monorail"):
-            self.assertIsNone(playercolor.deck_cuts(kind), kind)
+            self.assertIsNone(playercolor.deck_style(kind), kind)
 
     def test_committed_decks_have_company_color_only_on_the_listed_kinds(self):
-        """高架と鉄道の橋の 11 枚は色1 の 4 段を持ち、道路の橋・運河は持たない。ずれた色は残らない（#1709）。"""
+        """高架と鉄道の橋の 11 枚は色1 を持ち、道路の橋・運河は持たない。コンクリートは線だけなので、鋼の橋より少ない。ずれた色は残らない（#1709・#1748）。"""
         company = np.array([playercolor.PC1[s] for s in playercolor.DECK_STEPS], np.uint8)
-        painted = ["rail/pak256_rail_elev", "rail/pak256_rail_bridge", "rail/pak256_rail_fast_elev", "rail/pak256_rail_fast_bridge",
-                   "narrow/pak256_narrow_rail_elev", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_elev",
-                   "wide/pak256_wide_rail_bridge", "road/pak256_road_elev", "monorail/pak256_monorail_track_elev",
-                   "monorail/pak256_monorail_track_bridge"]
+        steel = ["rail/pak256_rail_bridge", "rail/pak256_rail_fast_bridge", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_bridge"]
+        lined = ["rail/pak256_rail_elev", "rail/pak256_rail_fast_elev", "narrow/pak256_narrow_rail_elev", "wide/pak256_wide_rail_elev",
+                 "road/pak256_road_elev", "monorail/pak256_monorail_track_elev", "monorail/pak256_monorail_track_bridge"]
         plain = ["road/pak256_road_bridge", "road/pak256_road_bridge_stone", "road/pak256_road_bridge_concrete_girder",
                  "road/pak256_road_bridge_timber", "canal/pak256_canal_bridge", "canal/pak256_canal_elev"]
-        for name in painted + plain:
+        for name in steel + lined + plain:
             path = os.path.join(ROOT, "infra", *name.split("/"), name.split("/")[1] + ".png")
             with Image.open(path) as image:
                 rgb = np.asarray(image.convert("RGB"))
@@ -147,7 +187,9 @@ class PlayerColorTest(unittest.TestCase):
             if name in plain:
                 self.assertEqual(found, 0, name)
                 continue
-            self.assertGreater(found, 20000, name)
+            self.assertGreater(found, 20000 if name in steel else 1000, name)
+            if name in lined:  # 面まで塗ると 2 割ほどになる
+                self.assertLess(found / int((rgb != CLEAR).any(axis=2).sum()), 0.12, name)
             for s in playercolor.DECK_STEPS:  # AMI の後処理で 1 ずれた色が、アイコンとカーソルを含めて残っていない
                 self.assertFalse((rgb == np.array(playercolor.PC1[s], np.uint8) + 1).all(axis=2).any(), name)
 
