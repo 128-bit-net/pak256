@@ -1,0 +1,28 @@
+# lowfloor_bus。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（lowfloor_bus/blender/render_lowfloor_bus.py。docs/blender-art.md）。
+# 実物 12m。画面の大きさは pak128 の手本の 2 倍で、length 9（docs/standards.md の 4 章）。
+obj: vehicle
+name: pak256_lowfloor_bus
+copyright: pak256.LongScale チーム
+waytype: road
+freight: Passagiere
+payload: 91
+engine_type: diesel
+sound: pak256_bus.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 180
+speed: 70
+gear: 100
+intro_year: 1998
+retire_year: 2038
+cost: 1429000
+runningcost: 75
+weight: 18
+length: 9
+emptyimage:       # 向きごとの絵
+  s: lowfloor_bus.0.0
+  w: lowfloor_bus.0.1
+  sw: lowfloor_bus.0.2
+  se: lowfloor_bus.0.3
+  n: lowfloor_bus.0.4
+  e: lowfloor_bus.0.5
+  ne: lowfloor_bus.0.6
+  nw: lowfloor_bus.0.7
