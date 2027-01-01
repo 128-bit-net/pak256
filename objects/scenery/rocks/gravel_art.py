@@ -1,6 +1,6 @@
 """川原の石（丸い石と砂利）の形と、シートと表の書き出し（docs/scenery.md）。MIT License。
 
-石と砂利を点の集まりにして ../decor/ground_decor.py の open_sheet で描く（夏と雪の坂の形ごと、RGBA）。
+石と砂利を点の集まりにして ../decor/ground_decor.py の open_cell で描く（夏と雪の坂の形ごと、RGBA）。
 石の並びは両方向に 1 周期で、どの升も同じ並びの一部を描く。隣の升と重なる所は同じ石なので、並べると 1 枚に見える。
 升の境は曲げ、境の外へ石をまばらにこぼして地面へ溶かす（升いっぱいに敷くと、升の辺がまっすぐ見える）。
 
@@ -79,7 +79,7 @@ def pick(rng):
 
 @functools.lru_cache(maxsize=None)
 def pattern(snow):
-    """ground_decor.open_sheet に渡す (点の辞書, 地面の影の濃さ)。"""
+    """ground_decor.open_cell に渡す (点の辞書, 地面の影の濃さ)。"""
     rng = np.random.default_rng(SEED)
     parts = []
 
@@ -111,7 +111,8 @@ def pattern(snow):
             # 石の下と影の粒は、石と一緒に描くか消す（影だけが残ったり、隣の升の砂利が石を欠いたりしない）
             home[near] = bed[near] - np.stack([dx[near] + 0.7071 * off, dy[near] - 0.7071 * off], 1)
             luck[near] = throw[w]
-            mixed[near] *= (1 - dark * (1 - G.F.smooth(0.75 * wide, 1.15 * wide, d[near])))[:, None]
+            if not (snow and r < SNOW_HIDE):                               # 雪で描かない石は影も付けない
+                mixed[near] *= (1 - dark * (1 - G.F.smooth(0.75 * wide, 1.15 * wide, d[near])))[:, None]
     if snow:                                                                # 床は雪に埋もれ、むらの所に少しだけ石の粒が残る
         bare = S.level(S.cloud(np.random.default_rng(5), 0.8))[i, j]
         keep = bare > 1.55
