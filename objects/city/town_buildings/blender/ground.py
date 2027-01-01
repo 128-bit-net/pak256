@@ -1,4 +1,4 @@
-"""街の建物 39 種の足元（影と敷地）の Blender モデル。MIT License。#1010。
+"""街の建物の足元（影と敷地）の Blender モデル。MIT License。#1010。
 
 render_buildings.py が、建物の絵とは別に描かせて、建物の後ろに重ねる（建物の画素は変わらない）。変種は次の 3 つ。
 - ref: 何も無い灰色の地面。
@@ -16,6 +16,7 @@ import site_house_era
 import site_house_prewar
 import site_old
 import site_shop_era
+import site_shops_prewar as shops
 import site_works_prewar as works
 import turns
 from common import box, mat
@@ -422,14 +423,6 @@ def _loading(s, x0, x1, y1, lines):
         s.box("line", x - 0.15, x + 0.15, -EDGE + 0.7, y1 - 0.4, 0.068)
 
 
-def store_yard(s):
-    """量販店の裏（番号 1〜3 だけ）: 荷捌き場、重ねたパレット、奥の植え込み"""
-    _loading(s, -8.6, -0.4, -7.5, (-8.1, -4.45, -0.8))
-    s.pallets(1.2, -10.6, 4)
-    s.pallets(2.7, -10.8, 2)
-    s.planter(5.0, 11.7, -11.9, -10.2)
-
-
 def store_round_yard(s):
     """円い塔の量販店の裏（番号 1〜3 だけ）: 荷捌き場と、重ねたパレット"""
     _loading(s, -9.6, 1.6, -10.5, ())      # 奥行きが 1.4m しかなく、線は点に見えるので引かない
@@ -511,10 +504,8 @@ def office_stone_yard(s):
 
 
 def office_brick_yard(s):
-    """れんがのオフィスの裏（番号 1〜3 だけ）: 荷捌きの台の前のコンクリート、重ねたパレット、通用口への道"""
+    """れんがのオフィスの裏（番号 1〜3 だけ）: 荷捌きの台の前のコンクリート、通用口への道"""
     s.box("yard", -8.0, 1.4, -EDGE + 0.36, -7.5, 0.055)
-    s.pallets(2.5, -10.6, 4)
-    s.pallets(-7.3, -10.9, 2)
     s.box("slab", 3.7, 5.5, -IN, -7.5, 0.06)
     s.box("slab", -IN, -8.0, 2.0, 3.8, 0.06)
     s.planter(-10.9, -9.6, 4.4, 7.4, z=0.25)
@@ -585,6 +576,7 @@ ERAS = {name: site for site, names in ((site_house_era, ("house_bungalow", "hous
 SITES.update({name: getattr(site, name) for name, site in ERAS.items()})
 SITES.update(farmhouse=site_old.farmhouse, barn=site_old.barn)
 SITES.update(factory_prewar=works.factory_prewar, warehouse_prewar=works.warehouse_prewar, workshop_prewar=works.workshop_prewar)   # 戦前の工業（#1696）
+SITES.update(shop_prewar=shops.shop_prewar)   # 戦前の商店（#1701）
 # 向きの番号（0〜7）のある建物: {名前: (番号 1〜3 で足す裏の敷地, 番号 4〜7 の敷地)}
 TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house_small_yard, house_small_corner),
           "apartment_tile": (apartment_tile_yard, apartment_tile_corner),
@@ -594,7 +586,7 @@ TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house
           "office": (office_yard, office),   # 同上
           "office_brick": (office_brick_yard, office_brick),   # 4 向きだけ
           "office_stone": (office_stone_yard, office_stone),   # 4 向きだけ
-          "store": (store_yard, store),   # 4 向きだけ
+          "store": (shops.store_yard, store),   # 4 向きだけ
           "store_round": (store_round_yard, store_round),   # 4 向きだけ
           "store_terrace": (store_terrace_yard, store_terrace),   # 4 向きだけ
           "factory": (factory_yard, factory),   # 4 向きだけ
@@ -602,6 +594,7 @@ TURNED = {"row_house": (row_house_yard, row_house_corner), "house_small": (house
           "factory_prewar": (works.factory_prewar_yard, works.factory_prewar),   # 4 向きだけ
           "warehouse_prewar": (works.warehouse_prewar_yard, works.warehouse_prewar),   # 4 向きだけ
           "workshop_prewar": (works.workshop_prewar_yard, works.workshop_prewar_corner),
+          "shop_prewar": (shops.shop_prewar_yard, shops.shop_prewar),   # 4 向きだけ
           "townhall": (townhall_yard, townhall),   # 4 向きだけ
           "townhall_2": (townhall_2_yard, townhall_2), "townhall_3": (townhall_3_yard, townhall_3),   # 同上
           "farmhouse": (_no_yard, site_old.farmhouse), "barn": (_no_yard, site_old.barn),   # 4 向きだけ。裏の物はモデルの側

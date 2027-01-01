@@ -6,7 +6,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 壁は明るい石。1 階は目地の深い石積みとアーチの窓、2〜5 階は柱型、6 階の下に帯、軒に歯形の飾りの付いた深い蛇腹。
 - 冬は、屋根の平らな所・斜面の上の方・ドームの上・蛇腹・屋根窓・煙突に雪。壁と窓は夏と同じ。
 - 配置 1〜3 は、配置 0 で見えない裏（-y）と左の横（-x）のうち、画面に見える面だけを back_face で作って回す。
-  -y = 馬車の通るアーチの通用門（奥に灯り）・勝手口・中庭の壁のような白い釉薬れんがの帯に小窓と配管、-x = 階段室の高いアーチの明かり取り・横の入口・銅の縦樋。
+  -y = 馬車の通るアーチの通用門（奥に灯り）・勝手口・手洗いの小窓の列と両脇の銅の縦樋、-x = 階段室の高いアーチの明かり取り・横の入口・銅の縦樋。
   蛇腹・屋根の筋・屋根窓も、見える裏の面へ回す。
 """
 import math
@@ -16,7 +16,7 @@ import turns
 from common import cyl, light_mat, mat
 from office_brick import BackFlat, fill
 from parts import bmat, flat_shade_caps, prism, snow_cap, snow_mat
-from parts_office_2 import Arc, Flat, box, new_parent, rect_stack, revolve, ribbon, strut, window
+from parts_office_2 import Arc, Flat, box, new_parent, rect_stack, revolve, ribbon, sky_glass, skylight, strut, window
 from parts_town_c import column, gable_y
 
 CELL = 256
@@ -269,11 +269,7 @@ def build(variant):
     box("hutcap", -2.15, 0.75, -3.75, -1.05, ZR + 1.9, ZR + 2.1, rib, parent=P)
     box("hutdoor", -1.2, -0.3, -1.25, -1.15, ZR, ZR + 1.5, dark, parent=P)
     box("skybase", -4.9, -1.1, 1.0, 3.2, ZR, ZR + 0.4, trim, parent=P)
-    prism("skylight", -4.75, -1.25, 1.15, 3.05, ZR + 0.4, ZR + 1.15, g_hi[1], P)
-    for k in range(4):
-        for y, s in ((3.05, 1), (1.15, -1)):
-            x = -4.7 + k * 1.13
-            strut("skybar", P, (x, y, ZR + 0.4), (x, 2.1 + s * 0.08, ZR + 1.09), (1, 0, 0), 0.13, (0, s * 0.75, 0.95), 0.05, frame)
+    skylight(P, -4.75, -1.25, 1.15, 3.05, ZR + 0.4, ZR + 1.4, sky_glass(P), trim, 3, snow=snow_mat(P) if variant == "winter" else None)
     flat_shade_caps(flat)
 
     if variant == "winter":
@@ -283,8 +279,7 @@ def build(variant):
 
 def back_face(P, side, cy, m, snow):
     """配置 1〜3 で見える裏（-y）か左の横（-x）の 1 面の壁。乱数は自分の物を使う（配置 0 の窓の引き順を変えない）"""
-    glazed = bmat("a_bglazed", (0.66, 0.69, 0.66), P, rough=0.35, spec=0.4, noise=(1.5, 0.05), streak=(1.0, 0.14, True))      # 白い釉薬れんが
-    pipe = bmat("a_bpipe", (0.20, 0.215, 0.205), P, rough=0.6)
+    lid = bmat("a_bpipe", (0.20, 0.215, 0.205), P, rough=0.6)
     door = bmat("a_bdoor", (0.075, 0.165, 0.13), P, rough=0.6, noise=(2.0, 0.08))
     zinc = bmat("a_bzinc", (0.42, 0.44, 0.43), P, rough=0.5, noise=(3.0, 0.08))
     inside = mat("a_binside", (0.17, 0.13, 0.08), rough=0.9)
@@ -294,7 +289,7 @@ def back_face(P, side, cy, m, snow):
     rnd = random.Random(1432 + rear)
     zband = Z2 + 4 * FL
     cols = BACK[side]
-    S0, S1 = -3.1, 1.1                       # -y の白い帯
+    S0, S1 = -3.1, 1.1                       # -y の手洗いの小窓の列の両端（縦樋の位置）
     SW, SZ0, SZ1 = 2.2, Z2 + 1.0, zband - 1.75      # -x の階段室の明かり取り（幅・下端・アーチの付け根）
 
     def put(name, u0, u1, d0, d1, z0, z1, mt, white=False):
@@ -310,9 +305,7 @@ def back_face(P, side, cy, m, snow):
     if rear:
         small = [(b, fl, Z2 + (fl - 1) * FL + 1.15) for b in (-2.3, 0.3) for fl in range(1, 6)]
         holes += [(b - 0.45, b + 0.45, z, z + 1.35) for b, _, z in small]
-        fill(f, "bwall", a0, S0, Z2 - 0.1, ZTOP, holes, -T, 0.0, m["stone"])
-        fill(f, "bglazed", S0, S1, Z2 - 0.1, ZTOP, holes, -T, 0.0, glazed)
-        fill(f, "bwall", S1, a1, Z2 - 0.1, ZTOP, holes, -T, 0.0, m["stone"])
+        fill(f, "bwall", a0, a1, Z2 - 0.1, ZTOP, holes, -T, 0.0, m["stone"])
     else:
         holes += [(-SW / 2, SW / 2, SZ0, SZ1), (-SW / 2 - 0.2, SW / 2 + 0.2, SZ1, SZ1 + SW / 2 + 0.2)]
         fill(f, "bwall", a0, a1, Z2 - 0.1, ZTOP, holes, -T, 0.0, m["stone"])
@@ -382,24 +375,25 @@ def back_face(P, side, cy, m, snow):
             put("bgaterail", gate - r, gate + r, -0.22, -0.08, z, z + 0.16, m["frame"])
         put("bramp", gate - r - 0.1, gate + r + 0.1, 0.16, 1.1, 0.0, BASE * 0.66, m["rust"])
         put("bramp", gate - r - 0.1, gate + r + 0.1, 1.1, 2.0, 0.0, BASE * 0.33, m["rust"])
-        # 白い帯: 手洗いの小窓と、太い 2 本の配管・階ごとの枝
+        # 手洗いの小窓の列: 2 つの窓をつなぐ窓台とまぐさ・階ごとの石の帯・両脇の銅の縦樋（-x の面と同じ）
         for k, (b, fl, z) in enumerate(small):
             g = light_mat(m["lo"][1], "warm") if k in (1, 4, 5, 8) else m["hi"][k % 2]
             put("bglass", b - 0.45, b + 0.45, -T, -T + 0.06, z, z + 1.35, g)
             put("bmull", b - 0.45, b + 0.45, -T, -T + 0.1, z + 0.62, z + 0.72, m["frame"])
-            put("bsill", b - 0.52, b + 0.52, -T, 0.1, z - 0.15, z + 0.01, m["trim"])
-        for u, zp in ((-1.35, ZTOP - 0.5), (-0.65, zband + 1.2)):
-            put("bpipe", u - 0.14, u + 0.14, 0.05, 0.34, Z2, zp, pipe)
-        for fl in range(1, 6):
-            z = Z2 + (fl - 1) * FL + 0.55
-            put("bbranch", -2.6, -1.35, 0.05, 0.26, z, z + 0.2, pipe)
-            if fl < 5:
-                put("bbranch", -0.65, 0.6, 0.05, 0.26, z + 0.25, z + 0.45, pipe)
-            put("bclamp", -1.6, -0.4, 0.0, 0.38, z + 1.5, z + 1.64, zinc)
+            if b < 0:
+                put("bsill", b - 0.57, -b - 2.0 + 0.57, -T, 0.12, z - 0.18, z + 0.01, m["trim"])
+                put("bhead", b - 0.57, -b - 2.0 + 0.57, -0.1, 0.07, z + 1.35, z + 1.61, m["trim"])
+                put("bpanel", -1.6, -0.4, 0.0, 0.05, z + 0.12, z + 1.23, m["rust"])
+        for fl in range(2, 6):
+            z = Z2 + (fl - 1) * FL
+            put("bbelt", S0, S1, 0.0, 0.10, z - 0.1, z + 0.16, m["trim"])
+        for u in (S0, S1):
+            put("bpipe", u - 0.13, u + 0.13, 0.05, 0.30, Z2, ZTOP - 0.5, m["copper"])
+            put("bhopper", u - 0.30, u + 0.30, 0.0, 0.46, ZTOP - 0.75, ZTOP - 0.2, m["copper"])
         # 灰の缶
         for k in range(3):
             cyl("bcan", -3.6 + 0.85 * k, Y0 - 0.75, 0.55, 0.34, 1.1, "z", zinc, verts=14, parent=P)
-            cyl("bcanlid", -3.6 + 0.85 * k, Y0 - 0.75, 1.14, 0.39, 0.12, "z", snow or pipe, verts=14, parent=P)
+            cyl("bcanlid", -3.6 + 0.85 * k, Y0 - 0.75, 1.14, 0.39, 0.12, "z", snow or lid, verts=14, parent=P)
         return
 
     # 階段室の明かり取り: 3 階分の高さのアーチの窓。石の枠、踊り場ごとの桟
@@ -467,4 +461,3 @@ def add_snow(P, snow, drift, curbs, stacks, dormers, prof, zt, zd, dz1, hw, ea, 
     for x0, x1, y0, y1 in stacks:
         snow_cap("snowStack", P, x0 - 0.15, x1 + 0.15, y0 - 0.15, y1 + 0.15, ZR + 2.45, 0.14, snow)
     snow_cap("snowHut", P, -2.15, 0.75, -3.75, -1.05, ZR + 2.1, 0.17, snow)
-    prism("snowSky", -4.7, -1.3, 1.25, 2.95, ZR + 0.62, ZR + 1.3, snow, P)

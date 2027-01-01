@@ -259,8 +259,17 @@ BUILDINGS = {
         name="pak256_shop",
         layouts=4,   # 道に正面を向ける 4 つ（#1418）
         lit=True,   # 夜の灯り（render_buildings.py の LIT）
+        years=(1950, None),   # 1949 年までは shop_prewar（#1701）
         dat={"type": "com", "level": 1, "chance": 100},
         note="商店。2 階建て 7.5m、縞の庇",
+    ),
+    "shop_prewar": dict(
+        name="pak256_shop_prewar",
+        layouts=4,
+        years=(1900, 1950),
+        lit=True,
+        dat={"type": "com", "level": 1, "chance": 100},
+        note="商店の戦前の姿。瓦屋根とれんがの煙突、緑の鎧戸、木の飾り窓、縞の庇（#1701）",
     ),
     "shop_roadside": dict(
         name="pak256_shop_roadside",

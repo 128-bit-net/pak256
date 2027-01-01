@@ -88,6 +88,7 @@ ALLOWED = {
     "objects/city/town_buildings/factory_prewar.png": (0x57656F,),  # 夜の窓・戸口の灯り（#1696）
     "objects/city/town_buildings/warehouse_prewar.png": (0x57656F, 0x4D4D4D),  # 夜の窓・戸口の灯り（#1696）
     "objects/city/town_buildings/workshop_prewar.png": (0x57656F, 0x4D4D4D),  # 夜の窓・戸口の灯り（#1696）
+    "objects/city/town_buildings/shop_prewar.png": (0x57656F, 0x4D4D4D),  # 夜の窓・戸口の灯り（#1701。front の行だけ）
     "objects/city/large_buildings/department_store_arcade.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口・ガラスの屋根（#1052）
     "objects/city/large_buildings/office_tower_white.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
     "objects/city/large_buildings/department_store_rooftop.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
@@ -433,6 +434,10 @@ for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_bridge", "rail/pak256_r
               "monorail/pak256_monorail_track_bridge"):
     _path = f"infra/{_name}/{_name.split('/')[1]}.png"
     ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+
+# 鋼の鉄道の橋（トレッスル）の床の縁・手すり・トラス・脚の会社の色1（段 0〜3。#1710）
+for _name in ("rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
+    ALLOWED[f"infra/{_name}/{_name.split('/')[1]}.png"] = (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
 
 
 def used_colors(img):
