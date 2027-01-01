@@ -365,8 +365,9 @@ class Crossing:
 
 # ---------------------------------------------------------------- 運河の跳ね橋
 LEAF_RGB = (0.0976, 0.0976, 0.0976)  # 起こした桁の路面の、描いた後の色（線形。画面で 88）。下りた床（96）より 1 段暗くして、折れ目が見えるようにする
-# railing は欄干、girder は縁の桁、thick は欄干の太さ（m。道路は欄干が低いので、太くすると手すりの間が埋まる）
-DRAWBRIDGES = {"concrete": dict(railing=grey(0.56), girder=(0.10, 0.165, 0.225), thick={"road": 0.16, "rail": 0.28})}
+# railing は欄干、girder は縁の桁、thick は欄干の太さ（m。道路は欄干が低いので、太くすると手すりの間が埋まる）。
+# 道路の欄干は暗めにする。雪の絵で床の縁に積もる雪と同じ明るさになると、手前の欄干が雪の帯に紛れる（#1697）
+DRAWBRIDGES = {"concrete": dict(railing={"road": grey(0.36), "rail": grey(0.56)}, girder=(0.10, 0.165, 0.225), thick={"road": 0.16, "rail": 0.28})}
 
 
 def leaf_face():
@@ -486,7 +487,7 @@ def drawbridge(func, look, road):
         return img
 
     s["_layer"] = layer
-    return dict(cut_edges=True, under_grid=True, railing_rgb=look["railing"], girder_rgb=look["girder"])
+    return dict(cut_edges=True, under_grid=True, railing_rgb=look["railing"]["road" if road else "rail"], girder_rgb=look["girder"])
 
 
 # ---------------------------------------------------------------- 架線の柱
