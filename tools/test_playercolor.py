@@ -137,7 +137,8 @@ class PlayerColorTest(unittest.TestCase):
                    "narrow/pak256_narrow_rail_elev", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_elev",
                    "wide/pak256_wide_rail_bridge", "road/pak256_road_elev", "monorail/pak256_monorail_track_elev",
                    "monorail/pak256_monorail_track_bridge"]
-        plain = ["road/pak256_road_bridge", "road/pak256_road_bridge_stone", "canal/pak256_canal_bridge", "canal/pak256_canal_elev"]
+        plain = ["road/pak256_road_bridge", "road/pak256_road_bridge_stone", "road/pak256_road_bridge_concrete_girder",
+                 "road/pak256_road_bridge_timber", "canal/pak256_canal_bridge", "canal/pak256_canal_elev"]
         for name in painted + plain:
             path = os.path.join(ROOT, "infra", *name.split("/"), name.split("/")[1] + ".png")
             with Image.open(path) as image:
