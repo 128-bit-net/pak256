@@ -316,7 +316,7 @@ VEHICLES = [
     {
         "name": "pak256_wide_hydrogen_loco", "role": "loco", "dir": "hydrogen_loco", "stem": "hydrogen_loco", "title": "広軌の水素の機関車", "style": "tank",
         # 外接の検査の箱（前から・右からの割合、高さ m）: 車体と、屋根の上の内側のタンク（5.0m）。上の端が 8 方向とも絵に合う値
-        "boxes_rows": ([(0.0, 1.0, 0.0, 1.0, 1.1, 3.2), (0.26, 0.86, 0.28, 0.72, 3.72, 5.0)],),
+        "boxes_rows": ([(0.0, 1.0, 0.0, 1.0, 1.1, 3.2, (160, 80, 52), "body"), (0.26, 0.86, 0.28, 0.72, 3.72, 5.0, (196, 198, 200), "load")],),
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 5.0, "floor_m": 1.1, "bogie_width_m": 2.3,
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav",
         "payload": 0, "power": 3200, "speed": 120, "gear": 100, "weight": 130,
