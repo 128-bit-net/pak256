@@ -881,6 +881,10 @@ pak256_train_station_wait_wood
 待合室のあるホームの駅（木造）
 pak256_train_station_wait_both_wood
 両側に待合室のあるホームの駅（木造）
+pak256_train_station_halt
+土盛りの小さいホームの駅
+pak256_train_station_halt_plank
+板張りの小さいホームの駅
 pak256_train_station_bridge
 跨線橋のある駅
 pak256_train_station_bridge_side
@@ -913,6 +917,10 @@ pak256_narrow_train_station_wait_wood
 狭軌の待合室のあるホームの駅（木造）
 pak256_narrow_train_station_wait_both_wood
 狭軌の両側に待合室のあるホームの駅（木造）
+pak256_narrow_train_station_halt
+狭軌の土盛りの小さいホームの駅
+pak256_narrow_train_station_halt_plank
+狭軌の板張りの小さいホームの駅
 pak256_wide_train_station_terminus
 広軌の行き止まりの駅
 pak256_wide_train_station_terminus_wood

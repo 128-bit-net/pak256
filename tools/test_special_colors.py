@@ -410,6 +410,11 @@ ALLOWED = {
 }
 
 
+# 小さい無人駅のホーム（#1698）。駅名の板の縁の会社の色1（段 4〜6）と、街灯の夜の灯り
+ALLOWED.update({f"objects/station/{d}_stops/{p}train_station_{k}{s}.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9)
+                for d, p in (("rail", ""), ("narrow", "narrow_")) for k in ("halt", "halt_plank") for s in ("", "_cursor")})
+
+
 # 夜の床の淡い光の絵（#1288）。色は半透明の 4D4D4D だけで、この一覧の絵の外では使えない
 ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "rail_stops/train_station", "rail_stops/freight_station", "rail_stops/train_station_terminus",
@@ -420,6 +425,7 @@ ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "wide_stops/wide_train_station", "wide_stops/wide_freight_station", "wide_stops/wide_train_station_terminus",
     "wide_stops/wide_train_station_both", "wide_stops/wide_train_station_bridge",
     *(f"{d}_stops/{p}train_station_bridge_side" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))),
+    *(f"{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_")) for k in ("halt", "halt_plank")),  # #1698
     "monorail_stops/monorail_station", "monorail_stops/monorail_station_elev", "monorail_stops/monorail_freight_station",
     "ports/quay", "ports/quay_brick", "ports/quay_busy", "ports/quay_moor", "ports/quay_crane", "ports/large_jetty", "road_stops/bus_stop", "road_stops/bus_stop_both", "tram_stops/tram_stop", "tram_stops/tram_stop_both",
     "road_stops/bus_stop_wood", "road_stops/bus_stop_both_wood", "tram_stops/tram_stop_wood", "tram_stops/tram_stop_both_wood",
