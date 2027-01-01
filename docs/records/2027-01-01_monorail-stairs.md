@@ -12,7 +12,8 @@
 撮ったのは本体の pak_dev の環境、右側通行。
 
 - 置いたままの駅の手前（線路の側）と、ホームが手前の駅の手前（ホームの側）: [front.png](2027-01-01_monorail-stairs/front.png)
-- 4 向き・列車・駅の端・逆の側・1/2・会社の色・公共: [layouts.png](2027-01-01_monorail-stairs/layouts.png)
+- 4 向き・列車・駅の端: [layouts.jpg](2027-01-01_monorail-stairs/layouts.jpg)
+- 逆の側・1/2・会社の色・公共: [variants.jpg](2027-01-01_monorail-stairs/variants.jpg)
 - 雪: [snow.png](2027-01-01_monorail-stairs/snow.png)
 - 夜: [night.jpg](2027-01-01_monorail-stairs/night.jpg)
 - 通路の下を通る道路の車: [road.png](2027-01-01_monorail-stairs/road.png)
