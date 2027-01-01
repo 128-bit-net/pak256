@@ -132,6 +132,7 @@ ALLOWED = {
     "objects/vehicle/air/cargo_drone_heavy/cargo_drone_heavy.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 胴の覆いと帯の会社の色1 と灯り（#1169）
     "objects/vehicle/air/helicopter/helicopter.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾と帯の会社の色1 と夜の窓・灯り（旅客機と同じ。#1081）
     "objects/vehicle/air/airship/airship.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 帯と方向舵の会社の色1、夜の窓と尾の灯（#1713）
+    "objects/vehicle/air/airship_large/airship_large.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 帯と方向舵の会社の色1、夜の窓と尾の灯（#1715）
     "objects/vehicle/air/balloon/balloon.png": (0x244B67, 0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 縦の布の会社の色1 と夜のバーナーの灯り（#1714）
     "objects/airport/heliport_single/heliport_single.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # ほかの乗り場と同じ。縁の低い灯は窓と同じ色（#1197）
     "objects/airport/air_depot/air_depot.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 扉・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
@@ -409,6 +410,11 @@ ALLOWED = {
 }
 
 
+# 小さい無人駅のホーム（#1698）。駅名の板の縁の会社の色1（段 4〜6）と、街灯の夜の灯り
+ALLOWED.update({f"objects/station/{d}_stops/{p}train_station_{k}{s}.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9)
+                for d, p in (("rail", ""), ("narrow", "narrow_")) for k in ("halt", "halt_plank") for s in ("", "_cursor")})
+
+
 # 夜の床の淡い光の絵（#1288）。色は半透明の 4D4D4D だけで、この一覧の絵の外では使えない
 ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "rail_stops/train_station", "rail_stops/freight_station", "rail_stops/train_station_terminus",
@@ -419,6 +425,7 @@ ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "wide_stops/wide_train_station", "wide_stops/wide_freight_station", "wide_stops/wide_train_station_terminus",
     "wide_stops/wide_train_station_both", "wide_stops/wide_train_station_bridge",
     *(f"{d}_stops/{p}train_station_bridge_side" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))),
+    *(f"{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_")) for k in ("halt", "halt_plank")),  # #1698
     "monorail_stops/monorail_station", "monorail_stops/monorail_station_elev", "monorail_stops/monorail_freight_station",
     "ports/quay", "ports/quay_brick", "ports/quay_busy", "ports/quay_moor", "ports/quay_crane", "ports/large_jetty", "road_stops/bus_stop", "road_stops/bus_stop_both", "tram_stops/tram_stop", "tram_stops/tram_stop_both",
     "road_stops/bus_stop_wood", "road_stops/bus_stop_both_wood", "tram_stops/tram_stop_wood", "tram_stops/tram_stop_both_wood",
