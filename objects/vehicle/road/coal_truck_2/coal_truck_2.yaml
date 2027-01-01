@@ -13,6 +13,7 @@ power: 132
 speed: 65
 gear: 60
 intro_year: 1960
+retire_year: 2003
 cost: 547000
 runningcost: 29
 weight: 11
