@@ -7,6 +7,12 @@ pak256_airport
 Airport
 pak256_hangar
 Hangar
+pak256_taxiway_grass
+Grass Taxiway
+pak256_airfield_stop
+Airfield Mooring Mast
+pak256_airfield_hangar
+Canvas Shed Hangar
 pak256_heliport_single
 Heliport Stop
 pak256_runway_large

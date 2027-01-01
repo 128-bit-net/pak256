@@ -23,6 +23,11 @@ _RAIL_OLD = _RAIL_STOP[:-1]  # 1900 年ごろの駅（#1520）には ECE20B が�
 _HQ = (0x4C7191, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408, 0xD9CB0A)
 # 絵（リポジトリの根からの道）→ 使ってよい特別な色。一覧の色が無くなった絵も落とす（古い行を残さない）
 ALLOWED = {
+    # 草地の発着場と布張りの格納庫の旗・庇の会社の色1 と夜の窓・角灯（#1716）
+    "objects/airport/airfield_depot/airfield_depot.png": (0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9),
+    "objects/airport/airfield_depot/airfield_depot_cursor.png": (0x57656F, 0x88ABD3, 0x9CBEE9),
+    "objects/airport/airfield_stop/airfield_stop.png": (0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9),
+    "objects/airport/airfield_stop/airfield_stop_cursor.png": (0x7497BD, 0x88ABD3, 0x9CBEE9),
     **{f"infra/{n}/pak256_{n}_catenary/pak256_{n}_catenary.png": (0x395E7C, 0x4C7191, 0x6084A7)  # 架線柱の柱と腕の会社の色1（#1708）
        for n in ("rail", "narrow", "wide", "tram")},
     "objects/industry/coal_chain/coal_power_plant.png": (0x57656F, 0x4D4D4D, 0xFF211D),  # 夜の窓・作業灯・煙突の赤い灯（#975・#1004）
