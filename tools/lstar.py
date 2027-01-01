@@ -101,7 +101,8 @@ def band(vehicles, consist, first):
 
 def load_vehicles(root=ROOT):
     out = {}
-    for path in sorted(glob.glob(os.path.join(root, "objects", "vehicle", "*", "*", "*.yaml"))):
+    # 並びは OS によらない順（"/" にそろえて比べる。"electric_loco_2/" と "electric_loco_2000/" の前後が "\\" では逆になる。#1791）
+    for path in sorted(glob.glob(os.path.join(root, "objects", "vehicle", "*", "*", "*.yaml")), key=lambda p: p.replace(os.sep, "/")):
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f)
         for obj in data if isinstance(data, list) else [data]:
