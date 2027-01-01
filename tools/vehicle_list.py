@@ -145,7 +145,7 @@ class Source:
         out, engines = [], [name] if self.powered(name) else []
         if way == "air":
             runway = f"{self.ja('pak256_runway')}と{self.ja('pak256_airport')}"
-            if name in self.rotorcraft:
+            if name in self.rotorcraft or (int(v.get("payload", 0)) and v.get("freight") not in ("Passagiere", "Post")):   # 空港の駅は貨物を扱わない
                 out.append(self.ja('pak256_heliport_single'))
             else:
                 out.append(self.airfield(v) + runway)
