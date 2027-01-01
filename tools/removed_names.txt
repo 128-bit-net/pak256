@@ -255,3 +255,5 @@ vehicle pak256_sample_bus # 見本のバス（仮の絵）を消した。遊ぶ�
 way pak256_heliport # ヘリポートの離着陸場。1 タイルの乗り場だけにするため廃止し、compat.tab で pak256_runway に読み替える（#1197）
 building pak256_heliport_stop # 行き止まりの乗り場。compat.tab で pak256_heliport_single に読み替える（#1197）
 building pak256_heliport_through # 通り抜けの乗り場。compat.tab で pak256_heliport_single に読み替える（#1197）
+building pak256_airport_terminal_end_left # ターミナルの車寄せの端（左）。左右共通の前の広場にまとめ、compat.tab で pak256_airport_terminal_plaza に読み替える（#1778）
+building pak256_airport_terminal_end_right # ターミナルの車寄せの端（右）。左右共通の前の広場にまとめ、compat.tab で pak256_airport_terminal_plaza に読み替える（#1778）

@@ -129,16 +129,16 @@ class PlazaTest(unittest.TestCase):
             self.assertEqual(plaza[k], paving[k], k)
 
     def test_no_carriageway_in_front(self):
-        """表が南の向き 2 のウイングと広場で、前の車道があった帯が、舗装の灰色（明るさ 85〜134）の一面でない。
+        """表が南の向き 2 の本館・ウイング・広場で、前の車道があった帯が、舗装の灰色（明るさ 85〜134）の一面でない。
 
         車道の絵では帯の画素の 7〜8 割がこの明るさで、歩道の絵では 4 割以下（舗装・植え込み・影が混じる）。
         """
-        for key in (WING, "air_terminal_plaza"):
+        for key, col in ((MAIN, 4), (MAIN, 5), (WING, 2), ("air_terminal_plaza", 2)):   # 本館は 2 升
             with Image.open(os.path.join(HERE, f"{key}.png")) as im:
-                light = im.convert("RGB").crop((2 * CELL, 0, 3 * CELL, CELL)).convert("L").load()
+                light = im.convert("RGB").crop((col * CELL, 0, (col + 1) * CELL, CELL)).convert("L").load()
             band = [light[x, 178 + (x - 30) // 2 + d] for x in range(30, 110) for d in range(-1, 14)]
             road = sum(1 for v in band if 85 <= v < 135) / len(band)
-            self.assertLess(road, 0.6, key)
+            self.assertLess(road, 0.6, (key, col))
 
 
 if __name__ == "__main__":
