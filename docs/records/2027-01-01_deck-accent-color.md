@@ -18,6 +18,9 @@
 - [雪と夜](2027-01-01_deck-accent-color/game-snow-night.jpg)
 - [1/2 と 2 倍](2027-01-01_deck-accent-color/game-zoom.jpg)
 - [アイコンとカーソル](2027-01-01_deck-accent-color/icons-cursors.png)
+- 道路の高架とモノレールの高架（左が前、右が後）:
+  - [道路の直線と曲がり（等倍）](2027-01-01_deck-accent-color/road-1x-1.jpg)・[T 字と坂（等倍）](2027-01-01_deck-accent-color/road-1x-2.jpg)・[2 倍](2027-01-01_deck-accent-color/road-2x.jpg)
+  - [モノレールと、道路の雪と夜](2027-01-01_deck-accent-color/road-mono-snow-night.jpg)。モノレールの線は細く、等倍では薄い。道路の橋は会社の色を持たないので前後で同じ
 - 見本と質問: [A・B](2027-01-01_deck-accent-color/mihon-a-b.jpg)・[C・D](2027-01-01_deck-accent-color/mihon-c-d.jpg)（答えは A2・B2・C2・D1 の手直し）
 
 ## 確かめ
