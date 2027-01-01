@@ -9,6 +9,7 @@ level: 1
 needs_ground: 1
 noinfo: 1
 intro_year: 1930
+height_clearance: 3
 dims: 3,3,4
 icon: "> hangar_3x3.6.0"
 cursor: hangar_3x3_cursor.0.0,0,-16
@@ -19,17 +20,17 @@ backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 =
       1: {0: {0: {0: hangar_3x3.0.1, 1: hangar_3x3.0.1}}}
       2: {0: {0: {0: hangar_3x3.0.2, 1: hangar_3x3.0.2}}}
     1:
-      0: {0: {0: {0: hangar_3x3.1.0, 1: hangar_3x3.1.0}}}
+      0: {0: {0: {0: hangar_3x3.1.0, 1: hangar_3x3.1.0}}, 1: {0: {0: "hangar_3x3.11.0,0,256", 1: "hangar_3x3.11.0,0,256"}}}
       1: {0: {0: {0: hangar_3x3.1.1, 1: hangar_3x3.1.1}}}
       2: {0: {0: {0: hangar_3x3.1.2, 1: hangar_3x3.1.2}}}
     2:
-      0: {0: {0: {0: hangar_3x3.2.0, 1: hangar_3x3.2.0}}}
+      0: {0: {0: {0: hangar_3x3.2.0, 1: hangar_3x3.2.0}}, 1: {0: {0: "hangar_3x3.12.0,0,256", 1: "hangar_3x3.12.0,0,256"}}}
       2: {0: {0: {0: hangar_3x3.2.2, 1: hangar_3x3.2.2}}}
   1:
     0:
       0: {0: {0: {0: hangar_3x3.0.3, 1: hangar_3x3.0.3}}}
-      1: {0: {0: {0: hangar_3x3.0.4, 1: hangar_3x3.0.4}}}
-      2: {0: {0: {0: hangar_3x3.0.5, 1: hangar_3x3.0.5}}}
+      1: {0: {0: {0: hangar_3x3.0.4, 1: hangar_3x3.0.4}}, 1: {0: {0: "hangar_3x3.10.4,0,256", 1: "hangar_3x3.10.4,0,256"}}}
+      2: {0: {0: {0: hangar_3x3.0.5, 1: hangar_3x3.0.5}}, 1: {0: {0: "hangar_3x3.10.5,0,256", 1: "hangar_3x3.10.5,0,256"}}}
     1:
       0: {0: {0: {0: hangar_3x3.1.3, 1: hangar_3x3.1.3}}}
       1: {0: {0: {0: hangar_3x3.1.4, 1: hangar_3x3.1.4}}}

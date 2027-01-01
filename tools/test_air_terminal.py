@@ -14,6 +14,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 HERE = os.path.join(ROOT, "objects", "airport", "terminal")
 sys.path.insert(0, HERE)
 import terminal_layout as D  # noqa: E402
+import yaml  # noqa: E402
 
 CELL = 256
 MAIN, WING, PIER = "air_terminal", "air_terminal_wing", "air_terminal_pier"
@@ -114,6 +115,30 @@ class SeamTest(unittest.TestCase):
                 self.assertGreater(len(seam), 25 if roof_y == ROOF_Y else 20)
                 marks = [p for p in seam if j.marked(*p)]
                 self.assertLessEqual(len(marks), ALLOW, marks[:5])
+
+
+class EndPieceTest(unittest.TestCase):
+    """車寄せの端（左・右。#1692）: 値は舗装の升と同じで、左右は別の絵。"""
+
+    def test_values_are_those_of_paving(self):
+        with open(os.path.join(ROOT, "objects", "airport", "air_paving", "air_paving.yaml"), encoding="utf-8") as f:
+            paving = yaml.safe_load(f)
+        for side in ("left", "right"):
+            with open(os.path.join(HERE, f"air_terminal_end_{side}.yaml"), encoding="utf-8") as f:
+                end = yaml.safe_load(f)
+            for k in ("level", "intro_year", "enables_pax", "enables_post", "waytype", "type", "noinfo", "needs_ground"):
+                self.assertEqual(end[k], paving[k], (side, k))
+
+    def test_arrow_points_out_from_the_wing(self):
+        """車道の矢印（白）は、表が南の向き 2 では、ウイングの側に寄る。左端（西の端。ウイングは右）は右端より右。左右の絵を入れ替えると落ちる。"""
+        xs = {}
+        for side in ("left", "right"):
+            with Image.open(os.path.join(HERE, f"air_terminal_end_{side}.png")) as im:
+                cell = im.convert("RGBA").crop((2 * CELL, 0, 3 * CELL, CELL))
+            px = cell.load()
+            white = [x for y in range(CELL) for x in range(CELL) if px[x, y][3] and min(px[x, y][:3]) > 190]
+            xs[side] = statistics.median(white)
+        self.assertGreater(xs["left"], xs["right"] + 32)
 
 
 if __name__ == "__main__":
