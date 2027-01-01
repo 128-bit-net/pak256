@@ -1202,7 +1202,16 @@ class StationStairsTest(unittest.TestCase):
         self.assertEqual({k: v["model"] for k, v in layout.STAIRS.items()}, self.MODELS)
         # 渡りの床は、高架の床 10.78m にホームの床の高さ（標準軌 0.9m・モノレール 2.4m）を足した高さ。線路の側（low）は桁の下をくぐる
         self.assertEqual({k: round(v["floor"], 2) for k, v in layout.RAILS.items()}, {"std": 11.68, "mono": 13.18, "low": 5.20})
-        self.assertLess(layout.RAILS["low"]["floor"] + layout.HEAD, layout.BEAM[1])
+        spec = importlib.util.spec_from_file_location("monorail_layout", os.path.join(ROOT, "objects", "station", "monorail_stops", "layout.py"))
+        mono = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mono)
+        self.assertEqual(layout.BEAM, (mono.BEAM_W / 2, mono.GIRDER_BOTTOM_M))
+        # 屋根の厚み 0.30m（blender/stairs_roof.py の t）まで含めて、桁の下面より低い
+        self.assertLess(layout.RAILS["low"]["floor"] + layout.HEAD + 0.30, layout.BEAM[1])
+        # ホームの側の通路は、ホームの外の縁で終わる
+        self.assertAlmostEqual(layout.TILE + layout.RAILS["mono"]["end"], mono.PLATFORM_C[1], places=1)
+        self.assertEqual([(o["walk"], o["end"], o["flip"]) for o in layout.LOW],
+                         [(8.8, -34.6, True), (8.8, -34.6, False), (3.9, -29.5, True), (3.9, -29.5, False)])
 
     def test_listed_in_docs(self):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
