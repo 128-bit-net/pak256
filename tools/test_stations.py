@@ -896,6 +896,7 @@ class NightLightTest(unittest.TestCase):
         from PIL import Image
         warm = {(87, 101, 111), (77, 77, 77)}
         # 灯籠の窓だけなら 1 升 17〜22 画素。荷役所は小屋の窓 14 画素が足されて 32 画素なので、灯籠が消えると下限を割る
+        # 運河の船着き場（れんが）は、小屋の窓 34 画素と灯籠 12 画素の 46 画素。灯籠が消えると下限を割る
         for name, wide, least, most in (("road_stops/bus_stop_wood", 16, 10, 26), ("tram_stops/tram_stop_wood", 16, 10, 26),
                                         ("road_stops/truck_stop_brick", 8, 24, 40), ("ports/canal_wharf_brick", 8, 36, 56),
                                         ("road_stops/bus_stop_both_wood", 8, 10, 26), ("tram_stops/tram_stop_both_wood", 8, 10, 26)):
