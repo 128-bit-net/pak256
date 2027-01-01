@@ -30,6 +30,8 @@ constraint:
     9: pak256_electric_loco
     10: pak256_diesel_loco_2
     11: pak256_electric_loco_2
+    12: pak256_rail_diesel_loco_1995
+    13: pak256_rail_electric_loco_2000
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "steel_wagon.0.0,-128,-128"
   w: "steel_wagon.0.1,-128,-128"

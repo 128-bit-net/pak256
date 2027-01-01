@@ -35,13 +35,16 @@
 | 線路（`track`） | `steam_loco_1900` | 1900 | 1938 | `steam_loco` |
 | 線路（`track`） | `steam_loco` | 1930 | 1968 | `diesel_loco_2`・`electric_loco_2` |
 | 線路（`track`） | `diesel_loco` | 1930 | 1968 | `diesel_loco_2` |
-| 線路（`track`） | `diesel_loco_2` | 1960 | なし | — |
+| 線路（`track`） | `diesel_loco_2` | 1960 | 2003 | `rail_diesel_loco_1995` |
 | 線路（`track`） | `electric_loco` | 1930 | 1964 | `electric_loco_2` |
-| 線路（`track`） | `electric_loco_2` | 1956 | なし | — |
+| 線路（`track`） | `electric_loco_2` | 1956 | 2008 | `rail_electric_loco_2000` |
 | 線路（`track`） | `railcar`・`railcar_trailer` | 1930 | 1961 | `railcar_2`・`railcar_trailer_2` |
 | 線路（`track`） | `railcar_2`・`railcar_trailer_2` | 1953 | 1985 | 無し（電車と機関車 + 客車が受ける） |
 | 線路（`track`） | `emu`・`emu_trailer` | 1950 | 1979 | `emu_2`・`emu_trailer_2` |
-| 線路（`track`） | `emu_2`・`emu_trailer_2` | 1971 | なし | — |
+| 線路（`track`） | `emu_2`・`emu_trailer_2` | 1971 | 2013 | `rail_emu_2005`・`rail_emu_trailer_2005` |
+| 線路（`track`） | `rail_diesel_loco_1995` | 1995 | なし | — |
+| 線路（`track`） | `rail_electric_loco_2000` | 2000 | なし | — |
+| 線路（`track`） | `rail_emu_2005`・`rail_emu_trailer_2005` | 2005 | なし | — |
 | 線路（`track`） | `express_emu_lead`・`express_emu_middle`・`express_emu_tail`（#1089） | 1990 | なし | — |
 | 線路（`track`） | `super_express_emu_lead`・`super_express_emu_middle`・`super_express_emu_tail`（#1522） | 2000 | なし | — |
 | 線路（`track`） | `passenger_coach` | 1900 | 1961 | `passenger_coach_2` |
@@ -193,13 +196,13 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 役 | 世代 1 | 世代 2 | 世代 3 | 世代 4・近未来 |
 |---|---|---|---|---|
 | 蒸気機関車 | `steam_loco_1900` 1900–1938 | `steam_loco` 1930–1968 | — | — |
-| ディーゼル機関車 | `diesel_loco` 1930–1968 | `diesel_loco_2` 1960–（→2003） | **ディーゼル 3 形 1995–2043** | **水素の機関車 2035–** |
-| 電気機関車 | `electric_loco` 1930–1964 | `electric_loco_2` 1956–（→2008） | **電気 3 形 2000–** | — |
+| ディーゼル機関車 | `diesel_loco` 1930–1968 | `diesel_loco_2` 1960–2003 | `rail_diesel_loco_1995` 1995– | **水素の機関車 2035–** |
+| 電気機関車 | `electric_loco` 1930–1964 | `electric_loco_2` 1956–2008 | `rail_electric_loco_2000` 2000– | — |
 | 客車 | `passenger_coach` 1900–1961 | `passenger_coach_2` 1951– | — | — |
 | 気動車 | `railcar` 1930–1961 | `railcar_2` 1953–1985 | — | — |
 | 気動車の付随車 | `railcar_trailer` 1930–1961 | `railcar_trailer_2` 1953–1985 | — | — |
-| 電車 | `emu` 1950–1979 | `emu_2` 1971–（→2013） | **電車 3 形 2005–** | — |
-| 電車の付随車 | `emu_trailer` 1950–1979 | `emu_trailer_2` 1971–（→2013） | **電車 3 形の付随車 2005–** | — |
+| 電車 | `emu` 1950–1979 | `emu_2` 1971–2013 | `rail_emu_2005` 2005– | — |
+| 電車の付随車 | `emu_trailer` 1950–1979 | `emu_trailer_2` 1971–2013 | `rail_emu_trailer_2005` 2005– | — |
 | 高速の電車（160km/h） | `express_emu_lead` 1990–、`express_emu_middle` 1990–、`express_emu_tail` 1990– | — | — | — |
 | 超高速の電車（240km/h） | `super_express_emu_lead` 2000–、`super_express_emu_middle` 2000–、`super_express_emu_tail` 2000– | — | — | — |
 | 郵便車 | `mail_van` 1900– | — | — | — |
@@ -210,7 +213,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 鋼材 | `steel_wagon` 1900– | — | — | — |
 
 - 済んだ物: 順 1 蒸気機関車 + 客車（[#668](https://github.com/128-bit-net/pak256/issues/668)）、順 2 電気機関車と 2 形（#669・[#734](https://github.com/128-bit-net/pak256/issues/734)）、順 3 ディーゼル機関車 2 形（[#698](https://github.com/128-bit-net/pak256/issues/698)）、順 4 客車 2 形・気動車 2 形・電車（[#699](https://github.com/128-bit-net/pak256/issues/699)・[#713](https://github.com/128-bit-net/pak256/issues/713)・[#714](https://github.com/128-bit-net/pak256/issues/714)・[#735](https://github.com/128-bit-net/pak256/issues/735)）、順 6 高速の電車（[#1089](https://github.com/128-bit-net/pak256/issues/1089)）と超高速の電車（[#1522](https://github.com/128-bit-net/pak256/issues/1522)）。順 5（貨車の世代 2）は上の表。
-- 3 形の目的は赤字の解消。今のディーゼル・電気機関車 2 形 + 客車と電車 2 形は、現役の間に `L*` が 100% を超える（[balance.md](balance.md) の 5.3）。pak256 は景観が主なので、足す順は道路より後（5 章）。
+- 済んだ物: 3 形（[#1791](https://github.com/128-bit-net/pak256/issues/1791)）。2 形 + 客車と電車 2 形は引退年が無いと現役の間に `L*` が 100% を超えたので、3 形を足して引退年を付けた（[balance.md](balance.md) の 5.3）。ディーゼル 3 形の引退年は、水素の機関車を足すときに付ける。
 - 気動車は 1985 年で終える（[#751](https://github.com/128-bit-net/pak256/issues/751)）。
 
 ### 3.2 道路（`road`）

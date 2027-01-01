@@ -22,7 +22,7 @@
 | 名前 | 使う物 | 灰色 | コマ | 粒の半径（最初 → 最後） | いちばん濃い所の不透明度（最初 → 最後） | 粒の中心（セル） |
 |---|---|---|---|---|---|---|
 | `pak256_smoke_chimney` | 石炭火力の発電所・製材所・食品工場 | 160 | 10 | 13 → 37px | 0.96 → 0.42 | (128, 128) |
-| `pak256_smoke_diesel` | 気動車（`pak256_railcar`・`pak256_railcar_2`）・ディーゼル機関車（`pak256_diesel_loco`・`pak256_diesel_loco_2`）と、狭軌（`pak256_narrow_railcar`・`pak256_narrow_diesel_loco`）・広軌（`pak256_wide_railcar`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_diesel_loco_2`）の同じ物。動力車だけ | 64 | 8 | 8 → 22px | 0.90 → 0.22 | (128, 192) |
+| `pak256_smoke_diesel` | 気動車（`pak256_railcar`・`pak256_railcar_2`）・ディーゼル機関車（`pak256_diesel_loco`・`pak256_diesel_loco_2`・`pak256_rail_diesel_loco_1995`）と、狭軌（`pak256_narrow_railcar`・`pak256_narrow_diesel_loco`）・広軌（`pak256_wide_railcar`・`pak256_wide_railcar_2`・`pak256_wide_diesel_loco`・`pak256_wide_diesel_loco_2`）の同じ物。動力車だけ | 64 | 8 | 8 → 22px | 0.90 → 0.22 | (128, 192) |
 | `pak256_smoke_steam` | 蒸気機関車（`pak256_steam_loco`・`pak256_steam_loco_1900`・`pak256_narrow_steam_loco`・`pak256_wide_steam_loco_1900`）。走っている間いつも出る（`engine_type: steam`） | 160 | 8 | 9 → 29px | 0.96 → 0.48 | (128, 176) |
 | `pak256_smoke_ship` | 旅客船・貨物船・大型フェリー・大型客船・押し船・油槽船・雑貨船・郵便船 | 64 | 8 | 10 → 28px | 0.92 → 0.26 | (128, 180) |
 

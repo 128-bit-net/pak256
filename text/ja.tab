@@ -1137,6 +1137,14 @@ pak256_emu_trailer_2
 電車 2 形の付随車
 pak256_electric_loco_2
 電気機関車 2 形
+pak256_rail_diesel_loco_1995
+ディーゼル機関車 3 形
+pak256_rail_electric_loco_2000
+電気機関車 3 形
+pak256_rail_emu_2005
+電車 3 形（電動車）
+pak256_rail_emu_trailer_2005
+電車 3 形の付随車
 pak256_electric_loco
 電気機関車
 pak256_oil_wagon
