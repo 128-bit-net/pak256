@@ -27,7 +27,7 @@ def load_draw_vehicles():
     return load_module("draw_vehicles", "vehicle", "road", "draw_vehicles.py")
 
 
-SAME_LOADED = ("pak256_oil_truck",)
+SAME_LOADED = ("pak256_oil_truck", "pak256_road_oil_truck_1995")
 
 
 class TestBoxTrucks(unittest.TestCase):
@@ -45,6 +45,8 @@ class TestBoxTrucks(unittest.TestCase):
         "pak256_coal_truck_3": ("coal_truck_3", ("Kohle", "Eisenerz", "grain"), "Kohle"),  # 3 代目の 3 台（#1775）
         "pak256_log_truck_3": ("log_truck_3", ("Holz", "Bretter"), "Holz"),
         "pak256_furniture_truck_3": ("furniture_truck_3", ("Moebel", "canned_food"), "Moebel"),
+        "pak256_road_steel_truck_1995": ("road_steel_truck_1995", None, "Stahl"),  # 鋼材とタンクの 2 代目（#1775）
+        "pak256_road_oil_truck_1995": ("road_oil_truck_1995", None, "Oel"),
         "pak256_coal_truck_1930": ("coal_truck_1930", ("Kohle", "Eisenerz", "grain"), "Kohle"),  # ボンネット型の 4 台（#1290）
         "pak256_log_truck_1930": ("log_truck_1930", ("Holz", "Bretter"), "Holz"),
         "pak256_steel_truck_1930": ("steel_truck_1930", None, "Stahl"),

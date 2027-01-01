@@ -1205,6 +1205,8 @@ pak256_log_truck_3
 長物用のトラック 3 形
 pak256_steel_truck
 鋼材のトラック
+pak256_road_steel_truck_1995
+鋼材トラック 2 形
 pak256_furniture_truck
 混載用のトラック
 pak256_furniture_truck_2
@@ -1213,6 +1215,8 @@ pak256_furniture_truck_3
 混載用のトラック 3 形
 pak256_oil_truck
 タンクローリー
+pak256_road_oil_truck_1995
+タンクローリー 2 形
 pak256_tram
 路面電車
 pak256_tram_1900

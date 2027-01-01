@@ -400,7 +400,7 @@ VEHICLES = [
         # 手本は pak128 の Praga_N_Cistern。大きさは石炭のトラックにそろえる
         "target_px": (86, 22, 26), "length": 8, "scale": OIL_SCALE,
         "engine_type": "diesel", "freight": "Oel", "payload": 6, "power": 30, "speed": 40, "gear": 90,
-        "weight": 4, "sound": "pak256_truck.wav", "cost": 154000, "runningcost": 13, "intro_year": 1921,
+        "weight": 4, "sound": "pak256_truck.wav", "cost": 154000, "runningcost": 13, "intro_year": 1921, "retire_year": 2003,
         "note": "値は pak128 の Praga_N_Cistern に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": (PARTS_OIL, PARTS_OIL),  # 積み荷はタンクの中で見えないので、空と積んだ絵は同じ形
         "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
@@ -440,7 +440,7 @@ VEHICLES = [
         "real_length_m": LOG_REAL_LENGTH_M, "width_m": 2.5, "standards": "鋼材のトラック",
         "target_px": (86, 24, 28), "length": LOG_LENGTH, "scale": LOG_SCALE,  # 大きさは長物用のトラックと同じ
         "engine_type": "diesel", "freight": "Stahl", "payload": 6, "power": 38, "speed": 42, "gear": 90,
-        "weight": 3, "sound": "pak256_truck.wav", "cost": 114000, "runningcost": 9, "intro_year": 1947,
+        "weight": 3, "sound": "pak256_truck.wav", "cost": 114000, "runningcost": 9, "intro_year": 1947, "retire_year": 2003,
         "note": "値は pak128 の RVg-LK_Steel_Truck に合わせた（docs/vehicles.md の表）。鋼材（Stahl）は分類 0 で、この車両のような専用の車両だけが運べる。",
         "boxes_rows": STEEL_ROWS,
         "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべて（全行）に求める
@@ -648,6 +648,30 @@ VEHICLES = [
         "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（furniture_truck_3/blender/render_furniture_truck_3.py）。ここでは表だけ書く
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
+    },
+    {
+        "name": "pak256_road_steel_truck_1995", "dir": "road_steel_truck_1995", "stem": "road_steel_truck_1995", "title": "鋼材のトラック 2 形", "style": "boxes",
+        "real_length_m": 9.0, "width_m": 2.5, "standards": "鋼材のトラック 2 代目",
+        "target_px": (113, 24, 34), "length": MIX3_LENGTH, "scale": (1.40, 1.87),
+        "engine_type": "diesel", "freight": "Stahl", "payload": 20, "power": 164, "speed": 80, "gear": 70,
+        "weight": 9, "sound": "pak256_truck.wav", "cost": 621000, "runningcost": 28, "intro_year": 1995,
+        "note": "値は pak128 の Steel_Truck_0 に合わせた（docs/vehicles.md の表）。",
+        "boxes_rows": rows3("deck", 1.2, (2.55, (150, 154, 160), "load"), stakes=1.55),  # 空は運転台の後ろの枠とくさび
+        "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
+        "blender": True,
+        "night_lights": True,
+    },
+    {
+        "name": "pak256_road_oil_truck_1995", "dir": "road_oil_truck_1995", "stem": "road_oil_truck_1995", "title": "タンクローリー 2 形", "style": "boxes",
+        "real_length_m": 9.0, "width_m": 2.5, "standards": "タンクローリー 2 代目",
+        "target_px": (113, 24, 34), "length": MIX3_LENGTH, "scale": (1.40, 1.87),
+        "engine_type": "diesel", "freight": "Oel", "payload": 16, "power": 213, "speed": 80, "gear": 100,
+        "weight": 13, "sound": "pak256_truck.wav", "cost": 771000, "runningcost": 33, "intro_year": 1995,
+        "note": "値は pak128 の Fluid_Truck_1 に合わせた（docs/vehicles.md の表）。",
+        "boxes_rows": rows3("deck", 1.2, (2.75, (200, 204, 208), "load"), stakes=2.75),  # タンクは空の行にもある
+        "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
+        "blender": True,
+        "night_lights": True,
     },
 ]
 
