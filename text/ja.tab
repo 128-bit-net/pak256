@@ -551,6 +551,10 @@ pak256_road_bridge_concrete_girder
 道路橋（コンクリートの桁）
 pak256_road_bridge_timber
 道路橋（木の桁）
+pak256_road_bridge_concrete_arch
+道路橋（コンクリートのアーチ）
+pak256_road_bridge_rubble
+道路橋（野石のアーチ）
 pak256_road_tunnel
 道路トンネル
 pak256_road_depot

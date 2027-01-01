@@ -21,7 +21,9 @@ CURRENT = "pak256_road_bridge"
 STONE = "pak256_road_bridge_stone"
 # 名前: (登場年, 速さ, 建設費, 維持費)
 VALUES = {"pak256_road_bridge_concrete_girder": ("1905", "70", "68000", "2300"),
-          "pak256_road_bridge_timber": ("1900", "30", "43000", "2400")}
+          "pak256_road_bridge_timber": ("1900", "30", "43000", "2400"),
+          "pak256_road_bridge_concrete_arch": ("1905", "70", "76000", "2500"),
+          "pak256_road_bridge_rubble": ("1900", "30", "50000", "2600")}
 
 
 def dat_values(name):

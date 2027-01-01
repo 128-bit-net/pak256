@@ -58,7 +58,8 @@ INTENTIONAL = [
     *((f"pak256_{w}_bridge_trestle", key, 4, _BRIDGE)
       for w in ("narrow_rail", "rail") for key in ("frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_road_bridge_stone", key, 4, _BRIDGE) for key in ("frontpillar", "frontimage2", "frontpillar2")),
-    *((b, key, 4, _BRIDGE) for b in ("pak256_road_bridge_concrete_girder", "pak256_road_bridge_timber")
+    *((b, key, 4, _BRIDGE) for b in ("pak256_road_bridge_concrete_girder", "pak256_road_bridge_timber",
+                                  "pak256_road_bridge_concrete_arch", "pak256_road_bridge_rubble")
       for key in ("frontpillar", "frontimage2", "frontpillar2")),
     *(("pak256_monorail_track_bridge", key, 4, _MONO_BRIDGE)
       for key in ("frontimage", "frontpillar", "frontimage2", "frontpillar2")),
