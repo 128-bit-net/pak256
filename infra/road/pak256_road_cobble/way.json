@@ -9,6 +9,7 @@
     "edge_line": false,
     "switch_diag": false,
     "ex_switches": false,
+    "curve": "arc",
     "label": "40"
   },
   "look": "setts",

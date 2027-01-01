@@ -291,7 +291,7 @@ def write_dat(ami, env, name, path):
         except ValueError as e:
             die(f"{name}: {e}")
     # 高架の線路の曲がりの絵は、AMI の dat が初めから斜めと別のコマ（5〜8 列）を指す
-    if spec.get("kind") == "monorail_elevated" or (spec.get("trim_ends") and spec.get("kind") == "track"):
+    if spec.get("kind") == "monorail_elevated" or (spec.get("trim_ends") and spec.get("kind") == "track") or (spec.get("kind") == "road" and spec.get("profile", {}).get("curve") == "arc"):  # 弧の曲がりの道（#1697）
         try:
             text = ami_way_hooks.corner_cells(text)
         except ValueError as e:
