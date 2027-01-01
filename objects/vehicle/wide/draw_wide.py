@@ -51,9 +51,41 @@ MIX_ROWS = (
 )
 MIX_ROWS = (*MIX_ROWS, MIX_ROWS[1])  # 空・家具・加工食品の箱（#1607）
 
+# 1900 年の組（#1771）の外接の検査の箱。長さ・高さは辞書の値。絵は Blender
+STEAM_1900_BODY = (
+    (0.0, 1.0, 0.0, 1.0, 0.9, 1.5, dt.STEAM_BLACK, "floor"),                          # 前後の梁と歩み板
+    (0.045, 0.65, 0.17, 0.83, 1.5, 3.5, dt.STEAM_BOILER, "wall"),                     # ボイラーと煙室と火室
+    (0.07, 0.155, 0.36, 0.64, 3.3, 4.5, dt.STEAM_BLACK, "wall"),                       # 煙突
+    (0.316, 0.65, 0.02, 0.98, 2.0, 3.0, dt.STEAM_CAB, "wall"),                         # 水槽
+    (0.65, 0.824, 0.02, 0.98, 1.5, 3.7, dt.STEAM_CAB, "wall"),                         # 運転室
+    (0.62, 0.852, 0.0, 1.0, 3.7, 4.0, (60, 60, 68), "floor"),                          # 運転室の屋根
+    (0.824, 0.984, 0.03, 0.97, 1.5, 2.8, dt.STEAM_CAB, "wall"),                         # 石炭庫
+) + dt._wheels(((0.08, 0.12), (0.22, 0.26), (0.35, 0.43), (0.52, 0.60), (0.81, 0.87)), 0.0, 1.9)  # 先輪 2・動輪 2・従輪
+
 # 車両の表。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を長さ比（1.25）で拡大した。
 # 速さは標準軌と同じ（広軌の道の上限は 160km/h で、車両はそれより遅い）。
 VEHICLES = [
+    # 1900 年の組（#1771）。値は標準軌の 1900 年の同じ役（pak256_steam_loco_1900・pak256_passenger_coach）の長さ比 1.25（客車は定員をさらに 1.2 倍・購入費を 1.44 倍。docs/balance.md の 6 章）
+    {
+        "name": "pak256_wide_steam_loco_1900", "role": "loco", "dir": "steam_loco_1900", "stem": "steam_loco_1900", "title": "広軌のタンク式蒸気機関車", "style": "steam",
+        "blender": True,  # 絵は Blender（steam_loco_1900/blender/）。このスクリプトは表だけ書く
+        "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.05, "coupler_width_m": 0.56, "coupler_z": (1.0, 1.2),
+        "real_length_m": 12.4, "width_m": WIDTH_M, "height_m": 4.5, "floor_m": 0.9, "bogie_width_m": 2.3, "boxes_rows": (STEAM_1900_BODY,),
+        "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
+        "payload": 0, "power": 488, "speed": 55, "gear": 85, "weight": 60,
+        "cost": 6434000, "runningcost": 138, "intro_year": 1900, "retire_year": 1938,
+    },
+    {
+        "name": "pak256_wide_wooden_coach", "role": "coach", "dir": "wooden_coach", "stem": "wooden_coach", "title": "広軌の木造の客車", "style": "coach",
+        "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
+        "freight": "Passagiere",
+        "payload": 66, "power": 0, "speed": 115, "gear": 100, "weight": 30,
+        "cost": 5344200, "runningcost": 44, "intro_year": 1900, "retire_year": 1961,
+        "body": (104, 72, 44), "band": (198, 170, 110), "cab": False,
+        "blender": True, "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.25, "coupler_width_m": 0.56, "coupler_z": (1.027, 1.222),
+    },
     {
         "name": "pak256_wide_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "広軌のディーゼル機関車", "style": "loco",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
@@ -150,6 +182,7 @@ dt.couple(VEHICLES)
 length_of = dt.length_of
 dims = dt.dims
 rows_of = dt.rows_of
+box_corners = dt.box_corners  # 外接の検査（蒸気機関車の箱。#1771）
 draw_cell = dt.draw_cell
 draw_sheet = dt.draw_sheet
 

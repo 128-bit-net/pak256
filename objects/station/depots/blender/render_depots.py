@@ -44,6 +44,7 @@ THINGS = {
     "monorail": "pak256_monorail_depot",
     "narrow": "pak256_narrow_rail_depot",
     "wide": "pak256_wide_rail_depot",
+    "wide_brick": "pak256_wide_rail_depot_1900",
 }
 NIGHT_MARK, NIGHT_WINDOW = playercolor.PC2[0], (0x57, 0x65, 0x6F)    # 窓の目印に借りた色（parts_depot.py の night_lit）と、夜に灯る窓の色（site/spec/drawing.md）
 PLATE_SIZE, PLATE_AT = (32, 28), (240, 156)     # カーソルの札の大きさと、セルの中の左上（前のカーソルと同じ）
