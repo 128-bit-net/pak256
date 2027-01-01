@@ -22,6 +22,7 @@ REAL_LENGTH_M = 16.5
 WIDTH_M = 2.78
 HEIGHT_M = 5.0             # タンクの頂（描く高さ 6.0m）
 BOGIE_WIDTH_M = 2.3
+FLOOR_M = 1.1
 
 L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT
 HW = WIDTH_M / 2
@@ -32,7 +33,7 @@ BAND = (1.34, 1.8)
 ROOF_Z = 3.72              # 機関室の屋根
 CAB_Z = 4.12               # 運転室の屋根
 CAB_BACK = -4.5
-NOSE = Nose(BW, ((BODY_Z, -0.3), (1.9, -XE), (2.5, -0.38), (CAB_Z - 0.1, -2.0)), corner=0.42)
+NOSE = Nose(BW, ((BODY_Z, -0.3), (1.9, -XE), (2.34, -XE), (2.52, -0.4), (CAB_Z - 0.1, -2.0)), corner=0.42, power=7.0)
 TANK_R = 0.8               # 描く大きさの半径
 TANK_Y = 0.615
 COWL_Z = 4.25              # タンクの脇の覆いの上（タンクの高さの約 4 割）
@@ -48,10 +49,10 @@ def cab(P, m):
     # 1 枚に見える大きな前の窓（寝た面の全体）。下に細い前照灯
     NOSE.panel("ws", -BW * 0.93, BW * 0.93, 2.62, zt - 0.16, m["glass"], P)
     for s in (-1, 1):
-        a, b = sorted((s * 0.5, s * 1.16))
+        a, b = sorted((s * 0.3, s * 0.82))
         NOSE.panel(f"hlh{s}", a, b, 1.95, 2.4, m["dark"], P, off=0.008)
-        a, b = sorted((s * 0.6, s * 1.04))
-        NOSE.panel(f"hl{s}", a, b, 2.03, 2.31, m["lamp_lit"], P, off=0.018)
+        a, b = sorted((s * 0.38, s * 0.74))
+        NOSE.panel(f"hl{s}", a, b, 2.03, 2.31, m["lamp_lit"], P, off=0.012)
         # 側窓: 前の縁が前面と同じ傾き。後ろに乗務員の戸
         za, zb = 2.68, zt - 0.2
         q = [(NOSE.x(BW, za) - 0.3, za), (NOSE.x(BW, zb) - 0.2, zb), (-3.0, zb), (-3.0, za)]
@@ -77,6 +78,9 @@ def body(P, m):
             tank(P, L, f"tank{g}{s}", x0, x1, s * TANK_Y, zc, TANK_R, m, straps=st)
         for i, x in enumerate(st):
             saddle(P, L, f"sad{g}{i}", x, -BW + 0.1, BW - 0.1, ROOF_Z - 0.03, zc - 0.2, m)
+        # タンクの上の配管の覆い（描く高さの上限 6.0m ちょうど）
+        for s in (-1, 1):
+            box(f"valve{g}{s}", x0 + 1.4, x1 - 1.4, s * TANK_Y - 0.14, s * TANK_Y + 0.14, HEIGHT_M - 0.14, HEIGHT_M, m["roof"], bevel=0.03, parent=P)
     cell_module(P, L, "fcbox", -16.0, -14.55, BW - 0.22, ROOF_Z - 0.03, 4.12, m, slits=2)
 
 
