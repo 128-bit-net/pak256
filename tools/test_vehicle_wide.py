@@ -20,7 +20,7 @@ WIDE_DIR = os.path.join(VEHICLE_DIR, "wide")
 
 
 class TestWideVehicles(RailChecks):
-    """広軌の車両（ディーゼル機関車・気動車・混載貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
+    """広軌の車両（ディーゼル機関車・気動車・貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
 
     waytype = "maglev_track"
 
@@ -120,6 +120,15 @@ class TestWideVehicles(RailChecks):
             self.assertTrue(w.get("blender"), new)
         self.assertAlmostEqual(wide["pak256_wide_diesel_loco_2"]["runningcost"], std["pak256_diesel_loco_2"]["runningcost"] * 1.25, delta=1)
         self.assertEqual(wide["pak256_wide_railcar_2"]["runningcost"], 165)
+        # 1900 年の貨車 4 両（#1771）: 標準軌の同じ荷の貨車の長さ比 1.25（定員 ×1.2・購入費 ×1.44。速さ・gear・登場年は同じ）
+        for name in ("coal", "log", "oil", "steel"):
+            w, o = wide[f"pak256_wide_{name}_wagon"], std[f"pak256_{name}_wagon"]
+            self.assertEqual((w["speed"], w["gear"], w["intro_year"]), (o["speed"], o["gear"], o["intro_year"]), name)
+            self.assertEqual(w["payload"], round(round(o["payload"] * 1.25) * 1.2), name)
+            self.assertAlmostEqual(w["weight"], o["weight"] * 1.25, delta=1, msg=name)
+            self.assertEqual(w["cost"], round(o["cost"] * 1.25 * 1.44), name)
+            self.assertAlmostEqual(w["runningcost"], o["runningcost"] * 1.25, delta=1, msg=name)
+            self.assertNotIn("retire_year", w)
         # 色は標準軌の 2 形と同じ朱と淡い灰
         for new, old in (("pak256_wide_diesel_loco_2", "pak256_diesel_loco_2"), ("pak256_wide_railcar_2", "pak256_railcar_2")):
             self.assertEqual((wide[new]["body"], wide[new]["band"]), (std[old]["body"], std[old]["band"]), new)

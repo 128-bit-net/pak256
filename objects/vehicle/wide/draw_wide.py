@@ -1,4 +1,4 @@
-"""広軌の車両（ディーゼル機関車・気動車・混載貨車と、2 形・客車）の表を書き出す（docs/vehicles.md の「広軌の車両」・#658）。MIT License。
+"""広軌の車両（ディーゼル機関車・気動車・貨車と、2 形・客車）の表を書き出す（docs/vehicles.md の「広軌の車両」・#658）。MIT License。
 絵（PNG）はすべて Blender で描く（各車両の <名前>/blender/。docs/blender-art.md）。このスクリプトは表（.yaml）を書き、車体の箱は外接の検査と試し描きに使う。
 
 - 描き方は標準軌の線路の車両（objects/vehicle/rail/draw_trains.py）と同じ。その道具を読んで使う（道具を写して増やさない）。
@@ -195,7 +195,7 @@ VEHICLES = [
         "name": "pak256_wide_steel_wagon", "role": "wagon", "dir": "steel_wagon", "stem": "steel_wagon", "title": "広軌の鋼材の貨車", "style": "wagon",
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": STEEL_TOP, "floor_m": STEEL_Z, "bogie_width_m": 2.3,
         "freight": "Stahl", "freight_image": True, "boxes_rows": STEEL_ROWS,
-        "payload": 45, "power": 0, "speed": 70, "gear": 100, "weight": 10,
+        "payload": 46, "power": 0, "speed": 70, "gear": 100, "weight": 10,
         "cost": 882000, "runningcost": 12, "intro_year": 1900,  # 値は標準軌の同じ荷の貨車の長さ比 1.25（定員 ×1.2・購入費 ×1.44。docs/balance.md の 6 章）
         "blender": True,  # 絵は Blender（steel_wagon/blender/render_steel_wagon.py）。このスクリプトは表と外接の検査の箱だけ
         "player_body": True,  # 側面が会社の色1（docs/player-color.md）

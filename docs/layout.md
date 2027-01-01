@@ -45,7 +45,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/station/` | 道路の停留所（`road_stops/`。絵は Blender、#846）・線路の駅（`rail_stops/`。絵は Blender、#847）・路面電車の停留所（`tram_stops/`。#153。絵は Blender、#846）・港（`ports/`。#154）・駅舎（`station_houses/`。#1086。絵は Blender）・駅前広場の部品（`station_plaza/`。#1302。絵は Blender）・高架の駅の階段（`station_stairs/`。#1693。絵は Blender）・港の荷さばき場の部品（`cargo_yard/`。#1391。絵は Blender）・港の護岸の部品（`seawall/`。#1392。絵は Blender）。どれも pak256 の物（AMI は駅を作らず、停留所は #94 で自前に戻した）。[stations.md](stations.md) | #44・#46・#73・#94・#154 |
 | `objects/station/monorail_stops/`・`objects/vehicle/monorail/` | モノレールの駅と車両（跨座式。[stations.md](stations.md)・[vehicles.md](vehicles.md)） | #156 |
 | `objects/vehicle/narrow/` | 狭軌の車両（小型蒸気機関車・客車・小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車。[vehicles.md](vehicles.md)） | #637 |
-| `objects/vehicle/wide/` | 広軌の車両（タンク式蒸気機関車・木造の客車・ディーゼル機関車・気動車・混載貨車と、2 形（ディーゼル機関車 2 形・気動車 2 形）・客車。[vehicles.md](vehicles.md)） | #658 |
+| `objects/vehicle/wide/` | 広軌の車両（タンク式蒸気機関車・木造の客車・ディーゼル機関車・気動車・混載貨車・1900 年の貨車（石炭・長物用・タンク・鋼材）と、2 形（ディーゼル機関車 2 形・気動車 2 形）・客車。[vehicles.md](vehicles.md)） | #658 |
 | `objects/station/narrow_stops/` | 狭軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #635 |
 | `objects/station/wide_stops/` | 広軌の駅（旅客・貨物。地上だけ。[stations.md](stations.md)） | #656 |
 | `objects/bridge/stone_arch/blender/` | 石のアーチの道路橋（1900 年から）のモデルと、今の橋のシートの並びに組むスクリプト（表は無い。絵と dat の置き場は `infra/road/pak256_road_bridge_stone/`。下の「自前のインフラ」） | #1512 |
