@@ -1173,12 +1173,18 @@ pak256_furniture_truck_1930
 ボンネット型混載用トラック
 pak256_city_bus
 路線バス
+pak256_lowfloor_bus
+低床バス
+pak256_electric_bus
+電気バス
 pak256_mail_truck
 郵便のトラック
 pak256_mail_truck_1930
 ボンネット型郵便トラック
 pak256_post_truck
 郵便バン
+pak256_post_truck_2
+郵便バン 2 形
 pak256_coal_truck
 石炭トラック
 pak256_coal_truck_2

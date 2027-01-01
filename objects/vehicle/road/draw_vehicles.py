@@ -263,12 +263,38 @@ VEHICLES = [
         "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
         # 値は pak128 の S_Kroytor_LiAZ-677 の機能上の数値（絵は使っていない）
         "engine_type": "diesel", "freight": "Passagiere", "payload": 65, "power": 105, "speed": 60, "gear": 100,
-        "weight": 23, "sound": "pak256_bus.wav", "cost": 1792000, "runningcost": 77, "intro_year": 1958,
+        "weight": 23, "sound": "pak256_bus.wav", "cost": 1792000, "runningcost": 77, "intro_year": 1958, "retire_year": 2006,
         # 高さ 3.3m: 屋根の縁を丸めた分、外接枠が今のバス（3.2m の角のある箱）より 1px 低くなるので、天井を 0.1m 上げてそろえた
         "parts": [(0.0, 1.0, 3.3, CITY_RED, CITY_BAND, "city_bus")],
         "player_band": True,  # 窓の下の帯を会社の色にする（docs/player-color.md）
         "blender": True,  # 絵は Blender で描く（city_bus/blender/render_city_bus.py。#763）
         "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#938）
+    },
+    {
+        # 低床バス（#1775）。路線バスの次の世代
+        "name": "pak256_lowfloor_bus", "dir": "lowfloor_bus", "stem": "lowfloor_bus", "title": "lowfloor_bus", "style": "panel",
+        "real_length_m": 12.0, "width_m": 2.5, "standards": "バス",
+        "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
+        # 値は pak128 の S_Kroytor_Mercedes_Citaro の機能上の数値（絵は使っていない）
+        "engine_type": "diesel", "freight": "Passagiere", "payload": 91, "power": 180, "speed": 70, "gear": 100,
+        "weight": 18, "sound": "pak256_bus.wav", "cost": 1429000, "runningcost": 75, "intro_year": 1998, "retire_year": 2038,
+        "parts": [(0.0, 1.0, 3.3, CITY_RED, CITY_BAND, "city_bus")],
+        "player_band": True,  # 窓の下を会社の色にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（lowfloor_bus/blender/render_lowfloor_bus.py。#1775）
+        "night_lights": True,
+    },
+    {
+        # 電気バス（#1775）。低床バスの次の世代
+        "name": "pak256_electric_bus", "dir": "electric_bus", "stem": "electric_bus", "title": "electric_bus", "style": "panel",
+        "real_length_m": 12.0, "width_m": 2.5, "standards": "バス",
+        "target_px": (100, 22, 24), "length": 9, "scale": (1.22, 1.30),
+        # 値は pak128 の Irisbus_Cristalis_ETB12 の機能上の数値（絵は使っていない）。架線の下でなくても走るように engine_type は battery
+        "engine_type": "battery", "freight": "Passagiere", "payload": 97, "power": 160, "speed": 80, "gear": 200,
+        "weight": 13, "sound": "pak256_bus.wav", "cost": 2255000, "runningcost": 80, "intro_year": 2030,
+        "parts": [(0.0, 1.0, 3.3, CITY_RED, CITY_BAND, "city_bus")],
+        "player_band": True,  # 窓の下を会社の色にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（electric_bus/blender/render_electric_bus.py。#1775）
+        "night_lights": True,
     },
     {
         "name": "pak256_mail_truck", "dir": "mail_truck", "stem": "mail_truck", "title": "mail_truck", "style": "panel",
@@ -293,7 +319,7 @@ VEHICLES = [
         "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
         # 値は pak128 の RVg_Post_Truck_1 の機能上の数値（絵は使っていない）
         "engine_type": "diesel", "freight": "Post", "payload": 50, "power": 91, "speed": 65, "gear": 75,
-        "weight": 8, "sound": "pak256_truck.wav", "cost": 1008000, "runningcost": 54, "intro_year": 1957,
+        "weight": 8, "sound": "pak256_truck.wav", "cost": 1008000, "runningcost": 54, "intro_year": 1957, "retire_year": 2003,
         "parts": [
             (0.0, 0.25, POST_CAB_H, POST_YELLOW, None, "post_cab"),  # 運転席（屋根は箱より少し低い）
             (0.25, 1.0, POST_VAN_H, POST_YELLOW, POST_RED, "post_van"),  # 荷台の箱
@@ -302,6 +328,23 @@ VEHICLES = [
         "player_sub": True,  # 荷台の箱の車体を会社の色2 にする（#821）。検査は会社の色2 の画素を許し、8 方向すべてに求める
         "blender": True,  # 絵は Blender で描く（post_truck/blender/render_post_truck.py。#763）
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
+    },
+    {
+        # 郵便バン 2 形（#1775）。郵便バンの次の世代
+        "name": "pak256_post_truck_2", "dir": "post_truck_2", "stem": "post_truck_2", "title": "post_truck_2", "style": "panel",
+        "real_length_m": 7.0, "width_m": 2.2, "standards": "郵便のトラック",
+        "target_px": (68, 24, 22), "length": 6, "scale": (1.62, 1.18),
+        # 値は pak128 の PMNV_Mail_Truck_1 の機能上の数値（絵は使っていない）
+        "engine_type": "diesel", "freight": "Post", "payload": 60, "power": 163, "speed": 80, "gear": 85,
+        "weight": 10, "sound": "pak256_truck.wav", "cost": 1240000, "runningcost": 54, "intro_year": 1995,
+        "parts": [
+            (0.0, 0.25, POST_CAB_H, POST_YELLOW, None, "post_cab"),
+            (0.25, 1.0, POST_VAN_H, POST_YELLOW, POST_RED, "post_van"),
+        ],
+        "player_body": True,
+        "player_sub": True,
+        "blender": True,  # 絵は Blender で描く（post_truck_2/blender/render_post_truck_2.py。#1775）
+        "night_lights": True,
     },
     {
         "name": "pak256_coal_truck", "dir": "coal_truck", "stem": "coal_truck", "title": "石炭のトラック", "style": "boxes",

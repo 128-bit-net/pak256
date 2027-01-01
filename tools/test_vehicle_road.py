@@ -446,7 +446,7 @@ class TestRoadVehicles(unittest.TestCase):
     def test_player_color_band(self):
         # 会社の色の面（バスは窓の下。docs/player-color.md）は、指定した車両の 8 方向の全部で、車体の下寄り（車体全体は塗らない。窓から上は淡い灰。#821）
         specs = [(spec, img) for spec, _, img in self.each() if spec.get("player_band")]
-        self.assertEqual([s["name"] for s, _ in specs], ["pak256_bus", "pak256_bus_1930", "pak256_city_bus"])
+        self.assertEqual([s["name"] for s, _ in specs], ["pak256_bus", "pak256_bus_1930", "pak256_city_bus", "pak256_lowfloor_bus", "pak256_electric_bus"])
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
@@ -459,7 +459,7 @@ class TestRoadVehicles(unittest.TestCase):
     def test_player_color_cab_and_box(self):
         # 運転台は会社の色1、郵便の箱の車体は会社の色2（#821）。8 方向すべてに両方の色がある。バスと違い車体全体は塗らない
         specs = [(spec, img) for spec, _, img in self.each() if spec.get("player_sub")]
-        self.assertEqual([s["name"] for s, _ in specs], ["pak256_mail_truck", "pak256_post_truck"])
+        self.assertEqual([s["name"] for s, _ in specs], ["pak256_mail_truck", "pak256_post_truck", "pak256_post_truck_2"])
         for spec, img in specs:
             for i, d in enumerate(V.DIRECTIONS):
                 cell = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL))
@@ -467,7 +467,7 @@ class TestRoadVehicles(unittest.TestCase):
                 one = sum(1 for c in colors if (c[0] << 16 | c[1] << 8 | c[2]) in PLAYER1)
                 two = sum(1 for c in colors if (c[0] << 16 | c[1] << 8 | c[2]) in PLAYER2)
                 # 色1 の実測は mail が 245〜521、post が 140〜230。post の nw（i=7）だけは運転台が箱に隠れて帯の端 15 画素ほど（この向きでは会社の色1 はほぼ見えず、箱の色2 が主役）
-                floor = 10 if (spec["name"] == "pak256_post_truck" and d == V.DIRECTIONS[7]) else (200 if spec["name"] == "pak256_mail_truck" else 100)
+                floor = 10 if (spec["name"] in ("pak256_post_truck", "pak256_post_truck_2") and d == V.DIRECTIONS[7]) else (200 if spec["name"] == "pak256_mail_truck" else 100)
                 self.assertGreater(one, floor, f"{spec['name']} {d}: 会社の色1（運転台・帯）が無い")
                 self.assertGreater(two, 100, f"{spec['name']} {d}: 会社の色2（箱の車体）が無い")
 

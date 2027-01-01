@@ -55,10 +55,13 @@
 | 道路（`road`） | `horse_mail`（#1456。郵便馬車） | 1900 | 1920 | `mail_truck_1930`（1920） |
 | 道路（`road`） | `bus_1930`（#1290。ボンネット型） | 1920 | 1955 | `bus` |
 | 道路（`road`） | `bus` | 1947 | 1963 | `city_bus` |
-| 道路（`road`） | `city_bus` | 1958 | なし | — |
+| 道路（`road`） | `city_bus` | 1958 | 2006 | `lowfloor_bus` |
+| 道路（`road`） | `lowfloor_bus`（#1775） | 1998 | 2038 | `electric_bus` |
+| 道路（`road`） | `electric_bus`（#1775。`battery`） | 2030 | なし | — |
 | 道路（`road`） | `mail_truck_1930`（#1456。ボンネット型） | 1920 | 1955 | `mail_truck` |
 | 道路（`road`） | `mail_truck` | 1947 | 1965 | `post_truck` |
-| 道路（`road`） | `post_truck` | 1957 | なし | — |
+| 道路（`road`） | `post_truck` | 1957 | 2003 | `post_truck_2` |
+| 道路（`road`） | `post_truck_2`（#1775） | 1995 | なし | — |
 | 道路（`road`） | `coal_truck_1930`・`log_truck_1930`・`furniture_truck_1930`・`steel_truck_1930`（#1290。ボンネット型） | 1920 | 1955 | `coal_truck`・`log_truck`・`furniture_truck`・`steel_truck` |
 | 道路（`road`） | `coal_truck`・`log_truck`・`furniture_truck` | 1947 | 1968 | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` |
 | 道路（`road`） | `coal_truck_2`・`log_truck_2`・`furniture_truck_2` | 1960 | なし | — |
@@ -210,17 +213,17 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 役 | 馬車 | 世代 1 | 世代 2 | 世代 3 | 近未来 |
 |---|---|---|---|---|---|
-| 旅客 | `horse_omnibus` 1900–1920 | `bus_1930` 1920–1955、`bus` 1947–1963 | `city_bus` 1958–（→2006） | **低床バス 1998–2038** | **電気バス 2030–** |
-| 郵便 | `horse_mail` 1900–1920 | `mail_truck_1930` 1920–1955、`mail_truck` 1947–1965 | `post_truck` 1957–（→2003） | **郵便バン 3 形 1995–** | — |
+| 旅客 | `horse_omnibus` 1900–1920 | `bus_1930` 1920–1955、`bus` 1947–1963 | `city_bus` 1958–（→2006） | `lowfloor_bus` 1998–2038 | `electric_bus` 2030– |
+| 郵便 | `horse_mail` 1900–1920 | `mail_truck_1930` 1920–1955、`mail_truck` 1947–1965 | `post_truck` 1957–（→2003） | `post_truck_2` 1995– | — |
 | 石炭など | `horse_wagon` 1900–1925 | `coal_truck_1930` 1920–1955、`coal_truck` 1947–1968 | `coal_truck_2` 1960–（→2003） | **石炭トラック 3 形 1995–2048** | **無人運転のばら積みトラック 2040–** |
 | 家具など | `horse_goods_wagon` 1900–1920 | `furniture_truck_1930` 1920–1955、`furniture_truck` 1947–1968 | `furniture_truck_2` 1960–（→2003） | **家具トラック 3 形 1995–2048** | **無人運転の小口トラック 2040–** |
 | 木材 | `horse_log_wagon` 1900–1925 | `log_truck_1930` 1920–1955、`log_truck` 1947–1968 | `log_truck_2` 1960–（→2003） | **木材トラック 3 形 1995–** | — |
 | 鋼材 | `horse_steel_wagon` 1900–1925 | `steel_truck_1930` 1920–1955、`steel_truck` 1947–（→2003） | **鋼材トラック 2 代目 1995–** | — | — |
 | 原油・ガソリン | —（産業が 1921 年から） | `oil_truck` 1921–（→2003） | **タンク車 2 代目 1995–** | — | — |
 
-- 済んだ物: 順 1 `city_bus`（[#676](https://github.com/128-bit-net/pak256/issues/676)）、順 2 `post_truck`（[#677](https://github.com/128-bit-net/pak256/issues/677)）、順 3 貨物トラック 2 代目（[#1088](https://github.com/128-bit-net/pak256/issues/1088)）。順 5（低床・大型のバス）は上の表。
+- 済んだ物: 順 1 `city_bus`（[#676](https://github.com/128-bit-net/pak256/issues/676)）、順 2 `post_truck`（[#677](https://github.com/128-bit-net/pak256/issues/677)）、順 3 貨物トラック 2 代目（[#1088](https://github.com/128-bit-net/pak256/issues/1088)）、順 5 低床バス・電気バス・郵便バン 2 形（[#1775](https://github.com/128-bit-net/pak256/issues/1775)）。
 - 順 4 の連節バスは、2 両に分けた形が 45° の角で離れて見えるので見送り（[standards.md](standards.md) の「連節バスの曲がり」）。本体の描き方が変わるまで試し直さない。
-- 今は 1980 年より後に登場する道路の車両が無い。
+- 1980 年より後に登場する道路の車両は、低床バス・郵便バン 2 形・電気バス（#1775）。トラックは続けて足す。
 
 ### 3.3 路面電車（`tram_track`）
 
