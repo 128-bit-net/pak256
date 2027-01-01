@@ -386,6 +386,8 @@ ALLOWED = {
     "objects/vehicle/rail/log_wagon/log_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 側板・妻板の会社の色1（側ばり・柱・杭は決まった色。#819・#1012）
     "objects/vehicle/rail/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 同上
     "objects/vehicle/wide/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 同上
+    "objects/vehicle/narrow/passenger_coach/passenger_coach.png": (0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 腰板の会社の色と、夜の窓（#1742）
+    "objects/vehicle/narrow/steam_loco/steam_loco.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 水槽と運転室の会社の色と、夜の前照灯・尾灯（#1742）
     "objects/vehicle/narrow/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 同上（妻板の上の端に上の段が出る）
     "objects/vehicle/narrow/coal_wagon/coal_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 標準軌の石炭車と同じ（#826・#1012）
     "objects/vehicle/narrow/log_wagon/log_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 標準軌の長物車と同じ（#826・#1012。妻板の上の端に上の段が出る）

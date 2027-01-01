@@ -1,4 +1,4 @@
-"""狭軌の車両（小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車）の表を書き出す（docs/vehicles.md の「狭軌の車両」・#637）。MIT License。
+"""狭軌の車両（小型蒸気機関車・客車・小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車）の表を書き出す（docs/vehicles.md の「狭軌の車両」・#637）。MIT License。
 絵（PNG）はすべて Blender で描く（各車両の <名前>/blender/。docs/blender-art.md）。このスクリプトは表（.yaml）を書き、車体の箱は外接の検査と試し描きに使う。
 
 - 描き方は標準軌の線路の車両（objects/vehicle/rail/draw_trains.py）と同じ。その道具を読んで使う（道具を写して増やさない）。
@@ -67,8 +67,21 @@ LOG_ROWS = (
     LOG_FRAME + ((0.06, 0.94, 0.16, 0.84, _MZ, _MZ + 1.0, dt.dv.LOG_PLANKS[0][5], "load"),),
 )
 
+# 1900 年の蒸気機関車と客車（#1742）。値は標準軌の 1900 年の車両より小さくした物（docs/vehicles.md の「狭軌の車両」）。
+# 箱は外接の検査と試し描きに使う（絵は Blender）
+STEAM_N_Z, STEAM_N_TOP = 0.5, 3.0
+STEAM_N_ROWS = ((
+    (0.0, 1.0, 0.0, 1.0, STEAM_N_Z, 0.9, dt.STEAM_BLACK, "floor"),
+    (0.04, 0.17, 0.24, 0.76, 0.9, 1.93, dt.STEAM_BOILER, "wall"),       # 煙室
+    (0.02, 0.19, 0.3, 0.7, 2.1, STEAM_N_TOP, dt.STEAM_BLACK, "wall"),   # 火の粉止めの煙突
+    (0.18, 0.59, 0.13, 0.87, 1.14, 2.06, dt.STEAM_CAB, "wall"),         # 馬乗りの水槽
+    (0.59, 0.82, 0.04, 0.96, 0.9, 2.36, dt.STEAM_CAB, "wall"),          # 運転室
+    (0.82, 0.97, 0.07, 0.93, 0.9, 2.0, dt.STEAM_CAB, "wall"),           # 薪の棚と薪
+    (0.56, 0.86, 0.0, 1.0, 2.36, 2.62, (60, 60, 68), "floor"),          # 運転室の屋根
+) + dt._wheels(((0.26, 0.38), (0.52, 0.64)), 0.0, 0.76),)
+
 # 車両の表。項目の意味は draw_trains.py の表の上の注釈と同じ。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を
-# 長さ比（約 0.5）・出力と重さの比で縮めた。速さは狭軌の道の上限（60km/h）。
+# 長さ比（約 0.5。1900 年の 2 両は 0.67・0.33）・出力と重さの比で縮めた。速さは狭軌の道の上限（60km/h）。
 VEHICLES = [
     {
         "name": "pak256_narrow_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "狭軌の小型ディーゼル機関車", "style": "loco",
@@ -98,12 +111,34 @@ VEHICLES = [
         "body_inset_m": 0.03,  # 車体の端（屋根・前面の窓・緩衝梁の出）の、車両の端からの引っ込み（parts_gen1.py の XE − Car.end_out）
         "coupler_width_m": 0.5, "coupler_z": (0.547, 0.668),  # 連結器の頭（parts_gen1.py の cph。幅 0.5m、高さ z(0.82)〜z(0.98)）
     },
+    # 1900 年の蒸気機関車と客車（#1742）
+    {
+        "name": "pak256_narrow_steam_loco", "role": "loco", "dir": "steam_loco", "stem": "steam_loco", "title": "狭軌の小型蒸気機関車", "style": "steam",
+        "real_length_m": 6.6, "width_m": 1.8, "height_m": STEAM_N_TOP, "floor_m": STEAM_N_Z, "bogie_width_m": 1.2,
+        "boxes_rows": STEAM_N_ROWS,
+        "blender": True, "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.05,
+        "coupler_width_m": 0.44, "coupler_z": (0.50, 0.66),
+        "freight": "None", "engine_type": "steam", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_steam",
+        "payload": 0, "power": 120, "speed": 40, "gear": 85, "weight": 12,
+        "cost": 1800000, "runningcost": 55, "intro_year": 1900, "retire_year": 1950,
+    },
+    {
+        "name": "pak256_narrow_passenger_coach", "role": "coach", "dir": "passenger_coach", "stem": "passenger_coach", "title": "狭軌の客車", "style": "coach",
+        "real_length_m": 6.6, "width_m": 1.8, "height_m": 2.9, "floor_m": 0.6, "bogie_width_m": 1.2,
+        "freight": "Passagiere",
+        "payload": 16, "power": 0, "speed": 60, "gear": 100, "weight": 4,
+        "cost": 800000, "runningcost": 16, "player_min_px": {"se": 20, "nw": 20},  # 端から見ると色は腰板の端だけ（約 28）
+     "intro_year": 1900,
+        "body": (122, 74, 50), "band": (214, 190, 140), "cab": False,
+        "blender": True, "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.03,
+        "coupler_width_m": 0.5, "coupler_z": (0.50, 0.66),
+    },
     {
         "name": "pak256_narrow_mixed_wagon", "role": "wagon", "dir": "mixed_wagon", "stem": "mixed_wagon", "title": "狭軌の混載貨車", "style": "wagon",
         "real_length_m": 6.6, "width_m": 1.8, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.2,
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS, "freight_types": vehicle_art.PIECE_TYPES,
         "payload": 10, "power": 0, "speed": 60, "gear": 100, "weight": 6,
-        "cost": 400000, "runningcost": 8, "intro_year": 1930,
+        "cost": 400000, "runningcost": 8, "intro_year": 1900,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
@@ -116,7 +151,7 @@ VEHICLES = [
         "real_length_m": 6.6, "width_m": 1.8, "height_m": COAL_TOP, "floor_m": COAL_Z, "bogie_width_m": 1.2,
         "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS, "freight_types": vehicle_art.BULK_TYPES,
         "payload": 10, "power": 0, "speed": 60, "gear": 100, "weight": 5,
-        "cost": 140000, "runningcost": 5, "intro_year": 1930,
+        "cost": 140000, "runningcost": 5, "intro_year": 1900,
         "blender": True,  # 絵は Blender（coal_wagon/blender/render_coal_wagon.py）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側面が会社の色1（docs/player-color.md の貨車の決まり）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）。外接枠の検査は短くした車体で見る
@@ -128,7 +163,7 @@ VEHICLES = [
         "real_length_m": 6.6, "width_m": 1.8, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.2,
         "freight": "Holz", "freight_image": True, "boxes_rows": LOG_ROWS, "freight_types": ("Holz", "Bretter"),
         "payload": 6, "power": 0, "speed": 60, "gear": 100, "weight": 2,
-        "cost": 103000, "runningcost": 4, "intro_year": 1930,
+        "cost": 103000, "runningcost": 4, "intro_year": 1900,
         "blender": True,  # 絵は Blender（log_wagon/blender/render_log_wagon.py）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側面が会社の色1（docs/player-color.md の貨車の決まり）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）。外接枠の検査は短くした車体で見る
@@ -141,6 +176,7 @@ dt.couple(VEHICLES)
 length_of = dt.length_of
 dims = dt.dims
 rows_of = dt.rows_of
+box_corners = dt.box_corners
 draw_cell = dt.draw_cell
 draw_sheet = dt.draw_sheet
 
