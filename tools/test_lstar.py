@@ -236,11 +236,11 @@ class TestLimit(unittest.TestCase):
         self.assertTrue(any(p.startswith("airliner_prop:") for p in found), found)
 
     def test_fails_when_an_excepted_vehicle_gets_worse(self):
-        found = self.broken("pak256_electric_loco_2", lambda v: v.update(runningcost=v["runningcost"] + 20))
-        self.assertTrue(any(p.startswith("electric_loco_2 ") for p in found), found)
+        found = self.broken("pak256_wide_diesel_loco_2", lambda v: v.update(runningcost=v["runningcost"] + 20))
+        self.assertTrue(any(p.startswith("wide_diesel_loco_2 ") for p in found), found)
 
     def test_fails_when_an_exception_is_no_longer_needed(self):
-        found = self.broken("pak256_emu_2", lambda v: v.update(runningcost=v["runningcost"] // 2))
+        found = self.broken("pak256_wide_railcar", lambda v: v.update(runningcost=v["runningcost"] // 2))
         self.assertTrue(any("例外の一覧から外す" in p for p in found), found)
 
 

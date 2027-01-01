@@ -1004,7 +1004,7 @@ class DieselLocoTest(unittest.TestCase):
             with self.subTest(stem):
                 _, model_dir = loco_dirs(stem)
                 tree = read_tree(f"{stem}.py", model_dir)
-                spec = next(s for s in dt.VEHICLES if s["name"] == f"pak256_{stem}")
+                spec = next(s for s in dt.VEHICLES if s["stem"] == stem)
                 rows, variants = model_variants(tree)
                 self.assertEqual(rows, sheet_rows(spec))   # 貨車の行の順 = 表の freightimagetype の順（#762）
                 # 変種の順 = シートの並び = dat の emptyimage の順（貨車は行ごとに 8 方向）
@@ -1020,7 +1020,7 @@ class DieselLocoTest(unittest.TestCase):
         for stem in LOCOS:
             with self.subTest(stem):
                 tree = read_tree(f"{stem}.py", loco_dirs(stem)[1])
-                spec = next(s for s in dt.VEHICLES if s["name"] == f"pak256_{stem}")
+                spec = next(s for s in dt.VEHICLES if s["stem"] == stem)
                 self.assertEqual(assigned(tree, "REAL_LENGTH_M"), spec["real_length_m"])
                 self.assertEqual(tuple(assigned(tree, k) for k in ("WIDTH_M", "HEIGHT_M", "FLOOR_M", "BOGIE_WIDTH_M")), dt.dims(spec))
 
@@ -1053,7 +1053,7 @@ class DieselLocoTest(unittest.TestCase):
         dt = self.draw_trains()
         for stem in LOCOS:
             with self.subTest(stem):
-                spec = next(s for s in dt.VEHICLES if s["name"] == f"pak256_{stem}")
+                spec = next(s for s in dt.VEHICLES if s["stem"] == stem)
                 im = Image.open(os.path.join(loco_dirs(stem)[0], f"{stem}.png"))
                 self.assertEqual((im.mode, im.size), ("RGBA", (512 * 8, 512 * dt.rows_of(spec))))   # 貨車は空と積んだ絵の行（#762）
                 colors = im.getcolors(im.width * im.height)

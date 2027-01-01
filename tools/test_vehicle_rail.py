@@ -306,14 +306,14 @@ class TestRailVehicles(RailChecks):
         self.assertEqual(loco["style"], "electric")
 
     def test_diesel_loco_gen2(self):
-        # ディーゼル機関車の世代 2（#698）: 手本は Renfe_Series_316（120km/h・1195kW）。先頭になれる・煙と音は世代 1 と同じ・引退年なし。
+        # ディーゼル機関車の世代 2（#698）: 手本は Renfe_Series_316（120km/h・1195kW）。先頭になれる・煙と音は世代 1 と同じ。引退は 3 形の後。
         # 今の機関車（世代 1）は後継の登場年 + 5〜10 年で引退する。速さは道の制限（pak256_rail の topspeed）を超えない
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         old, new = by_name["pak256_diesel_loco"], by_name["pak256_diesel_loco_2"]
         self.assertEqual((new["freight"], new["payload"], new["engine_type"], new["sound"], new["smoke"]),
                          ("None", 0, "diesel", old["sound"], old["smoke"]))
         self.assertNotIn("constraint_prev", new)
-        self.assertNotIn("retire_year", new)
+        self.assertEqual(new["retire_year"], 2003)  # 後継（ディーゼル機関車 3 形）の登場年 1995 + 8（#1791）
         self.assertEqual((new["speed"], new["power"], new["gear"], new["weight"], new["intro_year"]), (120, 1195, 100, 101, 1960))
         self.assertEqual((old["real_length_m"], old["standards"]), (new["real_length_m"], new["standards"]))  # 大きさは世代 1 と同じ
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -368,7 +368,7 @@ class TestRailVehicles(RailChecks):
         motor, trailer = by_name["pak256_emu_2"], by_name["pak256_emu_trailer_2"]
         for spec in (motor, trailer):
             self.assertTrue(spec.get("blender"))  # 絵は Blender
-            self.assertNotIn("retire_year", spec)
+            self.assertEqual(spec["retire_year"], 2013)  # 後継（電車 3 形）の登場年 2005 + 8（#1791）
             self.assertNotIn("smoke", spec)
         self.assertEqual((motor["freight"], motor["engine_type"], motor["payload"], motor["power"], motor["speed"], motor["gear"], motor["weight"]),
                          ("Passagiere", "electric", 87, 620, 130, 110, 41))
@@ -386,7 +386,7 @@ class TestRailVehicles(RailChecks):
         self.assertLessEqual(motor["speed"], topspeed)
 
     def test_electric_loco_gen2(self):
-        # 電気機関車の世代 2（#734）: 手本は Renfe_276_(French)（1956・120km/h・2208kW・length 8）。値は手本のまま。先頭になれる・音は世代 1 と同じ・煙なし・引退年なし。
+        # 電気機関車の世代 2（#734）: 手本は Renfe_276_(French)（1956・120km/h・2208kW・length 8）。値は手本のまま。先頭になれる・音は世代 1 と同じ・煙なし。
         # 今の電気機関車は後継の登場年 + 5〜10 年に引退する。速さは道の制限（pak256_rail の topspeed）を超えず、外接の枠は今の電気機関車と同じ
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         old, new = by_name["pak256_electric_loco"], by_name["pak256_electric_loco_2"]
@@ -397,7 +397,7 @@ class TestRailVehicles(RailChecks):
                          (2208, 120, 100, 120, 57442000, 236, 1956))
         self.assertNotIn("smoke", new)
         self.assertNotIn("constraint_prev", new)  # 先頭になれる
-        self.assertNotIn("retire_year", new)
+        self.assertEqual(new["retire_year"], 2008)  # 後継（電気機関車 3 形）の登場年 2000 + 8（#1791）
         for key in ("real_length_m", "standards", "width_m", "height_m", "floor_m", "bogie_width_m", "boxes_rows"):
             self.assertEqual(new[key], old[key], key)
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -491,6 +491,7 @@ class TestRailVehicles(RailChecks):
                  "pak256_diesel_loco", "pak256_diesel_loco_2", "pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_narrow_diesel_loco",  # ディーゼル機関車 5 形（#818）
                  "pak256_wide_railcar_2", "pak256_wide_passenger_coach",  # 旅客車の世代 2（広軌。#816）
                  "pak256_electric_loco", "pak256_electric_loco_2",  # 電気機関車 2 形（#817）
+                 "pak256_rail_diesel_loco_1995", "pak256_rail_electric_loco_2000", "pak256_rail_emu_2005", "pak256_rail_emu_trailer_2005",  # 標準軌の 3 形（#1791）
                  "pak256_steam_loco", "pak256_steam_loco_1900",  # 蒸気機関車（#817・#1407）
                  "pak256_narrow_steam_loco", "pak256_narrow_passenger_coach",  # 狭軌の 1900 年の車両（#1742）
                  "pak256_wide_steam_loco_1900", "pak256_wide_wooden_coach",  # 広軌の 1900 年の車両（#1771）
