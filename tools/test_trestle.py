@@ -41,7 +41,7 @@ def path(group, name, ext):
 
 
 def steel(p):
-    """今の橋の青い鋼（render_trestle.py の repaint が塗り替える画素）。塗り替えた灰緑は B が G より暗い。"""
+    """今の橋の青い鋼（render_trestle.py の repaint が塗り替える画素）。塗り替えた会社の色も青いので、blue() で除く。"""
     return p[2] - p[0] >= 12 and max(p) < 172
 
 
@@ -120,6 +120,9 @@ class TrestleTest(unittest.TestCase):
                 render_trestle.draw_source(key, root)
                 with self.subTest(key):
                     self.assertEqual((written["name"], written["company_color"], written.get("ground")), (name, False, ground))
+                    speed = render_trestle.VALUES.get(key, {}).get("topspeed")   # カーソルの札の速さ（#1710）
+                    if speed:
+                        self.assertEqual(written["dat"]["topspeed"], speed)
                     self.assertTrue(os.path.isfile(render_trestle.source_sheet(key, root)))
 
     def test_rail_deck_joins_the_light_rail(self):
@@ -170,8 +173,17 @@ class TrestleTest(unittest.TestCase):
                 got = b.convert("RGB")
             for row, col in DECKS + PILLARS:
                 box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
-                painted = sum(p in playercolor.PC1 for p in got.crop(box).get_flattened_data())
+                pixels = list(got.crop(box).get_flattened_data())
+                painted = sum(p in playercolor.PC1 for p in pixels)
                 self.assertGreater(painted, 500, f"{new}: セル {row}.{col} の鋼が会社の色でない")
+                if (row, col) not in DECKS:
+                    continue
+                # 縁と手すりだけでも 500 を超えるので、足した桁（今の橋で透けている画素）の色も見る
+                with Image.open(path(group, name, "png")) as a:
+                    old = a.convert("RGB").crop(box).get_flattened_data()
+                girder = [q for p, q in zip(old, pixels) if p == CLEAR and q != CLEAR]
+                share = sum(q in playercolor.PC1 for q in girder) / len(girder)
+                self.assertGreater(share, 0.9 if row == 0 else 0.4, f"{new}: セル {row}.{col} の桁が会社の色でない")
 
     def test_cursor_badge_shows_the_dat_speed(self):
         """カーソルの速さの札は、dat の速さと同じ速さの線路の札と同じ絵（#1710）。"""
