@@ -71,10 +71,8 @@ pak256_airport_terminal_wing
 空港のターミナル（ウイング）
 pak256_airport_terminal_pier
 空港のターミナル（両側の搭乗棟）
-pak256_airport_terminal_end_left
-ターミナルの車寄せの端（左）
-pak256_airport_terminal_end_right
-ターミナルの車寄せの端（右）
+pak256_airport_terminal_plaza
+空港のターミナル（前の広場）
 pak256_townhall
 役場
 pak256_townhall_2
@@ -1179,12 +1177,18 @@ pak256_furniture_truck_1930
 ボンネット型混載用トラック
 pak256_city_bus
 路線バス
+pak256_lowfloor_bus
+低床バス
+pak256_electric_bus
+電気バス
 pak256_mail_truck
 郵便のトラック
 pak256_mail_truck_1930
 ボンネット型郵便トラック
 pak256_post_truck
 郵便バン
+pak256_post_truck_2
+郵便バン 2 形
 pak256_coal_truck
 石炭トラック
 pak256_coal_truck_2

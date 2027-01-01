@@ -151,12 +151,11 @@ ALLOWED = {
     "objects/airport/hangar_3x3/hangar_3x3_bay.png": (0x4D4D4D, 0x88ABD3, 0xC6B408, 0xD9CB0A),  # 口の升に入る丸い看板の色2（#901）、道具の絵の引き戸の色1（#1162）、口の中の作業灯と床の光（#1692）
     "objects/airport/terminal/air_terminal.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 庇と荷物の庇の縁の会社の色1、窓と灯具の夜の灯り（#1450）
     "objects/airport/terminal/air_terminal_wing.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 本館と同じ（#1450）
+    "objects/airport/terminal/air_terminal_wing_cursor.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0x9B9B9B),  # 道具の絵。0x9B9B9B は上の広場と同じ（#1778）
     "objects/airport/terminal/air_terminal_pier.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3),  # 荷物の庇の縁の会社の色1、窓の夜の灯り（#1468）
     "objects/airport/terminal/air_terminal_pier_cursor.png": (0x7497BD, 0x88ABD3),  # 同上（道具の絵）
-    "objects/airport/terminal/air_terminal_end_left.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
-    "objects/airport/terminal/air_terminal_end_left_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
-    "objects/airport/terminal/air_terminal_end_right.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
-    "objects/airport/terminal/air_terminal_end_right_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
+    "objects/airport/terminal/air_terminal_plaza.png": (0x4D4D4D, 0xC9C9C9),  # 前の広場の街灯と床の光（#1692）
+    "objects/airport/terminal/air_terminal_plaza_cursor.png": (0xC9C9C9, 0x9B9B9B),  # 道具の絵。0x9B9B9B はシートに無く、床の淡い光を重ねて出る数画素（#1778）
     "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
     "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
     "objects/gui/cursor_marked.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x9CBEE9),  # 目印の看板の板（持ち主の会社の色）
@@ -352,6 +351,9 @@ ALLOWED = {
     "objects/vehicle/road/horse_mail/horse_mail.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xFF211D),  # 色1 の帯・色2 の荷室、ランタンと後ろの灯り（#1456）
     "objects/vehicle/road/mail_truck_1930/mail_truck_1930.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 郵便のトラックと同じ色（#1456）
     "objects/vehicle/road/post_truck/post_truck.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 運転台と帯は会社の色1、箱の車体は会社の色2（決まりより 1 段下。#821・#1012。後ろの扉の線はさらに 1 段下。#1243）、夜の前照灯・尾灯（#963）
+    "objects/vehicle/road/lowfloor_bus/lowfloor_bus.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 低床バス: 窓の下の会社の色と、夜の窓・前照灯・尾灯（#1775）
+    "objects/vehicle/road/electric_bus/electric_bus.png": (0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 電気バス: 窓の下の会社の色と、夜の窓・前照灯・尾灯（#1775）
+    "objects/vehicle/road/post_truck_2/post_truck_2.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x8E6F04, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # 郵便バン 2 形: 会社の色1・2 と、夜の前照灯・尾灯（#1775）
     "objects/vehicle/rail/emu/emu.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・機器の面は下の段。#814）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/emu_trailer/emu_trailer.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#814）と、夜の窓（#963）
     "objects/vehicle/rail/emu_2/emu_2.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#814）と、夜の窓・前照灯・尾灯（#963）

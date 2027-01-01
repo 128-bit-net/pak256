@@ -41,8 +41,7 @@
 | `pak256_airport_terminal` | `building` | `type: extension`・2×1 升・`level` 4（下の「ターミナル」） | 空港のターミナル（本館） / Airport Terminal (Main Hall) | — | — | — | — | 1960 |
 | `pak256_airport_terminal_wing` | `building` | `type: extension`・1×1 升・`level` 4 | 空港のターミナル（ウイング） / Airport Terminal (Wing) | — | — | — | — | 1960 |
 | `pak256_airport_terminal_pier` | `building` | `type: extension`・1×1 升・`level` 4・向き 2 通り | 空港のターミナル（両側の搭乗棟） / Airport Terminal (Pier) | — | — | — | — | 1960 |
-| `pak256_airport_terminal_end_left` | `building` | `type: extension`・1×1 升・`level` 1 | ターミナルの車寄せの端（左） / Airport Terminal Forecourt End (Left) | — | — | — | — | 1950 |
-| `pak256_airport_terminal_end_right` | `building` | `type: extension`・1×1 升・`level` 1 | ターミナルの車寄せの端（右） / Airport Terminal Forecourt End (Right) | — | — | — | — | 1950 |
+| `pak256_airport_terminal_plaza` | `building` | `type: extension`・1×1 升・`level` 1 | 空港のターミナル（前の広場） / Airport Terminal (Plaza) | — | — | — | — | 1950 |
 | `pak256_taxiway_oneway` | `roadsign` | `waytype: air`・`single_way: 1`（路面の矢印） | 誘導路の一方通行の標識 / Taxiway One-way Marking | 500 | 500 | — | — | 1930 |
 
 - 単位は道の `cost`・`maintenance` が 1/100（標識は下）、`topspeed` は km/h、`max_weight` は t。駅と格納庫の建設費は `config/simuconf.tab` の `cost_multiply_airterminal`（× `level`）と `cost_depot_air`。付属の建物のターミナル（`type: extension`）は `cost_multiply_post` × `level`。
@@ -237,14 +236,14 @@
 
 空港の建物の本館（2×1 升）・ウイング（1×1 升）（[#1450](https://github.com/128-bit-net/pak256/issues/1450)。精細化と確かめは[記録](records/2026-12-28_airport-terminal.md)）と、両側が駐機場の側の搭乗棟（1×1 升。[#1468](https://github.com/128-bit-net/pak256/issues/1468)、[記録](records/2026-12-28_terminal-pier.md)）。空港の駅の扱いの付属の建物なので、駅（駐機場など）に接して置くと同じ駅になり、旅客と郵便を受ける。
 
-- **並べ方**: 本館を真ん中に、ウイングを左右へ好きな数だけ並べる。L 字やコの字にもできる（折れる所の専用の部品は無い。腕の裏が外を向く向きにする）。本館とウイングは升の駐機場の側の端に寄せてあり、道の側が車寄せと歩道になる。
+- **並べ方**: 本館を真ん中に、ウイングを左右へ好きな数だけ並べる。L 字やコの字にもできる（折れる所の専用の部品は無い。腕の裏が外を向く向きにする）。本館とウイングは升の駐機場の側の端に寄せてあり、道の側は升の縁まで続く広い歩道になる（[#1778](https://github.com/128-bit-net/pak256/issues/1778)）。道の絵は持たず、前にはプレイヤーの敷いた道を使う。升の縁には低い植え込みがあり、バス停の後ろ（升の中ほど）と本館の入口の前に歩いて抜ける口がある。
 - **搭乗棟**: 本館の裏やウイングの列から直角に、一直線に突き出して使う（勧める置き方。両側が駐機場になる）。向きは南北と東西の 2 通りで、延ばす向きに並べれば自動でそろう。十字や T 字に枝分かれさせると、枝の先と横切る棟の間が約 7.7m 空く。ウイングの列の端に列の向きのまま付けると、幅（14m と 11m）の違いで段が付く。
 - **向き**: 本館とウイングは、向きの窓（Ctrl）で道の側を選んで置く。自動の向きは隣の駅の側で決まるので、並べるとそろわないことがある。本館が横を向くと、隣に置くウイングが駅に接しなくなって建てられない。
-- **車寄せの端**（`pak256_airport_terminal_end_left`・`_right`。[#1692](https://github.com/128-bit-net/pak256/issues/1692)）: 並びの左右の端に置くと、歩道・車道・植え込みが丸く閉じる。左右は**道の側から建物を見たときの向き**で、建物は無く、値は舗装の升と同じ。向きの番号は本館・ウイングと同じなので、向きの窓（Ctrl）で本館と同じ向きを選ぶ。本体は付属の建物を置くとき隣を見て端の絵を選ばない（端の向きは番号だけで決まる）ので、左と右を別の物にした。
+- **前の広場**（`pak256_airport_terminal_plaza`。[#1692](https://github.com/128-bit-net/pak256/issues/1692)・[#1778](https://github.com/128-bit-net/pak256/issues/1778)）: 建物の無い歩道と植え込みの庭の広場。並びの左右の端に置くと、歩道と植え込みが本館・ウイングの前から続く。値は舗装の升と同じ。向きの番号は本館・ウイングと同じなので、向きの窓（Ctrl）で本館と同じ向きを選ぶ。左右の区別は無い。公開前の版の左右の端（`_end_left`・`_end_right`）を置いた地図は、`compat.tab` で広場に読み替わる。
 - **置く順**（ゲームで確かめた。全部が 1 つの駅になる）: ① 大型の駐機場を 1 つ置く。停留所の升は真ん中の 1 升だけで周りはエプロンなので、ターミナルの側の角の 1 升はエプロンを敷かずに空ける → ② 空けた角の升に付属の建物（舗装の升や照明塔。[#1449](https://github.com/128-bit-net/pak256/issues/1449)）を置く → ③ そこから本館とウイングを接する順に並べる → ④ ほかの駐機場は、**先にターミナルの停留所に接する升へ付属の建物を置き、そのあとで停留所を建物に接して置く**（大型の駐機場は、新しい駐機場のターミナルの側の角の升に建物を置いてから、エプロンと駐機場を置く。ターミナルに直接接しない停留所を建物より先に置くと別の停留所になる。2026-12-28、[記録](records/2026-12-28_airport-full-screens.md)） → ⑤ 最後にバス停。空港の駅（`pak256_airport`）は、本館かウイングに接して置けば同じ駅になる。
 - **777 級を建物へ向けて停める**とき、機首が北・西を向く形（南から入る駐機場の北に本館・ウイングがある形）は、機首の先が本館の壁に少し重なって描かれる。建物との間を 1 升空けて舗装の升でつなぐと重ならない（2026-12-28 にゲームで見た。地図を回して南・東向きになると、その舗装で切れる計算で、ゲームでは見ていない）。機首が南・東を向く形は、機首が建物に隠れる（搭乗棟でも。西の駐機場から東を向く形を 2026-12-31 に見た。下の「機首の先の升」）。
 - **道の停留所**: バス停は最後に、建物に接して置くと同じ駅になる。先に置くと、そのバス停に（斜めでも）接する升の建物は、バス停の停留所に入る。
-- 置き場は `objects/airport/terminal/`。表は `draw_terminal.py`、寸法は `terminal_layout.py`、PNG は `blender/render_terminal.py`。モデルは `blender/air_terminal.py`・`air_terminal_wing.py`・`air_terminal_pier.py`・`air_terminal_end_left.py`・`air_terminal_end_right.py`、形は `build_term.py`・`term_a.py`・`term_pier.py`・`term_end.py`・`parts_term.py`・`parts_finish.py`。
+- 置き場は `objects/airport/terminal/`。表は `draw_terminal.py`、寸法は `terminal_layout.py`、PNG は `blender/render_terminal.py`。モデルは `blender/air_terminal.py`・`air_terminal_wing.py`・`air_terminal_pier.py`・`air_terminal_plaza.py`、形は `build_term.py`・`term_a.py`・`term_pier.py`・`term_plaza.py`・`parts_term.py`・`parts_front.py`・`parts_finish.py`。
 
 ## 空港の作り方
 

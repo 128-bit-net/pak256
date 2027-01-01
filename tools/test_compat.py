@@ -16,7 +16,10 @@ import game  # noqa: E402
 
 # 公開した版の保存データのための読み替え。組は消さない（消すと、その版の地図が黙って別の物になる）
 EXPECTED = {("pak256_heliport", "pak256_runway"), ("pak256_heliport_stop", "pak256_heliport_single"),
-            ("pak256_heliport_through", "pak256_heliport_single")}
+            ("pak256_heliport_through", "pak256_heliport_single"),
+            # 公開していないが、main の pak で遊んだ地図にある（#1778）
+            ("pak256_airport_terminal_end_left", "pak256_airport_terminal_plaza"),
+            ("pak256_airport_terminal_end_right", "pak256_airport_terminal_plaza")}
 
 
 def pairs():

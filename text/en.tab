@@ -71,10 +71,8 @@ pak256_airport_terminal_wing
 Airport Terminal (Wing)
 pak256_airport_terminal_pier
 Airport Terminal (Pier)
-pak256_airport_terminal_end_left
-Airport Terminal Forecourt End (Left)
-pak256_airport_terminal_end_right
-Airport Terminal Forecourt End (Right)
+pak256_airport_terminal_plaza
+Airport Terminal (Plaza)
 pak256_townhall
 Town Hall
 pak256_townhall_2
@@ -1017,12 +1015,18 @@ pak256_furniture_truck_1930
 Bonnet Furniture Truck
 pak256_city_bus
 City Bus
+pak256_lowfloor_bus
+Low-floor Bus
+pak256_electric_bus
+Electric Bus
 pak256_mail_truck
 Mail Truck
 pak256_mail_truck_1930
 Bonnet Mail Truck
 pak256_post_truck
 Post Van
+pak256_post_truck_2
+Post Van Mk II
 pak256_coal_truck
 Coal Truck
 pak256_coal_truck_2

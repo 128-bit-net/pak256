@@ -712,7 +712,7 @@ class PavementEdgeTest(unittest.TestCase):
 
     def test_single_tile_buildings(self):
         sheets = [f"{n}/{n}.png" for n in ("air_floodlight", "air_paving", "air_tower", "air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_depot")]
-        sheets += ["terminal/air_terminal_wing.png", "terminal/air_terminal_pier.png", "terminal/air_terminal_end_left.png", "terminal/air_terminal_end_right.png"]
+        sheets += ["terminal/air_terminal_wing.png", "terminal/air_terminal_pier.png", "terminal/air_terminal_plaza.png"]
         for path in sheets:
             with Image.open(os.path.join(ROOT, "objects", "airport", path)) as im:
                 cols = im.width // 256

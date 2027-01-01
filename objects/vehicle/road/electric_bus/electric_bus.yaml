@@ -1,0 +1,27 @@
+# electric_bus。この表は draw_vehicles.py が書き出す。絵（PNG）は Blender で描く（electric_bus/blender/render_electric_bus.py。docs/blender-art.md）。
+# 実物 12m。画面の大きさは pak128 の手本の 2 倍で、length 9（docs/standards.md の 4 章）。
+obj: vehicle
+name: pak256_electric_bus
+copyright: pak256.LongScale チーム
+waytype: road
+freight: Passagiere
+payload: 97
+engine_type: battery
+sound: pak256_bus.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 160
+speed: 80
+gear: 200
+intro_year: 2030
+cost: 2255000
+runningcost: 80
+weight: 13
+length: 9
+emptyimage:       # 向きごとの絵
+  s: electric_bus.0.0
+  w: electric_bus.0.1
+  sw: electric_bus.0.2
+  se: electric_bus.0.3
+  n: electric_bus.0.4
+  e: electric_bus.0.5
+  ne: electric_bus.0.6
+  nw: electric_bus.0.7
