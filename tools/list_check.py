@@ -48,7 +48,6 @@ YEAR_GAPS = {
     ("wayobj", "maglev_track"): (1930, _EARLY),
     ("depot", "maglev_track"): (1930, _EARLY),
     ("vehicle", "maglev_track"): (1930, _EARLY),
-    ("vehicle", "narrowgauge_track"): (1930, "狭軌の車両が 1930 年から（線路と停留所は 1900 年から建てられる）"),
     ("tunnel", "road"): (1930, _ROAD),
     ("tunnel", "power"): (1920, "地下の送電線は 1920 年から（同じ記録）"),
 }
