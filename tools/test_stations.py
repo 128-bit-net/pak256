@@ -1144,11 +1144,24 @@ class StationHouseTest(unittest.TestCase):
 class StationStairsTest(unittest.TestCase):
     """高架の駅の階段（#1693）の表とシート。表の値は station_stairs/draw_stairs.py。"""
 
-    def load(self):
-        base = os.path.join(ROOT, "objects", "station", "station_stairs")
-        spec = importlib.util.spec_from_file_location("draw_stairs", os.path.join(base, "draw_stairs.py"))
+    # 名前: (waytype, 郵便, 登場, 引退, 通路の種類)。draw_stairs.py の表と比べず、ここに直に書く
+    EXPECTED = {
+        "station_stairs": ("track", True, 1950, None, "std"),
+        "station_stairs_old": ("track", True, 1900, 1950, "std"),
+        "monorail_station_stairs": ("monorail_track", False, 1930, None, "mono"),
+    }
+
+    @staticmethod
+    def module(name):
+        path = os.path.join(ROOT, "objects", "station", "station_stairs", name + ".py")
+        spec = importlib.util.spec_from_file_location(name, path)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
+        return mod
+
+    def load(self):
+        base = os.path.join(ROOT, "objects", "station", "station_stairs")
+        mod = self.module("draw_stairs")
         for key in mod.STAIRS:
             with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
                 yield base, key, mod.STAIRS[key], yaml.safe_load(f), None
@@ -1156,13 +1169,14 @@ class StationStairsTest(unittest.TestCase):
     def test_tables_and_sheets(self):
         from PIL import Image
         seen = []
-        for base, key, o, d, _ in self.load():
+        for base, key, _o, d, _ in self.load():
             seen.append(key)
-            self.assertEqual((d["name"], d["obj"], d["type"], d["waytype"]), ("pak256_" + key, "building", "extension", o["waytype"]))
+            waytype, post, intro, retire, _rail = self.EXPECTED[key]
+            self.assertEqual((d["name"], d["obj"], d["type"], d["waytype"]), ("pak256_" + key, "building", "extension", waytype))
             self.assertEqual(str(d["dims"]), "1,1,4")
             self.assertTrue(d["enables_pax"] and d["needs_ground"])
-            self.assertEqual((d["intro_year"], d.get("retire_year")), (o["intro"], o.get("retire")))
-            self.assertEqual("enables_post" in d, o["post"])
+            self.assertEqual((d["intro_year"], d.get("retire_year")), (intro, retire))
+            self.assertEqual("enables_post" in d, post)
             for layer, top in (("backimage", 0), ("frontimage", 2)):
                 for i in range(4):
                     self.assertEqual(d[layer][i][0][0][0][0], {s: f"{key}.{top + s}.{i}" for s in (0, 1)}, f"{key}: {layer}[{i}]")
@@ -1174,7 +1188,16 @@ class StationStairsTest(unittest.TestCase):
                     self.assertGreater(len(cells[0]), 1, f"{key} {col} 列の建物が空")
                     self.assertNotEqual(cells[0], cells[1], f"{key} {col} 列の雪の絵が夏と同じ")
                     self.assertTrue(len(cells[2]) > 1 and len(cells[3]) > 1, f"{key} {col} 列の夜の灯りが無い")
-        self.assertEqual(seen, ["station_stairs", "station_stairs_old", "monorail_station_stairs"])
+                columns = {im.crop((col * 256, 0, col * 256 + 256, 512)).tobytes() for col in range(4)}
+                self.assertEqual(len(columns), 4, f"{key}: 4 向きに同じ絵がある")
+                self.assertGreater(len(set(im.crop((0, 1024, 256, 1280)).get_flattened_data())), 1, f"{key}: 道具の絵が空")
+        self.assertEqual(seen, list(self.EXPECTED))
+
+    def test_layout(self):
+        layout = self.module("stairs_layout")
+        self.assertEqual({k: v["rail"] for k, v in layout.STAIRS.items()}, {k: v[4] for k, v in self.EXPECTED.items()})
+        # 渡りの床は、高架の床 10.78m にホームの床の高さを足した高さ（線路の駅 0.9m、モノレールの駅 2.4m）
+        self.assertEqual({k: round(v["floor"], 2) for k, v in layout.RAILS.items()}, {"std": 11.68, "mono": 13.18})
 
     def test_listed_in_docs(self):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
