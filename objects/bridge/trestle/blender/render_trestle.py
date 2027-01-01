@@ -1,6 +1,6 @@
 """谷を渡る鉄橋の絵を Blender で描いて、infra/<種類>/<物>/<物>.png のシートに組む（#1445）。MIT License。
 
-元の橋のシートに、床の下のトラス桁と鉄の塔の脚（形は trestle_parts.py）を足し、床の縁と欄干の青い鋼を桁と同じ灰緑に塗り替える。
+元の橋のシートに、床の下のトラス桁と鉄の塔の脚（形は trestle_parts.py）を足し、床の縁と欄干の青い鋼・桁・脚を会社の色（色1）にする（#1710）。
 シートの大きさと並びは元の橋と同じ。線路・道床・コンクリート・雪の画素は元のまま。
 今の橋の桁の側面は会社の色（#1709）なので、鉄橋の元には、色を付けない仮の橋（way.json の company_color: false）を tools/ami_way.py で描いて使う。
 標準軌は低速の線路用（#1645）なので、仮の橋の線路の見た目も低速の線路（LIGHT）にする。仮の橋は描くときだけ infra/ に置いて消し、
@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 sys.path[:0] = [os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT, "tools")]
 import ami_way_hooks  # noqa: E402
+import playercolor  # noqa: E402
 import post  # noqa: E402
 import render  # noqa: E402
 import way_icons  # noqa: E402
@@ -46,10 +47,12 @@ VALUES = {"rail": {"intro_year": 1900, "topspeed": 80, "cost": 50000, "maintenan
 # 元の橋の線路の見た目を替える物: 種類 → 線路の見た目を借りる線路（#1645）
 LIGHT = {"rail": "infra/rail/pak256_rail_light"}
 AXES = ("ns", "ew")
-RUST = "2"                       # 錆の強さ（trestle_parts.py の RUSTS）
-STREAK = {"0": 0.0, "1": 0.3, "2": 0.55, "3": 0.9}    # 錆の強さ → 欄干の錆の筋の濃さ
+PAINT = "p"                      # 会社の色の元にする塗り（trestle_parts.py の RUSTS。むらも錆も無い）
+CLASS = "c"                      # 奥・手前・角の縁・下の弦の見分け用の絵（trestle_parts.py の CLASSES）
+TRUSS_CUTS = (64, 104, 128)      # 部材の明るさ（R・G・B の平均）の境。影と斜めの奥 = 段 0、面 = 段 1、明るい面 = 段 2、明るい縁 = 段 3
+SNOW_DARK = 140                  # 雪の版で、これより暗い画素は雪でなく鋼
+PIER_CUTS = (80, 120, 256)       # 脚の柱は面が広く明るいので、段 2 までにする
 CURSOR_SIGN = 188                # カーソルのセル（0.1）で、これより上は道具の印。塗り替えない
-TILE_PX = 128                    # 線路に沿う 1 タイルの、画面の横の長さ
 
 
 def sheet_path(folder):
@@ -57,7 +60,8 @@ def sheet_path(folder):
 
 
 def names(rust):
-    return tuple(f"{part}_{ax}_{rust}{snow}" for part in ("under", "pier") for ax in AXES for snow in ("", "_snow"))
+    snows = ("",) if rust == CLASS else ("", "_snow")
+    return tuple(f"{part}_{ax}_{rust}{snow}" for part in ("under", "pier") for ax in AXES for snow in snows)
 
 
 def draw(work, rust, blender=None):
@@ -84,6 +88,8 @@ def draw_source(key, work, blender=None):
     with open(os.path.join(ROOT, source, "way.json"), encoding="utf-8") as f:
         spec = json.load(f)
     spec["company_color"] = False
+    if "topspeed" in VALUES.get(key, {}):   # カーソルの速さの札は ami_way が way.json の速さで描く（#1710）
+        spec["dat"] = {**spec["dat"], "topspeed": VALUES[key]["topspeed"]}
     if key in LIGHT:
         rail = LIGHT[key]
         with open(os.path.join(ROOT, rail, "way.json"), encoding="utf-8") as f:
@@ -133,35 +139,88 @@ def art(work, name):
     return special(level(rgb.astype(float))), opaque(rgb)
 
 
-def streaks():
-    """欄干の錆の縦の筋（横の位置ごとの濃さ 0〜1）。1 タイルで一周し、隣のタイルとつながる。乱数の種は固定。"""
-    raw = np.random.RandomState(1445).rand(TILE_PX)
-    soft = sum(np.roll(raw, i) * w for i, w in ((-1, .25), (0, .5), (1, .25)))
-    wide = sum(np.roll(raw, i) for i in range(-9, 10)) / 19
-    v = (soft - .5) + (wide - .5) * 2
-    return ((v - .12) / .35).clip(0, 1)
-
-
-def repaint(sheet, rust):
-    """床の縁と欄干の青い鋼を灰緑にする。青（B − R ≥ 12）は鋼と、鋼の混ざった縁だけにある（線路・コンクリートは暖色か灰、雪は明るい）。"""
-    v = sheet.astype(float)
+def steel_pixels(sheet):
+    """元の橋のシートの青い鋼（床の縁・欄干）。青（B − R ≥ 12）は鋼と、鋼の混ざった縁だけにある（線路・コンクリートは暖色か灰、雪は明るい）。"""
+    v = sheet.astype(int)
     steel = opaque(sheet) & (v[..., 2] - v[..., 0] >= 12) & (v.max(2) < 172)
     steel[:CELL, :CELL] = False                              # アイコン
     steel[:CURSOR_SIGN, CELL:2 * CELL] = False
-    ys, xs = np.nonzero(steel)
-    p = v[ys, xs]
-    pure = ((p[:, 2] - p[:, 0]) / p.max(1) / .3).clip(0, 1)[:, None]      # 鋼の割合（縁の混ざった画素は小さい）
-    p[:, 2] = p[:, 1] - .4 * (p[:, 2] - p[:, 1])             # R と G は桁の塗装と同じ比なので、青だけを下げる
-    k = streaks()[xs % TILE_PX][:, None] * STREAK[rust] * pure
-    p = p * (1 - k) + p[:, 1:2] * np.array([1.12, .86, .68]) * k
-    out = sheet.copy()
-    out[ys, xs] = special(level(p[None]))[0]
-    return out
+    return steel
 
 
-def assemble(source, work, rust=RUST):
+def repaint(sheet):
+    """床の縁と欄干の青い鋼を会社の色にする。段と境はコンクリートの橋の桁の側面（#1709）と同じ。"""
+    cuts, _ = playercolor.deck_cuts("bridge")
+    return playercolor.tint(sheet, steel_pixels(sheet), steps=playercolor.DECK_STEPS, cuts=cuts)
+
+
+def grow(mask):
+    """mask を周り 8 画素へ 1 画素広げる。"""
+    padded = np.pad(mask, 1)
+    return np.logical_or.reduce([padded[1 + dy:padded.shape[0] - 1 + dy, 1 + dx:padded.shape[1] - 1 + dx]
+                                 for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+
+
+def classes(work, name):
+    """見分け用の絵 → {名前: その部材が見えている画素}。"""
+    raw = np.array(post.cell(os.path.join(work, f"{name}_{CLASS}_raw.png"), CELL))
+    keys = ("far", "near", "edge", "chord")
+    colors = np.array([(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 255)])
+    nearest = ((raw.astype(int)[..., None, :] - colors) ** 2).sum(-1).argmin(-1)
+    return {k: opaque(raw) & (nearest == i) for i, k in enumerate(keys)}
+
+
+def straight_line(chord, mask):
+    """下の弦の上の端を通る、2:1 の斜めのまっすぐな 1 画素の線（chord の列の範囲で、mask の画素だけ）。弦の上の端は節点の板や
+    斜めの材に隠れる所で曲がったり切れたりするので、列ごとの一番上の画素で一番多い位置に引く。向き（右上がり・右下がり）も同じ数で決める。"""
+    above = np.zeros_like(chord)
+    above[1:] = chord[:-1]
+    ys, xs = np.nonzero(chord & ~above)
+    if not len(ys):
+        return chord
+    top = {}
+    for y, x in zip(ys, xs):
+        top[x] = min(y, top.get(x, y))
+    x, y = np.array(list(top)), np.array(list(top.values()))
+    best = max(((np.bincount(y - (s * x) // 2 + CELL), s) for s in (1, -1)), key=lambda c: c[0].max())
+    offset, slope = int(best[0].argmax()) - CELL, best[1]
+    cols = np.arange(x.min(), x.max() + 1)
+    rows = offset + (slope * cols) // 2
+    line = np.zeros_like(chord)
+    line[rows, cols] = True
+    return line & mask
+
+
+def painted_art(work, name, snow, cuts):
+    """桁と脚の部材を会社の色にする → (RGB, 不透明)。段は明るさで分けた後、奥の部材を段 0、脚の手前の面を段 1・角の縁を段 2、手前の下の弦を
+    段 1 と上の端の 1 本の線（段 2）にする。雪の版は、夏の版と同じ画素（雪の掛かっていない鋼）だけを塗り、下の弦の上の端は雪の白い線にする。"""
+    rgb, mask = art(work, f"{name}_{PAINT}")
+    cls = classes(work, name)
+    out = playercolor.tint(rgb, mask, steps=playercolor.DECK_STEPS, cuts=cuts)
+    colors = np.array(playercolor.PC1, out.dtype)
+    if name.startswith("pier"):
+        out[mask & cls["near"]] = colors[1]
+        out[mask & cls["edge"]] = colors[2]
+    out[mask & cls["far"]] = colors[0]
+    chord = mask & cls["chord"]
+    out[chord] = colors[1]
+    line = straight_line(chord, mask) if name.startswith("under") else chord & False
+    out[line] = colors[2]
+    if not snow:
+        return out, mask
+    white, white_mask = art(work, f"{name}_{PAINT}_snow")
+    steel = mask & white_mask & (np.abs(rgb.astype(int) - white.astype(int)).max(2) <= 8)
+    # 下の端などは、鋼の画素が夏の版と少し違い、塗る画素が 1 列おきになって点線に見える。塗る画素の隣の、雪でない暗い画素も塗る
+    steel |= grow(steel) & mask & white_mask & (white.max(2) < SNOW_DARK)
+    result = np.where(steel[..., None], out, white)
+    bright = white[white_mask & (white.min(2) >= 150)]
+    result[line & white_mask] = np.median(bright, 0).astype(result.dtype) if len(bright) else (204, 204, 212)
+    return result, white_mask
+
+
+def assemble(source, work):
     """元の橋のシート（RGB の配列）から、新しい橋のシートを組んで返す。"""
-    out = repaint(source, rust)
+    out = repaint(source)
     for i, ax in enumerate(AXES):
         for row, col, name, snow in ((0, 2 + i, "under", ""), (8, 2 + i, "under", "_snow"),
                                      (2, i, "pier", ""), (SNOW_PIER_ROW, i, "pier", "_snow")):
@@ -169,7 +228,7 @@ def assemble(source, work, rust=RUST):
             deck = out[at].copy()
             if row == SNOW_PIER_ROW and opaque(deck).any():
                 raise SystemExit(f"元の橋のシートの行 {row} が空いていない。雪の脚の行を変える")
-            rgb, mask = art(work, f"{name}_{ax}_{rust}{snow}")
+            rgb, mask = painted_art(work, f"{name}_{ax}", bool(snow), PIER_CUTS if name == "pier" else TRUSS_CUTS)
             new = np.full_like(deck, CLEAR)
             new[mask] = rgb[mask]
             if name == "under":                               # 床の絵は桁の上に重ねる
@@ -207,7 +266,8 @@ def main(argv=None):
         ap.error(f"知らない種類: {unknown}（{list(THINGS)}）")
     work = os.path.abspath(a.work)
     if not a.assemble:
-        draw(work, RUST, a.blender)
+        draw(work, PAINT, a.blender)
+        draw(work, CLASS, a.blender)
     for k in a.keys or THINGS:
         source, target = THINGS[k]
         if not a.assemble:
