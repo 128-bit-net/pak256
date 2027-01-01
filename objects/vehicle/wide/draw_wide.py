@@ -303,7 +303,8 @@ VEHICLES = [
     },
     {
         "name": "pak256_wide_double_deck_coach", "role": "coach", "dir": "double_deck_coach", "stem": "double_deck_coach", "title": "広軌の二階建て客車", "style": "coach",
-        "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 5.0, "floor_m": 1.1, "bogie_width_m": 2.4,  # floor_m は車両の端（台車の上）の床。台車の間は 0.5m（モデル）
+        "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 5.0, "floor_m": 0.5, "bogie_width_m": 2.4,
+        "end_floor_m": 1.1,  # 車両の端（台車の上）の床。外接の検査はこの高さで見る（台車の間は floor_m の低い床）
         "freight": "Passagiere",
         "payload": 220, "power": 0, "speed": 120, "gear": 100, "weight": 58,
         "cost": 19600000, "runningcost": 125, "intro_year": 2003,

@@ -97,6 +97,7 @@ class RailChecks(unittest.TestCase):
                     continue
                 kw, kh = V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE
                 width_m, height_m, floor_m, bogie_width_m = self.mod.dims(spec)  # 車体の大きさは辞書の項目（無ければ気動車の値）
+                floor_m = spec.get("end_floor_m", floor_m)  # 台車の間だけ床が低い車両（二階建て）の、端の床
                 height_m = spec.get("empty_height_m", height_m)  # 荷を積んで初めて height_m に届く車両（二段積み）の、空の絵の高さ
                 whole = V.footprint(d, length - 2 * trim, width_m * kw, V.FRONT_UNITS - trim, centered=True)
                 bogie = V.footprint(d, length - 3, bogie_width_m * kw, V.FRONT_UNITS - 1.5, centered=True)
