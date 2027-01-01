@@ -70,7 +70,7 @@ def widen(tile, way, snow):
     have = opaque(tile)
     if snow:                                                       # 雪の縁は白い一色なので、そのまま広げる
         return A.spread(tile, have, 14)
-    ux, uy = (2, 1) if way in "ns" or way == "ns" else (-2, 1)     # 道を横切る向き（画面）
+    ux, uy = (2, 1) if way in "ns" else (-2, 1)     # 道を横切る向き（画面）
     solid = have.copy()
     for n in (1, 2, 3):
         solid &= shift(have, ux * n, uy * n) & shift(have, -ux * n, -uy * n)
@@ -134,10 +134,20 @@ def cursor_sign(road, sheet, speed):
     return out
 
 
+def dat_text(style):
+    """手本の dat_text に、この橋の名前と値を入れて読む（手本の変数は元に戻す。検査が同じプロセスで手本も読むため）。"""
+    name, _, values, _ = STYLES[style]
+    keep = A.TARGET, A.VALUES
+    A.TARGET, A.VALUES = f"{name}/{name}", values
+    try:
+        return A.dat_text()
+    finally:
+        A.TARGET, A.VALUES = keep
+
+
 def assemble(work, style, folder):
     name, way, values, _ = STYLES[style]
-    A.TARGET, A.VALUES = f"{name}/{name}", values                  # 手本の dat_text が読む
-    text = A.dat_text()
+    text = dat_text(style)
     dat = dict(ln.split("=", 1) for ln in text.split("\n") if "=" in ln)
     road, cover = load(way), load(CONCRETE)
     sheet = np.empty_like(load(A.SOURCE))
@@ -176,6 +186,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.draw and a.assemble:
         ap.error("--draw と --assemble は一緒に使わない")
+    if a.season and not a.draw:
+        ap.error("--season は --draw と一緒に使う（片方の季節だけ描いて組むと、古い途中の絵が混ざる）")
     work = os.path.abspath(a.work)
     if not a.assemble:
         picked = [f"{s}_{v}" for s in a.style for v in A.names() if not a.draw or any(w in v for w in a.draw)]

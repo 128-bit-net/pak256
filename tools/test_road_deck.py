@@ -3,13 +3,19 @@
 dat の値（速さ・値段・登場年）と、本体が橋を自動で選ぶときに今の橋に勝たない維持費、絵の指定の並びが今の道路の橋と同じこと、dat が組むスクリプトと合うことを見る。
 """
 import os
+import shutil
 import sys
+import tempfile
 import unittest
+
+import numpy as np
+from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "objects", "bridge", "road_deck", "blender"))
-import render_road_bridges  # noqa: E402
+import render_road_bridges as R  # noqa: E402
+import way_icons  # noqa: E402  render_road_bridges が tools/ を sys.path に入れる
 
 CURRENT = "pak256_road_bridge"
 STONE = "pak256_road_bridge_stone"
@@ -62,6 +68,38 @@ class RoadDeckBridgeTest(unittest.TestCase):
                     if find(order, min_speed, year) != find(old, min_speed, year):
                         differ.add((min_speed, year))
         self.assertEqual(differ, {(s, y) for s in range(41, 131) for y in range(1905, 1930)})
+
+    def test_dat_is_what_the_script_writes(self):
+        """橋脚の間隔・長さの上限・雪の橋脚の行が崩れないこと。今の橋の dat を変えたら組み直しが要る。手本の変数は戻る。"""
+        keep = R.A.TARGET, R.A.VALUES
+        for style, (name, *_) in R.STYLES.items():
+            with open(os.path.join(ROOT, "infra", "road", name, f"{name}.dat"), encoding="utf-8") as f:
+                head, body = f.read().split("\n", 1)
+            self.assertTrue(head.startswith("#"), head)
+            self.assertEqual(body, R.dat_text(style), "render_road_bridges.py --assemble を流す")
+        self.assertEqual((R.A.TARGET, R.A.VALUES), keep)
+
+    def test_cursor_badge_is_the_road_badge(self):
+        """カーソルの札は、床に敷く道の札と同じ絵（速さが同じ道から写す）。"""
+        for name, way, values, _ in R.STYLES.values():
+            road = R.load(way)
+            path = os.path.join(ROOT, "infra", "road", name, name)
+            r, c = way_icons.cell_of(way_icons.read_dat(path + ".dat")["cursor"])
+            committed = R.load(f"infra/road/{name}/{name}")[r * R.CELL:r * R.CELL + R.A.CURSOR_SIGN, c * R.CELL:(c + 1) * R.CELL]
+            badge = R.cursor_sign(way, road, values["topspeed"])[:R.A.CURSOR_SIGN]
+            np.testing.assert_array_equal(committed, badge, name)
+
+    def test_icon_is_drawn_from_the_sheet(self):
+        """way.json が無く test_way_icons.py の対象外なので、アイコンがシートと合うことはここで見る。"""
+        for name in VALUES:
+            path = os.path.join(ROOT, "infra", "road", name, f"{name}.png")
+            with tempfile.TemporaryDirectory() as work:
+                copy = shutil.copy(path, work)
+                way_icons.write(copy, name, {name: os.path.join(ROOT, "infra", "road", name, "way.json")})
+                with Image.open(copy) as a, Image.open(path) as b:
+                    box = (0, 0, R.CELL, R.CELL)
+                    self.assertEqual(a.convert("RGB").crop(box).tobytes(), b.convert("RGB").crop(box).tobytes(),
+                                     "アイコンが古い。render_road_bridges.py --assemble を流す")
 
     def test_keys_cover_current_bridge(self):
         keys = {k for k in dat_values(CURRENT) if "[" in k}
