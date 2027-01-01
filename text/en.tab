@@ -467,6 +467,8 @@ pak256_wide_rail_bridge
 Broad Gauge Bridge
 pak256_wide_rail_tunnel
 Broad Gauge Tunnel
+pak256_wide_rail_depot_1900
+Broad Gauge Brick Depot
 pak256_wide_rail_depot
 Broad Gauge Depot
 pak256_narrow_rail_elev
@@ -1075,6 +1077,10 @@ pak256_mail_ship
 Mail Ship
 pak256_freighter
 General Cargo Ship
+pak256_wide_steam_loco_1900
+Broad Gauge Tank Steam Locomotive
+pak256_wide_wooden_coach
+Broad Gauge Wooden Coach
 pak256_wide_diesel_loco
 Broad Gauge Diesel Locomotive
 pak256_wide_railcar

@@ -33,7 +33,7 @@ N_CARS = 4
 # その月に買える物が 2 つ以上あれば、L* が小さい方で数える（客車の世代 1 は 1961 年に引退し、2 形が 1951 年から買える）
 PASSENGER_CARS = {
     "track": ("pak256_passenger_coach", "pak256_passenger_coach_2"),
-    "maglev_track": ("pak256_wide_passenger_coach",),
+    "maglev_track": ("pak256_wide_wooden_coach", "pak256_wide_passenger_coach"),
     "narrowgauge_track": ("pak256_narrow_passenger_coach",),
 }
 MAIL_CARS = {"track": ("pak256_mail_van",)}

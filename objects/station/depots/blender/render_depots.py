@@ -1,8 +1,8 @@
-"""車庫 8 種の絵を Blender で描いて、infra/<種類>/<物>/<物>.png のシートに組む（#956）。MIT License。
+"""車庫 9 種の絵を Blender で描いて、infra/<種類>/<物>/<物>.png のシートに組む（#956）。MIT License。
 
 モデルはこのフォルダの <種類>.py、共通の部品は parts_depot.py。dat と way.json は書かない（dat は今の物のまま。docs/layout.md の「自前のインフラ」）。
 
-    python -X utf8 objects/station/depots/blender/render_depots.py                      # 全部（8 種 × 16 枚）
+    python -X utf8 objects/station/depots/blender/render_depots.py                      # 全部（9 種 × 16 枚）
     python -X utf8 objects/station/depots/blender/render_depots.py rail road            # 種類を絞る
     python -X utf8 objects/station/depots/blender/render_depots.py --jobs 3             # 3 本の Blender を並べる（GPU の無い機械で、メモリに余裕があるとき）
     python -X utf8 objects/station/depots/blender/render_depots.py rail --variants f0   # その変種だけを描く（シートは書かない）
@@ -44,6 +44,7 @@ THINGS = {
     "monorail": "pak256_monorail_depot",
     "narrow": "pak256_narrow_rail_depot",
     "wide": "pak256_wide_rail_depot",
+    "wide_brick": "pak256_wide_rail_depot_1900",
 }
 NIGHT_MARK, NIGHT_WINDOW = playercolor.PC2[0], (0x57, 0x65, 0x6F)    # 窓の目印に借りた色（parts_depot.py の night_lit）と、夜に灯る窓の色（site/spec/drawing.md）
 PLATE_SIZE, PLATE_AT = (32, 28), (240, 156)     # カーソルの札の大きさと、セルの中の左上（前のカーソルと同じ）

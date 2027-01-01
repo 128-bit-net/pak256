@@ -21,7 +21,7 @@ sys.path[:0] = [HERE, os.path.join(ROOT, "tools", "blender"), os.path.join(ROOT,
 import common  # noqa: E402
 import parts_depot  # noqa: E402
 
-KINDS = ("rail", "road", "road_brick", "tram", "canal", "monorail", "narrow", "wide")
+KINDS = ("rail", "road", "road_brick", "tram", "canal", "monorail", "narrow", "wide", "wide_brick")
 EDGE, SLACK, FLOOR = 13.2005, 0.03, 0.1     # タイルの端・枠の 1.2cm の出を許す幅・床の印や溝のふたを数えない高さ
 
 

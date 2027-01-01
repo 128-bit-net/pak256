@@ -629,6 +629,8 @@ pak256_wide_rail_bridge
 広軌の鉄道橋
 pak256_wide_rail_tunnel
 広軌の鉄道トンネル
+pak256_wide_rail_depot_1900
+広軌のれんがの車庫
 pak256_wide_rail_depot
 広軌の車庫
 pak256_narrow_rail_elev
@@ -1237,6 +1239,10 @@ pak256_mail_ship
 郵便船
 pak256_freighter
 雑貨船
+pak256_wide_steam_loco_1900
+広軌のタンク式蒸気機関車
+pak256_wide_wooden_coach
+広軌の木造の客車
 pak256_wide_diesel_loco
 広軌のディーゼル機関車
 pak256_wide_railcar
