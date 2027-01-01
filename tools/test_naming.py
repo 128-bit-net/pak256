@@ -23,7 +23,7 @@ class NewName(unittest.TestCase):
 
     def test_kept_kinds(self):
         self.assertEqual(naming.new_name(obj("citycar", "pak256_citycar_sedan_1960")), "pak256_citycar_sedan_1960")
-        self.assertEqual(naming.new_name(obj("good", "grain")), "grain")
+        self.assertEqual(naming.new_name(obj("good", "pak256_good_2", waytype="road")), "pak256_good_2")
 
 
 class Violations(unittest.TestCase):
@@ -43,12 +43,30 @@ class Violations(unittest.TestCase):
     def test_generation(self):
         self.assertEqual(len(self.check(obj("vehicle", "pak256_road_bus_2", waytype="road"))), 1)
         self.assertEqual(len(self.check(obj("vehicle", "pak256_road_bus_2000", waytype="road", intro_year="2001"))), 1)
+        self.assertEqual(len(self.check(obj("vehicle", "pak256_rail_emu_2000_lead", waytype="track", intro_year="2001"))), 1)
+        self.assertEqual(len(self.check(obj("factory", "pak256_mill_2"))), 1)
+        self.assertEqual(len(self.check(obj("building", "pak256_rail_stairs_2000", waytype="track", intro_year="2001"))), 1)
+        self.assertEqual(self.check(obj("building", "pak256_townhall_4", type="tow")), [])
 
     def test_prefix(self):
-        self.assertEqual(len(self.check(obj("tree", "oak"), obj("citycar", "pak256_van"))), 2)
+        self.assertEqual(len(self.check(obj("tree", "oak"), obj("citycar", "pak256_van"),
+                                        obj("pedestrian", "pak256_elder"), obj("crossing", "pak256_gate"))), 4)
 
     def test_known_names_are_not_checked(self):
         self.assertEqual(naming.violations([obj("vehicle", "pak256_bus", waytype="road")], {("vehicle", "pak256_bus")}), [])
+
+
+class Refusal(unittest.TestCase):
+    def test_new_stranger_is_not_listed(self):
+        objects = [obj("vehicle", "pak256_bus_3", waytype="road")]
+        changed = naming.renames(objects)
+        self.assertIn("pak256_bus_3", naming.refusal(objects, changed, [], set()))
+        self.assertEqual(naming.refusal(objects, changed, [], {("vehicle", "pak256_bus_3")}), "")
+
+    def test_after_renaming(self):
+        objects = [obj("vehicle", "pak256_road_bus_1947", waytype="road"), obj("vehicle", "pak256_x", waytype="road")]
+        table = [("vehicle", "pak256_bus", "pak256_road_bus_1947")]
+        self.assertTrue(naming.refusal(objects, naming.renames(objects), table, {("vehicle", "pak256_x")}))
 
 
 class Repository(unittest.TestCase):
@@ -61,11 +79,14 @@ class Repository(unittest.TestCase):
     def test_new_objects_follow_the_rule(self):
         self.assertEqual(naming.violations(self.objects, naming.known_names()), [])
 
-    def test_table_matches_the_rule(self):
-        table = {(kind, old): new for kind, old, new in naming.read_table()}
-        for kind, old, new in naming.renames(self.objects):
-            if (kind, old) in table:
-                self.assertEqual(table[(kind, old)], new, old)
+    def test_table_matches_the_objects(self):
+        """付け替える前は表が今の物と過不足なく合い、付け替えた後は表の新しい名前が全部ある。"""
+        table = naming.read_table()
+        names = {(o["obj"].lower(), o.get("name")) for o in self.objects}
+        if any((kind, old) in names for kind, old, _ in table):
+            self.assertEqual(table, naming.renames(self.objects))
+        else:
+            self.assertEqual([row for row in table if (row[0], row[2]) not in names], [])
 
     def test_no_collisions(self):
         self.assertEqual(naming.collisions(self.objects), [])

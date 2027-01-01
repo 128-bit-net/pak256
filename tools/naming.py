@@ -26,7 +26,7 @@ PREFIX = "pak256_"
 # 名前を変えない種類。本体が名前で探すか（地面・GUI・貨物）、compat.tab の読み替えが効かない（街の車・歩行者・踏切）
 KEEP_KINDS = {"ground", "misc", "cursor", "menu", "symbol", "good", "citycar", "pedestrian", "crossing"}
 # 道の種類 → 系統。車両の水と空は、乗り物の系統
-SYSTEM = {"track": "rail", "narrowgauge_track": "narrow", "maglev_track": "wide", "monorail_track": "monorail",
+SYSTEM = {"electrified_track": "rail", "schiene_tram": "tram", "track": "rail", "narrowgauge_track": "narrow", "maglev_track": "wide", "monorail_track": "monorail",
           "road": "road", "tram_track": "tram", "power": "power"}
 VEHICLE_SYSTEM = {"water": "ship", "air": "air"}
 # 名前を変えない種類のうち、新しく足す物も頭をそろえる種類
@@ -90,6 +90,7 @@ OVERRIDES = {
     **{f"{g}_truck": f"road_{g}_truck_1947" for g in ("coal", "furniture", "log", "steel", "mail")},
     **{f"{g}_truck_1930": f"road_{g}_truck_1920" for g in ("coal", "furniture", "log", "steel", "mail")},
     **{f"{g}_truck_2": f"road_{g}_truck_1960" for g in ("coal", "furniture", "log")},
+    **{f"{g}_truck_3": f"road_{g}_truck_1995" for g in ("coal", "furniture", "log")},
     "steam_loco": "rail_steam_loco_1930",
     "steam_loco_1900": "rail_steam_loco_1900",
     "diesel_loco": "rail_diesel_loco_1930",
@@ -160,7 +161,7 @@ def system_of(obj):
     """物の系統の候補（名前の pak256_ の次に来る語）。系統を付けない物は空。"""
     kind = obj["obj"].lower()
     waytype = obj.get("waytype", "").lower()
-    if kind == "building" and obj.get("type", "").lower() in ("habour", "dock"):
+    if kind == "building" and obj.get("type", "").lower() in ("habour", "harbour", "dock"):
         return ("port", "canal")
     if kind == "vehicle" and waytype in VEHICLE_SYSTEM:
         return (VEHICLE_SYSTEM[waytype],)
@@ -221,13 +222,31 @@ def read_table(path=TABLE):
         return [tuple(line.rstrip("\n").split("\t")) for line in f if line.strip() and not line.startswith("#")]
 
 
+def released_names():
+    """公開した版の (種類, 名前)。"""
+    with open(RELEASED, encoding="utf-8") as f:
+        return {tuple(key.split(" ", 1)) for key in json.load(f)["objects"]}
+
+
 def known_names():
     """決まりを当てない (種類, 名前)。公開した版の物と、表の古い名前・新しい名前。"""
-    with open(RELEASED, encoding="utf-8") as f:
-        known = {tuple(key.split(" ", 1)) for key in json.load(f)["objects"]}
+    known = released_names()
     for kind, old, new in read_table():
         known |= {(kind, old), (kind, new)}
     return known
+
+
+def refusal(objects, changed, table, released):
+    """表を書き直してはいけないときに理由を返す。書いてよければ空。"""
+    names = {(o["obj"].lower(), o.get("name")) for o in objects}
+    if not changed or any((kind, new) in names and (kind, old) not in names for kind, old, new in table):
+        return "付け替えた後は表を書き直さない"
+    listed = {(kind, old) for kind, old, _ in table}
+    strangers = [f"{kind} {old}" for kind, old, _ in changed
+                 if (kind, old) not in listed and (kind, old) not in released and old[len(PREFIX):] not in OVERRIDES]
+    if strangers:
+        return "新しく足した物は決まりの名前で足す（表には足さない）: " + "、".join(strangers)
+    return ""
 
 
 def violations(objects, known):
@@ -248,11 +267,10 @@ def violations(objects, known):
         wanted = new_name(obj)
         if wanted != name:
             out.append(f"{kind} {name}: 系統が前に無い（例: {wanted}）")
-        if kind in ("vehicle", "factory"):
-            number = re.search(r"_(\d+)$", name)
-            if number and len(number[1]) < 4:
-                out.append(f"{kind} {name}: 世代は番号でなく登場年で付ける")
-            elif number and number[1] != obj.get("intro_year"):
+        if kind in ("vehicle", "factory") and re.search(r"_\d{1,3}(?=_|$)", name[len(PREFIX):]):
+            out.append(f"{kind} {name}: 世代は番号でなく登場年で付ける")
+        for year in re.findall(r"_(\d{4})(?=_|$)", name):
+            if year != obj.get("intro_year"):
                 out.append(f"{kind} {name}: 名前の年が intro_year={obj.get('intro_year')} と違う")
     return out
 
@@ -284,8 +302,9 @@ def main(argv=None):
         if PREFIX + old not in names:
             print("表の行に当たる物が無い:", old)
     if not args.count:
-        if not changed:
-            sys.exit("[naming] 付け替える物が無い（付け替えた後は表を書き直さない）")
+        reason = refusal(objects, changed, read_table() if os.path.exists(TABLE) else [], released_names())
+        if reason:
+            sys.exit(f"[naming] 表を書かない。{reason}")
         with open(TABLE, "w", encoding="utf-8", newline="\n") as f:
             f.write("# 種類\t古い名前\t新しい名前（tools/naming.py が書く。手で直さない）\n")
             f.writelines(f"{kind}\t{old}\t{new}\n" for kind, old, new in changed)

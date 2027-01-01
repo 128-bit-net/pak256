@@ -40,13 +40,13 @@ dat の `name`（保存データが物を引く名前）の付け方。v1.0 の�
 | 貨物・地面・GUI・`PowerSource`・`PowerDest` | 本体が名前で探すか、pak セットで共通の名前 |
 | 街の車・歩行者・踏切 | `compat.tab` の読み替えが効かない。新しく足すときは `pak256_citycar_`・`pak256_pedestrian_`・`pak256_crossing_` で始める |
 
-踏切は系統が後に来る（`pak256_crossing_<道>_<道>_<違い>`）。街の車の名前の年は、登場年と違う物がある。
+踏切は系統が後に来る（`pak256_crossing_<道>_<道>_<違い>`。遮断機のある物は `pak256_crossing_gate_<道>_<道>_<違い>`）。街の車の名前の年は、登場年と違う物がある。
 
 ## 付け替えの表と道具
 
 - [`tools/name_renames.tsv`](../tools/name_renames.tsv): 種類・古い名前・新しい名前。[`tools/naming.py`](../tools/naming.py) が書く。
-- 付け替える前は、物が増減したら `python -X utf8 tools/naming.py` で作り直す。付け替えた後は作り直さない（道具は、付け替える物が無ければ書かない）。
-- `python -X utf8 tools/naming.py --check` は、公開した版と表に無い物（新しく足した物）の名前を見る。`tools/test_naming.py` が CI で同じ確かめをする。名前の年と登場年の一致も、新しく足す物だけを見る。
+- 付け替える前は、表にある物が消えたら `python -X utf8 tools/naming.py` で作り直す。新しく足す物は決まりの名前で足すので、表は変わらない（道具は、公開していない決まり違いの物を表に足さず、付け替えた後は書かない）。`tools/test_naming.py` は、付け替える前は表と物が過不足なく合うことを見る。
+- `python -X utf8 tools/naming.py --check` は、公開した版と表に無い物（新しく足した物）の名前を見る。`tools/test_naming.py` が CI で同じ確かめをする。名前の年（4 桁）と登場年の一致と、車両・産業の番号も、新しく足す物だけを見る。
 
 ## 付け替えるときに気をつけること
 
@@ -56,4 +56,5 @@ dat の `name`（保存データが物を引く名前）の付け方。v1.0 の�
 - 読み替えは保存データの読み込みにだけ効く。pak の中の参照、`config/`・`tool/` のスクリプトに書いた名前は、書き直す。滑走路と誘導路に効くのは v64_3_1 以降。
 - 同じ速さ（100）の `pak256_runway` と `pak256_runway_large` は、名前の順が逆になる。道具の並びの最後の決め手に使われる。大型の道具のアイコンを外した後（[#1780](https://github.com/128-bit-net/pak256/issues/1780)）の版で、AI と自動の選択がふつうの滑走路・誘導路を選ぶかを、ゲームで見る。
 - 道の自動選択（`bauer/wegbauer.cc` の `weg_search`）の同点は、名前をハッシュにした表の順で決まる。空港の道の選ばれ方を、付け替えの前後でゲームで比べる。
+- `tools/test_compat.py` は読み替え先を `objects/` からだけ探す。`infra/` の物（`pak256_wide_rail_depot` など）を `compat.tab` に足すときは、探す先も直す。
 - 踏切の自動選択（`obj/crossing_logic.cc`）は名前が後の物が勝つが、踏切の名前は変えない。橋・トンネル・木の名前も変えない。
