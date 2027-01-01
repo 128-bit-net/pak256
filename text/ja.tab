@@ -1217,6 +1217,10 @@ pak256_oil_truck
 タンクローリー
 pak256_road_oil_truck_1995
 タンクローリー 2 形
+pak256_road_coal_truck_2040
+無人運転の石炭トラック
+pak256_road_furniture_truck_2040
+無人運転の混載用トラック
 pak256_tram
 路面電車
 pak256_tram_1900
