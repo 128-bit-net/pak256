@@ -2,7 +2,7 @@
 
 描いている間も、ほかの作業（端末・フック・ゲーム）が遅くならないようにする（#783）。Windows だけで、ほかの OS では何もしない。
 環境変数 SHEET_PRIORITY は AMI の render_parallel.py と同じ low（既定）・below_normal・normal。normal は下げない
-（呼んだ側の優先度のまま）。
+（呼んだ側の優先度のまま）。GPU で描くときは、決めていなければ render.py が normal を渡す（#1750）。
 
 - `lower()`: 今のプロセス（Blender の中の tools/blender/run.py が呼ぶ）の優先度を下げる。
 - `popen_opts()`: 子を起こす subprocess の引数（run.py を通らない起動。tools/ami_way.py）。
