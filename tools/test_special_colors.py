@@ -441,17 +441,17 @@ ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
 )})
 
 
-# 高架と鉄道の橋の桁の側面の会社の色1（段 0〜3。#1709）。高架の車止めの灯りなど、上の一覧の色に足す
-for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_bridge", "rail/pak256_rail_fast_elev", "rail/pak256_rail_fast_bridge",
-              "narrow/pak256_narrow_rail_elev", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_elev",
-              "wide/pak256_wide_rail_bridge", "road/pak256_road_elev", "monorail/pak256_monorail_track_elev",
-              "monorail/pak256_monorail_track_bridge"):
+# 高架と鉄道の橋の会社の色1（#1709・#1748）。コンクリートは壁の上の縁の線（段 2）だけ。高架の車止めの灯りなど、上の一覧の色に足す
+for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_fast_elev", "narrow/pak256_narrow_rail_elev", "wide/pak256_wide_rail_elev",
+              "road/pak256_road_elev", "monorail/pak256_monorail_track_elev", "monorail/pak256_monorail_track_bridge"):
     _path = f"infra/{_name}/{_name.split('/')[1]}.png"
-    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x4C7191,)
 
-# 鋼の鉄道の橋（トレッスル）の床の縁・手すり・トラス・脚の会社の色1（段 0〜3。#1710）
-for _name in ("rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
-    ALLOWED[f"infra/{_name}/{_name.split('/')[1]}.png"] = (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+# 鋼の鉄道の橋の主桁と、鉄橋の手すりと床の縁（段 0〜5。#1748）
+for _name in ("rail/pak256_rail_bridge", "rail/pak256_rail_fast_bridge", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_bridge",
+              "rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
+    _path = f"infra/{_name}/{_name.split('/')[1]}.png"
+    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3)
 
 
 def used_colors(img):

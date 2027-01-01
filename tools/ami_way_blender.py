@@ -955,7 +955,7 @@ def monorail_elevated(name):
     ami_way.py の paste_corner_cells が列 5〜8 へ写す）、次に全部を、斜めは直交の門で描く。"""
     check, mode = mono_gate_edges()
     endstop_check = endstop_inward(R.TRACK_PROFILES[name])
-    mask = ami_way_deck.own_mask(R, name, prefix="pak256_mono_beam_elev", suffix="_player")  # 桁の会社の色（#1709）
+    mask = ami_way_deck.own_mask(R, name, suffix=None, also=MONO_PLAYER_MASKS)  # 桁の会社の色（#1709）
 
     def draw():
         scope = R.track_sheet.__globals__
@@ -985,7 +985,7 @@ def monorail_bridge(name):
     bridge = ami_way_mono_bridge.Bridge(monorail_parts(profile, SPEC.get("weathering") or {}), SPEC["pillar"])
     profile["bridge_dress"] = bridge.dress
     scope = R.track_sheet.__globals__
-    mask = ami_way_deck.own_mask(R, name, prefix="pak256_mono_beam_elev", suffix="_player")  # 桁の会社の色（#1709）。橋脚の差し替えより先に包む
+    mask = ami_way_deck.own_mask(R, name, suffix=None, also=MONO_PLAYER_MASKS)  # 桁の会社の色（#1709）。橋脚の差し替えより先に包む
     render_cell = scope["render_cell"]
 
     def with_piers(cell, *args, **kw):
@@ -1363,8 +1363,12 @@ def deck_target(name, kind, mask):
     return tunnel(name, profile, mask)
 
 
-# 桁の側面の会社の色のマスク（#1709）。壁の横の面（奥の壁の内側も）・床の縁・床の下の桁。橋は足元の細い線も
-DECK_PLAYER_MASKS = ((r"pak256_deck_(rail|road)(_slab)?(_bridge)?_(wall|edge|body)|pak256_deck_rail(_slab)?_bridge_lip", "_player"),)
+# 桁の側面の会社の色のマスク（#1709・#1748）: (材質の名前, 横の面の部品, 上の面の部品) の並び。壁・床の縁と床の下の桁・橋の足元の細い縁・床
+DECK_PLAYER_MASKS = (((r"pak256_deck_(rail|road)(_slab)?(_bridge)?_wall", "wall", "top"),
+                      (r"pak256_deck_(rail|road)(_slab)?(_bridge)?_(edge|body)", "edge", None),
+                      (r"pak256_deck_rail(_slab)?_bridge_lip", "lip", None),
+                      (r"pak256_deck_(rail|road)(_slab)?(_bridge)?_(floor|gutter)", None, "floor")), "_player"),
+MONO_PLAYER_MASKS = ((("pak256_mono_beam_elev", "wall", None),), "_player"),   # モノレールの桁の横の面
 
 
 def target(name):

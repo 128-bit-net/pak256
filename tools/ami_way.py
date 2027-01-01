@@ -121,8 +121,8 @@ def load_spec(path):
         # 道路・軌道・運河の質感（ami_way_surface.ROADS・SETTS・DIRTS・TRAMS・CANALS。省くと AMI の材質。#988）、砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
         optional.add("look")
     if spec.get("kind") == "bridge":
-        # company_color: false = 桁の会社の色を付けない。ground = 床の灰色をそろえる地上の線路の名前（どちらも鉄橋の元の仮の橋が使う。#1709）
-        optional |= {"company_color", "ground"}
+        # ground = 床の灰色をそろえる地上の線路の名前（鉄橋の元の仮の橋が使う。#1709）
+        optional |= {"ground"}
     if kind in TUNNEL_KINDS:
         optional.add("mound")  # 上の面を、草の盛りかコンクリートの覆いにする（ami_way_mound.py。#1353・#1615）
     missing, unknown = required - set(spec), set(spec) - required - optional
@@ -515,14 +515,8 @@ def level_sheet(sheet, mask=None, level=greys.level_steps, outside=None):
     Image.fromarray(out).save(sheet)
 
 
-def front_cells(dat):
-    """dat の手前の絵（front で始まるキー）が指す升 {(行, 列)}。"""
-    return {way_icons.cell_of(value) for key, value in way_icons.read_dat(dat).items() if key.startswith("front") and value != "-"}
-
-
-def tint_sheet(sheet, mask, lines=(), line_cut=None, **kw):
-    """シートの、部品のマスク mask（ami_way_deck.own_mask の白）の画素を会社の色にする（playercolor.tint）。
-    lines は、壁の上の点線をつなぐ升 (行, 列) の集まり（playercolor.top_line。手前の絵の升）。"""
+def masked(sheet, mask):
+    """会社の色を付けるシートと部品のマスクの絵（同じ大きさの配列）。"""
     import numpy as np
     from PIL import Image
 
@@ -534,12 +528,23 @@ def tint_sheet(sheet, mask, lines=(), line_cut=None, **kw):
         own = np.asarray(img.convert("RGB"))
     if own.shape != rgb.shape:
         die(f"会社の色のマスクの大きさがシートと違う: {mask}")
+    return rgb, own
+
+
+def tint_sheet(sheet, mask):
+    """シートの、部品のマスク mask（ami_way_deck.own_mask の白）の画素を会社の色にする（playercolor.tint）。"""
+    from PIL import Image
+
+    rgb, own = masked(sheet, mask)
     own = (own[..., 0] >= 128) & (own[..., 0] == own[..., 2])   # 透明の色（231,255,255）は白に近いので除く
-    out = playercolor.tint(rgb, own, **kw)
-    for row, col in sorted(lines):
-        box = np.s_[row * CELL_SIZE:(row + 1) * CELL_SIZE, col * CELL_SIZE:(col + 1) * CELL_SIZE]
-        out[playercolor.top_line(rgb, own, line_cut, box)] = playercolor.PC1[kw["steps"][-1]]
-    Image.fromarray(out).save(sheet)
+    Image.fromarray(playercolor.tint(rgb, own)).save(sheet)
+
+
+def deck_sheet(sheet, mask, style):
+    """高架と橋のシートに、部品ごとに色を分けたマスク mask で会社の色を付ける（playercolor.paint_deck。#1748）。"""
+    from PIL import Image
+
+    Image.fromarray(playercolor.paint_deck(*masked(sheet, mask), style)).save(sheet)
 
 
 def finish_cursor(sheet, dat, steps=None, level=True):
@@ -875,22 +880,21 @@ def render(ami, env, blender, name, found):
         if catenary:  # カーソルより前に会社の色にする（後だと、手前の腕は灰のまま、札の上に柱の色が塗られる。#1708）
             level_sheet(stage, level=ami_way_hooks.level_track)  # 塗る段は、色をそろえた後の明るさで決める
             tint_sheet(stage, os.path.join(out, "src256", name + "_player.png"))  # 柱と腕の会社の色
-        cuts = playercolor.deck_cuts(spec["kind"], spec.get("look")) if spec.get("company_color", True) else None  # 高架と橋の桁の側面の会社の色（#1709）
-        if cuts:
-            deck = functools.partial(tint_sheet, steps=playercolor.DECK_STEPS, cuts=cuts[0], line_cut=cuts[1])
-            if spec["kind"].startswith("monorail"):  # 塗る段は、色をそろえた後の明るさで決める（斜めのコマの元も同じに塗る）
+        # 高架と橋の会社の色（#1709・#1748）
+        style = playercolor.deck_style(spec["kind"], spec.get("look"))
+        if style:
+            if spec["kind"].startswith("monorail"):  # 色をそろえてから塗る（斜めのコマの元も同じに塗る）
                 level_sheet(stage)
                 corners = os.path.join(out, "src256", name + ".corners.png")
                 if spec["kind"] == "monorail_elevated":
                     level_sheet(corners)
-                    deck(corners, os.path.join(out, "src256", name + ".corners_player.png"))
-            walls = () if spec["kind"].startswith("monorail") else front_cells(os.path.join(os.path.dirname(path), name + ".dat"))
-            deck(stage, os.path.join(out, "src256", name + "_player.png"), lines=walls)
+                    deck_sheet(corners, os.path.join(out, "src256", name + ".corners_player.png"), style)
+            deck_sheet(stage, os.path.join(out, "src256", name + "_player.png"), style)
         if icons:
             icons(stage)
         if catenary and icons:
             finish_cursor(stage, os.path.join(os.path.dirname(path), name + ".dat"))
-        if cuts and icons:
+        if style and icons:
             # モノレールは AMI のカーソルの後に全体をそろえないので、カーソルの升はここでそろえる
             finish_cursor(stage, os.path.join(os.path.dirname(path), name + ".dat"), playercolor.DECK_STEPS,
                           level=spec["kind"].startswith("monorail"))
@@ -906,7 +910,7 @@ def render(ami, env, blender, name, found):
         if spec.get("kind") == "monorail_elevated":
             paste_corner_cells(stage, os.path.join(out, "src256", name + ".corners.png"))
         # 会社の色を塗るモノレールは塗る前にそろえてある。2 回かけると段がもう 1 つ動くので、ここではかけない（#1709）
-        if spec["kind"] in ami_way_hooks.LEVEL_KINDS and not cuts:
+        if spec["kind"] in ami_way_hooks.LEVEL_KINDS and not style:
             level_sheet(stage)
         # アイコンの後に写す。先に写すと、シートから描くカーソルに境の帯が入り、道の無い地面で線に見える
         if spec.get("kind") in TUNNEL_KINDS:
