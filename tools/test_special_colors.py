@@ -108,6 +108,7 @@ ALLOWED = {
     "infra/rail/pak256_rail_depot/pak256_rail_depot.png": (0x4C7191, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 会社の色1（給水塔・軒・戸と、裏の妻の丸い印の色2）、夜に灯る窓 57656F（#956）
     "infra/narrow/pak256_narrow_rail_depot/pak256_narrow_rail_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 会社の色1（戸・破風板・軒）、夜に灯る窓 57656F（#956）
     "infra/wide/pak256_wide_rail_depot/pak256_wide_rail_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 会社の色1（大扉・帯・巻き上げ戸）、夜に灯る窓 57656F（#956）
+    "infra/wide/pak256_wide_rail_depot_1900/pak256_wide_rail_depot_1900.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # れんがの車庫の会社の色1と、夜に灯る窓 57656F（#1771）
     "infra/road/pak256_road_depot_brick/pak256_road_depot_brick.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # れんがの車庫の会社の色1（破風・戸の金物）と、夜に灯る窓 57656F（#1520）
     "infra/road/pak256_road_depot/pak256_road_depot.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC6B408, 0xD9CB0A),  # 会社の色1（屋根の縁・戸・帯と、看板の色2）、夜に灯る窓 57656F（#956）
     "infra/tram/pak256_tram_depot/pak256_tram_depot.png": (0x57656F, 0x7497BD, 0x88ABD3),  # 会社の色1（腰のタイル・帯・軒）、夜に灯る窓 57656F（#956）
@@ -389,6 +390,8 @@ ALLOWED = {
     "objects/vehicle/rail/log_wagon/log_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 側板・妻板の会社の色1（側ばり・柱・杭は決まった色。#819・#1012）
     "objects/vehicle/rail/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 同上
     "objects/vehicle/wide/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 同上
+    "objects/vehicle/wide/steam_loco_1900/steam_loco_1900.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 水槽・運転室の会社の色と、夜の前照灯・尾灯（#1771）
+    "objects/vehicle/wide/wooden_coach/wooden_coach.png": (0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色と、夜の窓（#1771）
     "objects/vehicle/narrow/passenger_coach/passenger_coach.png": (0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 腰板の会社の色と、夜の窓（#1742）
     "objects/vehicle/narrow/steam_loco/steam_loco.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 水槽と運転室の会社の色と、夜の前照灯・尾灯（#1742）
     "objects/vehicle/narrow/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 同上（妻板の上の端に上の段が出る）

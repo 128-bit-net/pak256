@@ -41,6 +41,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `objects/vehicle/rail/diesel_loco/blender/` | ディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#683） |
 | `objects/vehicle/rail/steam_loco/blender/`・`objects/vehicle/rail/electric_loco/blender/` | 蒸気機関車（`steam_loco.py`）・電気機関車（`electric_loco.py`）のモデル（512 のセル・8 方向）と描くスクリプト（`render_*.py`。#760） |
 | `objects/vehicle/wide/diesel_loco/blender/`・`objects/vehicle/narrow/diesel_loco/blender/` | 広軌・狭軌のディーゼル機関車のモデル（`diesel_loco.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco.py`。#760） |
+| `objects/vehicle/wide/steam_loco_1900/blender/`・`objects/vehicle/wide/wooden_coach/blender/` | 広軌のタンク式蒸気機関車（`steam_loco_1900.py`）と木造の客車（`wooden_coach.py`）のモデルと描くスクリプト（`render_*.py`。512 のセル・8 方向。#1771） |
 | `objects/vehicle/narrow/steam_loco/blender/`・`objects/vehicle/narrow/passenger_coach/blender/` | 狭軌の小型蒸気機関車（`steam_loco.py`）と客車（`passenger_coach.py`）のモデルと描くスクリプト（`render_*.py`。512 のセル・8 方向。#1742） |
 | `objects/vehicle/rail/steam_loco_1900/blender/`・`objects/vehicle/tram/tramcar_1900/blender/` | タンク式蒸気機関車（`steam_loco_1900.py`。512 のセル）と初期の路面電車（`tramcar_1900.py`。256 のセル）のモデルと描くスクリプト（`render_*.py`。#1407） |
 | `objects/vehicle/rail/diesel_loco_2/blender/` | ディーゼル機関車 2 形のモデル（`diesel_loco_2.py`。512 のセル・8 方向）と描くスクリプト（`render_diesel_loco_2.py`。#698） |

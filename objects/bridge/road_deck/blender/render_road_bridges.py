@@ -1,12 +1,15 @@
-"""床板の道路橋 2 つ（#1695）の絵を Blender で描いて、infra/road/<obj 名>/ のシートと dat を組む。MIT License。
+"""床板の道路橋 4 つ（#1695）の絵を Blender で描いて、infra/road/<obj 名>/ のシートと dat を組む。MIT License。
 
 - girder → pak256_road_bridge_concrete_girder（コンクリートの桁と柱。1905 年から、床はコンクリートの道）
 - timber → pak256_road_bridge_timber（木の桁橋。1900 年から、床は土の道）
+- arch → pak256_road_bridge_concrete_open_arch（開いたコンクリートのアーチ。1905 年から、床はコンクリートの道）
+- rubble → pak256_road_bridge_rubble（野石積みのアーチ。1900 年から、床は土の道）
 
 橋の形は road_bridge_parts.py。組み方は objects/bridge/stone_arch/blender/render_stone_arch.py と同じで、その関数を使う。
 違うのは、床に敷く道（コンクリートか土）・材の色の段・土の道の縁の埋め方。way.json は持たない。
+床は橋の材の影で道より暗くなるので、南と西の端の床は、つながる道のセルの平均の明るさまで上げる（LIFT）。
 
-    python -X utf8 objects/bridge/road_deck/blender/render_road_bridges.py                                     # 2 つとも全部描いて組む
+    python -X utf8 objects/bridge/road_deck/blender/render_road_bridges.py                                     # 4 つとも全部描いて組む
     python -X utf8 objects/bridge/road_deck/blender/render_road_bridges.py --style girder                      # 1 つだけ
     python -X utf8 objects/bridge/road_deck/blender/render_road_bridges.py --style girder --draw flat pier     # 名前に flat か pier を含む変種だけ描く（組まない）
     python -X utf8 objects/bridge/road_deck/blender/render_road_bridges.py --assemble                          # 描かずに、途中の絵から組む
@@ -35,7 +38,14 @@ STYLES = {
     "timber": ("pak256_road_bridge_timber", DIRT,
                {"intro_year": 1900, "cost": 43000, "maintenance": 2400, "topspeed": 30, "max_length": 64, "pillar_distance": 1},
                (lambda g: np.rint(g * .16).clip(0, 2), lambda g: -np.rint(g * .21).clip(1, 3))),   # 灰色がかった茶
+    "arch": ("pak256_road_bridge_concrete_open_arch", CONCRETE,
+             {"intro_year": 1905, "cost": 76000, "maintenance": 2500, "topspeed": 70, "max_length": 64, "pillar_distance": 1},
+             (lambda g: 0 * g, lambda g: 0 * g - 1)),
+    "rubble": ("pak256_road_bridge_rubble", DIRT,
+               {"intro_year": 1900, "cost": 50000, "maintenance": 2600, "topspeed": 30, "max_length": 64, "pillar_distance": 1},
+               (lambda g: 0 * g, lambda g: 0 * g - 1)),
 }
+LIFT = ("timber", "arch", "rubble")                                # 南と西の端の床を、道のセルの明るさに合わせる形
 BATCH = 10
 
 
@@ -90,7 +100,7 @@ def pave(work, name, rgb, mask, sheet, cover_sheet, dirt):
     mark = np.array(Image.open(os.path.join(work, name + "_ground.png")).convert("RGBA"))[..., 0] == 1
     share, cover = (x.reshape(CELL, n, CELL, n).mean((1, 3)) for x in (mark, np.array(raw.getchannel("A")) / 255))
     floor = (share >= cover * .5) & mask
-    _, part, way, _, season = name.split("_")
+    style, part, way, _, season = name.split("_")
     r, c = A.PAVING[f"{part}_{way}"]
     r += 4 if season == "snow" else 0
     at = np.s_[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL]
@@ -105,7 +115,11 @@ def pave(work, name, rgb, mask, sheet, cover_sheet, dirt):
     ratio[ratio > .88] = 1                                       # 薄い影は捨てる（段に落とすと、道の粒が消えた斑に見える）
     ratio[seam] = 1
     floor = floor | seam
-    return floor, np.where(ratio < 1, A.level(tile * ratio), tile)[floor]
+    color = np.where(ratio < 1, A.level(tile * ratio), tile)[floor]
+    if style in LIFT and part != "flat" and way in "sw":
+        road = sheet[at][opaque(sheet[at])].mean()
+        color = np.rint(color * max(1, road / color.mean())).clip(0, 255)
+    return floor, color
 
 
 def art(work, style, name, sheet, cover_sheet):
