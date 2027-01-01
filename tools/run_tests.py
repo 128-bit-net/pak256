@@ -179,10 +179,10 @@ def main(argv=None, folder=HERE):
             if writes:
                 print(f"[run_tests] {name}: {WROTE}（{', '.join(writes)}）", flush=True)
                 failed.append(name)
-    part = "" if args.shard == (1, 1) else f"組 {args.shard[0]}/{args.shard[1]}: "
-    print(f"[run_tests] {part}{len(names)} ファイル、{total} 件（飛ばした {skipped}）、{args.jobs} 並列、{time.monotonic() - start:.1f} 秒")
     if unlisted and os.environ.get("GITHUB_ACTIONS"):   # 表は CI の秒。手元の秒は混み具合で変わるので出さない
         print(f"::warning::[run_tests] WEIGHTS に無い重い検査: {', '.join(sorted(unlisted))}。tools/run_tests.py の WEIGHTS に載せる")
+    part = "" if args.shard == (1, 1) else f"組 {args.shard[0]}/{args.shard[1]}: "
+    print(f"[run_tests] {part}{len(names)} ファイル、{total} 件（飛ばした {skipped}）、{args.jobs} 並列、{time.monotonic() - start:.1f} 秒")
     if failed or not names:
         print(f"[run_tests] 失敗: {', '.join(sorted(set(failed))) or '検査のファイルが無い'}")
         return 1
