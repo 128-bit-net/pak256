@@ -29,6 +29,8 @@ OTRP v64_3_1、`flat_1024_left_3`。台本は [scene2.py](2027-01-01_airport-sma
 
 ![車寄せの端（左・右）を付けた並び](2027-01-01_airport-small-fixes/ends.jpg)
 
+![2 倍の昼と夜](2027-01-01_airport-small-fixes/ends-2x.jpg)
+
 ![端の部品の向き 4 通り・夜・2 倍・1/2](2027-01-01_airport-small-fixes/single.jpg)
 
 ![3×3 の格納庫の昼と夜の口](2027-01-01_airport-small-fixes/hangar.jpg)
@@ -42,3 +44,4 @@ OTRP v64_3_1、`flat_1024_left_3`。台本は [scene2.py](2027-01-01_airport-sma
 - 前の版の地図: v0.26.0 の pak で駅・ターミナル・3×3 の格納庫と車庫を置いて保存し、今の pak で読んで、同じ 15 升の物が残った（[oldmap.py](2027-01-01_airport-small-fixes/oldmap.py)）。
 - 端の部品は妻の物が無く、妻のための 2 つ目の太陽が全体を照らして、地面が隣のウイングより約 2 割明るかった。地面の下の写らない箱を妻の物にして合わせた。
 - 3×3 の格納庫の `height_clearance` は建物 3・車庫 1（本体は後ろの絵の高さ 0 だけを数える）。
+- 端の歩道の板は、ウイングの側の側面が隣の升に 1 画素はみ出て暗い点線になった。その面だけ舗装の色を自分で出す。
