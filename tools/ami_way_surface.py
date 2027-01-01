@@ -316,6 +316,15 @@ SNOW_LO, SNOW_HI = np.array((0.62, 0.63, 0.66)), np.array((0.80, 0.81, 0.84))  #
 
 def road_edge(paths, corners, half, unit=1.0):
     """舗装の縁。half は舗装の半幅（斜めは縮めた値）"""
+    if bent(paths):
+        line = np.array([p[:2] for p in paths[0]], float)
+        seg = np.diff(line, axis=0)
+        seg /= np.hypot(*seg.T)[:, None]
+        tangent = np.vstack([seg[:1], seg[:-1] + seg[1:], seg[-1:]])
+        tangent /= np.hypot(*tangent.T)[:, None]
+        normal = np.column_stack([-tangent[:, 1], tangent[:, 0]]) * half
+        lines = [[tuple(p) for p in line + normal], [tuple(p) for p in line - normal]]
+        return Edge(lines, distance(line) < half, unit)
     if len(paths) == 1:
         a, b = paths[0][0], paths[0][-1]
         d = np.array((b[0] - a[0], b[1] - a[1])) / math.hypot(b[0] - a[0], b[1] - a[1])
@@ -500,6 +509,30 @@ def courses(s, u, pitch, count, long):
     return gap, key, j, 2 * v / pitch - 1, 2 * (q - lo) / (hi - lo) - 1
 
 
+def bent(paths):
+    """円弧の曲がり（点が 3 つ以上の 1 本の経路。way.json の profile の curve が "arc" の道）"""
+    return len(paths) == 1 and len(paths[0]) > 2
+
+
+def polyline_frame(path):
+    """折れ線の各画素の (沿う距離, 横の位置, 沿う向きの x, y)。沿う距離は升に入った所が 0、横の位置は沿う向きの左が正"""
+    line = [p[:2] for p in path]
+    before, inner = Edge.inner_length(line)
+    near, s, u = np.full_like(X, 1e9), np.zeros_like(X), np.zeros_like(X)
+    tx, ty, at = np.zeros_like(X), np.zeros_like(X), -before
+    for a, b in zip(line, line[1:]):
+        d, t = segment(a, b)
+        long = math.hypot(b[0] - a[0], b[1] - a[1])
+        dx, dy = (b[0] - a[0]) / long, (b[1] - a[1]) / long
+        pick = d < near
+        near = np.where(pick, d, near)
+        s = np.where(pick, at + t, s)
+        u = np.where(pick, (Y - a[1]) * dx - (X - a[0]) * dy, u)
+        tx, ty = np.where(pick, dx, tx), np.where(pick, dy, ty)
+        at += long
+    return s, u, (tx, ty), inner
+
+
 def road_frame(paths):
     """1 本の道の (沿う距離 s, 横の位置 u, 沿う向きの単位ベクトル, 1 升の長さ)。s は升の辺で 0。向きは画面の上で決まった側へそろえる"""
     a, b = np.array(paths[0][0][:2], float), np.array(paths[0][-1][:2], float)
@@ -524,8 +557,12 @@ def laid_setts(look, s, u, long):
 def sett_stones(look, paths, ends):
     """升の石: (目地までの距離, 番号 2 つ, 石の中の位置 2 つ（画面の左が負になる向き）)"""
     if len(paths) == 1:
-        s, u, d, long = road_frame(paths)
-        gap, i, j, a, b = laid_setts(look, s, u, long)
+        if bent(paths):  # 石は弧に沿って並べる。列の数は弧の長さに合わせる
+            s, u, d, long = polyline_frame(paths[0])
+            gap, i, j, a, b = courses(s, u, long / round(look["rows"] * long / TILE), round(look["rows"] * long / TILE), look["long"])
+        else:
+            s, u, d, long = road_frame(paths)
+            gap, i, j, a, b = laid_setts(look, s, u, long)
         return gap, i, j, a * d[0] - b * d[1], a * d[1] + b * d[0]
     # 丁字・十字: 通り抜ける道の列を升の中へ通し、交わる道の列は、口から車道の端までで受ける
     ns = {(0, HALF), (0, -HALF)} <= set(ends) and not {(HALF, 0), (-HALF, 0)} <= set(ends)
@@ -614,7 +651,7 @@ def sett_road_image(look, paths, corners, half, wear, lane, snow):
     g = tone * (1 + 0.10 * block + 0.16 * (noise(17, 51) - 0.5)) * (1 - joint * ramp(gap, 0.075, 0.03))
     rgb = blend(rgb, tint(g), ramp(into, b + 0.012, b - 0.012))
     rgb *= (1 - 0.40 * ramp(np.abs(into - b), 0.045, 0.01))[..., None]
-    if len(paths) > 1 or len(ends) < 2:  # マンホールも街の道路と同じ場所
+    if (len(paths) > 1 or len(ends) < 2) and not bent(paths):  # マンホールも街の道路と同じ場所。弧の曲がりには置かない（同じ所に並んで目立つ。#1697）
         d = np.hypot(X - MANHOLE[0], Y - MANHOLE[1])
         rgb = blend(rgb, tint(0.105 + 0 * X), ramp(d, 0.27, 0.23))
         rgb = blend(rgb, tint(0.028 + 0.034 * (np.mod(np.floor((X - MANHOLE[0]) / 0.13) + np.floor((Y - MANHOLE[1]) / 0.13), 2))), ramp(d, 0.20, 0.17))
@@ -944,6 +981,7 @@ def tram_cobble_image(look, paths, k, snow):
     石の並びは、下に敷く石畳の道と同じになるように、升の口の向きから決める。丁字・十字は道の列の分け方、ほかはいちばん長い経路の向き"""
     ends = exits(paths)
     laid = paths if len(ends) > 2 else [max(paths, key=lambda p: math.hypot(p[-1][0] - p[0][0], p[-1][1] - p[0][1]))]
+    laid = [[p[0], p[-1]] for p in laid]  # 弧の石にするのは道だけ。軌道の床の石は、経路の端を結んだ向きに並べる（#1697）
     return paving_setts(SETTS[look["cobble"]], laid, ends, np.zeros_like(X), snow)
 
 

@@ -239,7 +239,8 @@ class WaySurfaceTest(unittest.TestCase):
         look, stones = surface.TRAMS["cobble"], surface.SETTS["setts"]
         arc = [(-5 + 5 * math.cos(t), -5 + 5 * math.sin(t), 0) for t in np.linspace(0, math.pi / 2, 24)]
         east = [(0, 0, 0), (5, 0, 0)]
-        for paths, laid in (([NS], [NS]), ([NS, east], [NS, east]), ([arc], [arc])):
+        chord = [arc[0], arc[-1]]  # 弧の経路の床は、端を結んだ向きの石（弧の石は道だけ。#1697）
+        for paths, laid in (([NS], [NS]), ([NS, east], [NS, east]), ([arc], [chord])):
             for snow in (False, True):
                 tram = surface.tram_cobble_image(look, paths, 1.0, snow)
                 road = surface.paving_setts(stones, laid, surface.exits(paths), np.zeros_like(surface.X), snow)
@@ -320,11 +321,21 @@ class SettRoadTest(unittest.TestCase):
         cobble, city = load("pak256_road_cobble"), load("pak256_road_city")
         a, b = np.array(cobble), np.array(city)
         a[:CELL, :2 * CELL] = b[:CELL, :2 * CELL] = CLEAR  # アイコンとカーソル
+        for row in (2, 6):  # 石畳だけが持つ弧の曲がりのコマ（夏と雪。#1697）
+            a[row * CELL:(row + 1) * CELL, 5 * CELL:9 * CELL] = b[row * CELL:(row + 1) * CELL, 5 * CELL:9 * CELL] = CLEAR
         np.testing.assert_array_equal((a == CLEAR).all(axis=2), (b == CLEAR).all(axis=2))
         bad, total = pinkish(cobble.getcolors(cobble.width * cobble.height))
         self.assertLess(bad / total, 0.005)
         road = (b != CLEAR).any(axis=2)
         self.assertGreater((np.abs(a.astype(int) - b)[road].sum(axis=1) > STEP).mean(), 0.2)  # 路面が街の道路と違う
+
+    def test_cobble_corner_cells(self):
+        """石畳の直角の曲がりは、弧のコマ（列 5〜8）を指し、斜めは直線のまま（#1697）"""
+        with open(os.path.join(ROOT, "infra", "road", "pak256_road_cobble", "pak256_road_cobble.dat"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        for key, columns in (("image[sw]", "5"), ("image[nw]", "6"), ("image[ne]", "7"), ("image[se]", "8")):
+            for season, row in ((0, 2), (1, 6)):
+                self.assertIn(f"{key}[{season}]=pak256_road_cobble.{row}.{columns},-128,-64", lines)
 
     def test_level_setts_snow(self):
         """雪の行（下の半分）の明るい所は level_track でそろえ、上の半分の明るい石は黄みを残す"""

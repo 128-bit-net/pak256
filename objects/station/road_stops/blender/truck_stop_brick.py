@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import parts_old as K  # noqa: E402
 import parts_station  # noqa: E402
-from parts_station import T, Scene, near_walk, walk_snow  # noqa: E402
+from parts_station import T, Scene, walk_snow  # noqa: E402
 
 VARIANTS = parts_station.SN.with_snow(parts_station.VARIANTS)
 CELL = 256
@@ -51,7 +51,6 @@ def icon_truck(k):
 def build(variant):
     s = Scene(variant)
     if s.layer == "f":
-        near_walk(s)
         return s.P
     k = K.Kit(s.axis, s.P, 7, s.snow)
     a0 = -T + (1.32 if s.north else 0.0)
