@@ -703,6 +703,24 @@ class CursorTest(unittest.TestCase):
         for name in ("pak256_road_dirt", "pak256_road_concrete", "pak256_road_cobble", "pak256_tram_track_cobble"):
             self.assertIn(name, checked)
 
+    def test_bridge_cursor_badges(self):
+        """橋のカーソルの札は色が付いていて、石のアーチの札は同じ速さの石畳の道の札と同じ絵（自前の描き方の札にしない。#1687）。"""
+        import numpy as np
+
+        badges = {}
+        for folder, _, files in os.walk(os.path.join(ami_way.ROOT, "infra")):
+            name = os.path.basename(folder)
+            if name + ".dat" not in files or not ("bridge" in name or name == "pak256_road_cobble"):
+                continue
+            dat = ami_way.way_icons.read_dat(os.path.join(folder, name + ".dat"))
+            r, c = ami_way.way_icons.cell_of(dat["cursor"])
+            with Image.open(os.path.join(folder, name + ".png")) as im:
+                badge = np.asarray(im.convert("RGB").crop((c * 512, r * 512, (c + 1) * 512, r * 512 + 188))).astype(int)
+            drawn = badge[(badge != (231, 255, 255)).any(axis=2)]
+            self.assertGreater(float((drawn.max(axis=1) - drawn.min(axis=1) > 40).mean()), 0.2, name + " の札が灰色")
+            badges[name] = badge
+        np.testing.assert_array_equal(badges["pak256_road_bridge_stone"], badges["pak256_road_cobble"])
+
 
 class LevelSheetTest(unittest.TestCase):
     """灰色の段そろえ（greys.level_steps）が、道の描き方につながっていること（#953）。"""
