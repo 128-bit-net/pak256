@@ -185,14 +185,19 @@ class AirportTest(unittest.TestCase):
         大型は sw・ne だけ補正を入れない（斜めの飛行の絵を寄せると、胴が画面の帯の境で切れる）。"""
         want = dict(pak256_airship=(512, 16, 20, 70, 1910, 1940, aircraft.ROTOR_STOP_OFFSET),
                     pak256_airship_large=(1024, 16, 70, 120, 1928, 1940,
-                                          {**aircraft.ROTOR_STOP_OFFSET, "sw": (0, 0), "ne": (0, 0)}))
+                                          {**aircraft.ROTOR_STOP_OFFSET, "sw": (0, 0), "ne": (0, 0)}),
+                    pak256_airship_cargo=(1024, 16, 80, 80, 2035, None, {**aircraft.ROTOR_STOP_OFFSET, "sw": (0, 0), "ne": (0, 0)}))
         self.assertEqual({s["name"] for s in aircraft.AIRSHIPS}, set(want))
         for spec in aircraft.AIRSHIPS:
             cell, *values, offsets = want[spec["name"]]
             text = read(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".yaml")
             self.assertEqual(text, aircraft.yaml_text(spec))
             table = yaml.safe_load(text)
-            self.assertEqual([table[k] for k in ("length", "payload", "speed", "intro_year", "retire_year")], values, spec["name"])
+            self.assertEqual([table.get(k) for k in ("length", "payload", "speed", "intro_year", "retire_year")], values, spec["name"])
+            if spec.get("loaded"):  # 積んだ絵は 1 行目で、空の絵と同じ位置合わせ
+                full = {d: s.split(",") for d, s in table["freightimage"].items()}
+                self.assertEqual({d: v[0].split(".")[1] for d, v in full.items()}, dict.fromkeys(offsets, "1"))
+                self.assertEqual({d: tuple(int(x) + (cell - 256) // 2 for x in v[1:]) for d, v in full.items()}, offsets)
             base = (cell - 256) // 2
             off = {d: tuple(int(v) + base for v in s.split(",")[1:]) for d, s in table["emptyimage"].items()}
             self.assertEqual(off, offsets, spec["name"])

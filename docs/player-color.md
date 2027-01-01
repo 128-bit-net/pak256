@@ -258,6 +258,7 @@
 | 船 4 隻（`pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`） | 船体の側面（喫水線の上）を色1、煙突を色2。曲面なので面ごとでなく画素ごとの段（`common.player_zone`。船首側が明るく船尾側が暗い）。下地は灰。舷窓・ホース穴・窓は決まった色（`player_keep`。丸い点を保つ）。大型の 2 隻のホース穴と、錨・車の扉の枠は色1 の一番暗い段（#1241）。煙突の段は縦の帯 2〜3 本。Blender の絵（[#822](https://github.com/128-bit-net/pak256/issues/822)。[記録](records/2026-12-22_ship-air-player-color.md)） | 船体（色1）は路線の色になる見込み。煙突（色2）は会社の色のまま |
 | 小型の飛行船（`pak256_airship`。[#1713](https://github.com/128-bit-net/pak256/issues/1713)） | 胴の横の帯と方向舵が色1。布の胴・ゴンドラ・発動機は決まった色 | 色1 は路線の色になる見込み |
 | 大型の飛行船（`pak256_airship_large`。[#1715](https://github.com/128-bit-net/pak256/issues/1715)） | 胴の横の流れる帯と舵が色1。金属の胴・腹の客室・発動機は決まった色 | 色1 は路線の色になる見込み |
+| 大型の貨物飛行船（`pak256_airship_cargo`。[#1715](https://github.com/128-bit-net/pak256/issues/1715)） | 胴の斜めの帯と尾の輪の翼が色1。金属の胴・荷台の骨組み・コンテナは決まった色 | 色1 は路線の色になる見込み |
 | 熱気球（`pak256_balloon`。[#1714](https://github.com/128-bit-net/pak256/issues/1714)） | 球の 16 枚の縦の布を 1 枚おきに色1（画面の右側と下のすぼまりは段を下げる）。生成りの布・籠・綱は決まった色 | 色1 は路線の色になる見込み |
 | 飛行機 12 機（`pak256_airliner`〜`pak256_airliner_a350`） | 垂直尾翼と、胴の窓の下の細い帯を色1（尾翼の線・前縁は 1 段下）。帯を持たない機は胴に帯を足した（`company_fus_band`）。脚は描かない。同じ会社の色でも、形（胴の太さ・翼・エンジン・尾翼）で見分ける。Blender の絵（[#822](https://github.com/128-bit-net/pak256/issues/822)。[記録](records/2026-12-22_ship-air-player-color.md)） | 色1 は路線の色になる見込み |
 
