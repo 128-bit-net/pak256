@@ -155,7 +155,7 @@ pak256 の道路の名前（`pak256_road_city`・`pak256_road_cobble`・`pak256_
 - 路面軌道の架線 `pak256_tram_catenary` は、線路の段の架線（`wayobjs(2)`）に並ぶ。本体は `tram_track` の way-object を線路（`wt_rail`）の物として扱う。そのため路面電車の段にも `wayobjs(2)` と架線の撤去（`general_tool[33]` の道の種類 2）を置く（線路の架線も一緒に並ぶ）。
 - 路面電車の道具（`toolbar[5]`。#153。アイコンはバーの 3 番）は `ways(2,7)`（本体は `tram_track` の way を線路の路面軌道として扱う）・架線（`wayobjs(2)`）・路面電車の信号だけのボタン（`general_tool[20],,,pak256_tram_signal`。#1415）・信号（`signs(2)`。本体は路面電車の信号を線路の信号として読むので、線路の信号も並ぶ。[signals.md](signals.md)）・信号の撤去（`general_tool[46]`）・軌道の撤去（`general_tool[17]` の線路。アイコンは線路の撤去と同じ 46 番）・架線の撤去（`general_tool[33]`）・`buildings(33,7)`（車庫）・`buildings(34,7)`（停留所）・`buildings(35,7)`（拡張。今は無い）。`ways(2,7)` には、`waytype=tram_track` の way が並ぶ（今は `pak256_tram_track`・石の `pak256_tram_track_cobble`（#1464）と、狭軌・広軌の道に重ねる `pak256_rail_overlay`）。
 
-- **景観ツール**（`toolbar[14]`。#1485。特殊 `toolbar[11]` の中から開く。アイコンはバーの 65 番）は、地面の飾りを 1 つずつ置く道具（`general_tool[44]`）と、手で置く古い建物を置く道具（`general_tool[22]`。#1488・#1544。物ごとに 1 つで、向きは乱数）を並べる。書き方は [scenery.md](scenery.md)。
+- **景観ツール**（`toolbar[15]`。#1485。特殊 `toolbar[11]` の中から開く。アイコンはバーの 65 番）は、地面の飾りを 1 つずつ置く道具（`general_tool[44]`）と、手で置く古い建物を置く道具（`general_tool[22]`。#1488・#1544。物ごとに 1 つで、向きは乱数）を並べる。書き方は [scenery.md](scenery.md)。
 
 ### ほかの pak セットと比べて足した道具（#1219）
 

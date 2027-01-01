@@ -147,8 +147,51 @@ def used_icons():
 # ---------------------------------------------------------------- アイコン
 
 def tool_icon(kind, n):
-    """道具の絵（gui_icons.py。番号だけの絵は作らない）。makeobj の特別な色は避ける。"""
+    """道具の絵（gui_icons.py。番号だけの絵は作らない）。大型の欄の行（bar の OBJECT_ICONS）は物の絵を縮める。makeobj の特別な色は避ける。"""
+    if kind == "bar" and n in OBJECT_ICONS:
+        return object_icon(n)
     return safe(gui_icons.draw_icon(kind, n))
+
+
+# 大型の空港の欄（config/menuconf.tab の toolbar[14]）の行の絵。物の dat は icon を持たない（上の欄に出さないため。#1780）ので、
+# 物のシートの道具の絵の升（256px の行, 0 列）を BarTools の番号に写す
+_A = "objects/airport/"
+OBJECT_ICONS = {
+    84: (_A + "runway_large/runway_large.png", 4),
+    85: (_A + "runway_large/runway_large_crossing.png", 4),
+    86: (_A + "runway_shoulder/runway_shoulder_ns_w.png", 4),
+    87: (_A + "runway_shoulder/runway_shoulder_ns_e.png", 4),
+    88: (_A + "runway_shoulder/runway_shoulder_ew_n.png", 4),
+    89: (_A + "runway_shoulder/runway_shoulder_ew_s.png", 4),
+    90: (_A + "runway_shoulder/runway_shoulder_corner.png", 4),
+    91: (_A + "taxiway_large/taxiway_large.png", 4),
+    92: (_A + "taxiway_shoulder/taxiway_shoulder_nw.png", 4),
+    93: (_A + "taxiway_shoulder/taxiway_shoulder_se.png", 4),
+    94: (_A + "taxiway_shoulder_outer/taxiway_shoulder_outer_nw.png", 4),
+    95: (_A + "taxiway_shoulder_outer/taxiway_shoulder_outer_se.png", 4),
+    96: (_A + "air_stop_large/air_stop_large.png", 2),
+    97: (_A + "air_stop_large_busy/air_stop_large_busy.png", 2),
+    98: (_A + "hangar_3x3/hangar_3x3.png", 6),
+    99: (_A + "runway_end/approach_lights.png", 4),
+    100: (_A + "runway_end/runway_overrun.png", 4),
+}
+CLEAR = (231, 255, 255)   # makeobj の透明の色
+
+
+def object_icon(n):
+    """物のシートの道具の絵を ICON px に縮める（透明の色は透明にする）。"""
+    path, row = OBJECT_ICONS[n]
+    with Image.open(os.path.join(ROOT, path)) as im:
+        cell = im.convert("RGBA").crop((0, 256 * row, 256, 256 * (row + 1)))
+    px = cell.load()
+    for y in range(cell.height):
+        for x in range(cell.width):
+            if px[x, y][:3] == CLEAR:
+                px[x, y] = (0, 0, 0, 0)
+    # 透明の画素の色が混ざらないよう、α を掛けた色で縮め、半透明は残さない
+    small = cell.convert("RGBa").resize((ICON, ICON), Image.BOX).convert("RGBA")
+    small.putalpha(small.getchannel("A").point(lambda a: 255 if a >= 128 else 0))
+    return safe(small)
 
 
 def build_menu(outdir, used):

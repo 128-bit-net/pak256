@@ -16,8 +16,8 @@
 - 全部のスクリプトを引数なしで流す（絵・表・dat は objects/、音は sound/ に上書きする）。
 - スクリプトは並べて流す（--jobs N。既定は CPU の数。--jobs 1 は 1 本ずつ順に流す）。
   並べて流せるのは、どのスクリプトも、ほかのスクリプトが書くファイルに書かず、読みもしないため
-  （読み込むのは .py と config/menuconf.tab と、Blender の描くスクリプトが書く信号の PNG だけ）。これが崩れるスクリプトを足すときは、順に流す組に分ける。
-  結果の行は SCRIPTS の順に出す。
+  （読み込むのは .py と config/menuconf.tab と、Blender の描くスクリプトが書く信号の PNG だけ）。これが崩れるスクリプトは LATE に載せ、
+  並べて流す組が全部終わった後に 1 本ずつ流す。結果の行は SCRIPTS の順に出す（LATE は後ろ）。
 - 差（変わった・増えた・消えたファイル）があれば全部挙げて、終了コード 1。絵と音は、中身（画素・音の列）まで
   違うのか、ファイルのバイトだけが違うのかも出す。書き直されたファイルはそのまま残す（git diff で見る）。
 - スクリプトが失敗しても、残りは流してから終了コード 1。
@@ -214,6 +214,9 @@ def blender_files(root):
                 (renders if name.startswith("render_") else models).append(rel)
     return tuple(sorted(renders)), tuple(sorted(models))
 
+
+# ほかのスクリプトが書く絵を読む物。並べて流すと書きかけや古い絵を読むので、ほかが終わった後に流す
+LATE = ("objects/gui/draw_gui.py",)   # 大型の空港の欄の行の絵を、空港の物のシートから縮める（#1780）
 
 # Blender で描くスクリプトと、その中で動くモデル・部品は、置き場（物のフォルダの blender/）から出す。車両を足しても、ここには書き足さない。
 # Blender で描くスクリプト（render_*.py）は、CI が Blender を持たないので引数なしの流し直し（上の SCRIPTS）には入れず、`--blender` のときだけ流す。
@@ -580,12 +583,21 @@ def check(root=ROOT, scripts=SCRIPTS, libraries=LIBRARIES, content_only=False, j
     failed = []
     start = time.monotonic()
     # 中身は子プロセスなので、スレッドで足りる。map は scripts の順に結果を返す
+    first = [s for s in scripts if s not in LATE]
+    late = [s for s in scripts if s in LATE]
+
+    def show(script, result):
+        error, seconds = result
+        print(f"[redraw] {script}: {'失敗' if error else '成功'}（{seconds:.1f} 秒）", flush=True)
+        if error:
+            failed.append(script)
+            print("\n".join("    " + ln for ln in error.splitlines()))
+
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        for script, (error, seconds) in zip(scripts, pool.map(lambda s: timed(root, s), scripts)):
-            print(f"[redraw] {script}: {'失敗' if error else '成功'}（{seconds:.1f} 秒）", flush=True)
-            if error:
-                failed.append(script)
-                print("\n".join("    " + ln for ln in error.splitlines()))
+        for script, result in zip(first, pool.map(lambda s: timed(root, s), first)):
+            show(script, result)
+    for script in late:
+        show(script, timed(root, script))
     after = changes(root)
     print(f"[redraw] {len(scripts)} 本を {time.monotonic() - start:.1f} 秒で流した")
     if content_only:

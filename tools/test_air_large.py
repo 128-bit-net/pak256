@@ -79,7 +79,9 @@ class LargeWayTest(unittest.TestCase):
             styp = 1 if o["kind"] in ("runway", "rwcross") else 0
             self.assertEqual((t["obj"], t["name"], t["waytype"], t["system_type"]), ("way", o["name"], "air", styp), key)
             self.assertEqual(list(t["image"]), large.RIBI)
-            self.assertTrue({"icon", "cursor"} <= set(t))
+            self.assertIn("cursor", t)
+            # 大型の道は icon を持たず大型の欄の行で出す。エプロンは上の欄に残る（#1780）
+            self.assertEqual("icon" in t, large.is_apron(key), key)
 
     def test_speed_order(self):
         """滑走路 > 誘導路 > 滑走路の路肩 > 誘導線付きのエプロン > エプロン > 誘導路の路肩。道を引いた先の速い道が残るので、この順で分かれ目が作れる。"""
@@ -111,13 +113,19 @@ class LargeWayTest(unittest.TestCase):
                     with self.subTest(key=key, r=r, season=season):
                         self.assertIsNone(ImageChops.difference(mine, theirs).getbbox())
 
-    def test_ai_picks_the_large_taxiway(self):
-        """旅客の AI は空港の誘導路を「25 以下で 25 に一番近い system_type 0 の飛行機の道」で選ぶ（weg_search）。大型の物では大型の誘導路になる（判断 368）。"""
-        ways = [(o["dat"]["topspeed"], o["name"]) for o in large.WAYS.values() if o["dat"]["system_type"] == 0]
-        ways += [(o["dat"]["topspeed"], o["name"]) for o in large.da.WAYS.values() if o["dat"]["system_type"] == 0]
-        ok = [w for w in ways if w[0] <= 25]
-        self.assertEqual(max(ok)[1], "pak256_taxiway_large")
-        self.assertEqual(sum(1 for w in ok if w[0] == max(ok)[0]), 1)
+    def test_ai_picks_the_small_airport(self):
+        """旅客の AI は weg_search で、誘導路を「25 以下で 25 に一番近い system_type 0」、滑走路を「250 以下で一番速い system_type 1」と
+        して選ぶ。icon の無い道は飛ばすので、大型の物は選ばれず、小型の誘導路と滑走路になる（#1780。誘導路は 25）。"""
+        tables = [yaml.safe_load(large.da.way_table(k)) for k in large.da.WAYS]
+        tables += [yaml.safe_load(large.way_table(k)) for k in large.WAYS]
+        for year in (1931, 2000):
+            def pick(system_type, limit):
+                ok = [(t["topspeed"], t["name"]) for t in tables
+                      if t["system_type"] == system_type and "icon" in t and t["intro_year"] <= year and t["topspeed"] <= limit]
+                best = max(ok)
+                self.assertEqual(sum(1 for w in ok if w[0] == best[0]), 1, (year, ok))
+                return best[1]
+            self.assertEqual((pick(0, 25), pick(1, 250)), ("pak256_taxiway", "pak256_runway"), year)
 
     def test_crossing_has_no_yellow_and_both_dashed_lines(self):
         """交差の中央は黄色の線が無く、十字は両方の破線が中央で交わる。丁字の分かれる側は中央の手前で止まる。直線と端の升は大型の滑走路と同じ（#1691・#1779）。"""
@@ -298,6 +306,11 @@ class LargeBuildingTest(unittest.TestCase):
             self.assertLess(abs(c), 0.1, rot)
 
 
+def menu_icon_cells(key):
+    """大型の欄の行の絵に使う升（表は icon を持たない。draw_gui.OBJECT_ICONS。#1780）。"""
+    return [(row, 0) for path, row in small.draw_gui.OBJECT_ICONS.values() if os.path.basename(path) == key + ".png"]
+
+
 def drawn(im):
     return sum(n for n, c in im.getcolors(1 << 24) if c != large.CLEAR)
 
@@ -361,7 +374,7 @@ class LargeStopTest(unittest.TestCase):
             for layout in t["backimage"].values():
                 small.check_seasons(self, layout)
             self.assertEqual(picture(key).size, (256 * 4, 256 * 5), key)
-            small.check_references(self, key, t, picture(key))
+            small.check_references(self, key, t, picture(key), menu_icon_cells(key))
 
     def test_night_lights(self):
         """夜の灯りは、駅（tools/test_air.py）と同じ形で、4 つの向きと雪の全部にある。照明塔の灯具は、後ろの絵の置き換え（#964）。"""
@@ -515,7 +528,7 @@ class HangarWideTest(unittest.TestCase):
     def test_references_point_at_drawn_cells(self):
         """[向き][y][x] が指すセルは空でなく（空のセルを指すと、その升は建たず穴になる）、指されないセルは空。季節は 2 枚。"""
         for key, t in self.tables().items():
-            small.check_references(self, key, t, picture(key))
+            small.check_references(self, key, t, picture(key), menu_icon_cells(key))
             for part in ("backimage", "frontimage"):
                 self.assertEqual(list(t[part]), [0, 1, 2, 3])
                 for layout in t[part].values():
@@ -666,7 +679,8 @@ class HangarWideTest(unittest.TestCase):
             return icon.convert("RGB").crop(box).tobytes() == large.large_mark(icon.convert("RGB")).crop(box).tobytes()
         self.assertFalse(badged(Image.new("RGB", (256, 256), large.da.ICON_BG)))
         for key in large.WAYS:
-            self.assertTrue(badged(picture(key).crop((0, 256 * 4, 256, 256 * 5))), key)
+            # エプロンは小型でも大型でも使うので印を付けない（#1780）
+            self.assertEqual(badged(picture(key).crop((0, 256 * 4, 256, 256 * 5))), not large.is_apron(key), key)
         for key in large.BUILDINGS:
             sheet = picture(key)
             self.assertTrue(badged(small.cell_of(sheet, max(large.BUILDINGS[key]["length"], large.BUILDINGS[key]["width"]), 0)), key)

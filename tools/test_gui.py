@@ -344,7 +344,9 @@ class GuiTest(unittest.TestCase):
     def test_every_used_icon_has_a_picture(self):
         """使っているアイコンがすべて、番号でなく専用の絵を持つ（#66）。"""
         used = {(kind, n) for kind, nums in draw_gui.used_icons().items() for n in nums}
-        self.assertEqual(sorted(used - set(gui_icons.ICONS)), [], "絵が無い番号")
+        objects = {("bar", n) for n in draw_gui.OBJECT_ICONS}   # 大型の欄の行は物の絵を縮める（#1780）
+        self.assertEqual(objects & set(gui_icons.ICONS), set(), "物の絵の番号に、専用の絵もある")
+        self.assertEqual(sorted(used - set(gui_icons.ICONS) - objects), [], "絵が無い番号")
         self.assertEqual(sorted(set(gui_icons.ICONS) - used), [], "使われない絵（menuconf.tab に無い番号）")
 
     def test_icons_are_distinguishable(self):
