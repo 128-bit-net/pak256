@@ -157,6 +157,11 @@ KNOWN_CALLS = {
         "Image.open(os.path.join(work, f'{v}_light.png'))",
         "Image.open(os.path.join(work, f'{v}_raw.png'))",
     },
+    "objects/station/station_stairs/blender/render_stairs.py": {   # 作業フォルダの途中の絵
+        "Image.open(f'{at}_bare_raw.png')",
+        "Image.open(f'{at}_raw.png')",
+        "Image.open(path)",
+    },
     "objects/station/seawall/blender/render_seawall.py": {   # 作業フォルダの途中の絵。--icons-only は自分の書くシートを読む
         'Image.open(path)',
         "Image.open(os.path.join(work, f'{v}_glow.png'))",
