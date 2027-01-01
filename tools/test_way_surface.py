@@ -91,6 +91,20 @@ class WaySurfaceTest(unittest.TestCase):
             ring = lambda paths, corners=(): surface.road_image(look, paths, corners, HALF_ROAD, paths, 1.0, False)[at, at + int(0.22 * surface.DENSITY)].mean()
             self.assertGreater(ring([NS, EW], CORNERS), 1.2 * ring([NS]), name)
 
+    def test_no_manhole_on_arc_corners(self):
+        """弧の曲がり（円弧の 1 本の経路）にはマンホールを置かない（#1776）。経路の端が升の辺と認められず行き止まり扱いになるので、条件が要る"""
+        t = np.radians(np.linspace(180, 270, 25))
+        arc = [(5 + 5 * math.cos(a), 5 + 5 * math.sin(a)) for a in t]
+        arc = [(arc[0][0], arc[0][1] + 1.5)] + arc + [(arc[-1][0] + 1.5, arc[-1][1])]  # AMI の arc() と同じ、接線の向きの延長
+        draw = lambda: surface.road_image(surface.ROADS["patched"], [arc], (), HALF_ROAD, [arc], 1.0, False)
+        placed = surface.MANHOLE
+        with_place = draw()
+        try:
+            surface.MANHOLE = (100.0, 100.0)  # 升の外
+            np.testing.assert_array_equal(with_place, draw())
+        finally:
+            surface.MANHOLE = placed
+
     def test_ruts_are_the_same_on_both_lanes(self):
         """直線の升のわだちは、中心線の左右で同じ（上りと下りで道が違って見えない）"""
         for name in surface.ROADS:
@@ -321,21 +335,20 @@ class SettRoadTest(unittest.TestCase):
         cobble, city = load("pak256_road_cobble"), load("pak256_road_city")
         a, b = np.array(cobble), np.array(city)
         a[:CELL, :2 * CELL] = b[:CELL, :2 * CELL] = CLEAR  # アイコンとカーソル
-        for row in (2, 6):  # 石畳だけが持つ弧の曲がりのコマ（夏と雪。#1697）
-            a[row * CELL:(row + 1) * CELL, 5 * CELL:9 * CELL] = b[row * CELL:(row + 1) * CELL, 5 * CELL:9 * CELL] = CLEAR
         np.testing.assert_array_equal((a == CLEAR).all(axis=2), (b == CLEAR).all(axis=2))
         bad, total = pinkish(cobble.getcolors(cobble.width * cobble.height))
         self.assertLess(bad / total, 0.005)
         road = (b != CLEAR).any(axis=2)
         self.assertGreater((np.abs(a.astype(int) - b)[road].sum(axis=1) > STEP).mean(), 0.2)  # 路面が街の道路と違う
 
-    def test_cobble_corner_cells(self):
-        """石畳の直角の曲がりは、弧のコマ（列 5〜8）を指し、斜めは直線のまま（#1697）"""
-        with open(os.path.join(ROOT, "infra", "road", "pak256_road_cobble", "pak256_road_cobble.dat"), encoding="utf-8") as f:
-            lines = f.read().splitlines()
-        for key, columns in (("image[sw]", "5"), ("image[nw]", "6"), ("image[ne]", "7"), ("image[se]", "8")):
-            for season, row in ((0, 2), (1, 6)):
-                self.assertIn(f"{key}[{season}]=pak256_road_cobble.{row}.{columns},-128,-64", lines)
+    def test_arc_corner_cells(self):
+        """石畳の道・街の道路・土の道の直角の曲がりは、弧のコマ（列 5〜8）を指す（#1697・#1776）"""
+        for name in ("pak256_road_cobble", "pak256_road_city", "pak256_road_dirt"):
+            with open(os.path.join(ROOT, "infra", "road", name, name + ".dat"), encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            for key, columns in (("image[sw]", "5"), ("image[nw]", "6"), ("image[ne]", "7"), ("image[se]", "8")):
+                for season, row in ((0, 2), (1, 6)):
+                    self.assertIn(f"{key}[{season}]={name}.{row}.{columns},-128,-64", lines)
 
     def test_level_setts_snow(self):
         """雪の行（下の半分）の明るい所は level_track でそろえ、上の半分の明るい石は黄みを残す"""

@@ -1,4 +1,4 @@
-"""Blender で描くタンク車の 3 代目（pak256_road_oil_truck_1995）の絵を書き出す（docs/blender-art.md・docs/vehicles.md。#1775）。MIT License。
+"""Blender で描くタンクローリー 2 形（pak256_road_oil_truck_1995）の絵を書き出す（docs/blender-art.md・docs/vehicles.md。#1775）。MIT License。
 
 同じフォルダの road_oil_truck_1995.py（Blender の中で動くモデル）を 2 行（空・Oel）× 8 方向描かせ、`--out`（既定は objects/vehicle/road/road_oil_truck_1995/）の
 road_oil_truck_1995.png（2048x512 の RGBA。向きの順は tools/vehicles.py の DIRECTIONS）に書く。表（road_oil_truck_1995.yaml）は

@@ -1,4 +1,4 @@
-"""鋼材のトラックの 3 代目（pak256_road_steel_truck_1995。1995 年）の Blender モデル（#1775）。MIT License。
+"""鋼材トラック 2 形（pak256_road_steel_truck_1995。1995 年）の Blender モデル（#1775）。MIT License。
 
 低い平らな鋼の荷台と、運転台を守る枠。積んだ絵（Stahl）は、横に寝かせたコイル 3 本（tools/blender/steel_loads.py。前の世代と同じ荷）を、
 床に付けた黄色の受け台と木のくさびに載せる（真ん中は明るい亜鉛めっき）。

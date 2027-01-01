@@ -33,13 +33,13 @@ N_CARS = 4
 # その月に買える物が 2 つ以上あれば、L* が小さい方で数える（客車の世代 1 は 1961 年に引退し、2 形が 1951 年から買える）
 PASSENGER_CARS = {
     "track": ("pak256_passenger_coach", "pak256_passenger_coach_2"),
-    "maglev_track": ("pak256_wide_wooden_coach", "pak256_wide_passenger_coach"),
+    "maglev_track": ("pak256_wide_wooden_coach", "pak256_wide_passenger_coach", "pak256_wide_double_deck_coach"),
     "narrowgauge_track": ("pak256_narrow_passenger_coach",),
 }
 MAIL_CARS = {"track": ("pak256_mail_van",)}
 FREIGHT_CARS = {
     "track": ("pak256_coal_wagon", "pak256_oil_wagon", "pak256_log_wagon", "pak256_steel_wagon", "pak256_mixed_wagon"),
-    "maglev_track": ("pak256_wide_mixed_wagon", "pak256_wide_coal_wagon", "pak256_wide_log_wagon", "pak256_wide_oil_wagon", "pak256_wide_steel_wagon"),
+    "maglev_track": ("pak256_wide_mixed_wagon", "pak256_wide_coal_wagon", "pak256_wide_log_wagon", "pak256_wide_oil_wagon", "pak256_wide_steel_wagon", "pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon"),
     "narrowgauge_track": ("pak256_narrow_mixed_wagon", "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon"),
     "monorail_track": ("pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"),
     "water": ("pak256_barge_bulk", "pak256_barge_oil", "pak256_barge_log", "pak256_barge_furniture", "pak256_barge_steel"),   # 押し船が押すはしけ（#1277）
@@ -226,7 +226,8 @@ def consists(vehicles):
         elif v.get("power", 0) > 0 and v.get("payload", 0) == 0:  # 機関車
             for table, kind, split in ((PASSENGER_CARS, "客車", False), (MAIL_CARS, "郵便車", False),
                                        (FREIGHT_CARS, "貨車", True)):
-                cars = [c for c in table.get(way, ()) if c in vehicles]
+                # 機関車と同じ時期に買える物だけ（引退した車両と、まだ無い車両は組めない）
+                cars = [c for c in table.get(way, ()) if c in vehicles and max(months(vehicles[c])[0], months(v)[0]) <= min(months(vehicles[c])[1], months(v)[1])]
                 groups = [[c] for c in cars] if split else ([cars] if cars else [])
                 for group in groups:
                     what = short(group[0]) if split else kind
