@@ -1126,7 +1126,10 @@ class ToolbarTest(unittest.TestCase):
                     self.assertFalse(depot, "車庫は大型の欄に行を書いても出ない")
                     tool = rows[names.index(name)][0]
                     self.assertEqual(tool, {"way": "14", "building": "19"}[o["obj"].lower()])
-        self.assertTrue({int(n) for n in numbers} <= set(draw_gui.OBJECT_ICONS), "行の番号の絵が draw_gui.OBJECT_ICONS に無い")
+        for _, number, name in rows:   # 行の絵は、その物のシートから作る（番号の取り違えを見る）
+            path = draw_gui.OBJECT_ICONS[int(number)][0]
+            with open(os.path.join(ROOT, path[:-len(".png")] + ".yaml"), encoding="utf-8") as f:
+                self.assertEqual(yaml.safe_load(f)["name"], name, (number, path))
 
     def test_large_shoulder_button(self):
         """路肩の道具のボタンは、description.tab の menu と icon が menuconf・絵の名前と合わないと、黙って消える。"""

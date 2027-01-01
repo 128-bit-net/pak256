@@ -78,8 +78,8 @@ LINE = 0.014         # 黄色の線の幅の半分（升）
 # 本体は道を引くとき、引いた先の道が今の道より速いとそのまま残し、つながる向きだけ足す（ctrl を押さないとき。bauer/wegbauer.cc）。
 # この順なら、誘導路を滑走路へ引いても滑走路が残り、誘導路の路肩を滑走路の路肩の隅から引いても隅が滑走路の路肩のまま残る。
 # エプロン（15）は誘導路より遅く、誘導路の路肩より速い。誘導路を重ねると誘導路になり、誘導路の路肩を重ねるとエプロンが残る（#524）。
-# 大型の誘導路は 25（今の誘導路の 30 より遅い）。旅客の AI は空港の誘導路を「25 以下で 25 に一番近い」system_type 0 の道で選ぶので
-# （player/ai_passenger.cc・bauer/wegbauer.cc の weg_search）、路肩（20・10）ではなく大型の誘導路を選ぶ（#523 の判断 368）。
+# 大型の誘導路は 25（小型の誘導路と同じ）。旅客の AI は空港の誘導路を「25 以下で 25 に一番近い」system_type 0 の道で選ぶが
+# （player/ai_passenger.cc・bauer/wegbauer.cc の weg_search）、icon の無い道は数えないので、小型の誘導路を選ぶ（#523 の判断 368、#1780）。
 WAYS = {
     "runway_large": dict(
         name="pak256_runway_large", kind="runway", axis=None, side=None,

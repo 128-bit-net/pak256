@@ -159,6 +159,25 @@ class JobsTest(TempRepo):
                 self.assertLess(out.index(f"{SCRIPT}: 失敗"), out.index(f"{SECOND}: 成功"))
                 self.git("checkout", "--", "objects/b/b.yaml")
 
+    def test_late_scripts_run_after_the_others(self):
+        # ほかのスクリプトが書く絵を読む物（LATE）は、並べて流す組が終わった後に流す（#1780）
+        done, real = [], R.timed
+
+        def record(root, script):
+            if script == SECOND:
+                time.sleep(0.5)
+            result = real(root, script)
+            done.append(script)
+            return result
+
+        self.put(SCRIPT, "pass\n")
+        self.put(SECOND, "pass\n")
+        with mock.patch.object(R, "timed", record), mock.patch.object(R, "LATE", (SCRIPT,)):
+            self.run_check(2)
+        self.assertEqual(done, [SECOND, SCRIPT])
+        self.assertIn("objects/gui/draw_gui.py", R.LATE)
+        self.assertTrue(set(R.LATE) <= set(R.SCRIPTS))
+
     def test_scripts_run_at_the_same_time(self):
         # 2 本が同時に待ち合わせられる。順に流すと、待ち合わせが時間切れになる
         barrier = threading.Barrier(2, timeout=10)

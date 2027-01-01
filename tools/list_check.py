@@ -23,7 +23,7 @@ OBJ_KINDS = {"vehicle": "vehicle", "way": "way", "way-object": "wayobj", "roadsi
 STATION_TYPES = ("stop", "extension", "dock", "habour")
 FIRST_INTRO, NEVER = (1900, 1), (2999, 1)  # intro_year・retire_year の無い物（makeobj の既定）
 
-# dat にあるのに一覧に載らなくてよい物（名前 → 理由）。どれも icon が無く、道具の並びに出さない
+# dat にあるのに一覧に載らなくてよい物（名前 → 理由）。どれも icon が無く、本体の道具の並びに自動では出ない
 _RIVER = "川。地図を作るときに敷かれ、プレイヤーは建てない（icon と cursor が無い）"
 NOT_LISTED = {
     "pak256_river_10": _RIVER,
