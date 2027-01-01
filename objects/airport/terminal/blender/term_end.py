@@ -3,6 +3,8 @@ sg = 端の向き（モデルの x。+1 = 左端、-1 = 右端。左右は道の
 """
 import math
 
+import bpy
+
 from common import G
 from parts import _make_consistent
 import parts_term as P
@@ -13,6 +15,20 @@ W0, L0, L1 = P.WALK0, P.LANE0, P.LANE1
 
 def arc(cx, cy, r, a0, a1, n=28):
     return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)), cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+def seam_mat(winter):
+    name = "t_seam_snow" if winter else "t_seam"
+    m = bpy.data.materials.get(name)
+    if m is None:
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        nt = m.node_tree
+        nt.nodes.clear()
+        em = nt.nodes.new("ShaderNodeEmission")
+        em.inputs["Color"].default_value = (0.70, 0.72, 0.75, 1.0) if winter else (0.41, 0.40, 0.37, 1.0)
+        nt.links.new(em.outputs["Emission"], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    return m
+
 
 class End:
     """左右の部品は x の符号だけが違う。"""
@@ -26,6 +42,12 @@ class End:
         v = [G(x, y, z) for z in (z0, z1) for x, y in pts]
         f = [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
         o = P.mesh_obj(name, v, f, self.s.m[m], self.s.P); _make_consistent(o)
+        # ウイングの側の辺の側面は隣の升の上に 1 画素はみ出て、影で暗い点線になる。舗装の色を自分で出す面にする
+        o.data.materials.append(seam_mat(self.s.winter))
+        seam = self.x(0.0)
+        for i in range(n):
+            if abs(pts[i][0] - seam) < 1e-6 and abs(pts[(i + 1) % n][0] - seam) < 1e-6:
+                o.data.polygons[2 + i].material_index = len(o.data.materials) - 1
         return o
     def sheet(self, pts, z, m):
         o = P.mesh_obj("gnd_" + m, [G(x, y, z) for x, y in self.xy(pts)], [tuple(range(len(pts)))], self.s.m[m], self.s.P)
