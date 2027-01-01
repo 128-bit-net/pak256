@@ -135,6 +135,21 @@ class PlayerColorTest(unittest.TestCase):
         out = playercolor.paint_deck(rgb, mask, "line")
         self.assertTrue((out[17] == 80).all())
 
+    def test_deck_line_skips_dark_cover_and_short_scraps(self):
+        """暗い物の下に出た壁の続きと、4 列に満たない切れ端には、線を引かない。線は段 2 の 2 画素（#1748）。"""
+        self.assertEqual((playercolor.LINE_STEP, playercolor.LINE_WIDTH), (2, 2))
+        rgb, mask = self.deck()
+        mask[10:18] = 0
+        rgb[10:18] = 190
+        mask[10, 20:40], mask[11:14, 20:40] = playercolor.DECK_PARTS["top"], playercolor.DECK_PARTS["wall"]
+        rgb[15:18, 20:40] = 40   # 上の壁との間に暗い物
+        out = playercolor.paint_deck(rgb, mask, "line")
+        self.assertTrue((out[18:20, 20:40] == 80).all())
+        self.assertTrue((out[10:12, 20:40] == playercolor.PC1[2]).all())
+        rgb, mask = self.deck()
+        mask[:, 3:] = 0
+        self.assertTrue((playercolor.paint_deck(rgb, mask, "line")[:, :3] == rgb[:, :3]).all())
+
     def test_deck_relief_shades_rim_ribs_and_flange(self):
         """鋼の橋: 上の縁が明るく、面の上と下に影、縦の補剛材は偶数の列、床の縁は面と違う段。日の当たる面は 1 段明るい（#1748）。"""
         r = playercolor.RELIEF

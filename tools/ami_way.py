@@ -121,8 +121,8 @@ def load_spec(path):
         # 道路・軌道・運河の質感（ami_way_surface.ROADS・SETTS・DIRTS・TRAMS・CANALS。省くと AMI の材質。#988）、砕石の見た目（ami_way_rail.LOOKS。省くと standard。#954）、踏切・跳ね橋・架線の部品（ami_way_crossing.CROSSINGS・DRAWBRIDGES・MASTS。省くと AMI の部品。#955）
         optional.add("look")
     if spec.get("kind") == "bridge":
-        # company_color: false = 桁の会社の色を付けない。ground = 床の灰色をそろえる地上の線路の名前（どちらも鉄橋の元の仮の橋が使う。#1709）
-        optional |= {"company_color", "ground"}
+        # ground = 床の灰色をそろえる地上の線路の名前（鉄橋の元の仮の橋が使う。#1709）
+        optional |= {"ground"}
     if kind in TUNNEL_KINDS:
         optional.add("mound")  # 上の面を、草の盛りかコンクリートの覆いにする（ami_way_mound.py。#1353・#1615）
     missing, unknown = required - set(spec), set(spec) - required - optional
@@ -881,7 +881,7 @@ def render(ami, env, blender, name, found):
             level_sheet(stage, level=ami_way_hooks.level_track)  # 塗る段は、色をそろえた後の明るさで決める
             tint_sheet(stage, os.path.join(out, "src256", name + "_player.png"))  # 柱と腕の会社の色
         # 高架と橋の会社の色（#1709・#1748）
-        style = playercolor.deck_style(spec["kind"], spec.get("look")) if spec.get("company_color", True) else None
+        style = playercolor.deck_style(spec["kind"], spec.get("look"))
         if style:
             if spec["kind"].startswith("monorail"):  # 色をそろえてから塗る（斜めのコマの元も同じに塗る）
                 level_sheet(stage)

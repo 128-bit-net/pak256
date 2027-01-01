@@ -361,7 +361,7 @@ frontpillar2[w]=bridge.0.6
 
 - v0.27.0
   - 高架と鉄道の橋に、会社の色を付けました。コンクリートは壁の上の縁の線、鋼の橋は主桁です（[#1709](https://github.com/128-bit-net/pak256/issues/1709)・[#1748](https://github.com/128-bit-net/pak256/issues/1748)）。
-  - 鉄道の鉄橋（トレッスル）の手すりと床の縁に会社の色を付け、桁と脚を鋼の灰色にしました。床は、線路の下が枕木、外が木の板です。前は青緑の灰色でした（[#1710](https://github.com/128-bit-net/pak256/issues/1710)・[#1748](https://github.com/128-bit-net/pak256/issues/1748)）。
+  - 鉄道の鉄橋（トレッスル）の手すりと床の縁に会社の色を付け、桁と脚を鋼の灰色にしました。床は、線路の下が枕木、外が木の板です。会社の色を付ける前の橋は、青緑の灰色でした（[#1710](https://github.com/128-bit-net/pak256/issues/1710)・[#1748](https://github.com/128-bit-net/pak256/issues/1748)）。
   - 鉄道の鉄橋（標準軌）の道具のカーソルの速さの札を、橋の速さと同じ 80km/h にしました。前は 160 と出ていました（[#1710](https://github.com/128-bit-net/pak256/issues/1710)）。
   - 石のアーチの道路橋を置くときのカーソルの速さの札を、ほかの橋と同じ形にしました（[#1687](https://github.com/128-bit-net/pak256/issues/1687)）。
 - v0.25.0

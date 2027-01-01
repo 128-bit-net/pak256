@@ -3074,11 +3074,11 @@ class RenderTest(IconFixture):
                     self.assertEqual(self.walls.call_args[0][1], os.path.join(folder, name + ".dat"))
 
     def test_deck_gets_the_company_color_before_the_icons(self):
-        """高架と鉄道の橋の桁は、アイコンの前に塗り、カーソルの色をアイコンの後で戻す。company_color: false の橋は塗らない（#1709）。"""
+        """高架と鉄道の橋の桁は、アイコンの前に塗り、カーソルの色をアイコンの後で戻す。道路の橋は塗らない（#1709）。"""
         for name, spec, monorail in (("pak256_rail_elev_x", {"kind": "elevated"}, False),
                                      ("pak256_bridge_x", {"kind": "bridge"}, False),
                                      ("pak256_mono_bridge_x", {"kind": "monorail_bridge"}, True),
-                                     ("pak256_plain_bridge", {"kind": "bridge", "company_color": False}, None)):
+                                     ("pak256_road_bridge_x", {"kind": "road_bridge"}, None)):
             self.thing(name, spec)
             self.calls.clear()
             with mock.patch.object(ami_way, "rail_leveler", return_value=None), mock.patch.object(ami_way, "level_sheet"), \

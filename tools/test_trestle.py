@@ -2,8 +2,8 @@
 
 シートは今の橋のシートに部材を重ねた物（objects/bridge/trestle/blender/render_trestle.py）。標準軌だけは、低速の線路の見た目で描いた仮の橋を
 元にする（#1645。仮の橋のシートはコミットしない）ので、床の画素の比べは狭軌だけで、標準軌は低速の線路の絵とつながることを見る。
-床・レール・枕木の画素と dat の値が今の橋と同じで（標準軌だけは速さと値段が低速の橋の値。#1645）、
-今の橋の青い鋼が残らず、桁と脚が会社の色（色1。#1710）であることを見る。雪の脚だけは新しいセル（行 10）に持つ。
+dat の値が今の橋と同じで（標準軌だけは速さと値段が低速の橋の値。#1645）、床が枕木と板で、今の橋の青い鋼が残らず、
+会社の色（色1。#1710・#1748）が手すりと床の縁だけであることを見る。雪の脚だけは新しいセル（行 10）に持つ。
 """
 import json
 import os
@@ -122,6 +122,12 @@ class TrestleTest(unittest.TestCase):
                 cell = sheet[row * CELL:(row + 1) * CELL, col * CELL:(col + 1) * CELL]
                 near = np.abs(picture.astype(int) - cell).max(2) <= 24   # 坂の床は明るさを合わせるので、少し違う
                 self.assertGreater(near[inside].mean(), 0.8, f"{name}: セル {row}.{col}")
+                # 線路の下だけでも比べる（板が多いので、全体だけではレールや枕木が消えても通る）
+                u, _ = render_trestle.floor_plane(axis, rise)
+                size = render_trestle.WINDOW[1] - render_trestle.WINDOW[0]
+                bed = (np.abs(u - sum(track["rails"]) / 2) < track["tie"]).reshape(size, 4, size, 4).all(axis=(1, 3))
+                bed = np.pad(bed, (render_trestle.WINDOW[0], CELL - render_trestle.WINDOW[1])) & inside
+                self.assertGreater(near[bed].mean(), 0.8, f"{name}: セル {row}.{col} の線路の下")
         self.assertLess(render_trestle.TRACKS["narrow"]["tie"], render_trestle.TRACKS["rail"]["tie"])
 
     def test_truss_and_tower_are_drawn(self):

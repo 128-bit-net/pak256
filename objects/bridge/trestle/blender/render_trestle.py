@@ -47,7 +47,7 @@ VALUES = {"rail": {"intro_year": 1900, "topspeed": 80, "cost": 50000, "maintenan
 # 元の橋の線路の見た目を替える物: 種類 → 線路の見た目を借りる線路（#1645）
 LIGHT = {"rail": "infra/rail/pak256_rail_light"}
 AXES = ("ns", "ew")
-PAINT = "p"                      # 会社の色の元にする塗り（trestle_parts.py の RUSTS。むらも錆も無い）
+PAINT = "p"                      # 鋼の灰の元にする塗り（trestle_parts.py の RUSTS。むらも錆も無い）
 CLASS = "c"                      # 奥・手前・角の縁・下の弦の見分け用の絵（trestle_parts.py の CLASSES）
 SNOW_DARK = 140                  # 雪の版で、これより暗い画素は雪でなく鋼
 # 床の升 → (向き, 奥・右へ上がる画素（負は手前・左へ上がる）)。夏の行。雪は 8 行下
