@@ -41,7 +41,7 @@
 - 色は [`objects/scenery/decor/palette.py`](../objects/scenery/decor/palette.py) にまとめる。土・葉・雪の色は、食品の農場を作るときも同じ物を使う。
 - 畑の精細化で選んだ案と値は[記録](records/2026-12-28_scenery-field.md)の表。ほかの地面の飾りを描くときは先に読む。
 - 一面に敷く物は `sheet(..., fray=True)` にする。草の地面と接する手前の 2 辺を不ぞろいにし、同じ物を並べた中では 1 画素も変わらない（平地と 1 段の坂の升どうしの話。手前が 2 段の坂の升だと、継ぎ目に草の地面が数 px 見えることがある。前の版の絵を変えないため）。
-- 茂みと草の名前は `pak256_bush_<種類>`・`pak256_undergrowth_<種類>` で、まばらは末尾に `_sparse`。野の花の草地（`pak256_undergrowth_flowers`）はまばらの版を持たない。
+- 茂みと草の名前は `pak256_bush_<種類>`・`pak256_undergrowth_<種類>` で、まばらは末尾に `_sparse`。野の花の草地（`pak256_undergrowth_flowers`）はまばらの版を持たない。葦は `pak256_undergrowth_reed` とまばらの `_sparse`（`reed_art.py`）。
 - 名前は、`pak256_field_<作物>_rise`（右上がりの畝）と `pak256_field_<作物>_fall`（右下がりの畝）。作物を足すときは `<作物>` を替える。向きの名前は画面の向きで、地図の方位（北南・東西）は使わない（地図を回しても絵が変わらないため）。穂が密で筋の出ない麦畑（`pak256_field_wheat`）は向きを持たず 1 つ。
 
 ## 置く・消える
@@ -55,7 +55,7 @@
 [`config/menuconf.tab`](../config/menuconf.tab) に `general_tool[44],<アイコンの番号>,,10,<名前>` を書く。先頭の `1` は気候を見ない指定（上の「dat」の `climates`）。
 
 - 物 1 つにアイコンが 1 つ要る。アイコンの番号が無い行と、pak にアイコンが無い番号の行は欄に出ない。
-- 置き場は、特殊の段（`toolbar[11]`）の中の「景観ツール」（`toolbar[14]`）。畑のアイコンは 66・67・69〜71 番、茂みと草は 73・76〜79 番、岩は 80〜82 番、段の入口は 65 番。
+- 置き場は、特殊の段（`toolbar[11]`）の中の「景観ツール」（`toolbar[14]`）。畑のアイコンは 66・67・69〜71 番、茂みと草と葦は 73〜79 番、岩は 80〜83 番（83 番は川原の石）、段の入口は 65 番。
 - 手で置く建物は `general_tool[22],<アイコンの番号>,,0A<名前>`（`0` は気候を見る指定、`A` は名所では向きが置くたびに乱数）。物ごとに行とアイコンを 1 つ（農家は 68 番、納屋は 72 番）。
 - 地面の飾りの欄の名前が表にあることと引数の書き方は [`tools/test_scenery.py`](../tools/test_scenery.py)、建物の行とアイコンの番号は [`tools/test_town_buildings.py`](../tools/test_town_buildings.py) が見る。
 - 段（`toolbar[N]`）の番号の付け方は [config.md](config.md) の「`menuconf.tab`」。
