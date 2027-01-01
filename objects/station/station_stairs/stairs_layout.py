@@ -11,14 +11,12 @@ SEASONS = ("summer", "snow")     # 表の季節 0・1
 # 名前 → モデル（blender/<model>.py）と、床の高さの種類（下の RAILS）
 STAIRS = {
     "station_stairs": dict(model="stairs_roof", rail="std"),
-    "monorail_station_stairs": dict(model="stairs_roof", rail="mono"),
     "station_stairs_old": dict(model="stairs_brick", rail="std"),
 }
 
 # 駅の種類ごとの、渡りの床の上面と、通路の終わりの y。車両は通らないが、駅の升では欄干・ホームの縁より内側に入れない
 RAILS = {
     "std": dict(floor=11.68, end=-(TILE - 6.6)),       # 標準軌: 高架 10.78 + ホーム 0.9。欄干の外側（駅の中心から 6.6m）
-    "mono": dict(floor=13.18, end=-(T + 1.06)),        # モノレール: 高架 10.78 + ホーム 2.4。ホームの外の縁
 }
 
 FOOT_X, TOP_X = -11.4, 3.3       # 階段の上り口と、踊り場の手前の端

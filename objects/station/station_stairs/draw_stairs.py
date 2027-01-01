@@ -5,7 +5,7 @@ PNG は blender/render_stairs.py（Blender）が描く。向きと寸法は stai
     python -X utf8 objects/station/station_stairs/draw_stairs.py
 
 - `type: extension`（駅の隣の地面に建てる）。高架の駅の升の隣で、向きを選ばずに置くと本体が駅の側を選ぶ。
-- 床の高さが違うので、標準軌とモノレールで別の物。waytype はそれぞれの鉄道の道具の窓に出る。
+- 標準軌の高架の駅の物だけ。waytype は線路の道具の窓に出る。
 - シートの列 = 向き。行 = 0・1 建物（夏・雪）、2・3 夜の灯り（夏・雪。半透明の光る色。frontimage）、4 行 0 列 = 道具の絵。
 """
 import os
@@ -15,11 +15,10 @@ LAYOUTS = 4
 BACK, FRONT, ICON = 0, 2, 4      # シートの行（BACK・FRONT は + 季節）
 SEASONS = ("summer", "snow")
 
-# 名前 → 表の値。1900 年ごろの古い姿（old）は、1950 年に今の物（station_stairs）と入れ替わる。モノレールは車両と同じ 1930 年から
+# 名前 → 表の値。1900 年ごろの古い姿（old）は、1950 年に今の物（station_stairs）と入れ替わる
 STAIRS = {
     "station_stairs": dict(note="高架の駅の階段。コンクリートの柱と鋼の桁、折板の屋根の渡り", waytype="track", post=True, intro=1950),
     "station_stairs_old": dict(note="高架の駅の階段（1949 年まで）。れんがの塔と鉄骨に木の段、格子の渡り", waytype="track", post=True, intro=1900, retire=1950),
-    "monorail_station_stairs": dict(note="高架のモノレールの駅の階段。床は 13.18m", waytype="monorail_track", post=False, intro=1930),
 }
 LEVEL = 1                        # 駅前広場の部品と同じ
 

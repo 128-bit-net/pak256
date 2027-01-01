@@ -1,6 +1,6 @@
 """高架の駅の階段（#1693）の絵（4 つの向き × 夏・雪と、夜の灯り・道具の絵）を Blender で描いて書き出す。MIT License。
 
-物の一覧と寸法は ../stairs_layout.py の STAIRS。同じモデル（stairs_roof.py・stairs_brick.py）を、標準軌（std）とモノレール（mono）の床の高さで描く。
+物の一覧と寸法は ../stairs_layout.py の STAIRS。同じモデル（stairs_roof.py・stairs_brick.py）を、標準軌（std）の床の高さで描く。
 シートの並びは駅舎（station_houses/blender/render_houses.py）と同じ: 列 = 向き 0〜3、行 = 建物の夏・雪、灯りの夏・雪、道具の絵。表（.yaml）は書かない。
 舗装は駅前広場の部品と同じ物で、升の形に切る（station_plaza/blender/render_plaza.py の footprint・same_tint）。
 
