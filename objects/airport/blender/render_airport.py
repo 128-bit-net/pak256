@@ -14,6 +14,8 @@
   前の絵のある物（格納庫）の灯りは、窓の画素の置き換えなので、行は増えない。
 - heliport_single: 列は向き 0・1（0 = 南北、1 = 東西）の 2 つ。行は air_stop と同じ並び。
 - air_depot・hangar_3x3_bay: 行 0 = 後ろの絵（夏と雪で共通）、1 = 前の絵（夏）、2 = 道具の絵（0 列）、3 = 前の絵（雪）。
+- airfield_stop（#1716）: air_stop と同じ並び。敷地の踏み跡（../grass_field.py。夏と雪）と、半透明の黒の影（shadow.py）が、後ろの絵の一番下に入る。床の光は無い。
+- airfield_depot（#1716）: air_depot の並びに、行 4 = 後ろの絵（雪）が足る（踏み跡が後ろの絵にあるため）。シートは RGBA。
 - hangar_3x3: 向きごとに 3 列。行 0〜2 = 後ろの絵、3〜5 = 前の絵（夏）、6 = 道具の絵（0 列）、7〜9 = 前の絵（雪）。口の升は空（車庫の物が持つ）。
 3×3 の格納庫は全体を 1 枚で描き、升ごとのセルに切る。戻した絵が元と画素まで同じことを、描くたびに確かめる。
 途中の絵とログは build/blender/airport/<物>/（git 無視）。CI では流さない（Blender が要る）。
@@ -50,6 +52,8 @@ SITE = (384, 540)            # 3×3 の全体の絵の中の、敷地の中心�
 STOP = tuple(f"a{i}{w}" for w in ("", "w") for i in range(4)) + ("icon",)
 THROUGH = ("a0", "a1", "a0w", "a1w", "icon")
 DEPOT = tuple(f"{k}{i}{w}" for k, w in (("b", ""), ("f", ""), ("f", "w")) for i in range(4)) + ("icon",)
+FIELD_STOP = ("a0", "a1", "a0w", "a1w", "s0", "s1", "ref", "icon")   # 草の発着場。s<向き>・ref は影の元（parts_airfield.py）。向き 2・3 は 0・1 と同じ
+FIELD_DEPOT = DEPOT + tuple(f"s{i}" for i in range(4)) + ("ref",)
 # 物 → (描く変種, 1 枚の絵の px)
 THINGS = {
     "air_stop": (STOP, CELL),
@@ -60,13 +64,15 @@ THINGS = {
     "air_paving": (STOP, CELL),
     "air_tower": (STOP, CELL),
     "heliport_single": (THROUGH, CELL),
+    "airfield_stop": (FIELD_STOP, CELL),
+    "airfield_depot": (FIELD_DEPOT, CELL),
     "hangar_3x3": (DEPOT + ("icon_dark",), CELL * 3),
 }
 
 # 半透明の灯りを重ねる物（tools/lights.py）→ 細い灯り（inner の thin）。表の側は draw_airport.py の BUILDINGS・draw_airport_large.py の STOPS の lit
 LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "air_stop_large_busy": ("warm_dim", "lamp"),
        "heliport_single": ("warm", "lamp", "tail", "worklamp"),
-       "air_floodlight": ("lamp",), "air_paving": (), "air_tower": ("tail",)}
+       "air_floodlight": ("lamp",), "air_paving": (), "air_tower": ("tail",), "airfield_stop": ("warm",)}
 UNLIT = ("air_paving",)   # 灯りが無く、灯りのマスク（<変種>_light.png）を書かない物
 GLOW = ("air_stop", "air_stop_large", "air_stop_large_busy", "air_floodlight", "air_tower")   # 床の淡い光のマスク（<変種>_glow.png）を書く物
 
@@ -202,8 +208,50 @@ def filled(img, left=True, right=True):
     return out
 
 
+def field_ground(key, work, layout, shade):
+    """草の発着場の敷地の地面 (夏, 雪)。shade は影を落とす向き（描いた変種 s<shade>）。踏み跡は暗くし、草の上は半透明の黒にする。"""
+    w = shadow.from_renders(os.path.join(work, "ref_raw.png"), os.path.join(work, f"s{shade}_raw.png"))
+    out = []
+    for yard in large.da.gf.yard(key, layout):
+        a, img = np.asarray(yard), np.array(shadow.picture(w))
+        on = a[..., 3] > 0
+        dark = level_greys(Image.fromarray(np.rint(a[..., :3] * (1 - w)[..., None]).astype(np.uint8)))
+        img[on] = np.dstack([np.asarray(post.avoid_special(dark)), np.full(w.shape, 255, np.uint8)])[on]
+        out.append(Image.fromarray(img))
+    return out
+
+
+def cutout(img):
+    """透明色の RGB → RGBA（透明は α 0）。"""
+    a = np.array(img.convert("RGBA"))
+    a[(a[..., :3] == CLEAR).all(2)] = 0
+    return Image.fromarray(a)
+
+
+def assemble_field(key, work):
+    """草の発着場の乗り場・格納庫のシート（RGBA）。"""
+    out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
+    for i in range(4):
+        if key == "airfield_stop":
+            grounds = field_ground(key, work, i, i % 2)
+            for r, w in ((0, ""), (1, "w")):
+                back, light = lit(work, f"a{i % 2}{w}", thin=LIT[key])
+                out.paste(shadow.under(grounds[r], back), (i * CELL, r * CELL))
+                out.paste(light, (i * CELL, (r + 3) * CELL))
+        else:
+            back = cutout(level_greys(full(work, f"b{i}", CELL)))
+            for r, ground in zip((0, 4), field_ground(key, work, i, i)):
+                out.paste(shadow.under(ground, back), (i * CELL, r * CELL))
+            for r, w in ((1, ""), (3, "w")):
+                out.paste(cutout(lit_front(work, f"f{i}{w}")), (i * CELL, r * CELL))
+    out.paste(cutout(level_greys(icon(work, "icon", False, key))), (0, CELL * 2))
+    return {f"{key}/{key}.png": out}
+
+
 def assemble(key, work):
     """途中の絵からシートを組む。{書くファイル（objects/airport/ から）: 絵} を返す。"""
+    if key.startswith("airfield_"):
+        return assemble_field(key, work)
     if key in LIT:
         out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
         for r, w in ((0, ""), (1, "w")):
@@ -253,6 +301,7 @@ def main(argv=None):
         if a.variants:
             continue
         for path, img in assemble(key, work).items():
+            os.makedirs(os.path.dirname(os.path.join(AIRPORT, path)), exist_ok=True)
             (img if key in LIT else level_greys(img)).save(os.path.join(AIRPORT, path))
             print(f"[airport] {path} を書いた {img.size}", flush=True)
 

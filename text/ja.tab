@@ -7,6 +7,12 @@ pak256_airport
 空港
 pak256_hangar
 格納庫
+pak256_taxiway_grass
+草の踏み跡の誘導路
+pak256_airfield_stop
+草地の発着場
+pak256_airfield_hangar
+布張りの格納庫
 pak256_heliport_single
 ヘリポートの乗り場
 pak256_runway_large

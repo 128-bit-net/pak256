@@ -3,7 +3,7 @@
 シートは今の橋のシートに部材を重ねた物（objects/bridge/trestle/blender/render_trestle.py）。標準軌だけは、低速の線路の見た目で描いた仮の橋を
 元にする（#1645。仮の橋のシートはコミットしない）ので、床の画素の比べは狭軌だけで、標準軌は低速の線路の絵とつながることを見る。
 床・レール・枕木の画素と dat の値が今の橋と同じで（標準軌だけは速さと値段が低速の橋の値。#1645）、
-今の橋の青い鋼が残らないことを見る。雪の脚だけは新しいセル（行 10）に持つ。
+今の橋の青い鋼が残らず、桁と脚が会社の色（色1。#1710）であることを見る。雪の脚だけは新しいセル（行 10）に持つ。
 """
 import json
 import os
@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
 sys.path.insert(0, os.path.join(ROOT, "objects", "bridge", "trestle", "blender"))
 import ami_way_hooks  # noqa: E402
+import playercolor  # noqa: E402
 import render_trestle  # noqa: E402
 import way_icons  # noqa: E402
 
@@ -40,12 +41,13 @@ def path(group, name, ext):
 
 
 def steel(p):
-    """今の橋の青い鋼（render_trestle.py の repaint が塗り替える画素）。塗り替えた灰緑は B が G より暗い。"""
+    """今の橋の青い鋼（render_trestle.py の repaint が塗り替える画素）。塗り替えた会社の色も青いので、blue() で除く。"""
     return p[2] - p[0] >= 12 and max(p) < 172
 
 
 def blue(p):
-    return steel(p) and p[2] > p[1]
+    """塗り残した青い鋼。会社の色（色1）も青いので除く。"""
+    return steel(p) and p[2] > p[1] and p not in playercolor.PC1
 
 
 def bright(p):
@@ -118,6 +120,9 @@ class TrestleTest(unittest.TestCase):
                 render_trestle.draw_source(key, root)
                 with self.subTest(key):
                     self.assertEqual((written["name"], written["company_color"], written.get("ground")), (name, False, ground))
+                    speed = render_trestle.VALUES.get(key, {}).get("topspeed")   # カーソルの札の速さ（#1710）
+                    if speed:
+                        self.assertEqual(written["dat"]["topspeed"], speed)
                     self.assertTrue(os.path.isfile(render_trestle.source_sheet(key, root)))
 
     def test_rail_deck_joins_the_light_rail(self):
@@ -159,6 +164,42 @@ class TrestleTest(unittest.TestCase):
                 else:
                     drawn = sum(q != CLEAR and p != q for p, q in pairs)
                 self.assertGreater(drawn, 1000, f"{new}: セル {row}.{col} に桁・塔が無い")
+
+    def test_steel_takes_the_company_color(self):
+        """桁・手すり・脚は色1（#1710）。持ち主の色に置き換わる画素が、夏と雪の桁と脚のセルにある。"""
+        for group, name in PAIRS:
+            new = name + "_trestle"
+            with Image.open(path(group, new, "png")) as b:
+                got = b.convert("RGB")
+            for row, col in DECKS + PILLARS:
+                box = (col * CELL, row * CELL, (col + 1) * CELL, (row + 1) * CELL)
+                pixels = list(got.crop(box).get_flattened_data())
+                painted = sum(p in playercolor.PC1 for p in pixels)
+                self.assertGreater(painted, 500, f"{new}: セル {row}.{col} の鋼が会社の色でない")
+                if (row, col) not in DECKS:
+                    continue
+                # 縁と手すりだけでも 500 を超えるので、足した桁（今の橋で透けている画素）の色も見る
+                with Image.open(path(group, name, "png")) as a:
+                    old = a.convert("RGB").crop(box).get_flattened_data()
+                girder = [q for p, q in zip(old, pixels) if p == CLEAR and q != CLEAR]
+                share = sum(q in playercolor.PC1 for q in girder) / len(girder)
+                self.assertGreater(share, 0.9 if row == 0 else 0.4, f"{new}: セル {row}.{col} の桁が会社の色でない")
+
+    def test_cursor_badge_shows_the_dat_speed(self):
+        """カーソルの速さの札は、dat の速さと同じ速さの線路の札と同じ絵（#1710）。"""
+        def badge(group, name):
+            values = way_icons.read_dat(path(group, name, "dat"))
+            row, col = way_icons.cell_of(values["cursor"])
+            with Image.open(path(group, name, "png")) as img:
+                cell = img.convert("RGB").crop((col * CELL, row * CELL, (col + 1) * CELL, row * CELL + CURSOR_SIGN))
+            return values["topspeed"], cell.tobytes()
+
+        for group, name, same in (("rail", "pak256_rail_bridge_trestle", "pak256_rail_light"),
+                                  ("narrow", "pak256_narrow_rail_bridge_trestle", "pak256_narrow_rail_bridge")):
+            speed, drawn = badge(group, name)
+            want_speed, want = badge(group, same)
+            self.assertEqual(speed, want_speed, f"{name}: 比べる先の速さが違う")
+            self.assertEqual(drawn, want, f"{name}: 札が速さ {speed} の物でない")
 
     def test_snow_is_only_in_snow_cells(self):
         for group, name in PAIRS:

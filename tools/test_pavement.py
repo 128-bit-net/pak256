@@ -19,7 +19,8 @@ import test_air_large as t
 large, small, da, pv = t.large, t.small, t.large.da, t.large.pv
 N, E, S, W = large.N, large.E, large.S, large.W
 CLEAR = np.array(large.CLEAR)
-WAYS = tuple(da.WAYS) + tuple(large.WAYS)
+# 草の踏み跡は舗装でなく grass_field.py が描くので、形と灰色の決まりから外す（#1716）
+WAYS = tuple(k for k in da.WAYS if k != "taxiway_grass") + tuple(large.WAYS)
 SPECIALS = np.array(sorted(pv.SPECIAL))
 
 

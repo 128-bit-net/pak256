@@ -1,5 +1,5 @@
 """空港の道（滑走路・誘導路）の絵と、道・駅・格納庫の表を書き出す（docs/airport.md・#155）。MIT License。
-道の絵は、形をこのスクリプトの way_colour、質感を pavement.py が決める（夏と雪。#940）。他の pak の絵は使わない。
+道の絵は、形をこのスクリプトの way_colour、質感を pavement.py が決める（夏と雪。#940）。草の道は grass_field.py（#1716）。他の pak の絵は使わない。
 駅と格納庫の絵は Blender で描く（blender/render_airport.py。#901）。このスクリプトは表だけを書く。
 
 - 縮尺・タイルの座標は objects/city/town_buildings/draw_buildings.py と同じ（1 タイル = 26.4m、高さ 1m = 5.94px）。
@@ -33,6 +33,7 @@ def _load(name, *path):
 
 db = _load("draw_buildings", "city", "town_buildings", "draw_buildings.py")
 pv = _load("pavement", "airport", "pavement.py")
+gf = _load("grass_field", "airport", "grass_field.py")
 import tool_art  # noqa: E402（tools/。道を足すのは draw_buildings）
 
 CELL = db.CELL
@@ -64,6 +65,11 @@ WAYS = {
         name="pak256_taxiway", half=0.20, surface=ASPHALT_TAXI,
         dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 30, "max_weight": 20, "intro_year": 1930},
         note="誘導路（system_type=0）。地上を走る道。駅と格納庫は誘導路に置く",
+    ),
+    "taxiway_grass": dict(     # 舗装の無い道。形と色は grass_field.py（half・surface は無い）
+        name="pak256_taxiway_grass",
+        dat={"system_type": 0, "cost": 15000, "maintenance": 200, "topspeed": 14, "max_weight": 20, "intro_year": 1900},
+        note="草の誘導路（system_type=0。#1716）。草地の踏み跡。気球と飛行船の乗り場・格納庫を置く",
     ),
 }
 
@@ -232,6 +238,8 @@ def way_look(key, ribi):
 @functools.lru_cache(maxsize=None)
 def way_tiles(key, ribi):
     """1 升の絵 (夏, 雪)。"""
+    if key == "taxiway_grass":
+        return gf.tiles(ribi)
     return pv.tiles(way_look(key, ribi))
 
 
@@ -257,7 +265,7 @@ def way_images(key, winter=True):
 
 
 def way_sheet(key):
-    return lay_ways(functools.partial(way_tiles, key), N | S, lambda icon: icon, key=key)
+    return lay_ways(functools.partial(way_tiles, key), N | S, lambda icon: icon, key=key, icon_art=gf.icon_art() if key == "taxiway_grass" else None)
 
 
 def way_table(key):
@@ -325,6 +333,17 @@ BUILDINGS = {
         dat=["type: depot", "waytype: air", "intro_year: 1930", "noinfo: 1"],
         note="格納庫（飛行機の車庫）。誘導路の行き止まりに置く。向き 4 通り",
     ),
+    "airfield_stop": dict(
+        name="pak256_airfield_stop", front=False, lit=True,
+        dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 1", "intro_year: 1900", "retire_year: 1930", "noinfo: 1",
+             "height_clearance: 0  # 上に空けておく段数。灯りの絵を足す前に本体が昼の絵から決める値"],
+        note="草の発着場の乗り場（#1716。気球と飛行船）。木の係留柱と待合。草の誘導路の行き止まりに置く。向き 4 通り",
+    ),
+    "airfield_depot": dict(
+        name="pak256_airfield_hangar", front=True, snowy_back=True,   # 敷地の地面が後ろの絵にあるので、後ろの絵にも雪がある
+        dat=["type: depot", "waytype: air", "intro_year: 1900", "noinfo: 1"],
+        note="草の発着場の格納庫（#1716。気球と飛行船の車庫）。木の骨に布を張った小屋。草の誘導路の行き止まりに置く。向き 4 通り",
+    ),
 }
 
 
@@ -333,9 +352,10 @@ def seasons(summer, winter):
     return f"{{0: {summer}, 1: {winter}}}"
 
 
-def building_images(key, front, lit=False, layouts=4):
+def building_images(key, front, lit=False, layouts=4, snowy_back=False):
     """1 升の建物の絵の行（シートの並びは blender/render_airport.py）。
     前の絵が無い物は行 0 = 夏・1 = 雪。ある物は、後ろの絵（行 0。舗装と口の中なので雪が無い）が季節で同じ、前の絵が行 1 = 夏・3 = 雪。
+    snowy_back の物は、後ろの絵の雪が行 4 にある。
     lit の物は、後ろの絵の高さ 1 に、灯りだけの絵（行 3 = 夏・4 = 雪）が足る。本体は高さ 1 の絵を 256px 上に、飛行機より先に描くので、
     256px 下げて高さ 0 の絵に重ねる。前の絵に置くと、駐機中の飛行機の翼と尾翼に灯りが透けて出る（#964）。"""
     lines = ["backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。向きは 0 南につながる・1 東・2 北・3 西"]
@@ -343,7 +363,7 @@ def building_images(key, front, lit=False, layouts=4):
         lines = [lines[0].split("向きは")[0] + "向きは 0 南北・1 東西"]
     for i in range(layouts):
         light = ", 1: {0: " + seasons(f'"{key}.3.{i},0,{CELL}"', f'"{key}.4.{i},0,{CELL}"') + "}" if lit else ""   # 夜の灯り
-        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {seasons(f'{key}.0.{i}', f'{key}.0.{i}' if front else f'{key}.1.{i}')}}}{light}}}}}}}")
+        lines.append(f"  {i}: {{0: {{0: {{0: {{0: {seasons(f'{key}.0.{i}', f'{key}.{(4 if snowy_back else 0) if front else 1}.{i}')}}}{light}}}}}}}")
     if front:
         lines.append("frontimage:       # 飛行機の上に描く")
         for i in range(4):
@@ -363,7 +383,7 @@ def building_table(key):
         f"dims: 1,1,{o.get('layouts', 4)}",
         f"icon: \"> {key}.2.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
-    ] + building_images(key, o["front"], o.get("lit", False), o.get("layouts", 4))
+    ] + building_images(key, o["front"], o.get("lit", False), o.get("layouts", 4), o.get("snowy_back", False))
     text = "\n".join(lines) + "\n"
     return text.replace("向きは 0 南につながる・1 東・2 北・3 西", o["facing"]) if "facing" in o else text
 
