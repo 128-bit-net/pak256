@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 import parts_near  # noqa: E402
 import parts_station  # noqa: E402
 from common import light_mat, mat  # noqa: E402
-from parts_station import (FAR0, RC1, RZ0, WZ, Scene, far_walk, near_walk, shelter, sign_post)  # noqa: E402,F401
+from parts_station import (FAR0, RC1, RZ0, WZ, Scene, far_walk, shelter, sign_post)  # noqa: E402,F401
 
 LAYOUTS = 16
 VARIANTS = parts_station.SN.with_snow(tuple(f"{k}{i}" for k in "bf" for i in range(LAYOUTS)) + ("icon",))
@@ -29,11 +29,12 @@ def build(variant):
     base, snow = parts_station.SN.split(variant)
     if base != "icon" and int(base[1:]) >= 8:  # 待合室が手前の向き
         v = f"{base[0]}{int(base[1:]) - 8}" + (parts_station.SN.SUFFIX if snow else "")
-        return parts_near.far_walk_only(v) if base[0] == "b" else parts_near.bus_near(v)
+        if base[0] == "b":
+            return Scene(v).P  # 反対の側には何も置かない（#1697）
+        return parts_near.bus_near(v)
     s = Scene(variant)
     M = s.M
     if s.layer == "f":
-        near_walk(s)
         return s.P
     far_walk(s)
     shelter(s, -RA, RA, post_inset=1.1)

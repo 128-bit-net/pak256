@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 from common import cyl, light_mat, mat  # noqa: E402
 import parts_station  # noqa: E402
-from parts_station import Scene, near_walk, player_roof, walk_snow  # noqa: E402,F401
+from parts_station import Scene, player_roof, walk_snow  # noqa: E402,F401
 
 VARIANTS = parts_station.SN.with_snow(parts_station.VARIANTS)
 CELL = 256
@@ -49,7 +49,6 @@ def build(variant):
     s = Scene(variant)
     M = s.M
     if s.layer == "f":
-        near_walk(s)
         return s.P
     a0, a1 = s.walk(DC0, DC1, DZ, "hi", 0.2, "dock")
     walk_snow(s, a0, a1, DC0, DC1, DZ, 0.2, -1, 1.25)
