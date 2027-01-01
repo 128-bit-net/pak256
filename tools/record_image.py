@@ -1,7 +1,7 @@
 """記録（docs/records/）に残す画像を決まりの形にする道具（docs/layout.md の「記録の画像」。#1147）。
 
     python -X utf8 tools/record_image.py 画像 ...          横 1600px まで。小さくなるなら PNG を JPEG にする（名前が変わる）
-    python -X utf8 tools/record_image.py --check <基点>          基点の後に足した画像に、大きすぎる物が無いか（CI の docs-lint）
+    python -X utf8 tools/record_image.py --check <基点>          基点の後に足した画像と、コミットしていない画像に、大きすぎる物が無いか（CI の docs-lint）
 """
 import argparse
 import io
@@ -78,17 +78,29 @@ def shrink(path):
 
 
 def too_large(base, root=ROOT):
-    """基点の後に足した（名前を変えた物は除く）docs/records/ の画像のうち、MAX_BYTES を超える物。[(パス, 大きさ)]。"""
+    """基点の後に足した（名前を変えた物は除く）docs/records/ の画像のうち、MAX_BYTES を超える物。[(パス, 大きさ)]。
+
+    コミットしていない画像（新しく置いた物・ステージした物・変えた物）は、作業ツリーの大きさを見る（#1697）。
+    CI は作業ツリーがきれいなので、コミットした物だけを見る。
+    """
     def git(*args):
         return subprocess.run(["git", "-C", root, *args], capture_output=True, check=True).stdout
 
-    names = git("diff", "--name-only", "-z", "-M", "--diff-filter=A", base, "HEAD", "--", ":/docs/records")
+    def names(*args):
+        return {n for n in git(*args).decode("utf-8").split("\0") if n.lower().endswith(SUFFIXES)}
+
+    added = names("diff", "--name-only", "-z", "-M", "--diff-filter=A", base, "HEAD", "--", ":/docs/records")
+    dirty = names("diff", "--name-only", "-z", "-M", "--diff-filter=AMR", "HEAD", "--", ":/docs/records")
+    dirty |= names("ls-files", "-z", "--others", "--exclude-standard", "--full-name", "--", ":/docs/records")
     found = []
-    for name in names.decode("utf-8").split("\0"):
-        if name.lower().endswith(SUFFIXES):
+    for name in sorted(added | dirty):
+        if name in dirty:
+            path = os.path.join(root, name)
+            size = os.path.getsize(path) if os.path.isfile(path) else 0
+        else:
             size = int(git("cat-file", "-s", f"HEAD:{name}"))
-            if size > MAX_BYTES:
-                found.append((name, size))
+        if size > MAX_BYTES:
+            found.append((name, size))
     return found
 
 
