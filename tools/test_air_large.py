@@ -138,9 +138,10 @@ class LargeWayTest(unittest.TestCase):
         for axis in (0, 1):
             self.assertTrue(inside(dashes(N | E | S | W, axis), cross), axis)
         through = ((0, 1 / 6), (1 / 3, 1 / 2), (2 / 3, 5 / 6))
-        # 中心線どうしが重なる所（0.48〜0.52）は通る側の色なので、分かれる側の範囲の判定から外れない
+        # 分かれる側を調べる線（中心の 0.5）は、通る側の破線 [1/3, 1/2) のすぐ外の空きなので、通る側の白は混ざらない
         for r, axis, spans in ((N | E | S, 1, through), (N | E | S, 0, ((2 / 3, 5 / 6),)),
-                               (N | W | S, 0, ((0, 1 / 6),)), (E | N | W, 0, through), (E | N | W, 1, ((0, 1 / 6),))):
+                               (N | W | S, 0, ((0, 1 / 6),)), (N | W | S, 1, through),
+                               (E | N | W, 0, through), (E | N | W, 1, ((0, 1 / 6),)), (E | S | W, 1, ((2 / 3, 5 / 6),))):
             self.assertTrue(inside(dashes(r, axis), spans), (r, axis))
         for r in (N, S, N | S, E | W):
             for u in grid:
