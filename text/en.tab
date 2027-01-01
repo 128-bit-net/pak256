@@ -1043,6 +1043,8 @@ pak256_log_truck_3
 Log Truck Mk III
 pak256_steel_truck
 Steel Truck
+pak256_road_steel_truck_1995
+Steel Truck Mk II
 pak256_furniture_truck
 Furniture Truck
 pak256_furniture_truck_2
@@ -1051,6 +1053,8 @@ pak256_furniture_truck_3
 Furniture Truck Mk III
 pak256_oil_truck
 Tank Truck
+pak256_road_oil_truck_1995
+Tank Truck Mk II
 pak256_tram
 Tram
 pak256_tram_1900
