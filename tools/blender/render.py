@@ -7,7 +7,7 @@
 
 - Blender は、引数 → 環境変数 SHEET_BLENDER → PATH の `blender` の順で探す（AMI の道具と同じ変数）。
 - 装置は GPU（OptiX・ノイズ除去も GPU）が既定。使える GPU が無い所は知らせを出して CPU。環境変数 `PAK256_BLENDER_DEVICE=cpu` で CPU に固定（device.py）。
-- 流す前に、マシン全体の Blender の枠（16。AMI の `render_slots.py`）を取り、数に合わせて `--threads` を渡す（slots.py）。CPU は 4〜8 個、GPU は 2 個。GPU の描画はマシン全体で 1 本ずつで、鍵は Blender の中で描く間だけ持つ（GPU の Blender が並ぶのは 3 本まで。slots.py）。GPU の Blender は優先度「通常以下」。AMI の道具（隣の simutrans-addon-dev）が無ければ、枠も鍵も見ずに、スレッドも決めずに流す。
+- 流す前に、マシン全体の Blender の枠（16。AMI の `render_slots.py`）を取り、数に合わせて `--threads` を渡す（slots.py）。CPU は 4〜8 個、GPU は 2 個。GPU の描画はマシン全体で 1 本ずつで、鍵は Blender の中で描く間だけ持つ（GPU の Blender が並ぶのは 3 本まで。slots.py）。GPU の Blender は優先度を下げない（SHEET_PRIORITY を決めて流したときは、その値。#1750）。AMI の道具（隣の simutrans-addon-dev）が無ければ、枠も鍵も見ずに、スレッドも決めずに流す。
 - 出力のフォルダは絶対パスにして渡す（run.py の決まり）。
 """
 import argparse
@@ -126,7 +126,7 @@ def run_blender(cmd, log, timeout=None, choice=None):
     for name in (slots.KEY_ENV, slots.POOL_ENV, slots.WAIT_ENV):
         env.pop(name, None)
     if dev == "gpu" and not env.get(priority.ENV):
-        env[priority.ENV] = "below_normal"   # 鍵を持つ間が短くなるように（#1112）
+        env[priority.ENV] = "normal"   # 下げると、CPU が混んだ時に起動と組み立てが進まず、鍵も持ったまま止まる（#1750）
     waitfile = os.path.abspath(log) + ".gpuwait"
     if os.path.isfile(waitfile):
         os.remove(waitfile)
