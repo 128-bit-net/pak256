@@ -243,7 +243,7 @@ class StationTest(unittest.TestCase):
                             crane_front = stem == "monorail_freight_station" and col in (4, 5)
                             bridge_front = stem.endswith("train_station_bridge_side")   # 跨線橋は車両の上なので前の絵（#1505）
                             self.assertEqual(has_art(row, col), row == 0 or crane_front or bridge_front, f"{sheet}: {row} 行 {col} 列")
-                        elif key == "frontimage" and i < 8 and stem in ("tram_stop", "tram_stop_wood"):  # 反対の側には何も置かない（#1461）
+                        elif key == "frontimage" and i < 8 and stem in ("tram_stop", "tram_stop_wood", "bus_stop", "bus_stop_wood", "truck_stop", "truck_stop_brick"):  # 反対の側には何も置かない（#1461・#1697）
                             self.assertFalse(has_art(row, col), f"{sheet}: {row} 行 {col} 列")
                         else:
                             self.assertTrue(has_art(row, col) or (row == 0 and elev), f"{sheet}: {row} 行 {col} 列が空")  # モノレールの高架の駅の後ろの絵は無い
@@ -709,13 +709,33 @@ class StationTest(unittest.TestCase):
             sheet = os.path.join(ROOT, "objects", "station", "road_stops", stem + ".png")
             with Image.open(sheet) as im:
                 px = im.convert("RGB").load()
-            for col in range(NEAR_STOP_LAYOUTS[stem]):
+            for col in range(LAYOUTS):  # 待合室が手前の向き（8〜15）の奥の絵は空（test_bus_stop_far_side_empty）
                 for c, want in ((0.02, True), (-0.01, False)):
                     a = 0.12
                     u, v = (c, a) if col % 2 == 0 else (a, c)
                     x = col * 256 + int(128 + (u - v) * 128)
                     y = int(128 + (u + v) * 64 - 0.15 * 5.94)
                     self.assertEqual(px[x, y] != (231, 255, 255), want, f"{sheet}: {col} 列 c = {c}")
+
+    def test_bus_stop_far_side_empty(self):
+        """待合室が手前の向き（8〜15）の奥の絵に歩道が無く、荷役所の前の絵には何も描かない（道路の反対の側に板を浮かせない。#1697）。
+        奥の絵の下の端には、手前の待合室の足元の部品が入る。"""
+        from PIL import Image
+        for stem in ("bus_stop", "bus_stop_wood"):
+            with Image.open(os.path.join(ROOT, "objects", "station", "road_stops", stem + ".png")) as im:
+                px = im.convert("RGB").load()
+            for row in (0, SNOW_ROW):
+                for col in range(LAYOUTS, NEAR_STOP_LAYOUTS[stem]):
+                    u, v = (0.02, 0.12) if col % 2 == 0 else (0.12, 0.02)
+                    x, y = col * 256 + int(128 + (u - v) * 128), row * 256 + int(128 + (u + v) * 64 - 0.15 * 5.94)
+                    self.assertEqual(px[x, y], (231, 255, 255), f"{stem}: 行 {row} 列 {col} に歩道が残る")
+        for stem in ("truck_stop", "truck_stop_brick"):
+            with Image.open(os.path.join(ROOT, "objects", "station", "road_stops", stem + ".png")) as im:
+                im = im.convert("RGB")
+                for row in (1, SNOW_ROW + 1):
+                    for col in range(LAYOUTS):
+                        cell = im.crop((col * 256, row * 256, col * 256 + 256, row * 256 + 256))
+                        self.assertEqual(cell.getcolors(1), [(256 * 256, (231, 255, 255))], f"{stem}: 行 {row} 列 {col}")
 
     def test_stop_roof_player_color(self):
         """バス停・トラックの荷役所・路面電車の停留所の屋根の縁は会社の色1（docs/player-color.md）。8 向きの後ろの絵の全部にあり、前の絵には無い。バス停・路面電車の停留所の向き 8〜15 は手前の待合室なので、前の絵にあり後ろの絵には無い。道具の絵の屋根にもある（#1162）。"""
