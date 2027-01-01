@@ -91,6 +91,9 @@
 | 狭軌（`narrowgauge_track`） | `narrow_steam_loco` | 1900 | 1950 | 無し（1930 年からの `narrow_diesel_loco` が先に出ている） |
 | 狭軌（`narrowgauge_track`） | `narrow_passenger_coach`・`narrow_mixed_wagon`・`narrow_coal_wagon`・`narrow_log_wagon` | 1900 | なし | — |
 | 狭軌（`narrowgauge_track`） | `narrow_railcar`・`narrow_diesel_loco` | 1930 | なし | — |
+| 広軌（`maglev_track`） | `wide_steam_loco_1900` | 1900 | 1938 | `wide_diesel_loco` |
+| 広軌（`maglev_track`） | `wide_wooden_coach` | 1900 | 1961 | `wide_passenger_coach` |
+| 広軌（`maglev_track`） | `wide_mixed_wagon` | 1900 | なし | — |
 | 広軌（`maglev_track`） | `wide_railcar` | 1930 | 1961 | `wide_railcar_2` |
 | 広軌（`maglev_track`） | `wide_railcar_2` | 1953 | 1985 | 無し（機関車 + 客車が受ける） |
 | 広軌（`maglev_track`） | `wide_diesel_loco` | 1930 | 1968 | `wide_diesel_loco_2` |
@@ -294,11 +297,11 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 役 | 世代 1 | 世代 2 | 世代 3 | 近未来 |
 |---|---|---|---|---|
-| 蒸気機関車 | **蒸気機関車 1900–1938** | — | — | — |
+| 蒸気機関車 | `wide_steam_loco_1900` 1900–1938 | — | — | — |
 | ディーゼル機関車 | `wide_diesel_loco` 1930–1968 | `wide_diesel_loco_2` 1960–（→2003） | **ディーゼル 3 形 1995–2043** | **水素の機関車 2035–** |
 | 気動車 | `wide_railcar` 1930–1961 | `wide_railcar_2` 1953–1985 | — | — |
-| 客車 | **木造の客車 1900–1961** | `wide_passenger_coach` 1951–（→2011） | **二階建て客車 2003–** | — |
-| 混載（家具・加工食品） | `wide_mixed_wagon` 1930–（→1900 に早め、1993 に引退） | **二段積み貨車 1985–** | — | — |
+| 客車 | `wide_wooden_coach` 1900–1961 | `wide_passenger_coach` 1951–（→2011） | **二階建て客車 2003–** | — |
+| 混載（家具・加工食品） | `wide_mixed_wagon` 1900–（→1993 に引退） | **二段積み貨車 1985–** | — | — |
 | 石炭・鉄鉱石・穀物 | **石炭の貨車 1900–1988** | **大型ホッパ 1980–** | — | — |
 | 木材・板 | **木材の貨車 1900–** | — | — | — |
 | 原油・ガソリン | **タンク車 1921–** | — | — | — |
@@ -308,7 +311,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 - 済んだ物: 順 1 機関車・気動車・客車の世代 2（[#726](https://github.com/128-bit-net/pak256/issues/726)・[#733](https://github.com/128-bit-net/pak256/issues/733)）。順 3（専用の貨車・ダブルスタック）は上の表。順 2（電気機関車・高速の電車）は足さない（#811）。
 - 郵便の車両は足さない（郵便は標準軌と道路で運ぶ）。気動車は 1985 年で終え、機関車 + 客車が受ける（[#733](https://github.com/128-bit-net/pak256/issues/733)）。
 - **二段積み貨車と二階建て客車は背が高い。トンネルの口・橋の下・駅の屋根・車庫の口に収まるかを、形を決める前に見る。** 収まらなければ、低い床の貨車に 1 段、などに変える。
-- **車庫**: 今の `pak256_wide_rail_depot` は登場 1930 年で、現代の建物の絵（ガラス張りの屋根とアルミ色の枠）。線路は 1900 年からあるので、1900 年ごろの姿の車庫を 1 つ新しく足す。1900 年の組は、車両 6 両と車庫 1 つ。
+- **車庫**: 今の `pak256_wide_rail_depot` は登場 1930 年で、現代の建物の絵（ガラス張りの屋根とアルミ色の枠）。1900 年ごろの姿の車庫は、れんがとスレートの `pak256_wide_rail_depot_1900`（1900–1949。#1771）を足した。1900 年の組は、車両 6 両（うち貨車 4 両は後の PR）と車庫 1 つ。
 
 #### 値の見込み
 

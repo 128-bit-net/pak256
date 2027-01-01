@@ -76,7 +76,8 @@ class TestWideVehicles(RailChecks):
         pairs = {"pak256_wide_diesel_loco": "pak256_diesel_loco", "pak256_wide_railcar": "pak256_railcar",
                  "pak256_wide_mixed_wagon": "pak256_mixed_wagon",
                  "pak256_wide_diesel_loco_2": "pak256_diesel_loco_2", "pak256_wide_railcar_2": "pak256_railcar_2",
-                 "pak256_wide_passenger_coach": "pak256_passenger_coach_2"}
+                 "pak256_wide_passenger_coach": "pak256_passenger_coach_2",
+                 "pak256_wide_steam_loco_1900": "pak256_steam_loco_1900", "pak256_wide_wooden_coach": "pak256_passenger_coach"}
         for spec in self.mod.VEHICLES:
             other = std[pairs[spec["name"]]]
             ratio = spec["real_length_m"] / other["real_length_m"]

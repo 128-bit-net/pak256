@@ -493,6 +493,7 @@ class TestRailVehicles(RailChecks):
                  "pak256_electric_loco", "pak256_electric_loco_2",  # 電気機関車 2 形（#817）
                  "pak256_steam_loco", "pak256_steam_loco_1900",  # 蒸気機関車（#817・#1407）
                  "pak256_narrow_steam_loco", "pak256_narrow_passenger_coach",  # 狭軌の 1900 年の車両（#1742）
+                 "pak256_wide_steam_loco_1900", "pak256_wide_wooden_coach",  # 広軌の 1900 年の車両（#1771）
                  "pak256_mail_van",  # 郵便車（裾の帯が色1、車体が色2。#819）
                  "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon", "pak256_wide_mixed_wagon", "pak256_narrow_mixed_wagon",  # 貨車 5 形（側面が色1。#819）
                  "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon",  # 狭軌の石炭と木材の貨車（#826）

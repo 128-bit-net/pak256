@@ -30,6 +30,7 @@ REAL_LENGTH_M = 24.75
 WIDTH_M = 2.78
 HEIGHT_M = 4.4
 FLOOR_M = 1.1
+BOGIE_WIDTH_M = 2.4   # 台車の幅（側の枠の面は ±BOGIE_WIDTH_M / 2）
 L = V.length_units(REAL_LENGTH_M) * V.M_PER_UNIT
 HW = WIDTH_M / 2
 BW = HW - 0.055             # 客室の側面（窓の出 0.05m を足して決まりの幅に収める）
