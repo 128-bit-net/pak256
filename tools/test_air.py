@@ -149,7 +149,7 @@ class AirportTest(unittest.TestCase):
         for name in ("heliport_single",):
             with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
                 self.assertRegex(f.read(), r"(?m)^enables_ware: 1$", name)
-        for name in ("air_stop", "air_stop_large", "air_stop_large_busy"):   # 空港の停留所は貨物を受けない
+        for name in ("air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy"):   # 空港の停留所は貨物を受けない
             with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
                 self.assertNotIn("enables_ware", f.read(), name)
 
@@ -320,7 +320,7 @@ class AirportTest(unittest.TestCase):
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("heliport_single", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
+        for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("air_stop_no_tower", "stop", 5, 4), ("heliport_single", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", f"1,1,{layouts}"))
             self.assertEqual(list(t["backimage"]), list(range(layouts)))
@@ -433,7 +433,7 @@ class AirportTest(unittest.TestCase):
             return [(x, y) for y in range(cell.height) for x in range(cell.width)
                     if px[x, y][3] and px[x, y][:3] == lights._rgb(lights.GLOW_COLOR) and lights.level(px[x, y][3]) < lights.MIN_LEVEL]
 
-        for key in ("air_stop", "air_stop_large", "air_stop_large_busy", "air_floodlight", "air_paving"):
+        for key in ("air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy", "air_floodlight", "air_paving"):
             with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
                 sheet = im.convert("RGBA")
             for row in (0, 1):
@@ -450,7 +450,7 @@ class AirportTest(unittest.TestCase):
         with Image.open(os.path.join(OBJ, "airport", "apron", "apron.png")) as im:
             apron = [p != airport.CLEAR for p in zip(*[iter(im.convert("RGB").crop((0, 0, 256, 256)).tobytes())] * 3)]
         self.assertGreater(sum(apron), 16000)
-        for key, rows in (("air_stop", (0, 1)), ("air_floodlight", (0, 1)), ("air_paving", (0, 1)), ("air_tower", (0, 1)), ("air_depot", (0,))):   # 格納庫の舗装は後ろの絵（行 0。夏と冬で同じ）
+        for key, rows in (("air_stop", (0, 1)), ("air_stop_no_tower", (0, 1)), ("air_floodlight", (0, 1)), ("air_paving", (0, 1)), ("air_tower", (0, 1)), ("air_depot", (0,))):   # 格納庫の舗装は後ろの絵（行 0。夏と冬で同じ）
             im = self.building(key)
             for row in rows:
                 for layout in range(4):
@@ -460,7 +460,7 @@ class AirportTest(unittest.TestCase):
 
     def test_winter_has_snow_on_the_buildings_and_none_on_the_ground(self):
         """雪の絵は、屋根に雪が載り（夏より明るい画素が多い）、舗装は夏と同じ色（周りのエプロンに雪の絵が無いので、継ぎ目を出さない。#901）。"""
-        for key, summer, winter in (("air_stop", 0, 1), ("air_depot", 1, 3)):
+        for key, summer, winter in (("air_stop", 0, 1), ("air_stop_no_tower", 0, 1), ("air_depot", 1, 3)):
             im = self.building(key)
             for layout in range(4):
                 a, b = cell_of(im, summer, layout), cell_of(im, winter, layout)
@@ -468,7 +468,7 @@ class AirportTest(unittest.TestCase):
                 whiter = sum(1 for y in range(256) for x in range(256)
                              if airport.CLEAR not in (pa[x, y], pb[x, y]) and min(pb[x, y]) > 200 and min(pb[x, y]) - min(pa[x, y]) > 25)
                 self.assertGreater(whiter, 800, (key, layout))
-                if key == "air_stop":   # 建物と影から離れた舗装（つながる辺の逆の手前の側）
+                if key.startswith("air_stop"):   # 建物と影から離れた舗装（つながる辺の逆の手前の側）
                     for u, v in ((0.62, 0.62), (0.80, 0.60), (0.60, 0.80), (0.75, 0.75)):
                         p = point(u, v)
                         self.assertLessEqual(max(abs(m - n) for m, n in zip(pa[p], pb[p])), 6, (layout, u, v))
@@ -515,7 +515,7 @@ class AirportTest(unittest.TestCase):
 
     def test_company_colours_show_in_every_direction(self):
         """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く格納庫は、奥の妻の帯と看板。#901）。道具の絵にもある（#1162）。"""
-        for key, rows in (("air_stop", (0, 1)), ("air_depot", (1, 3))):
+        for key, rows in (("air_stop", (0, 1)), ("air_stop_no_tower", (0, 1)), ("air_depot", (1, 3))):
             im = self.building(key)
             for row in rows:
                 for layout in range(4):
@@ -524,7 +524,8 @@ class AirportTest(unittest.TestCase):
                         v = r << 16 | g << 8 | b
                         n[0] += c * (v in PLAYER1)
                         n[1] += c * (v in PLAYER2)
-                    self.assertGreater(n[0], 300, (key, row, layout))
+                    # 塔の無い駐機場は色1 が妻の看板だけ（#1692）
+                    self.assertGreater(n[0], 200 if key == "air_stop_no_tower" else 300, (key, row, layout))
                     self.assertGreater(n[1], 60, (key, row, layout))
             icon = {r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)}
             self.assertTrue(icon & PLAYER1 and icon & PLAYER2, key)
@@ -549,7 +550,7 @@ class AirportTest(unittest.TestCase):
             self.assertIn(o["name"], rows)
 
 
-LAYERED = ("air_floodlight", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_paving", "air_tower")
+LAYERED = ("air_floodlight", "air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_paving", "air_tower")
 
 
 def pink_pixels(sheet, layered):

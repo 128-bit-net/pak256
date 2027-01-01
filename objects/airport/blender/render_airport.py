@@ -57,6 +57,7 @@ FIELD_DEPOT = DEPOT + tuple(f"s{i}" for i in range(4)) + ("ref",)
 # 物 → (描く変種, 1 枚の絵の px)
 THINGS = {
     "air_stop": (STOP, CELL),
+    "air_stop_no_tower": (STOP, CELL),
     "air_depot": (DEPOT, CELL),
     "air_stop_large": (STOP, CELL),
     "air_stop_large_busy": (STOP, CELL),
@@ -70,11 +71,11 @@ THINGS = {
 }
 
 # 半透明の灯りを重ねる物（tools/lights.py）→ 細い灯り（inner の thin）。表の側は draw_airport.py の BUILDINGS・draw_airport_large.py の STOPS の lit
-LIT = {"air_stop": (), "air_stop_large": ("warm_dim", "lamp"), "air_stop_large_busy": ("warm_dim", "lamp"),
+LIT = {"air_stop": (), "air_stop_no_tower": (), "air_stop_large": ("warm_dim", "lamp"), "air_stop_large_busy": ("warm_dim", "lamp"),
        "heliport_single": ("warm", "lamp", "tail", "worklamp"),
        "air_floodlight": ("lamp",), "air_paving": (), "air_tower": ("tail",), "airfield_stop": ("warm",)}
 UNLIT = ("air_paving",)   # 灯りが無く、灯りのマスク（<変種>_light.png）を書かない物
-GLOW = ("air_stop", "air_stop_large", "air_stop_large_busy", "air_floodlight", "air_tower")   # 床の淡い光のマスク（<変種>_glow.png）を書く物
+GLOW = ("air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy", "air_floodlight", "air_tower")   # 床の淡い光のマスク（<変種>_glow.png）を書く物
 
 
 def draw(key, names, work, blender=None):
