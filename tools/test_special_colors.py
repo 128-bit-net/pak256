@@ -388,6 +388,10 @@ ALLOWED = {
     "objects/vehicle/rail/steel_wagon/steel_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 側ばりと両端の板の会社の色1（#1185）
     "objects/vehicle/rail/log_wagon/log_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 側板・妻板の会社の色1（側ばり・柱・杭は決まった色。#819・#1012）
     "objects/vehicle/rail/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 同上
+    "objects/vehicle/wide/coal_wagon/coal_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 広軌の貨車の会社の色1（#1771）
+    "objects/vehicle/wide/log_wagon/log_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 広軌の貨車の会社の色1（#1771）
+    "objects/vehicle/wide/oil_wagon/oil_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 広軌の貨車の会社の色1（#1771）
+    "objects/vehicle/wide/steel_wagon/steel_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 広軌の貨車の会社の色1（#1771）
     "objects/vehicle/wide/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 同上
     "objects/vehicle/wide/steam_loco_1900/steam_loco_1900.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 水槽・運転室の会社の色と、夜の前照灯・尾灯（#1771）
     "objects/vehicle/wide/wooden_coach/wooden_coach.png": (0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色と、夜の窓（#1771）

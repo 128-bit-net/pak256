@@ -130,13 +130,17 @@
   "pak256_mail_ship":{"label":"郵便船","way":"water","good":"Post","payload":220,"speed":30,"power":440,"gear":140,"weight":87,"runningcost":534,"cost":375280,"intro":1930,"retire":null},
   "pak256_push_tug":{"label":"押し船","way":"water","good":"None","payload":0,"speed":25,"power":1200,"gear":100,"weight":68,"runningcost":30,"cost":280231,"intro":1930,"retire":null},
   "pak256_tanker":{"label":"油槽船","way":"water","good":"Oel","payload":280,"speed":19,"power":3600,"gear":100,"weight":1020,"runningcost":1071,"cost":6083200,"intro":1930,"retire":null},
+  "pak256_wide_coal_wagon":{"label":"広軌の石炭の貨車","way":"maglev_track","good":"Kohle","payload":30,"speed":50,"power":0,"gear":100,"weight":16,"runningcost":12,"cost":630000,"intro":1900,"retire":null},
   "pak256_wide_diesel_loco":{"label":"広軌のディーゼル機関車","way":"maglev_track","good":"None","payload":0,"speed":90,"power":1250,"gear":100,"weight":110,"runningcost":220,"cost":32810000,"intro":1930,"retire":1968},
   "pak256_wide_diesel_loco_2":{"label":"広軌のディーゼル機関車 2 形","way":"maglev_track","good":"None","payload":0,"speed":120,"power":1494,"gear":100,"weight":126,"runningcost":161,"cost":29752000,"intro":1960,"retire":null},
+  "pak256_wide_log_wagon":{"label":"広軌の長物用の貨車","way":"maglev_track","good":"Holz","payload":18,"speed":50,"power":0,"gear":100,"weight":5,"runningcost":9,"cost":464400,"intro":1900,"retire":null},
   "pak256_wide_mixed_wagon":{"label":"広軌の混載貨車","way":"maglev_track","good":"Moebel","payload":30,"speed":90,"power":0,"gear":100,"weight":20,"runningcost":19,"cost":1798560,"intro":1900,"retire":null},
+  "pak256_wide_oil_wagon":{"label":"広軌の石油のタンク車","way":"maglev_track","good":"Oel","payload":23,"speed":70,"power":0,"gear":100,"weight":9,"runningcost":9,"cost":646200,"intro":1921,"retire":null},
   "pak256_wide_passenger_coach":{"label":"広軌の客車","way":"maglev_track","good":"Passagiere","payload":150,"speed":120,"power":0,"gear":100,"weight":43,"runningcost":90,"cost":13432320,"intro":1951,"retire":null},
   "pak256_wide_railcar":{"label":"広軌の気動車","way":"maglev_track","good":"Passagiere","payload":78,"speed":60,"power":226,"gear":110,"weight":29,"runningcost":125,"cost":8042400,"intro":1930,"retire":1961},
   "pak256_wide_railcar_2":{"label":"広軌の気動車 2 形","way":"maglev_track","good":"Passagiere","payload":84,"speed":100,"power":500,"gear":116,"weight":50,"runningcost":165,"cost":20695680,"intro":1953,"retire":1985},
   "pak256_wide_steam_loco_1900":{"label":"広軌のタンク式蒸気機関車","way":"maglev_track","good":"None","payload":0,"speed":55,"power":488,"gear":85,"weight":60,"runningcost":138,"cost":6434000,"intro":1900,"retire":1938},
+  "pak256_wide_steel_wagon":{"label":"広軌の鋼材の貨車","way":"maglev_track","good":"Stahl","payload":46,"speed":70,"power":0,"gear":100,"weight":10,"runningcost":12,"cost":882000,"intro":1900,"retire":null},
   "pak256_wide_wooden_coach":{"label":"広軌の木造の客車","way":"maglev_track","good":"Passagiere","payload":66,"speed":115,"power":0,"gear":100,"weight":30,"runningcost":44,"cost":5343840,"intro":1900,"retire":1961}
  },
  "templates":[
@@ -273,12 +277,24 @@
   {"id":"pak256_wide_diesel_loco+pak256_wide_wooden_coach","label":"広軌のディーゼル機関車 + 広軌の木造の客車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco",1],["pak256_wide_wooden_coach",4]],"intro":1930,"retire":1968},
   {"id":"pak256_wide_diesel_loco+pak256_wide_passenger_coach","label":"広軌のディーゼル機関車 + 広軌の客車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco",1],["pak256_wide_passenger_coach",4]],"intro":1951,"retire":1968},
   {"id":"pak256_wide_diesel_loco+pak256_wide_mixed_wagon","label":"広軌のディーゼル機関車 + 広軌の混載貨車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco",1],["pak256_wide_mixed_wagon",4]],"intro":1930,"retire":1968},
+  {"id":"pak256_wide_diesel_loco+pak256_wide_coal_wagon","label":"広軌のディーゼル機関車 + 広軌の石炭の貨車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco",1],["pak256_wide_coal_wagon",4]],"intro":1930,"retire":1968},
+  {"id":"pak256_wide_diesel_loco+pak256_wide_log_wagon","label":"広軌のディーゼル機関車 + 広軌の長物用の貨車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco",1],["pak256_wide_log_wagon",4]],"intro":1930,"retire":1968},
+  {"id":"pak256_wide_diesel_loco+pak256_wide_oil_wagon","label":"広軌のディーゼル機関車 + 広軌の石油のタンク車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco",1],["pak256_wide_oil_wagon",4]],"intro":1930,"retire":1968},
+  {"id":"pak256_wide_diesel_loco+pak256_wide_steel_wagon","label":"広軌のディーゼル機関車 + 広軌の鋼材の貨車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco",1],["pak256_wide_steel_wagon",4]],"intro":1930,"retire":1968},
   {"id":"pak256_wide_diesel_loco_2+pak256_wide_wooden_coach","label":"広軌のディーゼル機関車 2 形 + 広軌の木造の客車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco_2",1],["pak256_wide_wooden_coach",4]],"intro":1960,"retire":null},
   {"id":"pak256_wide_diesel_loco_2+pak256_wide_passenger_coach","label":"広軌のディーゼル機関車 2 形 + 広軌の客車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco_2",1],["pak256_wide_passenger_coach",4]],"intro":1960,"retire":null},
   {"id":"pak256_wide_diesel_loco_2+pak256_wide_mixed_wagon","label":"広軌のディーゼル機関車 2 形 + 広軌の混載貨車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco_2",1],["pak256_wide_mixed_wagon",4]],"intro":1960,"retire":null},
+  {"id":"pak256_wide_diesel_loco_2+pak256_wide_coal_wagon","label":"広軌のディーゼル機関車 2 形 + 広軌の石炭の貨車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco_2",1],["pak256_wide_coal_wagon",4]],"intro":1960,"retire":null},
+  {"id":"pak256_wide_diesel_loco_2+pak256_wide_log_wagon","label":"広軌のディーゼル機関車 2 形 + 広軌の長物用の貨車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco_2",1],["pak256_wide_log_wagon",4]],"intro":1960,"retire":null},
+  {"id":"pak256_wide_diesel_loco_2+pak256_wide_oil_wagon","label":"広軌のディーゼル機関車 2 形 + 広軌の石油のタンク車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco_2",1],["pak256_wide_oil_wagon",4]],"intro":1960,"retire":null},
+  {"id":"pak256_wide_diesel_loco_2+pak256_wide_steel_wagon","label":"広軌のディーゼル機関車 2 形 + 広軌の鋼材の貨車 ×4","way":"maglev_track","groups":[["pak256_wide_diesel_loco_2",1],["pak256_wide_steel_wagon",4]],"intro":1960,"retire":null},
   {"id":"pak256_wide_railcar","label":"広軌の気動車","way":"maglev_track","groups":[["pak256_wide_railcar",1]],"intro":1930,"retire":1961},
   {"id":"pak256_wide_railcar_2","label":"広軌の気動車 2 形","way":"maglev_track","groups":[["pak256_wide_railcar_2",1]],"intro":1953,"retire":1985},
   {"id":"pak256_wide_steam_loco_1900+pak256_wide_wooden_coach","label":"広軌のタンク式蒸気機関車 + 広軌の木造の客車 ×4","way":"maglev_track","groups":[["pak256_wide_steam_loco_1900",1],["pak256_wide_wooden_coach",4]],"intro":1900,"retire":1938},
-  {"id":"pak256_wide_steam_loco_1900+pak256_wide_mixed_wagon","label":"広軌のタンク式蒸気機関車 + 広軌の混載貨車 ×4","way":"maglev_track","groups":[["pak256_wide_steam_loco_1900",1],["pak256_wide_mixed_wagon",4]],"intro":1900,"retire":1938}
+  {"id":"pak256_wide_steam_loco_1900+pak256_wide_mixed_wagon","label":"広軌のタンク式蒸気機関車 + 広軌の混載貨車 ×4","way":"maglev_track","groups":[["pak256_wide_steam_loco_1900",1],["pak256_wide_mixed_wagon",4]],"intro":1900,"retire":1938},
+  {"id":"pak256_wide_steam_loco_1900+pak256_wide_coal_wagon","label":"広軌のタンク式蒸気機関車 + 広軌の石炭の貨車 ×4","way":"maglev_track","groups":[["pak256_wide_steam_loco_1900",1],["pak256_wide_coal_wagon",4]],"intro":1900,"retire":1938},
+  {"id":"pak256_wide_steam_loco_1900+pak256_wide_log_wagon","label":"広軌のタンク式蒸気機関車 + 広軌の長物用の貨車 ×4","way":"maglev_track","groups":[["pak256_wide_steam_loco_1900",1],["pak256_wide_log_wagon",4]],"intro":1900,"retire":1938},
+  {"id":"pak256_wide_steam_loco_1900+pak256_wide_oil_wagon","label":"広軌のタンク式蒸気機関車 + 広軌の石油のタンク車 ×4","way":"maglev_track","groups":[["pak256_wide_steam_loco_1900",1],["pak256_wide_oil_wagon",4]],"intro":1921,"retire":1938},
+  {"id":"pak256_wide_steam_loco_1900+pak256_wide_steel_wagon","label":"広軌のタンク式蒸気機関車 + 広軌の鋼材の貨車 ×4","way":"maglev_track","groups":[["pak256_wide_steam_loco_1900",1],["pak256_wide_steel_wagon",4]],"intro":1900,"retire":1938}
  ]
 }

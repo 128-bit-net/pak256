@@ -1259,6 +1259,14 @@ pak256_wide_passenger_coach
 広軌の客車
 pak256_wide_mixed_wagon
 広軌の混載貨車
+pak256_wide_coal_wagon
+広軌の石炭の貨車
+pak256_wide_log_wagon
+広軌の長物用の貨車
+pak256_wide_oil_wagon
+広軌の石油のタンク車
+pak256_wide_steel_wagon
+広軌の鋼材の貨車
 Passagiere
 旅客
 Post
