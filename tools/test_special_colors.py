@@ -253,6 +253,10 @@ ALLOWED = {
     "objects/station/station_houses/station_house_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC1B1D1, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 庇と屋根の縁の会社の色1・名板の色2、窓・時計の夜の灯り（#1086）
     "objects/station/station_houses/station_shelter.png": (0x4D4D4D, 0x57656F),  # 中の灯りの夜の色（#1489）
     # 階段のカーソルの 0x9B9B9B はシートに無く、地面の印と重ねるときに出る数画素
+    "objects/station/station_stairs/monorail_station_stairs_beam.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/monorail_station_stairs_beam_cursor.png": (0x9B9B9B, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/monorail_station_stairs_deck.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/monorail_station_stairs_deck_cursor.png": (0x9B9B9B, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
     "objects/station/station_stairs/station_stairs.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
     "objects/station/station_stairs/station_stairs_cursor.png": (0x9B9B9B, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
     "objects/station/station_stairs/station_stairs_old.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）

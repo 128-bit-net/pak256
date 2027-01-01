@@ -1066,7 +1066,7 @@ class LevelTest(unittest.TestCase):
               **{p + "train_station_bridge_side": 2 for p in ("", "narrow_", "wide_")},  # 片側ホームの跨線橋の駅（#1505）
               **{p + k: 2 for p in ("", "narrow_", "wide_") for k in ("train_station_wood", "freight_station_brick")},  # 1900 年ごろの駅（#1520）。今の駅と同じ
               "station_house_small": 2, "station_house_large": 8, "station_shelter": 1,
-              "station_stairs": 1, "station_stairs_old": 1, "station_stairs_elevator": 2,
+              "monorail_station_stairs_beam": 1, "monorail_station_stairs_deck": 1, "station_stairs": 1, "station_stairs_old": 1, "station_stairs_elevator": 2,
               **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")},
               **{"cargo_yard" + k: 1 for k in CARGO_YARDS},
               **{"seawall" + k: 1 for k in SEAWALLS}}
@@ -1164,9 +1164,11 @@ class StationHouseTest(unittest.TestCase):
 class StationStairsTest(unittest.TestCase):
     """高架の駅の階段（#1693）の表とシート。表の値は station_stairs/draw_stairs.py。"""
 
-    MODELS = {"station_stairs": "stairs_roof", "station_stairs_old": "stairs_brick", "station_stairs_elevator": "stairs_lift"}
+    MODELS = {"monorail_station_stairs_beam": "stairs_low", "monorail_station_stairs_deck": "stairs_roof", "station_stairs": "stairs_roof", "station_stairs_old": "stairs_brick", "station_stairs_elevator": "stairs_lift"}
     # 名前: (waytype, 郵便, 登場, 引退, 通路の種類)。draw_stairs.py の表と比べず、ここに直に書く
     EXPECTED = {
+        "monorail_station_stairs_beam": ("monorail_track", False, 1930, None, "low"),
+        "monorail_station_stairs_deck": ("monorail_track", False, 1930, None, "mono"),
         "station_stairs": ("track", True, 1950, None, "std"),
         "station_stairs_old": ("track", True, 1900, 1950, "std"),
         "station_stairs_elevator": ("track", True, 1990, None, "std"),
@@ -1218,8 +1220,18 @@ class StationStairsTest(unittest.TestCase):
         layout = self.module("stairs_layout")
         self.assertEqual({k: v["rail"] for k, v in layout.STAIRS.items()}, {k: v[4] for k, v in self.EXPECTED.items()})
         self.assertEqual({k: v["model"] for k, v in layout.STAIRS.items()}, self.MODELS)
-        # 渡りの床は、高架の床 10.78m にホームの床の高さ 0.9m を足した高さ
-        self.assertEqual({k: round(v["floor"], 2) for k, v in layout.RAILS.items()}, {"std": 11.68})
+        # 渡りの床は、高架の床 10.78m にホームの床の高さ（標準軌 0.9m・モノレール 2.4m）を足した高さ。線路の側（low）は桁の下をくぐる
+        self.assertEqual({k: round(v["floor"], 2) for k, v in layout.RAILS.items()}, {"std": 11.68, "mono": 13.18, "low": 5.20})
+        spec = importlib.util.spec_from_file_location("monorail_layout", os.path.join(ROOT, "objects", "station", "monorail_stops", "layout.py"))
+        mono = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mono)
+        self.assertEqual(layout.BEAM, (mono.BEAM_W / 2, mono.GIRDER_BOTTOM_M))
+        # 屋根の厚み 0.30m（blender/stairs_roof.py の t）まで含めて、桁の下面より低い
+        self.assertLess(layout.RAILS["low"]["floor"] + layout.HEAD + 0.30, layout.BEAM[1])
+        # ホームの側の通路は、ホームの外の縁で終わる
+        self.assertAlmostEqual(layout.TILE + layout.RAILS["mono"]["end"], mono.PLATFORM_C[1], places=1)
+        self.assertEqual([(o["walk"], o["end"], o["flip"]) for o in layout.LOW],
+                         [(8.8, -34.6, True), (8.8, -34.6, False), (3.9, -29.5, True), (3.9, -29.5, False)])
 
     def test_listed_in_docs(self):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
