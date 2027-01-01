@@ -71,10 +71,8 @@ pak256_airport_terminal_wing
 Airport Terminal (Wing)
 pak256_airport_terminal_pier
 Airport Terminal (Pier)
-pak256_airport_terminal_end_left
-Airport Terminal Forecourt End (Left)
-pak256_airport_terminal_end_right
-Airport Terminal Forecourt End (Right)
+pak256_airport_terminal_plaza
+Airport Terminal (Plaza)
 pak256_townhall
 Town Hall
 pak256_townhall_2

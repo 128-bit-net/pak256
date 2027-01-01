@@ -15,11 +15,10 @@ NOTES = {
     "air_terminal": "空港のターミナルの本館（2×1）。中央が吹き抜けのホール（高さ 13m）、両脇は 2 階建て",
     "air_terminal_wing": "空港のターミナルのウイング（1×1）。本館の横へ続けて、好きな形に並べる",
     "air_terminal_pier": "空港のターミナルの両側の搭乗棟（1×1）。両側が駐機場の側。駐機場の列の間へ突き出して並べる",
-    "air_terminal_end_left": "ターミナルの車寄せの端（左）（1×1。建物は無い。#1692）。道の側から建物を見て左の端に置き、車寄せと歩道を丸く閉じる",
-    "air_terminal_end_right": "ターミナルの車寄せの端（右）（1×1。建物は無い。#1692）。道の側から建物を見て右の端に置き、車寄せと歩道を丸く閉じる",
+    "air_terminal_plaza": "空港のターミナル（前の広場）（1×1。建物は無い。#1692・#1778）。本館・ウイングの前の歩道と庭の広場。並びの左右の端に置く",
 }
-# 端の部品の値は、舗装の升（pak256_airport_paving）に合わせる（建物の無い付属の建物）
-VALUES = {k: (1, 1950) for k in ("air_terminal_end_left", "air_terminal_end_right")}
+# 広場の値は、舗装の升（pak256_airport_paving）に合わせる（建物の無い付属の建物）
+VALUES = {k: (1, 1950) for k in ("air_terminal_plaza",)}
 
 
 def images(key, row):

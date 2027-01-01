@@ -604,7 +604,7 @@ class BuildingGreyTest(unittest.TestCase):
         緑が青より 2 段上にならない（黄緑のまだら。#901）。灯りの層に覆われた画素は、打ち消しのずれがあるので 1% まで（今の絵は 0.2% まで）。"""
         for name in [f"{k}/{k}" for k in LAYERED] + ["air_depot/air_depot", "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights",
                                                      "terminal/air_terminal", "terminal/air_terminal_wing", "terminal/air_terminal_pier",
-                                                     "terminal/air_terminal_end_left", "terminal/air_terminal_end_right"]:
+                                                     "terminal/air_terminal_plaza"]:
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 sheet = im.convert("RGBA")
             pink, bad, total = pink_pixels(sheet, name.split("/")[-1] in LAYERED)

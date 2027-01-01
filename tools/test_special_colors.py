@@ -152,10 +152,8 @@ ALLOWED = {
     "objects/airport/terminal/air_terminal_wing.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 本館と同じ（#1450）
     "objects/airport/terminal/air_terminal_pier.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3),  # 荷物の庇の縁の会社の色1、窓の夜の灯り（#1468）
     "objects/airport/terminal/air_terminal_pier_cursor.png": (0x7497BD, 0x88ABD3),  # 同上（道具の絵）
-    "objects/airport/terminal/air_terminal_end_left.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
-    "objects/airport/terminal/air_terminal_end_left_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
-    "objects/airport/terminal/air_terminal_end_right.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
-    "objects/airport/terminal/air_terminal_end_right_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
+    "objects/airport/terminal/air_terminal_plaza.png": (0x4D4D4D, 0xC9C9C9),  # 前の広場の街灯と床の光（#1692）
+    "objects/airport/terminal/air_terminal_plaza_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
     "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
     "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
     "objects/gui/cursor_marked.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x9CBEE9),  # 目印の看板の板（持ち主の会社の色）

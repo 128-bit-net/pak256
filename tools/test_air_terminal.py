@@ -117,28 +117,28 @@ class SeamTest(unittest.TestCase):
                 self.assertLessEqual(len(marks), ALLOW, marks[:5])
 
 
-class EndPieceTest(unittest.TestCase):
-    """車寄せの端（左・右。#1692）: 値は舗装の升と同じで、左右は別の絵。"""
+class PlazaTest(unittest.TestCase):
+    """前の広場（#1692・#1778）: 値は舗装の升と同じで、本館・ウイングの前は車道の絵でなく歩道。"""
 
     def test_values_are_those_of_paving(self):
         with open(os.path.join(ROOT, "objects", "airport", "air_paving", "air_paving.yaml"), encoding="utf-8") as f:
             paving = yaml.safe_load(f)
-        for side in ("left", "right"):
-            with open(os.path.join(HERE, f"air_terminal_end_{side}.yaml"), encoding="utf-8") as f:
-                end = yaml.safe_load(f)
-            for k in ("level", "intro_year", "enables_pax", "enables_post", "waytype", "type", "noinfo", "needs_ground"):
-                self.assertEqual(end[k], paving[k], (side, k))
+        with open(os.path.join(HERE, "air_terminal_plaza.yaml"), encoding="utf-8") as f:
+            plaza = yaml.safe_load(f)
+        for k in ("level", "intro_year", "enables_pax", "enables_post", "waytype", "type", "noinfo", "needs_ground"):
+            self.assertEqual(plaza[k], paving[k], k)
 
-    def test_arrow_points_out_from_the_wing(self):
-        """車道の矢印（白）は、表が南の向き 2 では、ウイングの側に寄る。左端（西の端。ウイングは右）は右端より右。左右の絵を入れ替えると落ちる。"""
-        xs = {}
-        for side in ("left", "right"):
-            with Image.open(os.path.join(HERE, f"air_terminal_end_{side}.png")) as im:
-                cell = im.convert("RGBA").crop((2 * CELL, 0, 3 * CELL, CELL))
-            px = cell.load()
-            white = [x for y in range(CELL) for x in range(CELL) if px[x, y][3] and min(px[x, y][:3]) > 190]
-            xs[side] = statistics.median(white)
-        self.assertGreater(xs["left"], xs["right"] + 32)
+    def test_no_carriageway_in_front(self):
+        """表が南の向き 2 のウイングと広場で、前の車道があった帯が、舗装の灰色（明るさ 85〜134）の一面でない。
+
+        車道の絵では帯の画素の 7〜8 割がこの明るさで、歩道の絵では 4 割以下（舗装・植え込み・影が混じる）。
+        """
+        for key in (WING, "air_terminal_plaza"):
+            with Image.open(os.path.join(HERE, f"{key}.png")) as im:
+                light = im.convert("RGB").crop((2 * CELL, 0, 3 * CELL, CELL)).convert("L").load()
+            band = [light[x, 178 + (x - 30) // 2 + d] for x in range(30, 110) for d in range(-1, 14)]
+            road = sum(1 for v in band if 85 <= v < 135) / len(band)
+            self.assertLess(road, 0.6, key)
 
 
 if __name__ == "__main__":
