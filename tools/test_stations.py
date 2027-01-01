@@ -1144,6 +1144,7 @@ class StationHouseTest(unittest.TestCase):
 class StationStairsTest(unittest.TestCase):
     """高架の駅の階段（#1693）の表とシート。表の値は station_stairs/draw_stairs.py。"""
 
+    MODELS = {"station_stairs": "stairs_roof", "station_stairs_old": "stairs_brick", "station_stairs_elevator": "stairs_lift"}
     # 名前: (waytype, 郵便, 登場, 引退, 通路の種類)。draw_stairs.py の表と比べず、ここに直に書く
     EXPECTED = {
         "station_stairs": ("track", True, 1950, None, "std"),
@@ -1196,6 +1197,7 @@ class StationStairsTest(unittest.TestCase):
     def test_layout(self):
         layout = self.module("stairs_layout")
         self.assertEqual({k: v["rail"] for k, v in layout.STAIRS.items()}, {k: v[4] for k, v in self.EXPECTED.items()})
+        self.assertEqual({k: v["model"] for k, v in layout.STAIRS.items()}, self.MODELS)
         # 渡りの床は、高架の床 10.78m にホームの床の高さ 0.9m を足した高さ
         self.assertEqual({k: round(v["floor"], 2) for k, v in layout.RAILS.items()}, {"std": 11.68})
 
