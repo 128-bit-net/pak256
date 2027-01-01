@@ -353,7 +353,7 @@
 
 夜の灯り（[#964](https://github.com/128-bit-net/pak256/issues/964)）の置き方と画像は [記録](records/2026-12-23_airport-night-lights.md)。
 
-駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`heliport_single.py`（部品は `heliport_parts.py`）・`air_depot.py`・`air_stop_large.py`・`air_floodlight.py`・`air_paving.py`・`air_tower.py`・`hangar_3x3.py`・`airfield_stop.py`・`airfield_depot.py`（部品は `parts_airfield.py`。地面は `../grass_field.py`）、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
+駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`air_stop_no_tower.py`（塔を外した呼び出し）・`heliport_single.py`（部品は `heliport_parts.py`）・`air_depot.py`・`air_stop_large.py`・`air_floodlight.py`・`air_paving.py`・`air_tower.py`・`hangar_3x3.py`・`airfield_stop.py`・`airfield_depot.py`（部品は `parts_airfield.py`。地面は `../grass_field.py`）、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
 
 | 物 | 形 | 会社の色1 | 会社の色2 | 上端 |
 |---|---|---|---|---|

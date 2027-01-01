@@ -308,7 +308,7 @@ BUILDINGS = {
     "air_stop_no_tower": dict(
         name="pak256_airport_no_tower", front=False, lit=True,
         dat=["type: stop", "waytype: air", "enables_pax: 1", "enables_post: 1", "level: 2", "intro_year: 1930", "noinfo: 1",
-             "height_clearance: 1  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）"],
+             "height_clearance: 0  # 上に空けておく段数。絵の上の端から数えた値（本体の式。32px で 1 段。#1463）。塔が無いので 0"],
         note="空港の駅の、管制塔の無い姿（#1692）。並べても塔が増えないので、管制塔と組む。値・向きは pak256_airport と同じ",
     ),
     "heliport_single": dict(

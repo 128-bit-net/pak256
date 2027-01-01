@@ -8,7 +8,7 @@
     python -X utf8 objects/airport/blender/render_airport.py hangar_3x3 --assemble # 描かずに、途中の絵からシートを組む
 
 シート（1 升 = 256px。列は向き 0〜3 = 誘導路が南・東・北・西）:
-- air_stop・air_stop_large・air_floodlight・air_paving・air_tower: 行 0 = 夏、1 = 雪、2 = 道具の絵（0 列）。飛行機の上に描く物は無いので、後ろの絵だけ。
+- air_stop・air_stop_no_tower・air_stop_large・air_floodlight・air_paving・air_tower: 行 0 = 夏、1 = 雪、2 = 道具の絵（0 列）。飛行機の上に描く物は無いので、後ろの絵だけ。
   夜の灯りのある物（LIT）は、行 3 = 灯り（夏。後ろの絵のすぐ上に重ねる）、4 = 灯り（雪）が足り、シートは RGBA（#964）。駐機場と照明塔の床の淡い光も同じ行（#1449）。管制塔の床の光は入口の前だけ（#1451）。
   air_paving は灯りが無いので、行 3・4 は空（表は指さない）。
   前の絵のある物（格納庫）の灯りは、窓の画素の置き換えなので、行は増えない。

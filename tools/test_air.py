@@ -337,7 +337,7 @@ class AirportTest(unittest.TestCase):
             im = self.building(key)
             self.assertEqual(im.size, (256 * 4, 256 * rows))
             check_references(self, key, t, im)
-            if key.startswith("heliport"):   # 上に空ける段数は、昼の絵（夏と雪）の上端から本体の式で出る値（#1463）
+            if key.startswith("heliport") or key == "air_stop_no_tower":   # 上に空ける段数は、昼の絵（夏と雪）の上端から本体の式で出る値（#1463）
                 with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as raw:
                     alpha = raw.convert("RGBA").getchannel("A")
                 tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(layouts)]
@@ -366,21 +366,29 @@ class AirportTest(unittest.TestCase):
             self.assertTrue({r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)} & PLAYER1, key)
         self.assertEqual(table("airfield_stop", "airfield_stop")["retire_year"], table("air_stop", "air_stop")["intro_year"])
 
+    def test_stop_without_tower_has_the_same_values(self):
+        """塔の無い駐機場は、名前・絵・空ける段数のほかは空港の駅と同じ表（値・向き・年代。#1692）。"""
+        def values(key):
+            t = table(key, key)
+            return {k: v for k, v in t.items() if k not in ("name", "icon", "cursor", "backimage", "height_clearance")}
+        self.assertEqual(values("air_stop_no_tower"), values("air_stop"))
+
     def test_stop_night_lights(self):
         """駅の夜の灯りは、後ろの絵の高さ 1 に置いて 256px 下げる（飛行機より先に描かれ、駐機中の機体に透けない。#964）。
         4 つの向きと雪の全部にあり、自分の絵の上だけにある。空けておく段数は、2 枚目で増えないように表で止める。"""
-        t = table("air_stop", "air_stop")
-        self.assertEqual(t["height_clearance"], 1)   # 本体の決め方（一番上の行の高さ 32px ごとに 1 段）で、昼の絵から出る値
-        with Image.open(os.path.join(OBJ, "airport", "air_stop", "air_stop.png")) as im:
-            alpha = im.convert("RGBA").getchannel("A")
-        tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
-        self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 32)
-        for i, layout in t["backimage"].items():
-            self.assertEqual(layout[0][0][1][0], {s: f"air_stop.{4 if s == 1 else 3}.{i},0,256" for s in range(2)})
-            for row in (0, 1):
-                under, light = (list(cell_of(alpha, r, i).tobytes()) for r in (row, row + 3))
-                self.assertGreater(sum(1 for a in light if a), 500, (i, row))
-                self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
+        for key, clearance in (("air_stop", 1), ("air_stop_no_tower", 0)):
+            t = table(key, key)
+            self.assertEqual(t["height_clearance"], clearance)   # 本体の決め方（一番上の行の高さ 32px ごとに 1 段）で、昼の絵から出る値
+            with Image.open(os.path.join(OBJ, "airport", key, f"{key}.png")) as im:
+                alpha = im.convert("RGBA").getchannel("A")
+            tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
+            self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 32)
+            for i, layout in t["backimage"].items():
+                self.assertEqual(layout[0][0][1][0], {s: f"{key}.{4 if s == 1 else 3}.{i},0,256" for s in range(2)})
+                for row in (0, 1):
+                    under, light = (list(cell_of(alpha, r, i).tobytes()) for r in (row, row + 3))
+                    self.assertGreater(sum(1 for a in light if a), 500, (i, row))
+                    self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
 
     def test_floodlight_and_paving(self):
         """照明塔と舗装の升は、飛行機の駅の付属の建物で 1950 年から（#1449）。4 つの向きがあり、表の引くセルに絵がある。"""
