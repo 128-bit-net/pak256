@@ -97,13 +97,17 @@
 | 狭軌（`narrowgauge_track`） | `narrow_railcar`・`narrow_diesel_loco` | 1930 | なし | — |
 | 広軌（`maglev_track`） | `wide_steam_loco_1900` | 1900 | 1938 | `wide_diesel_loco` |
 | 広軌（`maglev_track`） | `wide_wooden_coach` | 1900 | 1961 | `wide_passenger_coach` |
-| 広軌（`maglev_track`） | `wide_mixed_wagon`・`wide_coal_wagon`・`wide_log_wagon`・`wide_steel_wagon` | 1900 | なし | — |
+| 広軌（`maglev_track`） | `wide_mixed_wagon` | 1900 | 1993 | `wide_double_stack_wagon` |
+| 広軌（`maglev_track`） | `wide_coal_wagon` | 1900 | 1988 | `wide_hopper_wagon` |
+| 広軌（`maglev_track`） | `wide_log_wagon`・`wide_steel_wagon` | 1900 | なし | — |
 | 広軌（`maglev_track`） | `wide_oil_wagon` | 1921 | なし | — |
 | 広軌（`maglev_track`） | `wide_railcar` | 1930 | 1961 | `wide_railcar_2` |
 | 広軌（`maglev_track`） | `wide_railcar_2` | 1953 | 1985 | 無し（機関車 + 客車が受ける） |
 | 広軌（`maglev_track`） | `wide_diesel_loco` | 1930 | 1968 | `wide_diesel_loco_2` |
-| 広軌（`maglev_track`） | `wide_diesel_loco_2` | 1960 | なし | — |
-| 広軌（`maglev_track`） | `wide_passenger_coach` | 1951 | なし | — |
+| 広軌（`maglev_track`） | `wide_diesel_loco_2` | 1960 | 2003 | `wide_diesel_loco_1995` |
+| 広軌（`maglev_track`） | `wide_passenger_coach` | 1951 | 2011 | `wide_double_deck_coach` |
+| 広軌（`maglev_track`） | `wide_diesel_loco_1995`・`wide_double_deck_coach` | 1995・2003 | なし | — |
+| 広軌（`maglev_track`） | `wide_hopper_wagon`・`wide_double_stack_wagon` | 1980・1985 | なし | — |
 
 - 「後継」が「—」の車両は、引退年が無いか、後継をまだ足していない。
 - この方針を立てた時点（2026-12-19）の車両は、世代 1 だけだった。
@@ -302,11 +306,11 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 役 | 世代 1 | 世代 2 | 世代 3 | 近未来 |
 |---|---|---|---|---|
 | 蒸気機関車 | `wide_steam_loco_1900` 1900–1938 | — | — | — |
-| ディーゼル機関車 | `wide_diesel_loco` 1930–1968 | `wide_diesel_loco_2` 1960–（→2003） | **ディーゼル 3 形 1995–2043** | **水素の機関車 2035–** |
+| ディーゼル機関車 | `wide_diesel_loco` 1930–1968 | `wide_diesel_loco_2` 1960–2003 | `wide_diesel_loco_1995` 1995–（→2043） | **水素の機関車 2035–** |
 | 気動車 | `wide_railcar` 1930–1961 | `wide_railcar_2` 1953–1985 | — | — |
-| 客車 | `wide_wooden_coach` 1900–1961 | `wide_passenger_coach` 1951–（→2011） | **二階建て客車 2003–** | — |
-| 混載（家具・加工食品） | `wide_mixed_wagon` 1900–（→1993 に引退） | **二段積み貨車 1985–** | — | — |
-| 石炭・鉄鉱石・穀物 | `wide_coal_wagon` 1900–（→1988 に引退） | **大型ホッパ 1980–** | — | — |
+| 客車 | `wide_wooden_coach` 1900–1961 | `wide_passenger_coach` 1951–2011 | `wide_double_deck_coach` 2003– | — |
+| 混載（家具・加工食品） | `wide_mixed_wagon` 1900–1993 | `wide_double_stack_wagon` 1985– | — | — |
+| 石炭・鉄鉱石・穀物 | `wide_coal_wagon` 1900–1988 | `wide_hopper_wagon` 1980– | — | — |
 | 木材・板 | `wide_log_wagon` 1900– | — | — | — |
 | 原油・ガソリン | `wide_oil_wagon` 1921– | — | — | — |
 | 鋼材 | `wide_steel_wagon` 1900– | — | — | — |
@@ -314,7 +318,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 - 済んだ物: 順 1 機関車・気動車・客車の世代 2（[#726](https://github.com/128-bit-net/pak256/issues/726)・[#733](https://github.com/128-bit-net/pak256/issues/733)）。順 3（専用の貨車・ダブルスタック）は上の表（広軌の 1900 年の専用の貨車 4 形は済み。#1771）。順 2（電気機関車・高速の電車）は足さない（#811）。
 - 郵便の車両は足さない（郵便は標準軌と道路で運ぶ）。気動車は 1985 年で終え、機関車 + 客車が受ける（[#733](https://github.com/128-bit-net/pak256/issues/733)）。
-- **二段積み貨車と二階建て客車は背が高い。トンネルの口・橋の下・駅の屋根・車庫の口に収まるかを、形を決める前に見る。** 収まらなければ、低い床の貨車に 1 段、などに変える。
+- 二段積み貨車と二階建て客車は背が高い。高さの上限は広軌の架線のトロリ線（レールから描いて 6.0m = 実物 5.0m。車庫の口 7.6・トンネルの口 8.0・駅の車両の空間 7.1・道路の橋の下 9.18 より低い）で、どちらも実物 5.0m にした。
 - **車庫**: 今の `pak256_wide_rail_depot` は登場 1930 年で、現代の建物の絵（ガラス張りの屋根とアルミ色の枠）。1900 年ごろの姿の車庫は、れんがとスレートの `pak256_wide_rail_depot_1900`（1900–1949。#1771）を足した。1900 年の組は、車両 6 両（機関車・客車の 2 両と貨車 4 両）と車庫 1 つ。
 
 #### 値の見込み
@@ -377,7 +381,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 順 | 道の種類 | 区切り（数） | 足す数の合計 |
 |---|---|---|---|
-| 1 | 広軌 | ① 1900 年の組（車両 6 と車庫 1）→ ② 1980 年より後（大型ホッパ・二段積み・ディーゼル 3 形・二階建て客車の 4）→ ③ 近未来（水素の 1） | 車両 11 と車庫 1 |
+| 1 | 広軌 | ① 1900 年の組（車両 6 と車庫 1。済み）→ ② 1980 年より後（大型ホッパ・二段積み・ディーゼル 3 形・二階建て客車の 4。済み）→ ③ 近未来（水素の 1） | 車両 11 と車庫 1 |
 | 2 | 道路 | ① 旅客と郵便（低床バス・郵便バン・電気バスの 3）→ ② 共通の車台のトラック（石炭・木材・家具の 3）→ ③ 鋼材とタンク（2）→ ④ 無人運転（2） | 10 |
 | 3 | 標準軌 | ① 赤字の解消（ディーゼル・電気・電車 3 形と付随車の 4）→ ② 貨車（コンテナ・ホッパ・タンクの 3）→ ③ 水素（1） | 8 |
 | 4 | 狭軌 | 機関車と気動車の 2 形（2） | 2 |

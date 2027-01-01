@@ -97,6 +97,7 @@ class RailChecks(unittest.TestCase):
                     continue
                 kw, kh = V.RAIL_WIDTH_SCALE, V.RAIL_HEIGHT_SCALE
                 width_m, height_m, floor_m, bogie_width_m = self.mod.dims(spec)  # 車体の大きさは辞書の項目（無ければ気動車の値）
+                height_m = spec.get("empty_height_m", height_m)  # 荷を積んで初めて height_m に届く車両（二段積み）の、空の絵の高さ
                 whole = V.footprint(d, length - 2 * trim, width_m * kw, V.FRONT_UNITS - trim, centered=True)
                 bogie = V.footprint(d, length - 3, bogie_width_m * kw, V.FRONT_UNITS - 1.5, centered=True)
                 pts = []
@@ -495,6 +496,7 @@ class TestRailVehicles(RailChecks):
                  "pak256_narrow_steam_loco", "pak256_narrow_passenger_coach",  # 狭軌の 1900 年の車両（#1742）
                  "pak256_wide_steam_loco_1900", "pak256_wide_wooden_coach",  # 広軌の 1900 年の車両（#1771）
                  "pak256_wide_coal_wagon", "pak256_wide_log_wagon", "pak256_wide_oil_wagon", "pak256_wide_steel_wagon",  # 広軌の 1900 年の貨車（#1771）
+                 "pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon", "pak256_wide_diesel_loco_1995", "pak256_wide_double_deck_coach",  # 広軌の 1980 年より後の車両（#1771）
                  "pak256_mail_van",  # 郵便車（裾の帯が色1、車体が色2。#819）
                  "pak256_coal_wagon", "pak256_log_wagon", "pak256_mixed_wagon", "pak256_wide_mixed_wagon", "pak256_narrow_mixed_wagon",  # 貨車 5 形（側面が色1。#819）
                  "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon",  # 狭軌の石炭と木材の貨車（#826）

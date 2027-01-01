@@ -19,6 +19,9 @@ from vehicle_testlib import (  # noqa: E402
 WIDE_DIR = os.path.join(VEHICLE_DIR, "wide")
 
 
+# 標準軌に対応する車両が無い物（#1771 の 1980 年より後の 4 両）
+MODERN = ("pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon", "pak256_wide_diesel_loco_1995", "pak256_wide_double_deck_coach")
+
 class TestWideVehicles(RailChecks):
     """広軌の車両（ディーゼル機関車・気動車・貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
 
@@ -80,7 +83,8 @@ class TestWideVehicles(RailChecks):
                  "pak256_wide_diesel_loco_2": "pak256_diesel_loco_2", "pak256_wide_railcar_2": "pak256_railcar_2",
                  "pak256_wide_passenger_coach": "pak256_passenger_coach_2",
                  "pak256_wide_steam_loco_1900": "pak256_steam_loco_1900", "pak256_wide_wooden_coach": "pak256_passenger_coach"}
-        for spec in self.mod.VEHICLES:
+        # 1980 年より後の 4 両（#1771）は、標準軌に対応する車両が無いので比べない（下の test_modern_vehicles が見る）
+        for spec in (s for s in self.mod.VEHICLES if s["name"] not in MODERN):
             other = std[pairs[spec["name"]]]
             ratio = spec["real_length_m"] / other["real_length_m"]
             self.assertTrue(1.2 <= ratio <= 1.3, f"{spec['name']}: 長さの比 {ratio:.2f}")
@@ -90,6 +94,19 @@ class TestWideVehicles(RailChecks):
             self.assertGreaterEqual(width, owidth * 0.99, spec["name"])
             self.assertLessEqual(width * V.RAIL_WIDTH_SCALE, 2 * self.mod.MAX_HALF_WIDTH_M + 1e-9, f"{spec['name']}: 描く幅がホームに触れる")
             self.assertLessEqual(spec["speed"], 120, spec["name"])  # 広軌の道の上限（infra/wide/pak256_wide_rail。#811 で 160 から下げた）
+
+    def test_modern_vehicles(self):
+        # 1980 年より後の 4 両（#1771）: 描く幅はホームに触れない上限以内、高さは架線のトロリ線（レールから描いて 6.0m）以下、速さは道の上限以下
+        for spec in (s for s in self.mod.VEHICLES if s["name"] in MODERN):
+            width, height, _, _ = self.mod.dims(spec)
+            self.assertLessEqual(width * V.RAIL_WIDTH_SCALE, 2 * self.mod.MAX_HALF_WIDTH_M + 1e-9, spec["name"])
+            self.assertLessEqual(spec["height_m"] * V.RAIL_HEIGHT_SCALE, 6.0 + 1e-9, f"{spec['name']}: 架線を突き抜ける")
+            self.assertLessEqual(spec["speed"], 120, spec["name"])
+        # 引退する前の世代の荷は、後継が全部運べる（荷の種類は同じ組）
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        for old, new in (("coal_wagon", "hopper_wagon"), ("mixed_wagon", "double_stack_wagon")):
+            o, n = by_name[f"pak256_wide_{old}"], by_name[f"pak256_wide_{new}"]
+            self.assertEqual((o["freight"], o["freight_types"]), (n["freight"], n["freight_types"]), new)
 
     def test_coupling_and_engines(self):
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
@@ -128,7 +145,10 @@ class TestWideVehicles(RailChecks):
             self.assertAlmostEqual(w["weight"], o["weight"] * 1.25, delta=1, msg=name)
             self.assertEqual(w["cost"], round(o["cost"] * 1.25 * 1.44), name)
             self.assertAlmostEqual(w["runningcost"], o["runningcost"] * 1.25, delta=1, msg=name)
-            self.assertNotIn("retire_year", w)
+        # 引退年は後継の登場年 + 8（石炭は大型ホッパ 1980。木材・原油・鋼材は後継が無い）
+        self.assertEqual(wide["pak256_wide_coal_wagon"]["retire_year"], wide["pak256_wide_hopper_wagon"]["intro_year"] + 8)
+        for name in ("log", "oil", "steel"):
+            self.assertNotIn("retire_year", wide[f"pak256_wide_{name}_wagon"])
         # 色は標準軌の 2 形と同じ朱と淡い灰
         for new, old in (("pak256_wide_diesel_loco_2", "pak256_diesel_loco_2"), ("pak256_wide_railcar_2", "pak256_railcar_2")):
             self.assertEqual((wide[new]["body"], wide[new]["band"]), (std[old]["body"], std[old]["band"]), new)
@@ -141,10 +161,11 @@ class TestWideVehicles(RailChecks):
         self.assertEqual(wide["pak256_wide_railcar"]["retire_year"], wide["pak256_wide_railcar_2"]["intro_year"] + 8)
         self.assertEqual(wide["pak256_wide_diesel_loco"]["retire_year"], wide["pak256_wide_diesel_loco_2"]["intro_year"] + 8)
         # （retire_year の年は、引退年の 12 月まで数える L* では含み、買える年の検査では含まない）
-        # 気動車 2 形は 1985 年に引退（現役の間の最大 L* 95%。1988 年に 100% 超の前。#733）。機関車 2 形と客車は引退年なし
+        # 気動車 2 形は 1985 年に引退（現役の間の最大 L* 95%。1988 年に 100% 超の前。#733）
         self.assertEqual(wide["pak256_wide_railcar_2"]["retire_year"], 1985)
-        for name in ("pak256_wide_diesel_loco_2", "pak256_wide_passenger_coach"):
-            self.assertNotIn("retire_year", wide[name])
+        # 機関車 2 形・客車・混載貨車は、後継（#1771）の登場年 + 8 で引退
+        for old, new in (("diesel_loco_2", "diesel_loco_1995"), ("passenger_coach", "double_deck_coach"), ("mixed_wagon", "double_stack_wagon")):
+            self.assertEqual(wide[f"pak256_wide_{old}"]["retire_year"], wide[f"pak256_wide_{new}"]["intro_year"] + 8, old)
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:
             assert_docs_values(self, spec["name"], spec, V.length_units(spec["real_length_m"]))

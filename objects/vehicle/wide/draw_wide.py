@@ -91,6 +91,24 @@ _SF = ((0.0, 1.0, 0.0, 1.0, STEEL_Z, 1.45, dt.STEEL_DECK, "floor"),
        (0.0, 0.01, 0.0, 1.0, STEEL_Z, STEEL_TOP, dt.STEEL_DECK, "wall"), (0.99, 1.0, 0.0, 1.0, STEEL_Z, STEEL_TOP, dt.STEEL_DECK, "wall"))
 STEEL_ROWS = (_SF, _SF + ((0.11, 0.89, 0.13, 0.87, 1.4, 3.15, (150, 154, 160), "load"),))
 
+# 1980 年以降の 4 両（#1771）の外接の検査の箱。長さ・高さは辞書の値。絵は Blender（<名前>/blender/）
+# 高さの上限は、架線のトロリ線（レールから描いて 6.0m = 実物 5.0m）
+HOP_Z, HOP_TOP = 1.0, 3.8
+_HF = (dt._floor(HOP_Z, dt.dv.INSIDE),
+       (0.0, 0.05, 0.0, 1.0, HOP_Z, HOP_TOP, dt.COAL_BODY, "wall"), (0.95, 1.0, 0.0, 1.0, HOP_Z, HOP_TOP, dt.COAL_BODY, "wall"),
+       (0.05, 0.95, 0.0, 0.06, HOP_Z, HOP_TOP, dt.COAL_BODY, "wall"), (0.05, 0.95, 0.94, 1.0, HOP_Z, HOP_TOP, dt.COAL_BODY, "wall"))
+HOPPER_ROWS = (_HF, *(_HF + ((0.07, 0.93, 0.1, 0.9, HOP_Z + dt._SLAB, HOP_TOP + 0.2, c, "load"),) for c in (dt.dv.COAL[5], dt.dv.ORE[5], dt.dv.GRAIN[5])))
+
+# 二段積み: 台車の間を低くした床に、コンテナ 2 段
+STK_Z, STK_BOX, STK_TOP, STK_DECK = 0.35, 2.3, 5.0, 1.27
+_SFZ = STK_Z + dt._SLAB
+_KF = (dt._floor(STK_Z, dt.LOG_DECK), (0.0, 0.08, 0.0, 1.0, STK_Z, 1.5, dt.STEEL_DECK, "wall"), (0.92, 1.0, 0.0, 1.0, STK_Z, 1.5, dt.STEEL_DECK, "wall"))
+STACK_ROWS = (
+    _KF,
+    _KF + ((0.1, 0.9, 0.06, 0.94, _SFZ, _SFZ + STK_BOX, dt.dv.MIX_LOAD[0][5], "load"), (0.1, 0.9, 0.06, 0.94, _SFZ + STK_BOX, STK_TOP, dt.dv.MIX_LOAD[1][5], "load")),
+    _KF + ((0.1, 0.9, 0.06, 0.94, _SFZ, _SFZ + STK_BOX, dt.dv.MIX_LOAD[2][5], "load"), (0.1, 0.9, 0.06, 0.94, _SFZ + STK_BOX, STK_TOP, dt.dv.MIX_LOAD[0][5], "load")),
+)
+
 # 車両の表。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を長さ比（1.25）で拡大した。
 # 速さは標準軌と同じ（広軌の道の上限は 160km/h で、車両はそれより遅い）。
 VEHICLES = [
@@ -148,7 +166,7 @@ VEHICLES = [
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 2.3,
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS, "freight_types": vehicle_art.PIECE_TYPES,
         "payload": 30, "power": 0, "speed": 90, "gear": 100, "weight": 20,
-        "cost": 1798560, "runningcost": 19, "intro_year": 1900,  # 1900 年の組（#1771）
+        "cost": 1798560, "runningcost": 19, "intro_year": 1900, "retire_year": 1993,  # 1900 年の組（#1771）。引退年 = 後継（二段積み）の登場年 1985 + 8
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
@@ -160,7 +178,7 @@ VEHICLES = [
         "real_length_m": 9.9, "width_m": WIDTH_M, "height_m": COAL_TOP, "floor_m": COAL_Z, "bogie_width_m": 2.3,
         "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS, "freight_types": vehicle_art.BULK_TYPES,
         "payload": 30, "power": 0, "speed": 50, "gear": 100, "weight": 16,
-        "cost": 630000, "runningcost": 12, "intro_year": 1900,  # 値は標準軌の同じ荷の貨車の長さ比 1.25（定員 ×1.2・購入費 ×1.44。docs/balance.md の 6 章）
+        "cost": 630000, "runningcost": 12, "intro_year": 1900, "retire_year": 1988,  # 引退年 = 後継（大型ホッパ）の登場年 1980 + 8。 値は標準軌の同じ荷の貨車の長さ比 1.25（定員 ×1.2・購入費 ×1.44。docs/balance.md の 6 章）
         "blender": True,  # 絵は Blender（coal_wagon/blender/render_coal_wagon.py）。このスクリプトは表と外接の検査の箱だけ
         "player_body": True,  # 側面が会社の色1（docs/player-color.md）
         "gap_trim_m": V.GAP_TRIM_M,
@@ -213,7 +231,7 @@ VEHICLES = [
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.2, "floor_m": 1.1, "bogie_width_m": 2.3,
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1494, "speed": 120, "gear": 100, "weight": 126,
-        "cost": 29752000, "runningcost": 161, "intro_year": 1960,
+        "cost": 29752000, "runningcost": 161, "intro_year": 1960, "retire_year": 2003,  # 引退年 = 後継（3 形）の登場年 1995 + 8
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（diesel_loco_2/blender/render_diesel_loco_2.py。#726）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#818。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
@@ -244,7 +262,7 @@ VEHICLES = [
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
         "freight": "Passagiere",
         "payload": 150, "power": 0, "speed": 120, "gear": 100, "weight": 43,
-        "cost": 13432320, "runningcost": 90, "intro_year": 1951,
+        "cost": 13432320, "runningcost": 90, "intro_year": 1951, "retire_year": 2011,  # 引退年 = 後継（二階建て）の登場年 2003 + 8
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
         "blender": True,  # 絵は Blender（passenger_coach/blender/render_passenger_coach.py。#733）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#816。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
@@ -252,6 +270,46 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#816）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.25,  # 車体の端の、車両の端からの引っ込み（passenger_coach.py の XE）
         "coupler_width_m": 0.56, "coupler_z": (1.027, 1.222),  # 連結器の頭（cph。幅 0.56m、高さ KZ 倍）
+    },
+    # 1980 年以降の 4 両（#1771）。標準軌に対応する車両が無いので、値は前の世代との比と L* で決めた（docs/vehicle-eras.md の 3.8）
+    {
+        "name": "pak256_wide_hopper_wagon", "role": "wagon", "dir": "hopper_wagon", "stem": "hopper_wagon", "title": "広軌の大型ホッパ貨車", "style": "wagon",
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": HOP_TOP, "floor_m": HOP_Z, "bogie_width_m": 2.3,
+        "freight": "Kohle", "freight_image": True, "boxes_rows": HOPPER_ROWS, "freight_types": vehicle_art.BULK_TYPES,
+        "payload": 55, "power": 0, "speed": 90, "gear": 100, "weight": 24,
+        "cost": 1300000, "runningcost": 20, "intro_year": 1980,
+        "blender": True, "player_body": True, "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.02, "coupler_width_m": 0.52, "coupler_z": (0.90, 1.06),
+    },
+    {
+        "name": "pak256_wide_double_stack_wagon", "role": "wagon", "dir": "double_stack_wagon", "stem": "double_stack_wagon", "title": "広軌の二段積み貨車", "style": "wagon",
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": STK_TOP, "floor_m": STK_Z, "bogie_width_m": 2.3,
+        "empty_height_m": STK_DECK,  # 空の絵は端の台の上まで（コンテナが無い）
+        "freight": "Moebel", "freight_image": True, "boxes_rows": STACK_ROWS, "freight_types": vehicle_art.PIECE_TYPES,
+        "payload": 60, "power": 0, "speed": 110, "gear": 100, "weight": 28,
+        "cost": 3500000, "runningcost": 34, "intro_year": 1985,
+        "blender": True, "player_body": True, "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.02, "coupler_width_m": 0.52, "coupler_z": (0.90, 1.06),
+    },
+    {
+        "name": "pak256_wide_diesel_loco_1995", "role": "loco", "dir": "diesel_loco_1995", "stem": "diesel_loco_1995", "title": "広軌のディーゼル機関車 3 形", "style": "loco",
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.6, "floor_m": 1.1, "bogie_width_m": 2.3,
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 0, "power": 3000, "speed": 120, "gear": 100, "weight": 130,
+        "cost": 38000000, "runningcost": 170, "intro_year": 1995,
+        "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
+        "blender": True, "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.2, "coupler_width_m": 0.71, "coupler_z": (1.027, 1.219),
+    },
+    {
+        "name": "pak256_wide_double_deck_coach", "role": "coach", "dir": "double_deck_coach", "stem": "double_deck_coach", "title": "広軌の二階建て客車", "style": "coach",
+        "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 5.0, "floor_m": 1.1, "bogie_width_m": 2.4,  # floor_m は車両の端（台車の上）の床。台車の間は 0.5m（モデル）
+        "freight": "Passagiere",
+        "payload": 220, "power": 0, "speed": 120, "gear": 100, "weight": 58,
+        "cost": 19600000, "runningcost": 125, "intro_year": 2003,
+        "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
+        "blender": True, "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.25, "coupler_width_m": 0.56, "coupler_z": (1.027, 1.222),
     },
 ]
 dt.couple(VEHICLES)
