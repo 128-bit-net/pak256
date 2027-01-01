@@ -140,6 +140,9 @@ KNOWN_CALLS = {
     "objects/vehicle/road/oil_truck/blender/render_oil_truck.py": {
         'Image.open(path)',  # 自分が直前に書いたシート（--out の oil_truck.png）を読み直す
     },
+    "objects/vehicle/road/road_oil_truck_1995/blender/render_road_oil_truck_1995.py": {
+        'Image.open(path)',  # 自分が直前に書いたシート（--out の road_oil_truck_1995.png）を読み直す
+    },
     "objects/scenery/trees/blender/render_trees.py": {
         "post.Image.open(os.path.join(OUT, f'{s}.png'))",
     },

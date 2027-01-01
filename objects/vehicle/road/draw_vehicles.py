@@ -651,7 +651,7 @@ VEHICLES = [
     },
     {
         "name": "pak256_road_steel_truck_1995", "dir": "road_steel_truck_1995", "stem": "road_steel_truck_1995", "title": "鋼材のトラック 2 形", "style": "boxes",
-        "real_length_m": 9.0, "width_m": 2.5, "standards": "鋼材のトラック 2 代目",
+        "real_length_m": 9.0, "width_m": 2.5, "standards": "鋼材のトラック 2 形",
         "target_px": (113, 24, 34), "length": MIX3_LENGTH, "scale": (1.40, 1.87),
         "engine_type": "diesel", "freight": "Stahl", "payload": 20, "power": 164, "speed": 80, "gear": 70,
         "weight": 9, "sound": "pak256_truck.wav", "cost": 621000, "runningcost": 28, "intro_year": 1995,
@@ -663,7 +663,7 @@ VEHICLES = [
     },
     {
         "name": "pak256_road_oil_truck_1995", "dir": "road_oil_truck_1995", "stem": "road_oil_truck_1995", "title": "タンクローリー 2 形", "style": "boxes",
-        "real_length_m": 9.0, "width_m": 2.5, "standards": "タンクローリー 2 代目",
+        "real_length_m": 9.0, "width_m": 2.5, "standards": "タンクローリー 2 形",
         "target_px": (113, 24, 34), "length": MIX3_LENGTH, "scale": (1.40, 1.87),
         "engine_type": "diesel", "freight": "Oel", "payload": 16, "power": 213, "speed": 80, "gear": 100,
         "weight": 13, "sound": "pak256_truck.wav", "cost": 771000, "runningcost": 33, "intro_year": 1995,
