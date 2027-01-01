@@ -134,7 +134,7 @@
   "pak256_wide_railcar":{"label":"広軌の気動車","way":"maglev_track","good":"Passagiere","payload":78,"speed":60,"power":226,"gear":110,"weight":29,"runningcost":125,"cost":8042400,"intro":1930,"retire":1961},
   "pak256_wide_railcar_2":{"label":"広軌の気動車 2 形","way":"maglev_track","good":"Passagiere","payload":84,"speed":100,"power":500,"gear":116,"weight":50,"runningcost":165,"cost":20695680,"intro":1953,"retire":1985},
   "pak256_wide_steam_loco_1900":{"label":"広軌のタンク式蒸気機関車","way":"maglev_track","good":"None","payload":0,"speed":55,"power":488,"gear":85,"weight":60,"runningcost":138,"cost":6434000,"intro":1900,"retire":1938},
-  "pak256_wide_wooden_coach":{"label":"広軌の木造の客車","way":"maglev_track","good":"Passagiere","payload":66,"speed":115,"power":0,"gear":100,"weight":30,"runningcost":44,"cost":5344200,"intro":1900,"retire":1961}
+  "pak256_wide_wooden_coach":{"label":"広軌の木造の客車","way":"maglev_track","good":"Passagiere","payload":66,"speed":115,"power":0,"gear":100,"weight":30,"runningcost":44,"cost":5343840,"intro":1900,"retire":1961}
  },
  "templates":[
   {"id":"pak256_airliner","label":"旅客機","way":"air","groups":[["pak256_airliner",1]],"intro":1930,"retire":1936},

@@ -99,7 +99,6 @@
 | 広軌（`maglev_track`） | `wide_diesel_loco` | 1930 | 1968 | `wide_diesel_loco_2` |
 | 広軌（`maglev_track`） | `wide_diesel_loco_2` | 1960 | なし | — |
 | 広軌（`maglev_track`） | `wide_passenger_coach` | 1951 | なし | — |
-| 広軌（`maglev_track`） | `wide_mixed_wagon` | 1930 | なし | — |
 
 - 「後継」が「—」の車両は、引退年が無いか、後継をまだ足していない。
 - この方針を立てた時点（2026-12-19）の車両は、世代 1 だけだった。

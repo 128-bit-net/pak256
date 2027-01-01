@@ -1,4 +1,4 @@
-"""車庫 8 種の絵（objects/station/depots/blender/ が描いて infra/*/pak256_*_depot/ に置くシート）の検査（#956）。MIT License。
+"""車庫 9 種の絵（objects/station/depots/blender/ が描いて infra/*/pak256_*_depot/ に置くシート）の検査（#956）。MIT License。
 
 Blender は使わない（Pillow だけ。CI と同じ）。見ること:
 - 描くスクリプトの一覧と infra の車庫、シートの形と dat の並び、カーソルの札とカーソルの絵。

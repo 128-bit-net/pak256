@@ -81,7 +81,7 @@ VEHICLES = [
         "real_length_m": 24.75, "width_m": WIDTH_M, "height_m": 4.4, "floor_m": 1.1, "bogie_width_m": 2.4,
         "freight": "Passagiere",
         "payload": 66, "power": 0, "speed": 115, "gear": 100, "weight": 30,
-        "cost": 5344200, "runningcost": 44, "intro_year": 1900, "retire_year": 1961,
+        "cost": 5343840, "runningcost": 44, "intro_year": 1900, "retire_year": 1961,
         "body": (104, 72, 44), "band": (198, 170, 110), "cab": False,
         "blender": True, "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M,
         "body_inset_m": 0.25, "coupler_width_m": 0.56, "coupler_z": (1.027, 1.222),
