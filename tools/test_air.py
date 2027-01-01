@@ -181,16 +181,21 @@ class AirportTest(unittest.TestCase):
                             self.assertEqual(sheet.getpixel((i * 256 + x, row * 256 + y))[3], 0, (i, row, x, y))
 
     def test_airship_table_and_stop_offsets(self):
-        """飛行船の表は描くスクリプトと同じで、停車の位置の補正は回転翼機と同じ値（#1713）。"""
-        (spec,) = aircraft.AIRSHIPS
-        text = read(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".yaml")
-        self.assertEqual(text, aircraft.yaml_text(spec))
-        table = yaml.safe_load(text)
-        self.assertEqual((table["length"], table["payload"], table["speed"], table["intro_year"], table["retire_year"]),
-                         (16, 20, 70, 1910, 1940))
-        base = (512 - 256) // 2
-        off = {d: tuple(int(v) + base for v in s.split(",")[1:]) for d, s in table["emptyimage"].items()}
-        self.assertEqual(off, aircraft.ROTOR_STOP_OFFSET)
+        """飛行船の表は描くスクリプトと同じで、停車の位置の補正は回転翼機と同じ値（#1713・#1715）。
+        大型は sw・ne だけ補正を入れない（斜めの飛行の絵を寄せると、胴が画面の帯の境で切れる）。"""
+        want = dict(pak256_airship=(512, 16, 20, 70, 1910, 1940, aircraft.ROTOR_STOP_OFFSET),
+                    pak256_airship_large=(1024, 16, 70, 120, 1928, 1940,
+                                          {**aircraft.ROTOR_STOP_OFFSET, "sw": (0, 0), "ne": (0, 0)}))
+        self.assertEqual({s["name"] for s in aircraft.AIRSHIPS}, set(want))
+        for spec in aircraft.AIRSHIPS:
+            cell, *values, offsets = want[spec["name"]]
+            text = read(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".yaml")
+            self.assertEqual(text, aircraft.yaml_text(spec))
+            table = yaml.safe_load(text)
+            self.assertEqual([table[k] for k in ("length", "payload", "speed", "intro_year", "retire_year")], values, spec["name"])
+            base = (cell - 256) // 2
+            off = {d: tuple(int(v) + base for v in s.split(",")[1:]) for d, s in table["emptyimage"].items()}
+            self.assertEqual(off, offsets, spec["name"])
 
     def test_balloon_table_and_stop_offsets(self):
         """気球の表は描くスクリプトと同じで、停車の位置の補正は回転翼機と同じ値（#1714）。"""

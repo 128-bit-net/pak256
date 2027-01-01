@@ -133,6 +133,7 @@ ALLOWED = {
     "objects/vehicle/air/cargo_drone_heavy/cargo_drone_heavy.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 胴の覆いと帯の会社の色1 と灯り（#1169）
     "objects/vehicle/air/helicopter/helicopter.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾と帯の会社の色1 と夜の窓・灯り（旅客機と同じ。#1081）
     "objects/vehicle/air/airship/airship.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 帯と方向舵の会社の色1、夜の窓と尾の灯（#1713）
+    "objects/vehicle/air/airship_large/airship_large.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 帯と方向舵の会社の色1、夜の窓と尾の灯（#1715）
     "objects/vehicle/air/balloon/balloon.png": (0x244B67, 0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 縦の布の会社の色1 と夜のバーナーの灯り（#1714）
     "objects/airport/heliport_single/heliport_single.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # ほかの乗り場と同じ。縁の低い灯は窓と同じ色（#1197）
     "objects/airport/air_depot/air_depot.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 扉・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
