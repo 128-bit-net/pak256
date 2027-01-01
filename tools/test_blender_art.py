@@ -409,7 +409,8 @@ class ModelContractTest(unittest.TestCase):
               "house_bungalow.py", "house_dormer.py", "house_garage.py", "house_split_roof.py", "house_flat_roof.py", "house_solar.py",
               "shop_roadside.py", "shop_convenience.py", "workshop_vault.py",
               "house_porch.py", "house_annex.py", "house_veranda.py", "house_hip.py",
-              "workshop_prewar.py", "warehouse_prewar.py", "factory_prewar.py")
+              "workshop_prewar.py", "warehouse_prewar.py", "factory_prewar.py",
+              "shop_prewar.py")
 
     def test_models_declare_variants_and_build(self):
         for name in self.MODELS:
@@ -429,7 +430,8 @@ class ModelContractTest(unittest.TestCase):
     def test_models_do_not_read_the_environment(self):
         # 試作の TRY・OPT のような切り替えを本番に残さない（描き直しが環境で変わる）
         for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py", "parts_apartment_2.py", "parts_store_2.py", "parts_office_2.py", "ground.py", "parts_ground.py", "parts_corner.py", "turns.py", "site_apartment.py", "site_apartment_2.py",
-                                   "parts_facade.py", "parts_roof_planes.py", "parts_shopfront.py", "site_house_era.py", "site_shop_era.py"):
+                                   "parts_facade.py", "parts_roof_planes.py", "parts_shopfront.py", "site_house_era.py", "site_shop_era.py",
+                                   "site_shops_prewar.py"):
             with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
                 text = f.read()
             self.assertNotIn("os.environ", text, name)
