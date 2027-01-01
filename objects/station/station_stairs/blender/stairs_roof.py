@@ -1,4 +1,4 @@
-"""案 A: 屋根つきの階段（1950 年〜。#1693）の Blender モデル。MIT License。
+"""案 A: 屋根つきの階段（標準軌は 1950 年〜、モノレールは 1930 年〜。#1693）の Blender モデル。MIT License。
 
 コンクリートの段と柱、青緑の鋼の桁、クリームの腰板。灰の折板の屋根が、階段の傾きに沿って渡りの通路まで続く。
 会社の色1 は、屋根の縁の細い帯と、案内板の枠だけ。
@@ -13,17 +13,17 @@ VARIANTS, CELL, ORIGIN_Y = S.VARIANTS, 256, 192
 L = S.L
 
 
-def build(variant):
-    s = S.begin(variant)
+def model(s):
+    """屋根つきの階段と通路を組む（線路の側の低い形 stairs_low.py も使う）。"""
     b, Z = s.b, s.Z
     y0, y1 = L.STAIR_Y
-    wx0, wx1 = L.WALK_X
+    wx0, wx1 = s.walk
     ly0, ly1 = L.LAND_Y
     m0, m1, mz = s.mid
     xm, xc = (m0 + m1) / 2 + 0.1, (wx0 + wx1) / 2
     beds = ((-5.6, 1.6, 1.2, 4.6), (6.0, 9.6, -2.6, 1.0))
     lamps = ((-9.6, -5.6), (-9.6, 7.6))
-    s.paving([(xm, -10.8, 0.9, 1.2), (xc, -10.8, 1.2, 1.2), (-5.0, L.STAIR_Y[1], 5.5, 0.15)]
+    s.paving([(xm, -10.8, 0.9, 1.2), (xc, -10.8, 1.2, 1.2), (s.foot + 6.4, L.STAIR_Y[1], 5.5, 0.15)]
              + [((a + c) / 2, (d + e) / 2, (c - a) / 2, (e - d) / 2) for a, c, d, e in beds] + [(*p, 0.2, 0.2) for p in lamps])
     s.flight("conc2", "tread", "riser", open_to=s.up(0.33))
     for y in (y0 + 0.08, y1 - 0.08):
@@ -64,12 +64,15 @@ def build(variant):
     wall("+x", wx1, s.end, ly1, n + 2)
     wall("-x", wx0, s.end, ly0, n)
     wall("+y", ly1, wx0, wx1, 2)
+    if s.closed:                                              # 通路の終わりが見える向き: 壁と桁で閉じる
+        wall("-y", s.end, wx0, wx1, 2)
+        b(wx0, wx1, s.end, s.end + 0.25, Z - 1.0, Z - 0.1, "steel", name="girder")
     # ---- 屋根: 通路と踊り場は平ら、階段は傾きに沿う ----
     o, t = L.ROOF_OUT, 0.30
     rx0, rx1, ry1 = wx0 - o, wx1 + o, ly1 + o
     bw = 0.28
     b(rx0 + bw, rx1 - bw, s.end, ry1 - bw, top, top + t - 0.04, "metal", name="roof")
-    for q in ((rx1 - bw, rx1, s.end, ry1), (rx0, rx0 + bw, s.end, ly0 - o), (rx0 + bw, rx1 - bw, ry1 - bw, ry1)):
+    for q in ((rx1 - bw, rx1, s.end, ry1), (rx0, rx0 + bw, s.end, ly0 - o), (rx0 + bw, rx1 - bw, ry1 - bw, ry1)) + (((rx0, rx1, s.end - bw, s.end),) if s.closed else ()):
         s.company(b(*q, top - 0.10, top + t, "under", name="fascia"))
     k = int((ry1 - bw - s.end) // 1.1)
     for i in range(k + 1):
@@ -83,8 +86,8 @@ def build(variant):
             y = s.end + 0.15 + (ry1 - bw - s.end - 0.3) * i / k
             b(rx0 + e["-x"] + 0.1, rx1 - e["+x"] - 0.1, y - 0.11, y + 0.11, top + t + 0.10, top + t + 0.178, "snow_lo", name="snowline")
     # 階段の屋根は、下の 3 分の 1 を空けて始まる（屋根の下の段は、見下ろすと隠れるので、段の読める所を残す）
-    (fx, fz), (tx, tz) = (L.FOOT_X, s.line[0][1]), (rx0 + bw, Z)
-    gr = (tz - fz) / (L.TOP_X - fx)
+    (fx, fz), (tx, tz) = (s.foot, s.line[0][1]), (rx0 + bw, Z)
+    gr = (tz - fz) / (s.top - fx)
     sx = s.up(0.33)
     line = [(sx, fz + gr * (sx - fx) + 0.25), (tx, top - L.HEAD + 0.0)]
     sy0, sy1 = y0 - o, y1 + o
@@ -123,4 +126,9 @@ def build(variant):
         s.bed(*beds[1], trees=((7.8, -0.8, 4.2, 1.45, 33),), seed=7)
         S.PL.bench(s, -2.0, 6.1, -1)
         S.PL.bench(s, 3.9, 2.9, -1)
+
+
+def build(variant):
+    s = S.begin(variant)
+    model(s)
     return s.done()

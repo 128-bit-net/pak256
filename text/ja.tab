@@ -969,6 +969,10 @@ pak256_station_stairs_old
 高架の駅の階段（鉄骨）
 pak256_station_stairs_elevator
 高架の駅のエレベーター
+pak256_monorail_station_stairs_beam
+高架のモノレールの駅の階段（線路の側）
+pak256_monorail_station_stairs_deck
+高架のモノレールの駅の階段（ホームの側）
 pak256_station_plaza
 駅前広場（舗装）
 pak256_station_plaza_pattern
