@@ -199,6 +199,22 @@ EMU_BODY = (
     ((9.9 - 0.21) / _EMU_L, (9.9 + 0.21) / _EMU_L, 0.5 - 0.77 / 2.8, 0.5 + 0.77 / 2.8, 4.9, ELEC_TOP, ELEC_PANTO, "wall"),  # 集電舟
 )
 EMU_ROWS = (EMU_BODY,)
+# 世代 3（#1791。Blender の絵）の外接の検査用の箱
+# 電気機関車 3 形: 前面が傾くので上の箱を短くする。シングルアームのパンタグラフ 2 基は前後の端から 2.7m（electric_loco_2000.py の PANTO）
+_EL3_L = 8 * 1.65
+ELEC3_BODY = (
+    (0.0, 1.0, 0.0, 1.0, 0.9, 1.5, ELEC_FRAME, "floor"),
+    (1.7 / _EL3_L, 1 - 1.7 / _EL3_L, 0.0, 1.0, 1.5, 3.2, ELEC_BODY_COLOR, "wall"),
+    (1.9 / _EL3_L, 1 - 1.9 / _EL3_L, 0.15, 0.85, 3.2, 3.6, ELEC_ROOF, "floor"),
+) + tuple((c - 0.14 / _EL3_L, c + 0.14 / _EL3_L, 0.5 - 0.77 / 2.4, 0.5 + 0.77 / 2.4, 4.9, ELEC_TOP, ELEC_PANTO, "wall")
+          for c in (2.7 / _EL3_L, 1 - 2.7 / _EL3_L))
+ELEC3_ROWS = (ELEC3_BODY,)
+# 電車 3 形の電動車: 車体と、後ろ寄り（後ろの端から 4.6m。parts_emu_2005.py の PANTO_X）のシングルアームのパンタグラフ
+EMU3_ROWS = ((
+    (0.0, 1.0, 0.0, 1.0, 0.9, 3.2, ELEC_FRAME, "wall"),
+    (0.02, 0.98, 0.1, 0.9, 3.2, 3.6, ELEC_FRAME, "wall"),
+    (1 - 4.74 / _EMU_L, 1 - 4.46 / _EMU_L, 0.5 - 0.77 / 2.8, 0.5 + 0.77 / 2.8, 4.9, ELEC_TOP, ELEC_PANTO, "wall"),
+),)
 # 高速の電車（#1089。Blender の絵。tools/blender/express_emu_parts.py）の外接の検査用の箱。先頭車はパンタグラフが後ろ寄り（後ろの端から 5.6m）、
 # 後ろの先頭車は前後を裏返した位置。中間車は屋根の冷房の覆いまで
 
@@ -484,7 +500,7 @@ VEHICLES = [
         "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7,
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1195, "speed": 120, "gear": 100, "weight": 101,
-        "cost": 23802000, "runningcost": 129, "intro_year": 1960,
+        "cost": 23802000, "runningcost": 129, "intro_year": 1960, "retire_year": 2003,  # 引退年 = 後継（diesel_loco_1995）の登場年 1995 + 8（#1791）
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True,  # 絵は Blender（diesel_loco_2/blender/render_diesel_loco_2.py。#698）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#818。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
@@ -578,7 +594,7 @@ VEHICLES = [
         "width_m": 2.4, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 1.8, "boxes_rows": ELEC_ROWS,
         "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
         "payload": 0, "power": 2208, "speed": 120, "gear": 100, "weight": 120,
-        "cost": 57442000, "runningcost": 236, "intro_year": 1956,
+        "cost": 57442000, "runningcost": 236, "intro_year": 1956, "retire_year": 2008,  # 引退年 = 後継（electric_loco_2000）の登場年 2000 + 8（#1791）
         "blender": True,  # 絵は Blender（electric_loco_2/blender/render_electric_loco_2.py。#734）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#817。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py。#963）
@@ -595,7 +611,7 @@ VEHICLES = [
         "width_m": 2.8, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 2.2, "boxes_rows": EMU_ROWS,
         "freight": "Passagiere", "engine_type": "electric", "sound": "pak256_railcar.wav",
         "payload": 87, "power": 620, "speed": 130, "gear": 110, "weight": 41,
-        "cost": 17865000, "runningcost": 247, "intro_year": 1971,
+        "cost": 17865000, "runningcost": 247, "intro_year": 1971, "retire_year": 2013,  # 引退年 = 後継（emu_2005）の登場年 2005 + 8（#1791）
         "blender": True,  # 絵は Blender（emu_2/blender/render_emu_2.py。#735）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
@@ -608,13 +624,58 @@ VEHICLES = [
         "real_length_m": 20.0, "standards": "気動車・付随車",
         "freight": "Passagiere",
         "payload": 112, "power": 0, "speed": 130, "gear": 100, "weight": 25,
-        "cost": 4382000, "runningcost": 45, "intro_year": 1971,
+        "cost": 4382000, "runningcost": 45, "intro_year": 1971, "retire_year": 2013,  # 電車 2 形とともに引退（#1791）
         "body": (150, 172, 160), "band": (170, 40, 44), "cab": False,
         "blender": True,  # 絵は Blender（emu_trailer_2/blender/render_emu_trailer_2.py。#735）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#814。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "night_lights": True,  # 夜の窓（tools/lights.py。#963）
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#814）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.25,  # 車体の端の面（妻）の、車両の端からの引っ込み（parts_emu.py・parts_emu_2.py の xe。連結器と緩衝梁は端まで）
+    },
+    # 世代 3（#1791）。大きさ・length は 2 形と同じ。絵は Blender（形の部品は tools/blender/rail_gen3_parts.py）
+    {
+        "name": "pak256_rail_diesel_loco_1995", "role": "loco", "dir": "diesel_loco_1995", "stem": "diesel_loco_1995", "title": "ディーゼル機関車 3 形", "style": "loco",
+        "real_length_m": 13.2, "standards": "ディーゼル機関車",
+        "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7,
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 0, "power": 1970, "speed": 150, "gear": 95, "weight": 98,
+        "cost": 22177000, "runningcost": 98, "intro_year": 1995,
+        "body": (96, 130, 170), "band": (190, 188, 180), "cab": True,
+        "blender": True, "player_body": True, "night_lights": True,
+        "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.2,
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),
+    },
+    {
+        "name": "pak256_rail_electric_loco_2000", "role": "loco", "dir": "electric_loco_2000", "stem": "electric_loco_2000", "title": "電気機関車 3 形", "style": "electric",
+        "real_length_m": 13.2, "standards": "電気機関車（パンタグラフ込み）",
+        "width_m": 2.4, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 1.8, "boxes_rows": ELEC3_ROWS,
+        "freight": "None", "engine_type": "electric", "sound": "pak256_railcar.wav",
+        "payload": 0, "power": 4680, "speed": 160, "gear": 95, "weight": 117,
+        "cost": 43903000, "runningcost": 118, "intro_year": 2000,
+        "blender": True, "player_body": True, "night_lights": True,
+        "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.2,
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),
+    },
+    {
+        "name": "pak256_rail_emu_2005", "role": "emu", "dir": "emu_2005", "stem": "emu_2005", "title": "電車 3 形（電動車）", "style": "electric",
+        "real_length_m": 20.0, "standards": "電車の電動車（パンタグラフ込み）",
+        "width_m": 2.8, "height_m": ELEC_TOP, "floor_m": 0.9, "bogie_width_m": 2.2, "boxes_rows": EMU3_ROWS,
+        "freight": "Passagiere", "engine_type": "electric", "sound": "pak256_railcar.wav",
+        "payload": 88, "power": 1280, "speed": 140, "gear": 110, "weight": 42,
+        "cost": 19067000, "runningcost": 188, "intro_year": 2005,
+        "blender": True, "player_body": True, "night_lights": True,
+        "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.2,
+    },
+    {
+        # 連結の指定は電車 2 形の付随車と同じ（role から couple が埋める）
+        "name": "pak256_rail_emu_trailer_2005", "role": "emu_trailer", "dir": "emu_trailer_2005", "stem": "emu_trailer_2005", "title": "電車 3 形の付随車", "style": "coach",
+        "real_length_m": 20.0, "standards": "気動車・付随車",
+        "freight": "Passagiere",
+        "payload": 122, "power": 0, "speed": 140, "gear": 100, "weight": 23,
+        "cost": 5057000, "runningcost": 37, "intro_year": 2005,
+        "body": (190, 190, 184), "band": (96, 130, 170), "cab": False,
+        "blender": True, "player_body": True, "night_lights": True,
+        "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.25,
     },
     # 高速の電車（#1089）。先頭車 → 中間車（1 両以上。0 両だと収支の上限を超えるので組めない）→ 後ろの先頭車の順にだけつながる
     _express("lead", "高速の電車の先頭車", EXPRESS_LEAD_ROWS, ELEC_TOP, 0.2, engine_type="electric", nose_end="front",
