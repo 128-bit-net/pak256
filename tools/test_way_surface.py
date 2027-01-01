@@ -320,6 +320,8 @@ class SettRoadTest(unittest.TestCase):
         cobble, city = load("pak256_road_cobble"), load("pak256_road_city")
         a, b = np.array(cobble), np.array(city)
         a[:CELL, :2 * CELL] = b[:CELL, :2 * CELL] = CLEAR  # アイコンとカーソル
+        for row in (2, 6):  # 石畳だけが持つ弧の曲がりのコマ（夏と雪。#1697）
+            a[row * CELL:(row + 1) * CELL, 5 * CELL:9 * CELL] = b[row * CELL:(row + 1) * CELL, 5 * CELL:9 * CELL] = CLEAR
         np.testing.assert_array_equal((a == CLEAR).all(axis=2), (b == CLEAR).all(axis=2))
         bad, total = pinkish(cobble.getcolors(cobble.width * cobble.height))
         self.assertLess(bad / total, 0.005)
