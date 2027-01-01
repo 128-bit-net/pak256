@@ -16,7 +16,8 @@ import shrub_art  # noqa: E402
 
 COST = 300                     # 置くときと撤去のときの費用
 LABELS = {"bush_broadleaf": "茂み（密）", "bush_broadleaf_sparse": "茂み（まばら）",
-          "undergrowth_grass": "下草・丈の高い草（密）", "undergrowth_grass_sparse": "下草・丈の高い草（まばら）"}
+          "undergrowth_grass": "下草・丈の高い草（密）", "undergrowth_grass_sparse": "下草・丈の高い草（まばら）",
+          "undergrowth_flowers": "野の花の草地"}
 
 
 def main(kinds):

@@ -1,0 +1,89 @@
+# 畑（熟れた麦）。この表と PNG は draw_fields.py が書き出す。直すときはスクリプトを直して流し直す。
+obj: ground_obj
+name: pak256_field_wheat
+copyright: pak256.LongScale チーム
+climates: hidden
+distributionweight: 0
+trees_on_top: 0
+cost: 500
+seasons: 2
+image:            # image[坂の番号][季節]。季節は 0 夏・1 雪
+  0: {0: field_wheat.0.0, 1: field_wheat.13.0}
+  1: {0: field_wheat.0.1, 1: field_wheat.13.1}
+  2: {0: field_wheat.0.2, 1: field_wheat.13.2}
+  3: {0: field_wheat.0.3, 1: field_wheat.13.3}
+  4: {0: field_wheat.0.4, 1: field_wheat.13.4}
+  5: {0: field_wheat.1.0, 1: field_wheat.14.0}
+  6: {0: field_wheat.1.1, 1: field_wheat.14.1}
+  7: {0: field_wheat.1.2, 1: field_wheat.14.2}
+  8: {0: field_wheat.1.3, 1: field_wheat.14.3}
+  9: {0: field_wheat.1.4, 1: field_wheat.14.4}
+  10: {0: field_wheat.2.0, 1: field_wheat.15.0}
+  11: {0: field_wheat.2.1, 1: field_wheat.15.1}
+  12: {0: field_wheat.2.2, 1: field_wheat.15.2}
+  13: {0: field_wheat.2.3, 1: field_wheat.15.3}
+  14: {0: field_wheat.2.4, 1: field_wheat.15.4}
+  15: {0: field_wheat.3.0, 1: field_wheat.16.0}
+  16: {0: field_wheat.3.1, 1: field_wheat.16.1}
+  17: {0: field_wheat.3.2, 1: field_wheat.16.2}
+  18: {0: field_wheat.3.3, 1: field_wheat.16.3}
+  19: {0: field_wheat.3.4, 1: field_wheat.16.4}
+  20: {0: field_wheat.4.0, 1: field_wheat.17.0}
+  21: {0: field_wheat.4.1, 1: field_wheat.17.1}
+  22: {0: field_wheat.4.2, 1: field_wheat.17.2}
+  23: {0: field_wheat.4.3, 1: field_wheat.17.3}
+  24: {0: field_wheat.4.4, 1: field_wheat.17.4}
+  25: {0: field_wheat.5.0, 1: field_wheat.18.0}
+  26: {0: field_wheat.5.1, 1: field_wheat.18.1}
+  27: {0: field_wheat.5.2, 1: field_wheat.18.2}
+  28: {0: field_wheat.5.3, 1: field_wheat.18.3}
+  29: {0: field_wheat.5.4, 1: field_wheat.18.4}
+  30: {0: field_wheat.6.0, 1: field_wheat.19.0}
+  31: {0: field_wheat.6.1, 1: field_wheat.19.1}
+  32: {0: field_wheat.6.2, 1: field_wheat.19.2}
+  33: {0: field_wheat.6.3, 1: field_wheat.19.3}
+  34: {0: field_wheat.6.4, 1: field_wheat.19.4}
+  35: {0: field_wheat.7.0, 1: field_wheat.20.0}
+  36: {0: field_wheat.7.1, 1: field_wheat.20.1}
+  37: {0: field_wheat.7.2, 1: field_wheat.20.2}
+  38: {0: field_wheat.7.3, 1: field_wheat.20.3}
+  39: {0: field_wheat.7.4, 1: field_wheat.20.4}
+  40: {0: '-', 1: '-'}
+  41: {0: '-', 1: '-'}
+  42: {0: field_wheat.8.0, 1: field_wheat.21.0}
+  43: {0: '-', 1: '-'}
+  44: {0: '-', 1: '-'}
+  45: {0: field_wheat.8.1, 1: field_wheat.21.1}
+  46: {0: field_wheat.8.2, 1: field_wheat.21.2}
+  47: {0: field_wheat.8.3, 1: field_wheat.21.3}
+  48: {0: field_wheat.8.4, 1: field_wheat.21.4}
+  49: {0: '-', 1: '-'}
+  50: {0: '-', 1: '-'}
+  51: {0: field_wheat.9.0, 1: field_wheat.22.0}
+  52: {0: '-', 1: '-'}
+  53: {0: '-', 1: '-'}
+  54: {0: field_wheat.9.1, 1: field_wheat.22.1}
+  55: {0: field_wheat.9.2, 1: field_wheat.22.2}
+  56: {0: field_wheat.9.3, 1: field_wheat.22.3}
+  57: {0: field_wheat.9.4, 1: field_wheat.22.4}
+  58: {0: field_wheat.10.0, 1: field_wheat.23.0}
+  59: {0: field_wheat.10.1, 1: field_wheat.23.1}
+  60: {0: field_wheat.10.2, 1: field_wheat.23.2}
+  61: {0: field_wheat.10.3, 1: field_wheat.23.3}
+  62: {0: field_wheat.10.4, 1: field_wheat.23.4}
+  63: {0: field_wheat.11.0, 1: field_wheat.24.0}
+  64: {0: field_wheat.11.1, 1: field_wheat.24.1}
+  65: {0: field_wheat.11.2, 1: field_wheat.24.2}
+  66: {0: field_wheat.11.3, 1: field_wheat.24.3}
+  67: {0: '-', 1: '-'}
+  68: {0: '-', 1: '-'}
+  69: {0: field_wheat.11.4, 1: field_wheat.24.4}
+  70: {0: '-', 1: '-'}
+  71: {0: '-', 1: '-'}
+  72: {0: field_wheat.12.0, 1: field_wheat.25.0}
+  73: {0: field_wheat.12.1, 1: field_wheat.25.1}
+  74: {0: field_wheat.12.2, 1: field_wheat.25.2}
+  75: {0: field_wheat.12.3, 1: field_wheat.25.3}
+  76: {0: '-', 1: '-'}
+  77: {0: '-', 1: '-'}
+  78: {0: field_wheat.12.4, 1: field_wheat.25.4}

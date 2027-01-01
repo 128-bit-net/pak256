@@ -511,6 +511,14 @@ pak256_field_greens_rise
 Field (leafy greens, rows rising right)
 pak256_field_greens_fall
 Field (leafy greens, rows falling right)
+pak256_field_wheat
+Field (ripe wheat)
+pak256_field_stubble_rise
+Field (stubble, rows rising right)
+pak256_field_stubble_fall
+Field (stubble, rows falling right)
+pak256_undergrowth_flowers
+Wildflower meadow
 pak256_bush_broadleaf
 Bushes
 pak256_bush_broadleaf_sparse
