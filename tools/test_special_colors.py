@@ -209,6 +209,7 @@ ALLOWED = {
     "objects/station/ports/quay_crane_glow.png": (0x4D4D4D,),  # 同上
     "objects/station/ports/quay_moor.png": (0xC9C9C9,),  # 柱の頭の灯の夜の灯り（#1289。quay.py の灯と同じ）
     "objects/station/ports/canal_wharf.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x57656F, 0xC9C9C9, 0xB3B3B3),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）、丸板の標識の白の灯り（#1028・#1727）
+    "objects/station/ports/canal_wharf_brick.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0x57656F, 0x4D4D4D),  # 破風と軒の縁の帯の会社の色1、小屋の窓と灯籠の夜の灯り（#1725）
     "objects/station/ports/large_berth.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）
     "objects/station/ports/large_berth_busy.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 大型船の船着き場に部品を足した絵（#1258）
     "objects/station/ports/large_jetty.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xC9C9C9),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）、照明の灯具の夜の灯り（#964）
@@ -446,17 +447,17 @@ ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
 )})
 
 
-# 高架と鉄道の橋の桁の側面の会社の色1（段 0〜3。#1709）。高架の車止めの灯りなど、上の一覧の色に足す
-for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_bridge", "rail/pak256_rail_fast_elev", "rail/pak256_rail_fast_bridge",
-              "narrow/pak256_narrow_rail_elev", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_elev",
-              "wide/pak256_wide_rail_bridge", "road/pak256_road_elev", "monorail/pak256_monorail_track_elev",
-              "monorail/pak256_monorail_track_bridge"):
+# 高架と鉄道の橋の会社の色1（#1709・#1748）。コンクリートは壁の上の縁の線（段 2）だけ。高架の車止めの灯りなど、上の一覧の色に足す
+for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_fast_elev", "narrow/pak256_narrow_rail_elev", "wide/pak256_wide_rail_elev",
+              "road/pak256_road_elev", "monorail/pak256_monorail_track_elev", "monorail/pak256_monorail_track_bridge"):
     _path = f"infra/{_name}/{_name.split('/')[1]}.png"
-    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x4C7191,)
 
-# 鋼の鉄道の橋（トレッスル）の床の縁・手すり・トラス・脚の会社の色1（段 0〜3。#1710）
-for _name in ("rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
-    ALLOWED[f"infra/{_name}/{_name.split('/')[1]}.png"] = (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+# 鋼の鉄道の橋の主桁と、鉄橋の手すりと床の縁（段 0〜5。#1748）
+for _name in ("rail/pak256_rail_bridge", "rail/pak256_rail_fast_bridge", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_bridge",
+              "rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
+    _path = f"infra/{_name}/{_name.split('/')[1]}.png"
+    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3)
 
 
 def used_colors(img):

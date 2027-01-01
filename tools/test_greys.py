@@ -20,7 +20,7 @@ ART = (
     "city/town_buildings/townhall", "city/town_buildings/townhall_2", "city/town_buildings/townhall_3", "city/town_buildings/factory",
     "station/ports/pier", "station/ports/quay", "station/ports/canal_wharf", "station/ports/large_berth", "station/ports/large_jetty",
     "station/ports/quay_plain", "station/ports/quay_moor", "station/ports/quay_crane", "station/ports/large_berth_busy",
-    "station/ports/quay_brick",
+    "station/ports/quay_brick", "station/ports/canal_wharf_brick",
     "station/rail_stops/train_station", "station/rail_stops/train_station_elev",
     "station/rail_stops/freight_station", "station/rail_stops/freight_station_elev",
     *(f"station/{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("open", "open_both", "wait", "wait_both", "open_wood", "open_both_wood", "wait_wood", "wait_both_wood")),
@@ -68,6 +68,7 @@ LIMIT = 1.0
 ALLOW = {
     "station/ports/pier": 21.0,           # 杭と桁の暗い木の茶色
     "station/ports/canal_wharf": 15.0,    # 板の側面の暗い木の茶色
+    "station/ports/canal_wharf_brick": 15.0,   # 同じ板（#1725）
     "city/town_buildings/store": 7.5,     # れんがの壁に接する縦どい・窓の縁の混色と、夜の灯りの昼の打ち消し（back の値。front を重ねると約 5.3%）
     "city/town_buildings/office_brick": 2.0,   # れんがの壁に接する窓の縁・帽子の石の混色と、夜の灯りの昼の打ち消し
     "city/town_buildings/factory": 2.0,   # れんがに接する縦どい・屋根の縁・ひさしの混色
