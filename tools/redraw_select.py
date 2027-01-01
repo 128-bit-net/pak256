@@ -186,6 +186,11 @@ KNOWN_CALLS = {
         'json.load(f)',
         'subprocess.run(cmd, check=True, cwd=ROOT)',                      # tools/ami_way.py（INPUTS）
     },
+    "objects/bridge/road_deck/blender/render_road_bridges.py": {   # 作業フォルダの途中の絵と、床の道のシート（INPUTS）
+        "Image.open(os.path.join(ROOT, path + '.png'))",
+        "Image.open(os.path.join(work, name + '_raw.png'))",
+        "Image.open(os.path.join(work, name + '_ground.png'))",
+    },
     "objects/bridge/stone_arch/blender/render_stone_arch.py": {   # 作業フォルダの途中の絵と、今の橋の dat・シート、石畳の道のシート（INPUTS）
         "Image.open(os.path.join(work, name + '_raw.png'))",
         "Image.open(os.path.join(work, name + '_ground.png'))",
@@ -324,6 +329,8 @@ INPUTS = {
                                                            "infra/narrow/pak256_narrow_rail/*", "infra/ami.env", "tools/ami_way*.py"),
     # 石のアーチの道路橋は、今の道路の橋の dat とシート、床は石畳の道のシートを読む（#1512）
     "objects/bridge/stone_arch/blender/render_stone_arch.py": ("infra/road/pak256_road_bridge/*", "infra/road/pak256_road_cobble/*"),
+    "objects/bridge/road_deck/blender/render_road_bridges.py": (
+        "infra/road/pak256_road_bridge/*", "infra/road/pak256_road_concrete/*", "infra/road/pak256_road_dirt/*"),
     # Blender を使わない側: Blender の描くスクリプトが書いた PNG を、組み立てた名前で読む（#1376）
     "objects/power/draw_power.py": ("objects/power/blender/*.png",),
     "objects/signal/rail_signal/draw_signal.py": ("objects/signal/*/*.png",),
@@ -347,6 +354,8 @@ OUTPUTS = {
     "objects/bridge/trestle/blender/render_trestle.py": (
         "infra/narrow/pak256_narrow_rail_bridge_trestle", "infra/rail/pak256_rail_bridge_trestle"),
     "objects/bridge/stone_arch/blender/render_stone_arch.py": ("infra/road/pak256_road_bridge_stone",),
+    "objects/bridge/road_deck/blender/render_road_bridges.py": (
+        "infra/road/pak256_road_bridge_concrete_girder", "infra/road/pak256_road_bridge_timber"),
     "objects/signal/blender/render_signals.py": ("left_traffic",),
     "objects/station/rail_stops/blender/render_rail.py": (
         "objects/station/monorail_stops", "objects/station/narrow_stops", "objects/station/wide_stops"),
