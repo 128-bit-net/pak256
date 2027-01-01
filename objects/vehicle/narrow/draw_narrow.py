@@ -1,4 +1,4 @@
-"""狭軌の車両（小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車）の表を書き出す（docs/vehicles.md の「狭軌の車両」・#637）。MIT License。
+"""狭軌の車両（小型蒸気機関車・客車・小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車）の表を書き出す（docs/vehicles.md の「狭軌の車両」・#637）。MIT License。
 絵（PNG）はすべて Blender で描く（各車両の <名前>/blender/。docs/blender-art.md）。このスクリプトは表（.yaml）を書き、車体の箱は外接の検査と試し描きに使う。
 
 - 描き方は標準軌の線路の車両（objects/vehicle/rail/draw_trains.py）と同じ。その道具を読んで使う（道具を写して増やさない）。
@@ -67,7 +67,7 @@ LOG_ROWS = (
     LOG_FRAME + ((0.06, 0.94, 0.16, 0.84, _MZ, _MZ + 1.0, dt.dv.LOG_PLANKS[0][5], "load"),),
 )
 
-# 1900 年の蒸気機関車と客車（#1742）。値は、標準軌の同じ 1900 年の車両を狭軌の比で縮めた物（docs/vehicles.md の「狭軌の車両」）。
+# 1900 年の蒸気機関車と客車（#1742）。値は標準軌の 1900 年の車両より小さくした物（docs/vehicles.md の「狭軌の車両」）。
 # 箱は外接の検査と試し描きに使う（絵は Blender）
 STEAM_N_Z, STEAM_N_TOP = 0.5, 3.0
 STEAM_N_ROWS = ((
@@ -81,7 +81,7 @@ STEAM_N_ROWS = ((
 ) + dt._wheels(((0.26, 0.38), (0.52, 0.64)), 0.0, 0.76),)
 
 # 車両の表。項目の意味は draw_trains.py の表の上の注釈と同じ。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を
-# 長さ比（約 0.5）・出力と重さの比で縮めた。速さは狭軌の道の上限（60km/h）。
+# 長さ比（約 0.5。1900 年の 2 両は 0.67・0.33）・出力と重さの比で縮めた。速さは狭軌の道の上限（60km/h）。
 VEHICLES = [
     {
         "name": "pak256_narrow_diesel_loco", "role": "loco", "dir": "diesel_loco", "stem": "diesel_loco", "title": "狭軌の小型ディーゼル機関車", "style": "loco",

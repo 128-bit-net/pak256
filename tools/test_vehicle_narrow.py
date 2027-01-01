@@ -20,7 +20,7 @@ NARROW_DIR = os.path.join(VEHICLE_DIR, "narrow")
 
 
 class TestNarrowVehicles(RailChecks):
-    """狭軌の車両（小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
+    """狭軌の車両（小型蒸気機関車・客車・小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
 
     waytype = "narrowgauge_track"
 
@@ -98,6 +98,7 @@ class TestNarrowVehicles(RailChecks):
             self.assertNotIn("constraint_prev", spec)
             self.assertEqual(spec["engine_type"], "diesel")  # 架線の要らない種類（狭軌は架線を作らない）
         self.assertNotIn("engine_type", wagon)
+        self.assertEqual(by_name["pak256_narrow_steam_loco"]["engine_type"], "steam")
         self.assertEqual((loco["freight"], loco["payload"]), ("None", 0))
         self.assertEqual(self.mod.rows_of(wagon), 3)  # 空の絵と、家具・加工食品の積んだ絵
 
