@@ -34,6 +34,7 @@ N_CARS = 4
 PASSENGER_CARS = {
     "track": ("pak256_passenger_coach", "pak256_passenger_coach_2"),
     "maglev_track": ("pak256_wide_passenger_coach",),
+    "narrowgauge_track": ("pak256_narrow_passenger_coach",),
 }
 MAIL_CARS = {"track": ("pak256_mail_van",)}
 FREIGHT_CARS = {
