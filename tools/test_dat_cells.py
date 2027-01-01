@@ -50,6 +50,8 @@ INTENTIONAL = [
     ("pak256_canal_bridge", "frontimage", 4, "直線の手前の欄干は、船着き場の板に重なるので持たない（夏・雪の南北と東西。#1308）"),
     ("pak256_tram_stop", "frontimage", 16, "反対の側には何も置かないので、向き 0〜7 の手前の絵は夏も雪も空（#1461）"),
     ("pak256_tram_stop_wood", "frontimage", 16, "同上（木造の停留所。#1476）"),
+    *((f"pak256_{n}", "frontimage", 16, "反対の側には何も置かないので、向き 0〜7 の手前の絵は夏も雪も空（#1697）")
+      for n in ("bus_stop", "bus_stop_wood", "truck_stop", "truck_stop_brick")),
     ("RibiArrow", "image", 1, "番号 0（どこへも通れない）は空"),
     *((f"pak256_{w}_bridge", key, 4, _BRIDGE)
       for w in ("narrow_rail", "rail", "rail_fast", "road", "wide_rail", "canal") for key in ("frontpillar", "frontimage2", "frontpillar2")),
