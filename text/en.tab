@@ -531,12 +531,18 @@ pak256_undergrowth_grass
 Tall grass
 pak256_undergrowth_grass_sparse
 Tall grass, sparse
+pak256_undergrowth_reed
+Reeds
+pak256_undergrowth_reed_sparse
+Reeds, sparse
 pak256_rock_boulders
 Boulders
 pak256_rock_boulders_scattered
 Boulders (scattered)
 pak256_rock_outcrop
 Rock outcrop
+pak256_rock_gravel
+River gravel
 pak256_rail_signal
 Block Signal
 pak256_rail_presignal

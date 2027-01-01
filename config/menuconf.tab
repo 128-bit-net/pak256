@@ -406,6 +406,10 @@ toolbar[14][8]=general_tool[44],76,,10,pak256_bush_broadleaf
 toolbar[14][9]=general_tool[44],77,,10,pak256_bush_broadleaf_sparse
 toolbar[14][10]=general_tool[44],78,,10,pak256_undergrowth_grass
 toolbar[14][11]=general_tool[44],79,,10,pak256_undergrowth_grass_sparse
-toolbar[14][12]=general_tool[44],80,,10,pak256_rock_boulders
-toolbar[14][13]=general_tool[44],81,,10,pak256_rock_boulders_scattered
-toolbar[14][14]=general_tool[44],82,,10,pak256_rock_outcrop
+# 葦と川原の石（#1699）
+toolbar[14][12]=general_tool[44],74,,10,pak256_undergrowth_reed
+toolbar[14][13]=general_tool[44],75,,10,pak256_undergrowth_reed_sparse
+toolbar[14][14]=general_tool[44],80,,10,pak256_rock_boulders
+toolbar[14][15]=general_tool[44],81,,10,pak256_rock_boulders_scattered
+toolbar[14][16]=general_tool[44],82,,10,pak256_rock_outcrop
+toolbar[14][17]=general_tool[44],83,,10,pak256_rock_gravel
