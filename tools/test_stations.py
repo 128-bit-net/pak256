@@ -21,6 +21,7 @@ VARIANT_LAYOUTS = {"train_station_terminus": 4, "train_station_both": 8, "train_
 # 形の違う駅（#1303。狭軌・広軌は #1381）の両側の物
 PLATFORM_BOTH = ("train_station_open_both", "train_station_wait_both", "train_station_open_both_wood", "train_station_wait_both_wood")  # _wood は古い姿（#1524）
 PLATFORMS = ("train_station_open", "train_station_wait", "train_station_open_wood", "train_station_wait_wood", *PLATFORM_BOTH)
+HALTS = ("train_station_halt", "train_station_halt_plank")  # 小さい無人駅のホーム（#1698）。標準軌と狭軌だけ
 GAUGES = (("rail_stops", ""), ("narrow_stops", "narrow_"), ("wide_stops", "wide_"))  # 線路の駅の置き場と名前の頭
 # バス停と路面電車の停留所は 16 通り。8〜15 は待合室が道の手前の側にある向き（#1319・#1320）
 NEAR_STOP_LAYOUTS = {"bus_stop": 16, "tram_stop": 16, "bus_stop_wood": 16, "tram_stop_wood": 16}
@@ -128,7 +129,8 @@ SUMMER_BACK = {"monorail_station": range(8), "monorail_station_elev": range(8), 
 _GAUGE_GLOW = ("train_station", "freight_station", "train_station_terminus", "train_station_both", "train_station_bridge", "train_station_bridge_side",
                "train_station_wood", "freight_station_brick", "train_station_terminus_wood", "train_station_both_wood")
 GLOW_STOPS = {"bus_stop", "bus_stop_both", "tram_stop", "tram_stop_both", "bus_stop_wood", "bus_stop_both_wood", "tram_stop_wood", "tram_stop_both_wood", "monorail_station", "monorail_station_elev", "monorail_freight_station", *_GAUGE_GLOW, *PLATFORMS,
-              *(f"{g}_{k}" for g in ("narrow", "wide") for k in (*_GAUGE_GLOW, *PLATFORMS))}
+              *(f"{g}_{k}" for g in ("narrow", "wide") for k in (*_GAUGE_GLOW, *PLATFORMS)),
+              *HALTS, *(f"narrow_{k}" for k in HALTS)}
 
 
 def upper_tops(case, path, row, tall, layouts):
@@ -244,6 +246,8 @@ class StationTest(unittest.TestCase):
                             bridge_front = stem.endswith("train_station_bridge_side")   # 跨線橋は車両の上なので前の絵（#1505）
                             self.assertEqual(has_art(row, col), row == 0 or crane_front or bridge_front, f"{sheet}: {row} 行 {col} 列")
                         elif key == "frontimage" and i < 8 and stem in ("tram_stop", "tram_stop_wood"):  # 反対の側には何も置かない（#1461）
+                            self.assertFalse(has_art(row, col), f"{sheet}: {row} 行 {col} 列")
+                        elif key == "frontimage" and i in (8, 9) and stem.removeprefix("narrow_") in HALTS:  # 灯も駅名の板も置かない中ほどの升（#1698）
                             self.assertFalse(has_art(row, col), f"{sheet}: {row} 行 {col} 列")
                         else:
                             self.assertTrue(has_art(row, col) or (row == 0 and elev), f"{sheet}: {row} 行 {col} 列が空")  # モノレールの高架の駅の後ろの絵は無い
@@ -1012,7 +1016,9 @@ class SnowArtTest(unittest.TestCase):
         for name, summer, snow, r, c in self.pairs():
             a, b = (np.asarray(cell, dtype=np.int32) for cell in (summer, snow))
             changed = int((np.abs(a - b).max(-1) > 24).sum())
-            self.assertGreater(changed, 20, f"{name} {r} 行 {c} 列の雪の絵が夏と同じ")
+            # 小さい無人駅の手前の絵は灯と駅名の板だけで、雪が載るのは頭の所の数画素（#1698）
+            least = 5 if r == 1 and name.removeprefix("narrow_") in HALTS else 20
+            self.assertGreater(changed, least, f"{name} {r} 行 {c} 列の雪の絵が夏と同じ")
 
     def test_snow_lamps_match_summer(self):
         """灯りの色の画素は夏と同じ位置。標識の縁の 1 画素は、後ろが透明か雪かで板の白に数えるかが変わる。"""
@@ -1034,6 +1040,7 @@ class LevelTest(unittest.TestCase):
               "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "quay_plain": 6, "quay_moor": 6, "quay_crane": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               **{p + k: 4 if k in PLATFORM_BOTH else 2 for p in ("", "narrow_", "wide_") for k in PLATFORMS},  # #1303・#1381
+              **{p + k: 1 for p in ("", "narrow_") for k in HALTS},  # 小さい無人駅のホーム（#1698）
               **{p + "train_station_bridge_side": 2 for p in ("", "narrow_", "wide_")},  # 片側ホームの跨線橋の駅（#1505）
               **{p + k: 2 for p in ("", "narrow_", "wide_") for k in ("train_station_wood", "freight_station_brick")},  # 1900 年ごろの駅（#1520）。今の駅と同じ
               "station_house_small": 2, "station_house_large": 8, "station_shelter": 1,

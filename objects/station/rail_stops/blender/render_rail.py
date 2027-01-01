@@ -32,14 +32,15 @@ PLATFORMS = ("train_station_open", "train_station_open_both", "train_station_wai
 OLD = {"train_station_wood": "train_station", "train_station_both_wood": "train_station_both",
        "train_station_terminus_wood": "train_station_terminus", "freight_station_brick": "freight_station",
        **{f"{k}_wood": k for k in PLATFORMS}}   # 1900〜1949 年の古い姿（#1520・#1524）→ 向きの数が同じ今の駅
+HALTS = ("train_station_halt", "train_station_halt_plank")   # 小さい無人駅の低くて狭いホーム（土盛り・木の板。#1698。標準軌と狭軌）
 _MONO = os.path.join(STATION, "monorail_stops", "blender")
 # 名前 → (モデル, 書く置き場, 道具の絵の地の色)
 STOPS = {
     **{k: (os.path.join(HERE, f"{k}.py"), "rail_stops", ICON_RAIL)
-       for k in ("train_station", "freight_station", "train_station_elev", "freight_station_elev", *BOTH_SIDES, *PLATFORMS, SIDE_BRIDGE, *OLD)},
+       for k in ("train_station", "freight_station", "train_station_elev", "freight_station_elev", *BOTH_SIDES, *PLATFORMS, SIDE_BRIDGE, *OLD, *HALTS)},
     **{f"{g}_{k}": (os.path.join(HERE, f"{k}.py"), f"{g}_stops", bg)
        for g, bg in (("narrow", ICON_NARROW), ("wide", ICON_WIDE))
-       for k in ("train_station", "freight_station", *BOTH_SIDES, *PLATFORMS, SIDE_BRIDGE, *OLD)},
+       for k in ("train_station", "freight_station", *BOTH_SIDES, *PLATFORMS, SIDE_BRIDGE, *OLD, *(HALTS if g == "narrow" else ()))},
     **{k: (os.path.join(_MONO, f"{k}.py"), "monorail_stops", ICON_RAIL)
        for k in ("monorail_station", "monorail_station_elev")},
 }
@@ -104,7 +105,7 @@ def main(argv=None):
         if key in GLOWS:
             out, glow = rc.glow_sheet(out, work, {n: p for n, p in places(key).items() if n.startswith("b")})
             glow.save(os.path.join(STATION, folder, f"{key}_glow.png"))
-            if key.endswith((*PLATFORMS, *OLD)):   # 光の打ち消しで灰色の段がずれた画素をそろえ直す（ほかの駅の絵は変えない）
+            if key.endswith((*PLATFORMS, *OLD, *HALTS)):   # 光の打ち消しで灰色の段がずれた画素をそろえ直す（ほかの駅の絵は変えない）
                 out = level_art(out, f"station/{folder}/{key}")
         out.save(os.path.join(STATION, folder, f"{key}.png"))
         print(f"[rail_stops] {key}.png を書いた", flush=True)

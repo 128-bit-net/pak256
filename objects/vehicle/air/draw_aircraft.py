@@ -240,7 +240,19 @@ AIRSHIP = dict(
     real_length_m=46.2,
     stop_offset=ROTOR_STOP_OFFSET,
 )
-AIRSHIPS = (AIRSHIP,)
+# 大型の飛行船（#1715）。定員の大きい、客の多い長い路線向けの旅客の飛行船。金属張りのしずく形で、特定の機体は写さない。
+# 値は自分で決めた（docs/airport.md の「飛行船」・docs/records/2027-01-01_large-airship.md）。L*（90 升）は登場年 39%、引退の前の最大 100%（45 だと 1938 年の 12 月から 100% を超える）。
+# 停車の位置の補正は小型と同じだが、sw・ne（斜めの飛行にしか出ない絵）は入れない（入れると胴が画面の帯の境で切れる）
+AIRSHIP_LARGE = dict(
+    name="pak256_airship_large", line="airship", dir="airship_large", stem="airship_large", cell=1024, engine_type="diesel", sound="pak256_airplane.wav",
+    yaml_head="# 大型の飛行船。この表は ../draw_aircraft.py、PNG は blender/render_airship_large.py が書き出す（#1715）。直すときはスクリプトを直して流し直す。",
+    yaml_comment="# 金属張りの胴と腹の中の客室（胴の真ん中が基準点）。値の決め方は docs/airport.md の「飛行船」。",
+    payload=70, speed=120, power=1500, weight=30, gear=50, cost=600000, runningcost=39, intro_year=1928,
+    retire_year=1940,
+    real_length_m=66.0,
+    stop_offset={**ROTOR_STOP_OFFSET, "sw": (0, 0), "ne": (0, 0)},
+)
+AIRSHIPS = (AIRSHIP, AIRSHIP_LARGE)
 
 # 熱気球（#1714）。ごく遅い少人数の遊覧で、景観の物。特定の機体は写さない。pak128 に気球は無いので値は自分で決めた（docs/airport.md の「気球」）。
 # 停車の位置の補正は、籠が地面に着くので、飛行船と同じく回転翼機の値を入れる。real_length_m は球の直径

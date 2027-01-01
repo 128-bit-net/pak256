@@ -26,17 +26,18 @@ def even_cloth(rgb):
     return np.where(cloth[..., None], np.clip(even, 0, 255), v).astype(np.uint8)
 
 
-def finish(cells, work):
+def finish(cells, work, cell=CELL):
     """描いたセル {向き: RGBA} の灰色の段をそろえ、夜の窓・灯を光る色にする。"""
     for img in cells.values():
         a = np.array(img)
         a[..., :3] = np.where(a[..., 3:] > 0, even_cloth(level_steps(a[..., :3])), 0)
         img.paste(Image.fromarray(a, img.mode))
-    render.light_vehicle(cells, work, CELL)
+    render.light_vehicle(cells, work, cell)
 
 
-def main(model, doc, argv=None):
-    """render_<物>.py の中身。model（<物>/blender/<物>.py）を 8 方向描かせ、物のフォルダの <物>.png に書く。"""
+def main(model, doc, argv=None, cell=CELL, timeout=None):
+    """render_<物>.py の中身。model（<物>/blender/<物>.py）を 8 方向描かせ、物のフォルダの <物>.png に書く。
+    cell はモデルの CELL と同じ値、timeout は Blender の 1 回の呼び出しの待ち時間（秒。省くと render.TIMEOUT）。"""
     here, key = os.path.dirname(model), os.path.splitext(os.path.basename(model))[0]
     ap = argparse.ArgumentParser(description=doc.splitlines()[0])
     ap.add_argument("directions", nargs="*", help=f"描く向き（{' '.join(V.DIRECTIONS)}。省くと全部で、PNG を書く）")
@@ -53,10 +54,10 @@ def main(model, doc, argv=None):
     work = os.path.abspath(a.work)
     picked = tuple(d for d in V.DIRECTIONS if d in a.directions) or V.DIRECTIONS
     if a.assemble:
-        cells = {d: post.cell(os.path.join(work, f"{d}_raw.png"), CELL, os.path.join(work, f"{d}_mask.png"), rgba=True) for d in picked}
+        cells = {d: post.cell(os.path.join(work, f"{d}_raw.png"), cell, os.path.join(work, f"{d}_mask.png"), rgba=True) for d in picked}
     else:
-        cells = render.cells(model, work, picked, a.blender, cell=CELL, rgba=True)
-    finish(cells, work)
+        cells = render.cells(model, work, picked, a.blender, cell=cell, rgba=True, timeout=timeout)
+    finish(cells, work, cell)
     if picked != V.DIRECTIONS:
         for d in picked:
             cells[d].save(os.path.join(work, f"{d}_cell.png"))

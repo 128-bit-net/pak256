@@ -3,7 +3,7 @@
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は summer（夏）と winter（冬。屋上に雪）。動く部品は無い。
 - 幅 16m（x）× 奥行き 15m（y）。手前は 5 階（縁 18.0m）、奥の左の塔屋は 7 階（10.6 × 8.6m、縁 24.2m）の段違い。塔の上に木の水槽（先 27.7m）。
 - 壁は濃い赤茶のれんが。縦の柱型が屋上の縁より上へ突き出し、淡い石の帽子を載せる。柱型の間は 3 枚続きの窓。1 階は淡い石張り。
-- 5 階の屋上は素焼きのタイルのテラス（明かり取り・植木鉢・室外機）。
+- 5 階の屋上は素焼きのタイルのテラス（ガラスの明かり取り・植木鉢・れんがの煙突）。
 - 冬は、2 段の屋上・縁・柱型の帽子・水槽・明かり取りに雪。壁と窓は夏と同じ。
 - 配置 1〜3 は、配置 0 で見えない裏（-y）と左の横（-x）のうち、画面に見える面だけを back_face で作って回す。
   -y = 荷捌きの台と荷役の戸 2 つ（1 つは開いて灯りが見える）・階ごとの荷揚げの戸と滑車の梁・通用口・縦樋、-x = 鉄の避難階段・石炭の戸・通用口・灰の缶・縦樋。
@@ -12,9 +12,8 @@ import random
 
 import turns
 from common import cyl, light_mat, mat
-from parts import bmat, flat_shade_caps, prism, slab, snow_cap, snow_mat
-from parts_office_2 import Flat, box, new_parent, revolve, strut, window
-from parts_town_b import roof_unit
+from parts import bmat, flat_shade_caps, slab, snow_cap, snow_mat
+from parts_office_2 import Flat, box, new_parent, revolve, sky_glass, skylight, window
 
 CELL = 256
 ORIGIN_Y = 192
@@ -29,7 +28,7 @@ ZB = ZA + 2 * FL                    # 塔の屋上の床
 PAR = 1.0                           # 縁の高さ
 PW = 1.1                            # 柱型の幅
 TANK = (-3.2, -3.6, 1.55)           # 水槽の中心・半径
-UNITS = ((5.2, -5.4), (5.2, -3.9))
+STACK = (4.7, 5.7, -5.9, -3.5)      # テラスのれんがの煙突（x0, x1, y0, y1）
 POTS = ((-6.6, 6.2), (1.3, 6.2), (6.6, 6.2), (6.6, 1.2))
 # 夜に点く窓 {(面, 階, 柱間): 灯り}。階は 1 = 2 階、5・6 = 塔。3 枚続きの窓が 1 区画。白い灯りは、暗いガラスでは昼に打ち消しきれず青黒くなるので使わない
 LIT = {("y", 3, 0): "warm", ("y", 3, 1): "warm", ("y", 1, 2): "warm", ("x", 2, 1): "warm", ("x", 2, 2): "warm_dim",
@@ -88,7 +87,7 @@ def build(variant):
     wood = bmat("b_wood", (0.33, 0.185, 0.095), P, rough=0.85, noise=(1.0, 0.12), streak=(2.2, 0.25, True))
     hoop = bmat("b_hoop", (0.10, 0.075, 0.055), P, rough=0.6)
     lid = bmat("b_lid", (0.20, 0.245, 0.235), P, rough=0.7)
-    mech = bmat("b_mech", (0.52, 0.52, 0.49), P, rough=0.6)
+    pot = bmat("b_pot", (0.42, 0.17, 0.09), P, rough=0.8)
     clay = bmat("b_clay", (0.62, 0.56, 0.44), P, rough=0.8)
     leaf = bmat("b_leaf", (0.10, 0.20, 0.055), P, rough=0.9, noise=(1.6, 0.2))
     dark = mat("b_dark", (0.02, 0.02, 0.022), rough=0.7)
@@ -206,22 +205,21 @@ def build(variant):
         if side[0] == "-":
             back_face(P, side, cy, dict(brick=brick, pier=pierm, trim=trim, base=base, frame=frame, iron=iron, lo=g_lo, hi=g_hi, shade=shade, dark=dark), snow)
 
-    # テラス: 明かり取り・塔への戸・鉢・室外機
+    # テラス: 明かり取り・鉢・煙突
     sx0, sx1, sy0, sy1 = -5.2, -0.4, 2.9, 5.1
     box("skybase", sx0, sx1, sy0, sy1, ZA, ZA + 0.5, trim, parent=P)
-    prism("skylight", sx0 + 0.15, sx1 - 0.15, sy0 + 0.12, sy1 - 0.12, ZA + 0.5, ZA + 1.4, g_hi[1], P)
-    ym, hy = (sy0 + sy1) / 2, (sy1 - sy0) / 2 - 0.12
-    for k in range(5):
-        x = sx0 + 0.25 + k * (sx1 - sx0 - 0.5) / 4
-        for s in (1, -1):
-            strut("skybar", P, (x, ym + s * hy, ZA + 0.5), (x, ym + s * 0.09, ZA + 1.32), (1, 0, 0), 0.14, (0, s * 0.9, hy), 0.05, frame)
+    skylight(P, sx0 + 0.15, sx1 - 0.15, sy0 + 0.12, sy1 - 0.12, ZA + 0.5, ZA + 1.6, sky_glass(P), trim, 4, snow=snow)
     for x, y in POTS:
         box("pot", x - 0.55, x + 0.55, y - 0.55, y + 0.55, ZA, ZA + 0.6, clay, parent=P)
         revolve("bush", P, x, y, ((0.5, ZA + 0.55), (0.72, ZA + 0.95), (0.55, ZA + 1.4), (0.0, ZA + 1.6)), leaf, n=10)
         if winter:
             revolve("snowBush", P, x, y, ((0.66, ZA + 1.12), (0.6, ZA + 1.42), (0.0, ZA + 1.72)), snow, n=10)
-    for u in UNITS:
-        roof_unit(P, *u, ZA + 0.06, mech, dark, flat)
+    kx0, kx1, ky0, ky1 = STACK
+    box("stack", kx0, kx1, ky0, ky1, ZA, ZA + 2.0, pierm, parent=P)
+    box("stackneck", kx0 - 0.1, kx1 + 0.1, ky0 - 0.1, ky1 + 0.1, ZA + 1.55, ZA + 1.8, pierm, parent=P)
+    box("stackcap", kx0 - 0.15, kx1 + 0.15, ky0 - 0.15, ky1 + 0.15, ZA + 2.0, ZA + 2.22, trim, parent=P)
+    for k in range(3):
+        flat.append(cyl("pot", (kx0 + kx1) / 2, ky0 + 0.4 + 0.8 * k, ZA + 2.5, 0.22, 0.65, "z", pot, verts=12, parent=P))
 
     # 塔の屋上: 階段の小屋・れんがの煙突・木の水槽（鉄の脚・たが・浅い円錐のふた）
     zb = ZB + 0.06
@@ -240,7 +238,6 @@ def build(variant):
     flat_shade_caps(flat)
 
     if winter:
-        fans = []
         drift = snow_mat(P, "snow_roof", drift=True)
         box("snowTerrace", X0 + 0.38, X1 - T, TY1 + 0.02, Y1 - T, ZA, ZA + 0.26, drift, parent=P)
         box("snowTerrace2", TX1 + 0.02, X1 - T, Y0 + 0.38, TY1 + 0.02, ZA, ZA + 0.26, drift, parent=P)
@@ -249,11 +246,7 @@ def build(variant):
         snow_cap("snowB2", P, X0 - 0.05, X0 + 0.42, TY1 + 0.3, Y1 - 0.5, ZA + PAR + 0.07, 0.1, snow, inset=0.02, bevel=0.03)
         snow_cap("snowHut", P, -0.75, 1.85, -6.75, -4.05, zb + 2.3, 0.16, snow)
         revolve("snowLid", P, tx, ty, ((tr + 0.16, zb + 3.62), (tr + 0.1, zb + 3.78), (0.0, zb + 4.63)), snow, n=24)
-        prism("snowSky", sx0 + 0.2, sx1 - 0.2, sy0 + 0.25, sy1 - 0.25, ZA + 0.72, ZA + 1.55, snow, P)
-        for x, y in UNITS:
-            snow_cap("snowUnit", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, ZA + 0.81, 0.1, snow)
-            fans.append(cyl("snowFan", x, y, ZA + 0.925, 0.27, 0.03, "z", dark, verts=16, parent=P))
-        flat_shade_caps(fans)
+        snow_cap("snowStack", P, kx0 - 0.15, kx1 + 0.15, ky0 - 0.15, ky1 + 0.15, ZA + 2.22, 0.14, snow)
     return turns.turn(P, n)
 
 
@@ -263,7 +256,7 @@ def back_face(P, side, cy, m, snow):
     brace = bmat("b_bbrace", (0.15, 0.30, 0.225), P, rough=0.7)
     fire = bmat("b_bfire", (0.17, 0.225, 0.205), P, rough=0.6, noise=(3.0, 0.10))                                # 避難階段の鉄
     grate = bmat("b_bgrate", (0.33, 0.36, 0.335), P, rough=0.7, noise=(3.0, 0.08))
-    pipe = bmat("b_bpipe", (0.36, 0.37, 0.34), P, rough=0.6, streak=(1.5, 0.15, True))
+    pipe = bmat("b_bpipe", (0.095, 0.110, 0.100), P, rough=0.6)      # 鋳鉄の縦樋。明るい灰の太い管は、金属のダクトに見えた（#1701）
     conc = bmat("b_bconc", (0.42, 0.40, 0.355), P, rough=0.9, noise=(1.5, 0.08), streak=(1.2, 0.12, True))
     crate = bmat("b_bcrate", (0.46, 0.30, 0.15), P, rough=0.9, noise=(3.0, 0.12))
     zinc = bmat("b_bzinc", (0.44, 0.46, 0.45), P, rough=0.5, noise=(3.0, 0.08))
@@ -311,7 +304,7 @@ def back_face(P, side, cy, m, snow):
             u += 0.8
     # 縦樋（上に受けの箱、階ごとに留め金）
     for u, zt in (((2.75, ZA), (-7.0 + 1.75, ZB)) if rear else ((1.45, ZA),)):
-        put("bpipe", u - 0.14, u + 0.14, 0.05, 0.32, 0.3 if zt == ZA else Z2, zt - 0.35, pipe)
+        put("bpipe", u - 0.11, u + 0.11, 0.05, 0.26, 0.3 if zt == ZA else Z2, zt - 0.35, pipe)
         put("bhopper", u - 0.32, u + 0.32, 0.0, 0.46, zt - 0.6, zt - 0.12, pipe)
         for fl in range(1, 7):
             z = Z2 + fl * FL - 0.5
