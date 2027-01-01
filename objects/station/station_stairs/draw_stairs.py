@@ -19,8 +19,9 @@ SEASONS = ("summer", "snow")
 STAIRS = {
     "station_stairs": dict(note="高架の駅の階段。コンクリートの柱と鋼の桁、折板の屋根の渡り", waytype="track", post=True, intro=1950),
     "station_stairs_old": dict(note="高架の駅の階段（1949 年まで）。れんがの塔と鉄骨に木の段、格子の渡り", waytype="track", post=True, intro=1900, retire=1950),
+    "station_stairs_elevator": dict(note="高架の駅のエレベーター。ガラスの塔と鋼の階段、丸い屋根の渡り", waytype="track", post=True, intro=1990, level=2),
 }
-LEVEL = 1                        # 駅前広場の部品と同じ
+LEVEL = 1                        # 駅前広場の部品と同じ。エレベーターの姿は 2（行の level）
 
 
 def images(key, row):
@@ -46,7 +47,7 @@ def table(key):
     ]
     if o["post"]:
         lines.append("enables_post: 1")
-    lines += [f"level: {LEVEL}", f"intro_year: {o['intro']}"]
+    lines += [f"level: {o.get('level', LEVEL)}", f"intro_year: {o['intro']}"]
     if "retire" in o:
         lines.append(f"retire_year: {o['retire']}")
     lines += [

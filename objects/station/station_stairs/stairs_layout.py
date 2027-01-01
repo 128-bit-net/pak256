@@ -12,6 +12,7 @@ SEASONS = ("summer", "snow")     # 表の季節 0・1
 STAIRS = {
     "station_stairs": dict(model="stairs_roof", rail="std"),
     "station_stairs_old": dict(model="stairs_brick", rail="std"),
+    "station_stairs_elevator": dict(model="stairs_lift", rail="std"),
 }
 
 # 駅の種類ごとの、渡りの床の上面と、通路の終わりの y。車両は通らないが、駅の升では欄干・ホームの縁より内側に入れない

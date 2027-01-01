@@ -967,6 +967,8 @@ pak256_station_stairs
 高架の駅の階段
 pak256_station_stairs_old
 高架の駅の階段（鉄骨）
+pak256_station_stairs_elevator
+高架の駅のエレベーター
 pak256_station_plaza
 駅前広場（舗装）
 pak256_station_plaza_pattern
