@@ -275,6 +275,10 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - **置くときのカーソル**（[#1162](https://github.com/128-bit-net/pak256/issues/1162)）: 駅・停留所・港・駅舎・空港の建物の全部に、`cursor` を書く。`tools/station_cursors.py` が、夏の絵（`backimage`・`frontimage`）の向き 1 つを重ねて `<物>_cursor.png` を作る。向きは、まわりに何も無い所に建てた形（向きが 8 通り以上の停留所・駅は 6、向きが 16 通りの港は 15、ほかは 0）。2 升以上の物（大きい駅舎・ターミナル・大型の格納庫・滑走路の過走帯・進入灯・大型の桟橋）は、全部の升を置いた並びで奥から重ね、敷地を囲む四角の幅と底が 1 升の菱形を囲む四角（256×128px）に合う大きさ（倍率は 2÷（幅の升数＋奥行きの升数）。2×1 は 2/3、3×4 は 2/7）に面積の平均で縮める。表の `dims` が 2 升以上なら自動でこの形になる（敷地の大きさも `dims` から取る）（[#1503](https://github.com/128-bit-net/pak256/issues/1503)）。建物は菱形の上へ伸び、正方形でない敷地は角が菱形の外へ少し出る。進入灯は細い物だけでできていて、面積の平均では灯が 2px ほどの半透明の点になって地面に紛れるので、縮めた後に灯を 3px 四方の不透明な点に打ち直し、透明度が 64 以上の画素を不透明にする（`THIN`）。色は透明度を掛けて平均し、会社の色・光る色は、覆う面積の半分を超えるときだけそのまま残す（会社の色は 8 段を合わせて数える）。大型の格納庫は口の升に絵が無い（車庫を置く升）ので、そこは空く。表には `cursor: <物>_cursor.0.0,0,-16` と書き、高架の絵は元の位置指定に -16 を足す（モノレールの高架は `,0,-4`）。シートを描き直したら `python -X utf8 tools/station_cursors.py` を流す（流し忘れと付け忘れは `tools/test_station_cursors.py` が落ちる）。
 - **配置が 17 以上の停留所**（`dims` の 3 つ目が 48・80・112。斜め・坂に建つ OTRP の形）は、雪の行が無いと本家 125.0.1 が起動の途中で落ちる。雪の絵の無い物は配置 16 に空の雪の行を足し、夏に絵のある配置にも同じセルの雪の行を書く（16 だけだと降雪地で絵が消える）（AMI の [way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の「斜め・坂に建つ停留所」と [rotary-stop.md](https://github.com/128na/simutrans-addon-dev/blob/main/addons/ami/docs/objects/rotary-stop.md)）。pak256 の停留所と付属の建物は多くて 16 配置（2026-12-26 に表で数えた）。
 
+## 新しい駅の絵を足すときに直すテストの一覧
+
+`tools/test_stations.py`（床の光を持つ物・`level` の表・手前の絵が空の向き・雪の差の下限）、`test_greys.py` の段をそろえる絵、`test_special_colors.py` の許可の色、`test_dat_cells.py` の空のセルの控え。
+
 ## 港（pak256 の物）
 
 [#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[#849](https://github.com/128-bit-net/pak256/issues/849)）。pak128 の絵は使っていない。同梱していた AMI の 256 版には港が無かったので pak256 の物にした。置き場は `objects/station/ports/`。`draw_ports.py`（MIT）が表（`.yaml`）を書き、PNG は `blender/render_ports.py` が Blender で描く（[blender-art.md](blender-art.md) の「港」）。向きと升の辺の決まりは `layout.py`。検査は `tools/test_stations.py` の `PortTest`。
