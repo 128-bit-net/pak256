@@ -154,6 +154,14 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(record_image.too_large("base", self.dir.name),
                          [("docs/records/new.png", big), ("docs/records/old.png", big), ("docs/records/staged.png", big)])
 
+    def test_removed_from_the_worktree(self):
+        """枝で足した大きい画像を、コミットの前に消した（縮めて名前が変わった）ら、もう見ない（#1697）"""
+        self.commit("docs/records/old.png", 10)
+        self.git("tag", "base")
+        self.commit("docs/records/new.png", record_image.MAX_BYTES + 1)
+        os.remove(os.path.join(self.dir.name, "docs/records/new.png"))
+        self.assertEqual(record_image.too_large("base", self.dir.name), [])
+
     def test_exit_code(self):
         for found, code in (([], 0), ([("docs/records/a.png", record_image.MAX_BYTES + 1)], 1)):
             with mock.patch.object(record_image, "too_large", return_value=found), contextlib.redirect_stdout(io.StringIO()):

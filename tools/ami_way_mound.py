@@ -397,6 +397,11 @@ class Mouth:
             blades = blades | (sum(np.roll(blades, d, a).astype(int) for a in (0, 1) for d in (1, -1)) >= 3)
         self.grass = blades & self.outer & ~self.wall & ~grow(self.wall, 2) | self.earth
         self.grass |= self._tufts(hill) & self.outer & ~self.wall & ~grow(self.wall, 2)
+        # 株の間に閉じた 1 画素単位の穴が残ると、並べた口に隙間が見えるので、外につながらない所はふさぐ
+        clear = ~(self.grass | self.wall)
+        edge = np.zeros_like(clear)
+        edge[0], edge[-1], edge[:, 0], edge[:, -1] = True, True, True, True
+        self.grass |= clear & ~joined(clear, edge) & self.outer
         self.thick = calm(ease(soft, 0.16, 1.5), hill | self.earth)
 
     def _edge(self):
@@ -434,7 +439,8 @@ class Mouth:
                 edge &= np.roll(body, -i, 0)
         out = np.where((edge & (k < 7.5))[..., None], tone(min(level * 1.2, 17.0)), out)
         # 縁の影は、下の坂が日陰なら 1 段だけ暗くする。3 段暗いと、濃い灰色の線に見える（#1697）
-        return np.where((edge & (k < 2.5))[..., None], tone(level * 0.76 if level >= 16 else level - 1), out)
+        self.rim = edge & (k < 2.5)  # 縁の影（テストが見る）
+        return np.where(self.rim[..., None], tone(level * 0.76 if level >= 16 else level - 1), out)
 
     def color(self, paint, snow, now):
         """(色, 元の画素のままにする所)。now は描いた奥の絵"""

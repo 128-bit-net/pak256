@@ -81,7 +81,7 @@ def too_large(base, root=ROOT):
     """基点の後に足した（名前を変えた物は除く）docs/records/ の画像のうち、MAX_BYTES を超える物。[(パス, 大きさ)]。
 
     コミットしていない画像（新しく置いた物・ステージした物・変えた物）は、作業ツリーの大きさを見る（#1697）。
-    CI は作業ツリーがきれいなので、コミットした物だけを見る。
+    作業ツリーに無い物（縮めて名前が変わった物など）は見ない。CI は作業ツリーがきれいなので、コミットした物だけを見る。
     """
     def git(*args):
         return subprocess.run(["git", "-C", root, *args], capture_output=True, check=True).stdout
@@ -90,13 +90,15 @@ def too_large(base, root=ROOT):
         return {n for n in git(*args).decode("utf-8").split("\0") if n.lower().endswith(SUFFIXES)}
 
     added = names("diff", "--name-only", "-z", "-M", "--diff-filter=A", base, "HEAD", "--", ":/docs/records")
-    dirty = names("diff", "--name-only", "-z", "-M", "--diff-filter=AMR", "HEAD", "--", ":/docs/records")
+    dirty = names("diff", "--name-only", "-z", "-M", "--diff-filter=AM", "HEAD", "--", ":/docs/records")
     dirty |= names("ls-files", "-z", "--others", "--exclude-standard", "--full-name", "--", ":/docs/records")
     found = []
     for name in sorted(added | dirty):
+        path = os.path.join(root, name)
+        if not os.path.isfile(path):
+            continue
         if name in dirty:
-            path = os.path.join(root, name)
-            size = os.path.getsize(path) if os.path.isfile(path) else 0
+            size = os.path.getsize(path)
         else:
             size = int(git("cat-file", "-s", f"HEAD:{name}"))
         if size > MAX_BYTES:
