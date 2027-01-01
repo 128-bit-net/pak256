@@ -13,7 +13,7 @@ import os
 import sys
 import unittest
 
-from PIL import Image, ImageChops, ImageChops
+from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
