@@ -17,7 +17,6 @@ AIR_LIMIT = lstar.AIR_LIMIT
 EXCEPTIONS = {
     "railcar": (147, "気動車の単車。1961 年に引退し、気動車 2 形が後継（#722）"),
     "wide_railcar": (123, "広軌の気動車の単車（定員 1.2 倍。#811）。1961 年に引退し、広軌の気動車 2 形が後継（#722・#726）"),
-    "wide_diesel_loco_2 + 客車×4": (149, "広軌。客車の定員を 1.2 倍にして重くなり、出力と重さで 90km/h に下がる。2006 年から超える（#811・#752・#705）"),
 }
 
 
@@ -236,11 +235,11 @@ class TestLimit(unittest.TestCase):
         self.assertTrue(any(p.startswith("airliner_prop:") for p in found), found)
 
     def test_fails_when_an_excepted_vehicle_gets_worse(self):
-        found = self.broken("pak256_wide_diesel_loco_2", lambda v: v.update(runningcost=v["runningcost"] + 20))
-        self.assertTrue(any(p.startswith("wide_diesel_loco_2 ") for p in found), found)
+        found = self.broken("pak256_wide_railcar", lambda v: v.update(runningcost=v["runningcost"] + 20))
+        self.assertTrue(any(p.startswith("wide_railcar:") for p in found), found)
 
     def test_fails_when_an_exception_is_no_longer_needed(self):
-        found = self.broken("pak256_wide_railcar", lambda v: v.update(runningcost=v["runningcost"] // 2))
+        found = self.broken("pak256_railcar", lambda v: v.update(runningcost=v["runningcost"] // 2))
         self.assertTrue(any("例外の一覧から外す" in p for p in found), found)
 
 
