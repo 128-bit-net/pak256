@@ -99,7 +99,8 @@ def roof(sc, y0, y1):
     x1 = 7.9
 
     def snow_z(x, y):
-        return roof_z(x) + 0.13 + 0.8 * roof_dip((y - ya) / (yb - ya), 1 - abs(x) / (W + EAVE))
+        top = math.exp(-(x / 0.9) ** 2)    # 棟の近く: たるみに沿わせず厚くして、棟木を切れ目なく覆う
+        return roof_z(x) + 0.13 + 0.8 * roof_dip((y - ya) / (yb - ya), 1 - abs(x) / (W + EAVE)) * (1 - top) + 0.50 * top
     snow_sheet(sc, "sn_roof", 2 * x1, yb - ya - 0.2, lambda u, v, h: (u - x1, ya + 0.1 + v, snow_z(u - x1, ya + 0.1 + v) + h), 0.42, edge=0.9, wave=1.1, dip=0.75, k=0.8)
 
 
