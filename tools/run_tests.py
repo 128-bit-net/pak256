@@ -35,15 +35,16 @@ ROOT = os.path.dirname(HERE)
 TIMEOUT = 600  # 1 ファイルの上限の秒
 TRACE_DIR = os.path.join(HERE, "ci", "doc_trace")  # 開いた .md と書いたファイルを記録する sitecustomize の置き場
 # 時間の掛かるファイルのおよその秒（CI の 4 並列のログの値）。先に流す順と、--shard の組の分け方に使う
-# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2027-01-01、#1762 で 10 回の中央値に測り直した）
+# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2027-01-01、#1762 で 10 回の中央値に測り直した。
+# test_playercolor.py だけは、軽くした後の 1 回の値）
 WEIGHTS = {"test_ami_way.py": 185, "test_stations.py": 177, "test_vehicle_road.py": 152,
            "test_redraw_select.py": 121, "test_greys.py": 88, "test_air_large.py": 80, "test_signals.py": 74,
            "test_dat_cells.py": 64, "test_special_colors.py": 55, "test_way_surface.py": 52, "test_air.py": 49,
-           "test_playercolor.py": 45, "test_checkmap.py": 44, "test_tool_art.py": 44,
-           "test_station_cursors.py": 41, "test_industry.py": 40, "test_vehicle_art.py": 40, "test_gui.py": 38,
-           "test_scenery.py": 38, "test_vehicle_ship.py": 34, "test_blender_art.py": 33,
-           "test_headquarters.py": 33, "test_way_icons.py": 31, "test_trestle.py": 29, "test_deck_art.py": 27,
-           "test_vehicle_rail.py": 27, "test_pavement.py": 25, "test_bridge_wall.py": 21, "test_cells.py": 19,
+           "test_checkmap.py": 44, "test_tool_art.py": 44, "test_station_cursors.py": 41,
+           "test_industry.py": 40, "test_vehicle_art.py": 40, "test_gui.py": 38, "test_scenery.py": 38,
+           "test_vehicle_ship.py": 34, "test_blender_art.py": 33, "test_headquarters.py": 33,
+           "test_way_icons.py": 31, "test_trestle.py": 29, "test_deck_art.py": 27, "test_vehicle_rail.py": 27,
+           "test_pavement.py": 25, "test_playercolor.py": 22, "test_bridge_wall.py": 21, "test_cells.py": 19,
            "test_crossing_art.py": 16, "test_ground.py": 16, "test_rail_art.py": 16,
            "test_left_traffic.py": 15, "test_vehicle_shot.py": 15, "test_redraw_check.py": 14,
            "test_trees.py": 14, "test_cost_sim.py": 13, "test_frames.py": 12, "test_game.py": 12}
