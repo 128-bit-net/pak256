@@ -1,0 +1,22 @@
+# 空港の建物。この表は ../draw_airport.py が、PNG は ../blender/render_airport.py（Blender）が書き出す（docs/airport.md）。
+# 草の発着場の乗り場（#1716。気球と飛行船）。木の係留柱と待合。草の誘導路の行き止まりに置く。向き 4 通り
+obj: building
+name: pak256_airfield_stop
+copyright: pak256.LongScale チーム
+type: stop
+waytype: air
+enables_pax: 1
+enables_post: 1
+level: 1
+intro_year: 1900
+retire_year: 1930
+noinfo: 1
+height_clearance: 0  # 上に空けておく段数。灯りの絵を足す前に本体が昼の絵から決める値
+dims: 1,1,4
+icon: "> airfield_stop.2.0"
+cursor: airfield_stop_cursor.0.0,0,-16
+backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。向きは 0 南につながる・1 東・2 北・3 西
+  0: {0: {0: {0: {0: {0: airfield_stop.0.0, 1: airfield_stop.1.0}}, 1: {0: {0: "airfield_stop.3.0,0,256", 1: "airfield_stop.4.0,0,256"}}}}}
+  1: {0: {0: {0: {0: {0: airfield_stop.0.1, 1: airfield_stop.1.1}}, 1: {0: {0: "airfield_stop.3.1,0,256", 1: "airfield_stop.4.1,0,256"}}}}}
+  2: {0: {0: {0: {0: {0: airfield_stop.0.2, 1: airfield_stop.1.2}}, 1: {0: {0: "airfield_stop.3.2,0,256", 1: "airfield_stop.4.2,0,256"}}}}}
+  3: {0: {0: {0: {0: {0: airfield_stop.0.3, 1: airfield_stop.1.3}}, 1: {0: {0: "airfield_stop.3.3,0,256", 1: "airfield_stop.4.3,0,256"}}}}}

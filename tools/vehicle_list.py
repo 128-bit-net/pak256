@@ -136,8 +136,13 @@ class Source:
         name, way = v["name"], v["waytype"]
         out, engines = [], [name] if self.powered(name) else []
         if way == "air":
-            out.append(self.ja('pak256_heliport_single') if name in self.rotorcraft
-                       else f"{self.ja('pak256_runway')}と{self.ja('pak256_airport')}")
+            runway = f"{self.ja('pak256_runway')}と{self.ja('pak256_airport')}"
+            if name in self.rotorcraft:
+                out.append(self.ja('pak256_heliport_single'))
+            elif name in ("pak256_balloon", "pak256_airship"):   # 空港の無い年代は草地の発着場と v65 の垂直の離着陸（#1716）
+                out.append(f"{self.ja('pak256_airfield_stop')}（1929 年まで。OTRP v65）か、{runway}")
+            else:
+                out.append(runway)
         else:
             out.append(WAYS[way])
         partners = []
