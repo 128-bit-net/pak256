@@ -147,6 +147,11 @@ class RealGraphTest(unittest.TestCase):
         for path in ("tools/requirements.txt", "tools/ci/setup_cloud.sh", "tools/ci/setup_makeobj.sh", "tools/other.nut", "ci.env"):
             self.assertFalse(S.ignored(path), path)
 
+    def test_readme_texts_select_nothing(self):
+        # 配布の zip に入れる説明の文書は、どの描くスクリプトも読まない（#1697）
+        for path in ("tools/left_traffic_readme.txt", "tools/source_readme.txt", "tools/zip_readme.txt"):
+            self.assertEqual(self.pick(path), (set(), []), path)
+
     def test_translations_select_nothing(self):
         # 訳の表と dat だけを変えたら、何も選ばない（#1105・#1108）
         self.assertEqual(self.pick("text/ja.tab", "text/en.tab", "objects/vehicle/rail/emu/emu.dat"), (set(), []))

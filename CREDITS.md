@@ -33,9 +33,9 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/power`（送電線・橋・トンネル・地下の線・変電所。絵は Blender で描いた物に、電線をスクリプトで引いた。値は pak128 に合わせた） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_power.py`・`power_layout.py`・`blender/` の `.py` は MIT） |
 | `objects/river`（川 3 段。値は pak128 の川を目安にした） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_river.py` は MIT） |
 | `objects/scenery/trees`（木 8 種。絵は Blender） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trees.py`・`blender/` の `.py` は MIT） |
-| `objects/scenery/fields`（地面の飾りの畑 2 向き。共通の部品は `objects/scenery/decor/`） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |
-| `objects/scenery/shrubs`（地面の飾りの茂みと丈の高い草。密とまばら） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |
-| `objects/scenery/rocks`（地面の飾りの岩。転石 2 種と露岩） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |
+| `objects/scenery/fields`（地面の飾りの緑の畑 2 向き・麦畑・刈り跡の畑 2 向き。共通の部品は `objects/scenery/decor/`） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |
+| `objects/scenery/shrubs`（地面の飾りの茂みと丈の高い草は密とまばら、野の花の草地、葦） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |
+| `objects/scenery/rocks`（地面の飾りの岩。転石 2 種と露岩、川原の石） | pak256.LongScale チーム | | | CC BY-SA 4.0（`.py` は MIT） |
 | `objects/signal/rail_signal`・`rail_semaphore`・`tram_signal`・`monorail_signal`・`narrow_signal`・`wide_signal`・`narrow_semaphore`・`wide_semaphore`（線路・路面電車・モノレール・狭軌・広軌の信号と、選択の終わり・一方通行の標識。絵は Blender で、`signal_layout.py`・`blender/`・`rail_signal/draw_signal.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/signal/road_sign`（道路の信号機と標識 6 種。絵は Blender で、`road_sign_layout.py`・`blender/road_signs.py`・`blender/render_road_signs.py`・`road_sign/draw_road_sign.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/smoke`（煙 4 種。絵は Blender） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_smoke.py`・`smoke_spec.py`・`blender/` の `.py` は MIT） |
@@ -79,6 +79,8 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/narrow/log_wagon`（狭軌の木材の貨車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_narrow.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/narrow/mixed_wagon`（狭軌の混載貨車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_narrow.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/narrow/railcar`（狭軌の気動車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_narrow.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/vehicle/narrow/steam_loco`（狭軌の小型蒸気機関車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元。`draw_narrow.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/vehicle/narrow/passenger_coach`（狭軌の客車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元。`draw_narrow.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/rail/railcar`（気動車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/railcar_trailer`（気動車の付随車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/railcar_2`（気動車 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |

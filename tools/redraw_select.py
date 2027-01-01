@@ -367,6 +367,7 @@ IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".
            "text/*",   # 訳の表は描くスクリプトが読まない（tools/test_redraw_select.py が固定する。読めば closure に出る）
            "tools/art_history*", "tools/pick_tests_reads.json", "tools/removed_names.txt", "tools/released_objects.json", "tools/docs-policy.json", "tools/vehicle_check/*",
            "objects/*.yaml", "objects/*.dat",   # objects/ の表・dat は描くスクリプトが読まない（読めば closure に出る）
+           "tools/*_readme.txt",   # 配布の zip に入れる説明の文書。描くスクリプトは読まない（読めば closure に出る。#1697）
            # Pillow の道具だけが書く絵（CI が確かめる）。ほかの絵は、書くか読むスクリプトが分からなければ全部
            "objects/ground/Outside/*.png", "objects/pedestrian/*.png", "objects/river/*.png",
            # 中身の無い置き場の印と、ゲーム内の確認・建物の割合の集計だけが読む物（描くスクリプトが読めば closure に出る）
@@ -687,6 +688,7 @@ def pick_kinds(graph, script, keys, changed, everything=()):
 PILLOW_IGNORED = ("*.md", "docs/*", "site/*", ".github/*", "LICENSE*", ".gitignore", ".gitattributes", "demo/*", "text/*",
                   "infra/*",   # SCRIPTS が読むのは dims.json などつながりに出る分だけで、つながりに出る物は先に選ぶ
                   "tools/art_history*", "tools/pick_tests_reads.json", "tools/removed_names.txt", "tools/released_objects.json", "tools/docs-policy.json", "tools/vehicle_check/*",
+                  "tools/*_readme.txt",
                   "objects/*/.gitkeep", "tools/checkmap*.nut", "tools/town_mix_sets.yaml")
 # SCRIPTS が、自分の物のフォルダの外に書く置き場（開いたファイルを記録して確かめた）。tools/ のスクリプトは自分のフォルダを置き場にしない
 PILLOW_OUTPUTS = {

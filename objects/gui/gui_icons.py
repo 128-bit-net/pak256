@@ -945,6 +945,82 @@ def g_grass_sparse(c):
     _plant_patch(c, _tuft, ((16, 26, 1.0), (31, 31, 1.0)))
 
 
+def _field_patch_base(c, rise, soil, soil2, stub, stub2, cx=24.0, cy=25.0):
+    left, top, right, bottom = _FIELD
+
+    def at(a, b):
+        return (left[0] + a * (top[0] - left[0]) + b * (bottom[0] - left[0]),
+                left[1] + a * (top[1] - left[1]) + b * (bottom[1] - left[1]))
+
+    c.spoly(list(_FIELD), soil, soil2, 1.6, 1.5)
+    for i in range(3):
+        t = (i + 0.5) / 3
+        for j in range(5):
+            a, b = 0.1 + j * 0.17, 0.1 + j * 0.17 + 0.07
+            ends = [(a, t), (b, t)] if rise else [(t, a), (t, b)]
+            line = [at(*e) for e in ends]
+            c.line(line, 4.4, stub2)
+            c.line([(x, y - 1.0) for x, y in line], 2.4, stub)
+
+
+_WHEAT, _WHEAT2 = (214, 182, 104), (160, 128, 66)
+
+
+def _wheat_ear(c, x, y, k):
+    c.line([(x, y), (x, y - 9 * k)], 1.8 * k, _WHEAT2)
+    c.sell(x, y - 10 * k, 2.0 * k, _WHEAT, _WHEAT2, 1.0, ry=3.6 * k)
+
+
+def g_field_wheat(c):
+    c.spoly(list(_FIELD), _WHEAT, _WHEAT2, 1.6, 1.5)
+    for x, y in ((24, 20), (15, 26), (24, 27), (33, 26), (19, 32), (29, 32), (24, 37)):
+        _wheat_ear(c, x, y, 1.0)
+
+
+def _stubble_patch(c, rise):
+    _field_patch_base(c, rise, (168, 138, 96), (122, 98, 68), (206, 180, 120), (146, 118, 74))
+
+
+def g_stubble_rise(c):
+    _stubble_patch(c, True)
+
+
+def g_stubble_fall(c):
+    _stubble_patch(c, False)
+
+
+def _flower(c, x, y, k):
+    _tuft(c, x, y, 0.6 * k)
+    c.sell(x, y - 7 * k, 2.4 * k, (244, 240, 226), (176, 170, 150), 1.0)
+    c.sell(x + 4 * k, y - 4 * k, 2.0 * k, (236, 196, 70), (170, 130, 40), 1.0)
+
+
+def g_flowers(c):
+    _plant_patch(c, _flower, ((24, 20, 1.0), (14, 27, 1.0), (33, 27, 1.0), (23, 34, 1.0)))
+
+
+def _reed(c, x, y, k):
+    for dx, h in ((-4, 13), (-1, 17), (2.5, 15), (5, 11)):
+        c.line([(x + dx * k * 0.4, y), (x + dx * k, y - h * k)], 2.6 * k, _LEAF2)
+        c.line([(x + dx * k * 0.4, y), (x + dx * k, y - h * k)], 1.2 * k, _LEAF)
+        c.sell(x + dx * k, y - h * k, 1.3 * k, (170, 140, 92), (112, 88, 56), 0.8, ry=3.0 * k)
+
+
+def g_reed(c):
+    _plant_patch(c, _reed, ((24, 22, 1.0), (14, 30, 1.0), (34, 30, 1.0), (24, 36, 1.0)))
+
+
+def g_reed_sparse(c):
+    _plant_patch(c, _reed, ((17, 27, 1.0), (32, 34, 1.0)))
+
+
+def g_gravel(c):
+    """川原の石: 丸い石が寄り集まる。"""
+    c.spoly(list(_FIELD), (168, 152, 126), (128, 112, 90), 1.6, 1.5)
+    for x, y, r in ((15, 25, 4.6), (25, 20, 4.0), (33, 26, 4.8), (22, 31, 5.0), (30, 35, 3.6), (13, 33, 3.0), (39, 33, 2.8)):
+        c.sell(x, y, r, (214, 208, 196), (134, 128, 120), 1.2, ry=r * 0.75)
+
+
 # ---------------------------------------------------------------- 手で置く古い建物（#1488）
 
 _WOOD, _WOOD2, _ROOF, _ROOF2 = (206, 180, 138), (158, 130, 94), (150, 116, 84), (108, 80, 58)
@@ -1165,7 +1241,13 @@ ICONS = {
     ("bar", 66): g_field_rise,
     ("bar", 67): g_field_fall,
     ("bar", 68): g_farmhouse,
+    ("bar", 69): g_field_wheat,
+    ("bar", 70): g_stubble_rise,
+    ("bar", 71): g_stubble_fall,
     ("bar", 72): g_barn,
+    ("bar", 73): g_flowers,
+    ("bar", 74): g_reed,
+    ("bar", 75): g_reed_sparse,
     ("bar", 76): g_bush,
     ("bar", 77): g_bush_sparse,
     ("bar", 78): g_grass,
@@ -1173,6 +1255,7 @@ ICONS = {
     ("bar", 80): g_rock_boulders,
     ("bar", 81): g_rock_scattered,
     ("bar", 82): g_rock_outcrop,
+    ("bar", 83): g_gravel,
 }
 
 
@@ -1194,7 +1277,7 @@ BG = {      # 地の色を変える絵（撤去は赤、水位は青、気候は
     ("bar", 39): ((96, 152, 206), (54, 104, 160)),
     ("bar", 62): KIND_BG["simple"],
     ("bar", 63): KIND_BG["simple"],
-    **{("bar", n): ((92, 130, 112), (54, 86, 74)) for n in range(65, 83)},
+    **{("bar", n): ((92, 130, 112), (54, 86, 74)) for n in range(65, 84)},
 }
 
 

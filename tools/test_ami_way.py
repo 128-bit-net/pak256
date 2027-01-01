@@ -2612,6 +2612,23 @@ class MoundTest(unittest.TestCase):
                 self.assertGreater(snow[2] - snow[0], 5, (face, end))        # 雪は青白い
                 self.assertGreater(snow[2], summer[2] + 40, (face, end))
 
+    def test_grass_tufts_on_the_seen_side_only(self):
+        """裾の草の株は、見える側の裾の、土のある升の範囲だけに出る。隣に坑口のある側には出ない（#1697）"""
+        import types
+        import numpy as np
+        M = ami_way.ami_way_mound
+        for face, u in M.VISIBLE.items():
+            x, y = M.point(1.0)
+            s, t = M.along(face, x, y)
+            mouth = types.SimpleNamespace(face=face, opened=(), x=x, y=y, s=s, t=t)
+            hill = np.ones_like(s, bool)
+            tufts = M.Mouth._tufts(mouth, hill)
+            self.assertGreater(int(tufts.sum()), 100, face)
+            self.assertTrue((t * u > 3.4)[tufts].all(), (face, "見える側の外"))
+            self.assertEqual(int(M.Mouth._tufts(mouth, ~hill).sum()), 0, face)
+            mouth.opened = (u,)
+            self.assertEqual(int(M.Mouth._tufts(mouth, hill).sum()), 0, (face, "隣に口"))
+
     def test_grass_snow_is_stepped_with_a_rim(self):
         """草の盛りの雪は、本体の雪の明るさの段だけで塗り（ぼかしで坂へ薄れない）、上の縁に影があり、奥を向く口の下の縁には影が無い（#1723）。"""
         import numpy as np
@@ -2658,11 +2675,13 @@ class MoundTest(unittest.TestCase):
         self.assertEqual(len(drawn), 4)
         for mouth, paint, out in drawn:
             level = round(mouth.ground * 16)
-            steps = [level - 1, level, level + 1, level + 2 * np.sign(16 - level), min(level * 1.2, 17.0), level * 0.76]
+            dim = level * 0.76 if level >= 16 else level - 1  # 日陰の坂の影は 1 段だけ暗い（3 段だと濃い灰色の線に見える。#1697）
+            steps = [level - 1, level, level + 1, level + 2 * np.sign(16 - level), min(level * 1.2, 17.0), dim]
             colors = np.stack([paint.snow(np.full_like(mouth.s, k / 16)) for k in steps])
             earth = mouth.earth
             self.assertTrue((colors == out).all(-1).any(0)[earth].all(), (mouth.face, "段に無い色"))
-            shadow = (out == colors[-1]).all(-1) & earth
+            shadow = mouth.rim
+            self.assertTrue((out == colors[-1]).all(-1)[shadow].all(), (mouth.face, "縁の影の段"))
             self.assertGreater(int(shadow.sum()), 50, (mouth.face, "縁の影が無い"))
             if mouth.face not in M.SEEN:
                 below = ~np.roll(mouth.earth | mouth.wall, -6, 0)

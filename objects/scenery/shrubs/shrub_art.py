@@ -3,9 +3,10 @@
 高さの面（畑の方法）は、1 つの場所に 1 つの高さしか持てず、枝の下の透けと、反り返る葉を描けない。
 株が 10px ほどしか無いので、輪郭の切れ込みと葉の間の暗がりが形の決め手になり、点を置く方法を選んだ。
 
-種類（kind）。どれも密と、同じ形で位置の違うまばら（_sparse）があり、混ぜて置くと 1 升ごとのくり返しが目立たない。
+種類（kind）。茂みと草むらは密と、同じ形で位置の違うまばら（_sparse）があり、混ぜて置くと 1 升ごとのくり返しが目立たない。
     bush_broadleaf     丸く茂った常緑の低木。大きい株に小さい株が寄り添い、重なって 1 つの塊に見える
     undergrowth_grass  丈の高い草むら。細い葉の束が同じ方向へなびき、薄い所と端は芝に溶ける
+    undergrowth_flowers  同じ色の野の花が数輪ずつ寄って咲き、間は地面が透ける草地。雪の季節は、花の寄せた所に枯れた茎だけが残る（まばらの版は無い）
 密の茂みの場所は両方向に 1 周期のむらの濃い所（grove）、まばらの茂みの群れ（flock）と草むらの濃い所は PLANS に手で並べる。密の茂みと草は升の辺をまたいで隣の升へ続き、まばらの茂みは升の中に収まる。
 密の茂みと草は、どの升が描くかの境を、升の辺でなく 1m ほど曲がりくねった線にする（settle。辺がまっすぐな筋に見えず、1 升だけでも菱形に見えない）。
 株は 1 つの升が全部を描く（升の外へ 3m ほど出る）。
@@ -22,7 +23,7 @@ from ground_decor import F, PX_M, SKY_TINT  # noqa: E402
 
 TILE_M = 26.4
 GRID = 264                    # 影の計算の升目（10cm）
-KINDS = ("bush_broadleaf", "bush_broadleaf_sparse", "undergrowth_grass", "undergrowth_grass_sparse")
+KINDS = ("bush_broadleaf", "bush_broadleaf_sparse", "undergrowth_grass", "undergrowth_grass_sparse", "undergrowth_flowers")
 SOLID = {"bush": 0.5, "undergrowth": 0.36}     # 画素を塗る埋まり具合
 SNOW_CAP = (226, 231, 238)    # 葉に積もった雪。下の雪の地面（平均 (187, 197, 212)）より明るくして、株を浮かせる
 STRAW = (192, 160, 110)       # 雪の季節の、枯れた草の葉（くすんだ黄土色）
@@ -181,6 +182,22 @@ def level(f):
     return np.fft.ifft2(np.fft.fft2(f) * np.where(wave == 0, 1, smooth(1 / 150, 1 / 64, wave))).real
 
 
+def scatter(rng, n, kinds=None, tries=60):
+    """升の中に、画面での間隔をそろえて散らした n 個の場所（m。升の反対の端へも続く）。初めの何個かだけを使っても、均一に散る。
+
+    候補のうち、今ある場所から一番遠い物を順に選ぶ（tries は候補の数。少ないほど間隔が不ぞろいになる）。kinds（場所ごとの番号）があれば、同じ番号どうしの間隔もそろえる。"""
+    out, wrap = np.zeros((n, 2)), np.array([(a, b) for a in (-1, 0, 1) for b in (-1, 0, 1)]) * TILE_M
+    for k in range(1, n):
+        at = rng.random((tries, 2)) * TILE_M
+        d = at[:, None, None] - out[None, :k, None] + wrap
+        far = np.hypot(d[..., 0] - d[..., 1], (d[..., 0] + d[..., 1]) / 2).min(2)
+        score = far.min(1)
+        if kinds is not None and (same := kinds[:k] == kinds[k]).any():
+            score = np.minimum(score, far[:, same].min(1) * np.sqrt((kinds == kinds[k]).mean()))
+        out[k] = at[score.argmax()]
+    return out
+
+
 def meadow(pts, rng, patches, snow):
     """草むら。patches は濃い所の (X, Y, 半径)。細い葉の束を濃さに応じてまき、どれも画面の右へなびかせる。"""
     y, x = (np.mgrid[0:GRID, 0:GRID] + 0.5) / 10
@@ -234,6 +251,60 @@ def meadow(pts, rng, patches, snow):
                     0.076 * (1 - 0.40 * s), (0.1, -0.1, 0.99) if snow else face[k], t, hue, 0.62 * s)
 
 
+def near_by(rng, n, wide, gap):
+    """寄せた所の真ん中から、画面で横 wide px・縦 0.55 wide px の中に、gap px 以上離して並べた n 個のずれ（m）。"""
+    out = []
+    while len(out) < n:
+        a, q = rng.uniform(0, 2 * np.pi), rng.random() ** 0.8 * (wide if out else 0.2 * wide)     # 真ん中ほど混む（輪に見えない）
+        at = np.array((np.cos(a), 0.55 * np.sin(a))) * q
+        if all(np.hypot(*(at - b)) >= gap for b in out):
+            out.append(at)
+        else:
+            gap *= 0.99                                            # 入りきらないときは、少しずつ詰める
+    return np.array([on_ground(at) for at in out])
+
+
+def tuft(pts, rng, at, tall, blades):
+    """低い草の株。雪の季節は、立ったまま枯れた茎。"""
+    foot, s = np.clip(at, 0, TILE_M - 0.01), np.linspace(0, 1, 12)
+    for _ in range(blades):
+        a = np.pi * -0.25 + rng.normal(0, 0.9)                     # 画面の右へなびく
+        lean, up = tall * rng.uniform(0.2, 0.7), tall * rng.uniform(0.7, 1.1)
+        x, y = at - foot + rng.normal(0, 0.16, 2)
+        bow = lean * s ** 1.6
+        pts.add(foot, x + np.cos(a) * bow, y + np.sin(a) * bow, up * s, 0.078 * (1 - 0.35 * s), (0.1, -0.1, 0.99),
+                0.25 + 0.60 * s + rng.normal(0, 0.10), rng.normal(0, 0.3), 0.35 * s)
+
+
+def flower_meadow(pts, rng, plan, snow):
+    """野の花の草地。同じ色の花を 3〜6 輪ずつ寄せ、寄せた所どうしは（同じ色どうしも）離す。
+
+    草は、寄せた所の株と、間にまばらに立つ株だけで、地面を塗りつぶさない。"""
+    kinds = rng.permutation(np.repeat(np.arange(len(PETALS)), plan["clumps"]))
+    at = scatter(rng, len(kinds), kinds, plan["tries"])
+    place = settle(at, wander(rng, at), 1.8)[0]
+    for (centre, kind, seed) in zip(place, kinds, rng.integers(0, 2 ** 31, len(kinds))):
+        own = np.random.default_rng(seed)
+        count = own.integers(3, 7)
+        wide = plan["wide"] * np.sqrt(count / 4.5)
+        for d in near_by(own, count, wide, 3.8):
+            if snow:
+                break
+            to = centre + d
+            foot = np.clip(to, 0, TILE_M - 0.01)
+            (x, y), z = to - foot, own.uniform(0.45, 0.70)
+            pts.add(foot, np.full(2, x), np.full(2, y), np.array((0.35, 0.7)) * z, 0.05, (0, 0, 1), 0.3, 0, 0)     # 茎
+            # 花びらの陰の側（画面の右下）と、日の当たる側
+            pts.add(foot, x + np.array((0.05, -0.01)), y + np.array((0.02, 0.02)), z + np.array((-0.03, 0.03)),
+                    np.array((0.235, 0.185)), (0.1, -0.1, 0.99), np.array((0.15, 0.9)) + own.uniform(-0.1, 0.1), BLOOM + kind, 0)
+        for d in near_by(own, own.integers(*plan["snow_tufts"]) if snow else count + 1, wide * (0.8 if snow else 1.15), 3.0):
+            tuft(pts, own, centre + d, own.uniform(0.65, 1.0) if snow else own.uniform(0.40, 0.70), own.integers(2, 4) if snow else 4)
+    if not snow:
+        at = scatter(rng, plan["loose"])
+        for to in settle(at, wander(rng, at), 1.0)[0]:
+            tuft(pts, rng, to, rng.uniform(0.35, 0.70), rng.integers(4, 7))
+
+
 def drift(thick):
     """雪の草の濃さ。夏の濃さに、輪にならない、画面で丸いむらを重ねる。"""
     rng = np.random.default_rng(SNOW_GRASS["seed"])
@@ -249,6 +320,10 @@ def company(at):
 
 # 雪の草: low はこれより薄い所を埋もれさせる濃さ、company は残す束の近くに要る束の数、buried は埋もれる葉の割合
 SNOW_GRASS = dict(seed=77, low=0.20, company=3, buried=0.24)
+# 花の色（陰・日なた）。白・黄・薄紫・桃。寄せた所の数は PLANS の clumps。点の hue が BLOOM + 番号の物が花
+PETALS = (((188, 188, 168), (238, 236, 220)), ((206, 172, 54), (240, 216, 98)), ((150, 114, 196), (206, 174, 240)),
+          ((182, 124, 136), (222, 170, 176)))
+BLOOM = 20
 # 茂み: 密は share（むらの濃い方から株を置く割合）。まばらは株を手で並べる。
 # 下草: 濃い所の場所。X は升の真ん中から右へ、Y は升の奥の角から手前へ、どちらも平地の画面の px（升は横 -128〜128、縦 0〜128 の菱形）。
 # 並べると (±128, 64) ずれた所に同じ物が来る。目立つ 1 つの塊や、升の角・辺にそろった抜けがあると、それが列に見える。
@@ -264,11 +339,15 @@ PLANS = {
         (8, 68, 1.7))),
     "undergrowth_grass_sparse": dict(seed=15, at=(
         (22, 51, 3.8), (73, 57, 3.3), (-23, 57, 2.8), (-11, 16, 2.4), (-78, 68, 2.0), (-50, 25, 1.6))),
+    # clumps は色（PETALS の順）ごとの、花を寄せた所の数、wide は寄せた所の半径（画面の px）、tries は寄せた所の間隔のそろい方（scatter）、loose は間に立つ草の株の数、
+    # snow_tufts は雪の季節に、寄せた所ごとに残る枯れた茎の株の数（以上・未満）
+    "undergrowth_flowers": dict(seed=128, clumps=(7, 5, 2, 2), wide=9.0, tries=25, loose=60, snow_tufts=(3, 7)),
 }
 # 葉の色の段（裾の陰・暗い葉・葉・葉先）。今の木の葉（緑の平均 (86, 119, 54)〜(97, 127, 61)）と草の地面（(93, 124, 60)）に寄せる
 LEAVES = {
     "bush": ((38, 58, 29), (66, 99, 43), (102, 141, 59), (152, 184, 91)),
     "undergrowth": ((60, 86, 40), (86, 115, 50), (122, 149, 62), (184, 198, 102)),
+    "undergrowth_flowers": ((68, 96, 42), (86, 116, 54), (110, 143, 68), (142, 172, 90)),     # 草の地面に溶けるように、明暗の幅を狭くする
 }
 
 
@@ -278,7 +357,9 @@ def plants(kind, snow):
     plan = PLANS[kind]
     rng = np.random.default_rng(plan["seed"])
     pts = Points()
-    if family(kind) == "undergrowth":
+    if "clumps" in plan:
+        flower_meadow(pts, rng, plan, snow)
+    elif family(kind) == "undergrowth":
         meadow(pts, rng, plan["at"], snow)
     else:
         shrubs = flock(rng, plan["at"]) if "at" in plan else grove(rng, plan["share"])
@@ -341,7 +422,7 @@ def pattern(kind, snow):
     lit = sun * (1 - ((0.30 if snow else 0.37) if grass else 0.80) * blocked(crown, x, y, z + 0.08, 0.30))     # 細い草は光を通す
     i, j = np.clip(grid_index(x, y), 0, GRID - 1)
     sky = 1 - ((0.25 if snow else 0.33) if grass else 0.55) * smooth(-0.15, 0.55, soften_alone(crown, 0.35)[i, j] - z)     # まわりの葉より低い所は、空の光が届かない
-    c = ramp(LEAVES[family(kind)], t) * (1 + hue[:, None] * np.array((0.06, 0.01, -0.07)))
+    c = ramp(LEAVES.get(kind, LEAVES[family(kind)]), t) * (1 + hue[:, None] * np.array((0.06, 0.01, -0.07)))
     if snow:
         dry, dim = (0.92, 0.90) if grass else (0.55, 0.70)
         c = (1 - dry) * c + dry * np.array(STRAW if grass else P.LEAF_WINTER) * (dim + (1.15 - dim) * np.clip(t, 0, 1))[:, None]
@@ -364,6 +445,11 @@ def pattern(kind, snow):
     if not snow:
         lum, (knee, cap) = c @ np.array((0.299, 0.587, 0.114)), BRIGHT[family(kind)]
         c = c * np.where(lum > knee, (knee + (cap - knee) * (1 - np.exp((knee - lum) / (cap - knee)))) / np.maximum(lum, 1), 1)[:, None]
+    bloom = hue >= BLOOM
+    if bloom.any():                                              # 花は葉の明るさの頭打ちを受けない
+        dim, bright = np.moveaxis(np.array(PETALS, float)[(hue[bloom] - BLOOM).astype(int)], 1, 0)
+        petal = dim + np.clip(t[bloom], 0, 1)[:, None] * (bright - dim)
+        c[bloom] = np.clip(petal * (0.72 + 0.28 * lit[bloom] / F.SUN[2])[:, None], 0, 250)
     points = {"u": x / TILE_M, "v": y / TILE_M, "z": z, "root": np.stack([rx, ry], 1) / TILE_M, "r": r * PX_M,
               "colour": c}
     # 地面に落ちる影と、株の下の暗がり
@@ -371,4 +457,4 @@ def pattern(kind, snow):
     cast = soften_alone(blocked(crown, gx, gy, 0.0, 0.4), 0.12)
     under = soften_alone((crown > 0.1).astype(float), 0.25)
     edge = np.minimum(np.minimum(gx, TILE_M - gx), np.minimum(gy, TILE_M - gy))      # 升の端で消す（影がまっすぐ切れて見えないように。広く消すと、並べたとき升の境が明るい格子になる）
-    return points, (0.30 * cast + 0.16 * smooth(0.15, 0.8, under)) * smooth(0, 0.4, edge) * (0.7 if snow else 1) * ((0.45 if snow else 0.53) if grass else 1)
+    return points, (0.30 * cast + 0.16 * smooth(0.15, 0.8, under)) * smooth(0, 0.4, edge) * (0.7 if snow else 1) * ((0.45 if snow else 0.30 if "clumps" in PLANS[kind] else 0.53) if grass else 1)
