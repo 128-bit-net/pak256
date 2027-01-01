@@ -71,10 +71,8 @@ pak256_airport_terminal_wing
 空港のターミナル（ウイング）
 pak256_airport_terminal_pier
 空港のターミナル（両側の搭乗棟）
-pak256_airport_terminal_end_left
-ターミナルの車寄せの端（左）
-pak256_airport_terminal_end_right
-ターミナルの車寄せの端（右）
+pak256_airport_terminal_plaza
+空港のターミナル（前の広場）
 pak256_townhall
 役場
 pak256_townhall_2
@@ -1267,6 +1265,14 @@ pak256_wide_passenger_coach
 広軌の客車
 pak256_wide_mixed_wagon
 広軌の混載貨車
+pak256_wide_coal_wagon
+広軌の石炭の貨車
+pak256_wide_log_wagon
+広軌の長物用の貨車
+pak256_wide_oil_wagon
+広軌の石油のタンク車
+pak256_wide_steel_wagon
+広軌の鋼材の貨車
 Passagiere
 旅客
 Post

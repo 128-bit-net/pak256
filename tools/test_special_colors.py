@@ -151,12 +151,11 @@ ALLOWED = {
     "objects/airport/hangar_3x3/hangar_3x3_bay.png": (0x4D4D4D, 0x88ABD3, 0xC6B408, 0xD9CB0A),  # 口の升に入る丸い看板の色2（#901）、道具の絵の引き戸の色1（#1162）、口の中の作業灯と床の光（#1692）
     "objects/airport/terminal/air_terminal.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 庇と荷物の庇の縁の会社の色1、窓と灯具の夜の灯り（#1450）
     "objects/airport/terminal/air_terminal_wing.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 本館と同じ（#1450）
+    "objects/airport/terminal/air_terminal_wing_cursor.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0x9B9B9B),  # 道具の絵。0x9B9B9B は上の広場と同じ（#1778）
     "objects/airport/terminal/air_terminal_pier.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3),  # 荷物の庇の縁の会社の色1、窓の夜の灯り（#1468）
     "objects/airport/terminal/air_terminal_pier_cursor.png": (0x7497BD, 0x88ABD3),  # 同上（道具の絵）
-    "objects/airport/terminal/air_terminal_end_left.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
-    "objects/airport/terminal/air_terminal_end_left_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
-    "objects/airport/terminal/air_terminal_end_right.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
-    "objects/airport/terminal/air_terminal_end_right_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
+    "objects/airport/terminal/air_terminal_plaza.png": (0x4D4D4D, 0xC9C9C9),  # 前の広場の街灯と床の光（#1692）
+    "objects/airport/terminal/air_terminal_plaza_cursor.png": (0xC9C9C9, 0x9B9B9B),  # 道具の絵。0x9B9B9B はシートに無く、床の淡い光を重ねて出る数画素（#1778）
     "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
     "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
     "objects/gui/cursor_marked.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x9CBEE9),  # 目印の看板の板（持ち主の会社の色）
@@ -392,6 +391,10 @@ ALLOWED = {
     "objects/vehicle/rail/steel_wagon/steel_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 側ばりと両端の板の会社の色1（#1185）
     "objects/vehicle/rail/log_wagon/log_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 側板・妻板の会社の色1（側ばり・柱・杭は決まった色。#819・#1012）
     "objects/vehicle/rail/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 同上
+    "objects/vehicle/wide/coal_wagon/coal_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 広軌の貨車の会社の色1（#1771）
+    "objects/vehicle/wide/log_wagon/log_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 広軌の貨車の会社の色1（#1771）
+    "objects/vehicle/wide/oil_wagon/oil_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 広軌の貨車の会社の色1（#1771）
+    "objects/vehicle/wide/steel_wagon/steel_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 広軌の貨車の会社の色1（#1771）
     "objects/vehicle/wide/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 同上
     "objects/vehicle/wide/steam_loco_1900/steam_loco_1900.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 水槽・運転室の会社の色と、夜の前照灯・尾灯（#1771）
     "objects/vehicle/wide/wooden_coach/wooden_coach.png": (0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色と、夜の窓（#1771）

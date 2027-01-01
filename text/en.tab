@@ -71,10 +71,8 @@ pak256_airport_terminal_wing
 Airport Terminal (Wing)
 pak256_airport_terminal_pier
 Airport Terminal (Pier)
-pak256_airport_terminal_end_left
-Airport Terminal Forecourt End (Left)
-pak256_airport_terminal_end_right
-Airport Terminal Forecourt End (Right)
+pak256_airport_terminal_plaza
+Airport Terminal (Plaza)
 pak256_townhall
 Town Hall
 pak256_townhall_2
@@ -1105,6 +1103,14 @@ pak256_wide_passenger_coach
 Broad Gauge Passenger Coach
 pak256_wide_mixed_wagon
 Broad Gauge Mixed Goods Wagon
+pak256_wide_coal_wagon
+Broad Gauge Coal Wagon
+pak256_wide_log_wagon
+Broad Gauge Log Wagon
+pak256_wide_oil_wagon
+Broad Gauge Tank Wagon
+pak256_wide_steel_wagon
+Broad Gauge Steel Wagon
 Passagiere
 Passengers
 Post

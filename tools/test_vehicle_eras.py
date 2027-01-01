@@ -51,7 +51,7 @@ REQUIRED_GROUPS = (
     "track の emu", "track の emu_trailer",
     "narrowgauge_track の Passagiere", "narrowgauge_track の Moebel", "narrowgauge_track の Kohle", "narrowgauge_track の Holz",
     "narrowgauge_track の diesel の機関車",
-    "maglev_track の Passagiere", "maglev_track の Moebel", "maglev_track の diesel の機関車",
+    "maglev_track の Passagiere", "maglev_track の Moebel", "maglev_track の Kohle", "maglev_track の Holz", "maglev_track の Oel", "maglev_track の Stahl", "maglev_track の diesel の機関車",
 )
 # 描くスクリプトと、車両の辞書の並び
 SCRIPTS = (("rail", "draw_trains.py", "VEHICLES"), ("narrow", "draw_narrow.py", "VEHICLES"), ("wide", "draw_wide.py", "VEHICLES"),

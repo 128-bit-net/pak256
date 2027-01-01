@@ -1,8 +1,7 @@
-"""空港のターミナル（#1450）の仕上げの部品: 屋根の防水シート・ガラスの映り込み・荷物の口の奥の部屋・車寄せの描き分け・雪の融け跡と吹きだまり。MIT License。bpy の中だけで読み込む。
+"""空港のターミナル（#1450）の仕上げの部品: 屋根の防水シート・ガラスの映り込み・荷物の口の奥の部屋・雪の融け跡と吹きだまり。MIT License。bpy の中だけで読み込む。
 
 s は parts_term.Term。座標はモデルの座標（m。parts_term.py）。
 """
-import parts_furniture as F
 from common import light_mat, mat
 from parts import bmat
 
@@ -233,40 +232,16 @@ def half_roll(s, a0, a1, z1, q, load):
         cart(s, (a0 + a1) / 2, q + 0.4)
 
 
-# ---- 車寄せ ----
-def front_ground(s, walk0, lane0, lane1, crossings):
-    """車寄せの描き分け: 両側の側溝の帯・縁石ぎわの濃い帯・停める所の枠（冬は枠が雪の下）。"""
-    W = s.half
-    s.flat(-W, W, lane0 - 0.55, lane0, 0.03, "gutter")
-    s.flat(-W, W, lane1, lane1 + 0.55, 0.03, "gutter")
-    s.flat(-W, W, walk0 + 0.05, walk0 + 0.75, 0.172, "walkband")
-    if s.winter:
-        return
-    for i in range(round(2 * W / 6.6)):
-        x = -W + 3.3 + 6.6 * i
-        if all(abs(x - c) > 2.6 for c in crossings):
-            s.flat(x - 0.12, x + 0.12, lane0 - 2.5, lane0 - 0.55, 0.034, "stripe")
-    cuts = sorted(crossings)
-    for a, b in zip([-W] + [c + 2.2 for c in cuts], [c - 2.2 for c in cuts] + [W]):
-        s.flat(a, b, lane0 - 2.7, lane0 - 2.46, 0.034, "stripe")
-
-
 # ---- 材質 ----
 def materials(s):
     P = s.P
     out = dict(
         deckA=roofing("t_deckA", (0.245, 0.255, 0.265), P, -0.45, WING_DRAINS if s.half < 20 else MAIN_DRAINS),
         hallA=roofing("t_hallA", (0.385, 0.395, 0.40), P, -4.3, HALL_DRAINS),
-        lane=bmat("t_lane", (0.185, 0.186, 0.185), P, rough=0.95, spec=0.12, noise=(2.2, 0.05), noise2=(0.22, 0.03, 0.35, 0.65)),
-        gutter=bmat("t_gutter", (0.40, 0.395, 0.365), P, rough=0.95, noise=(2.0, 0.04)),
-        walkband=bmat("t_walkband", (0.325, 0.290, 0.240), P, rough=0.95, noise=(2.0, 0.05)),
-        twalk=F.ground("t_walk", (0.47, 0.455, 0.415), P, panel=(3.3, 1.65), var=0.035, joint=0.70, noise_=(2.0, 0.03), big=0.02),
         rback=mat("t_rback", (0.115, 0.112, 0.105), rough=0.9), rfloor=mat("t_rfloor", (0.17, 0.168, 0.155), rough=0.9),
         uld=mat("t_uld", (0.44, 0.46, 0.47), rough=0.5), ulddark=mat("t_ulddark", (0.20, 0.215, 0.225), rough=0.6),
     )
     if s.winter:
-        for key in ("twalk", "walkband"):
-            F.snowy(out[key], P, 0.55, scale=0.35, bare=0.95, band=(0.46, 0.60))
         for key in ("snowdeck", "snowhall"):             # 屋根の雪（融け跡は、設備を置き終えてから melt で足す）
             out[key] = s.m["snow"].copy()
             out[key].name = "t_" + key

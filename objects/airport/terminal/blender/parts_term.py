@@ -1,4 +1,4 @@
-"""空港のターミナル（#1450）のモデルが共有する部品（屋根の設備・窓・裏の荷物の口・表の車寄せ）。MIT License。bpy の中だけで読み込む。
+"""空港のターミナル（#1450）のモデルが共有する部品（屋根の設備・窓・裏の荷物の口）。表の歩道は parts_front.py。MIT License。bpy の中だけで読み込む。
 
 座標はモデルの座標（m。敷地の中心が原点）: x = 建物の長さの向き、-y = 表（道の側）、+y = 裏（駐機場の側）、z = 上。
 向き 0〜3 は、親を 90 度ずつ回す（表が 北・西・南・東。駅舎の House と同じ回し方）。
@@ -7,7 +7,6 @@
 """
 import math
 import os
-import random
 import sys
 
 import bpy
@@ -18,6 +17,7 @@ sys.path[:0] = [os.path.join(HERE, ".."), os.path.join(OBJECTS, "station", "stat
 import parts_house_station as H  # noqa: E402
 import parts_furniture as F  # noqa: E402
 import parts_finish as O  # noqa: E402
+import parts_front as A  # noqa: E402
 import terminal_layout as D  # noqa: E402
 from common import G, cyl, light_mat, mat  # noqa: E402
 from parts import bmat, mesh_obj  # noqa: E402
@@ -31,7 +31,6 @@ HW, HH = 8.6, 13.0            # 翼・ホールの高さ（縁の上）
 DW, DH = 8.22, 12.5           # 屋根の面の高さ
 BAY = 3.3
 NIGHT = {".": None, "d": "glow", "m": "warm_dim", "w": "warm"}   # 窓の灯りの並び（glaze の night）の文字 → 灯りの名前
-WALK0, LANE0, LANE1 = -5.6, -5.9, -10.7   # 歩道の端・車寄せ
 
 
 class Term(H.House):
@@ -43,6 +42,7 @@ class Term(H.House):
         super().__init__(variant)
         self.half = half
         self.ends, self.ghosts, self.units = [], [], []
+        self.open = False      # 升の外の箱が、太陽をさえぎらない（shade）
         P, m = self.P, self.m
         pave = bmat("t_pave", (0.408, 0.390, 0.342), P, rough=0.95, spec=0.15, noise=(0.5, 0.03), noise2=(0.12, 0.03, 0.35, 0.65))
         pave["ground"] = 1
@@ -50,7 +50,6 @@ class Term(H.House):
             tpave=pave,
             tjoint=mat("t_joint", (0.275, 0.265, 0.235), rough=0.95, spec=0.15),
             tkerb=bmat("t_kerb", (0.56, 0.55, 0.51), P, rough=0.85, noise=(2.5, 0.05)),
-            stripe=bmat("t_stripe", (0.60, 0.59, 0.55), P, rough=0.8, noise=(3, 0.10)),
             # 建物
             plaster=bmat("t_plaster", (0.66, 0.635, 0.565), P, rough=0.8, spec=0.2, noise=(1.0, 0.045), noise2=(0.35, 0.035, 0.4, 0.6), streak=(1.1, 0.11, True), grime=(0.16, 0.2, 1.4)),
             concrete=bmat("t_concrete", (0.60, 0.585, 0.54), P, rough=0.85, spec=0.2, noise=(1.6, 0.05), noise2=(0.4, 0.04, 0.4, 0.6), streak=(1.2, 0.12, True), grime=(0.18, 0.2, 1.6)),
@@ -80,6 +79,7 @@ class Term(H.House):
         if self.winter:
             F.snowy(m["slabtop"], P, 0.95, scale=0.6, bare=0.1)
         m.update(O.materials(self))
+        m.update(A.materials(self))
 
     # ---- 端の妻と、升の外の隣の棟の影 ----
     def end(self, fn):
@@ -93,6 +93,16 @@ class Term(H.House):
             o = self.b(*sorted((sg * (self.half + 0.05), sg * (self.half + 2 * T))), y0, y1, z0, z1, "dark", name="ghost")
             o.visible_camera = o.visible_diffuse = o.visible_glossy = False
             self.ghosts.append(o)
+
+    def shade(self):
+        """両隣に翼があるときの、空の光の陰り（写らない箱。太陽はさえぎらない）。建物の無い升に置き、建物のある升と舗装の明るさをそろえる。"""
+        for sg in (-1, 1):
+            # 壁と庇。壁は薄くする（奥まで塞ぐと、並びの端で升の側面が黒くなる）。庇は升の中へ 0.4m 入れる（境の両側の平均がそろう量）
+            for a, *r in ((0.0, FY, FY + 0.5, 0.0, HW), (-0.4, FY - 3.5, FY, 3.84, 4.14)):
+                o = self.b(*sorted((sg * (self.half + a), sg * (self.half + 2 * T))), *r, "dark", name="shade")
+                o.visible_camera = o.visible_glossy = False
+                self.ghosts.append(o)
+        self.open = True
 
     def finish(self):
         O.melt(self)
@@ -113,6 +123,8 @@ class Term(H.House):
         sun.light_linking.receiver_collection = rest
         two.light_linking.receiver_collection = end
         two.light_linking.blocker_collection = block
+        if self.open:
+            sun.light_linking.blocker_collection = block
         return P
 
     # ---- 窓 ----
@@ -265,66 +277,10 @@ class Term(H.House):
             o.data.flip_normals()
         return o
 
-    def forecourt(self, plan, crossings=()):
-        """表の余白: 歩道・縁石・車寄せ・道の側の植え込みの帯。"""
+    def forecourt(self, plan, openings, paths):
+        """表の余白: ひと続きの歩道と、その上の物・升の縁（parts_front.py の walk）。"""
         W = self.half
         self.flat(-W, W, -T, T, 0.0, "tpave")
-        for k in range(-4, 5):
-            x = k * 8.8 + (4.4 if W < 20 else 0)
-            if abs(x) < W - 0.5:
-                self.flat(x - 0.1, x + 0.1, -T, LANE1 - 0.3, 0.012, "tjoint")
-        self.b(-W, W, WALK0, FY + 1.0, 0.0, 0.16, "twalk", name="walk")
-        self.b(-W, W, LANE0, WALK0, 0.0, 0.18, "tkerb", name="kerb")
-        self.flat(-W, W, LANE1, LANE0, 0.02, "lane")
-        self.b(-W, W, LANE1 - 0.3, LANE1, 0.0, 0.16, "tkerb", name="kerb")
-        O.front_ground(self, WALK0, LANE0, LANE1, crossings)
-        for c in crossings:                                   # 横断の縞
-            for i in range(5):
-                y = LANE1 + 0.35 + i * 0.92
-                self.flat(c - 1.5, c + 1.5, y, y + 0.48, 0.036, "stripe")
-        if self.winter:                                       # 縁に寄せた雪
-            rnd = random.Random(7)
-            x = -W + 0.6
-            while x < W - 2.4:
-                L = rnd.uniform(1.6, 3.6)
-                if all(abs(x + L / 2 - c) > 2.2 + L / 2 for c in crossings):
-                    self.b(x, min(x + L, W - 0.3), LANE1 + 0.02, LANE1 + rnd.uniform(0.5, 0.95), 0.0, rnd.uniform(0.25, 0.45), "snow", bevel=0.14, name="heap")
-                x += L + rnd.uniform(0.5, 2.0)
+        A.walk(self, FY + 1.0, openings, paths)
         for kind, *a in plan:
-            getattr(self, "g_" + kind)(*a)
-
-    def g_bed(self, x0, x1, seed, fl=0.0):
-        self.planter(x0, x1, -12.9, -11.25, fl, z=0.32, seed=seed)
-
-    def g_fence(self, x0, x1, y=-12.75):
-        n = max(1, round((x1 - x0) / 1.65))
-        for i in range(n + 1):
-            x = x0 + (x1 - x0) * i / n
-            self.b(x - 0.1, x + 0.1, y - 0.1, y + 0.1, 0.0, 1.05, "dframe", name="fencepost")
-        for z in (0.45, 0.92):
-            self.b(x0, x1, y - 0.06, y + 0.06, z, z + 0.15, "dframe", name="fencerail")
-
-    def g_tree(self, x, h, r, seed, y=-12.0):
-        self.b(x - 0.85, x + 0.85, y - 0.85, y + 0.85, 0.0, 0.22, "tkerb", name="treekerb")
-        self.b(x - 0.6, x + 0.6, y - 0.6, y + 0.6, 0.1, 0.26, "soil", name="treesoil")
-        self.tree(x, y, h, r, seed)
-
-    def g_lamp(self, x):
-        self.lamp(x, -11.35, h=4.2, arms=((0, 1),))
-
-    def g_tub(self, x, y, w, seed):
-        self.b(x - w / 2, x + w / 2, y - 0.6, y + 0.6, 0.0, 0.62, "concrete", bevel=0.05, name="tub")
-        self.b(x - w / 2 + 0.16, x + w / 2 - 0.16, y - 0.44, y + 0.44, 0.5, 0.66, "soil", name="tubsoil")
-        n = max(1, round(w / 0.9))
-        for i in range(n):
-            F.foliage(self.P, self.m[f"leaf{(seed + i) % 2}"], x - w / 2 + (i + 0.5) * w / n, y, 0.86, 0.50, seed + i, 0.8)
-
-    def g_bench(self, x, y=-4.6):
-        self.b(x - 1.0, x + 1.0, y - 0.28, y + 0.28, 0.52, 0.66, "wood", name="bench")
-        for k in (-0.7, 0.7):
-            self.b(x + k - 0.12, x + k + 0.12, y - 0.22, y + 0.22, 0.14, 0.52, "dframe", name="benchleg")
-
-    def g_bollards(self, x0, x1, n):
-        for i in range(n):
-            x = x0 + (x1 - x0) * i / max(1, n - 1)
-            self.b(x - 0.15, x + 0.15, WALK0 + 0.35, WALK0 + 0.65, 0.1, 1.0, "tkerb", bevel=0.04, name="bollard")
+            getattr(A, kind)(self, *a)
