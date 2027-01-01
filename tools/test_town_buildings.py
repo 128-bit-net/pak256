@@ -160,12 +160,12 @@ ROADSIDE = ("apartment", "factory", "house_wide", "office", "shop", "store", "to
             "house_porch", "house_annex", "house_veranda",   # 戦前の仲間は角地の踏み石だけが道に届く。寄棟は角の 1 点で接するので見ない（#1475）
             "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof", "house_solar",
             "shop_roadside", "shop_convenience", "workshop_vault", "farmhouse", "barn",
-            "workshop_prewar", "warehouse_prewar", "factory_prewar")
+            "workshop_prewar", "warehouse_prewar", "factory_prewar", "shop_prewar")
 # 道の側が画面の奥を向く配置では、舗装が下の辺に届かない物: {名前: 届くはずの配置}。高い事務所（#1052）と年代の 9 種（#1045・#1046）の正面の舗装は、0（左下）・1（右下）・4（下の角）で見える
 ROADSIDE_LAYOUTS = {name: (0, 1, 4) for name in ("office_campanile", "office_slant",
                                                  "house_bungalow", "house_dormer", "house_garage", "house_split_roof", "house_flat_roof",
                                                  "house_solar", "shop_roadside", "shop_convenience", "workshop_vault")}
-ROADSIDE_LAYOUTS.update({name: (0, 1) for name in ("shop", "office", "office_brick", "office_stone", "store", "store_round", "store_terrace")})   # 2・3 は道が画面の奥（#1418・#1432）
+ROADSIDE_LAYOUTS.update({name: (0, 1) for name in ("shop", "shop_prewar", "office", "office_brick", "office_stone", "store", "store_round", "store_terrace")})   # 2・3 は道が画面の奥（#1418・#1432）
 ROADSIDE_LAYOUTS.update({name: (0, 1) for name in ("farmhouse", "barn")})   # 2・3 は入口の土の道が画面の奥（#1488）
 ROADSIDE_LAYOUTS.update({name: (4, 5, 7) for name in ("house_porch", "house_annex", "house_veranda")})
 ROADSIDE_LAYOUTS["workshop_prewar"] = (0, 1, 4, 5, 7)
@@ -216,14 +216,14 @@ LIGHT_PIXELS = {
     "apartment_gable": ((360, 360), (274, 272), (399, 399), (361, 361), (483, 482), (393, 392), (361, 361), (413, 412)),
     "store_terrace": ((1097, 1097), (928, 928), (614, 614), (829, 829)),
     "store_round": ((1456, 1456), (929, 929), (427, 427), (719, 719)),
-    "office_stone": ((1430, 1430), (1219, 1219), (1012, 1012), (1103, 1103)),
+    "office_stone": ((1430, 1430), (1219, 1219), (1007, 1007), (1092, 1092)),
     "office_brick": ((2006, 2006), (1296, 1296), (729, 728), (1442, 1441)),
     "factory": ((95, 95), (292, 292), (523, 523), (343, 343)),
     "house_small": ((45, 45), (31, 31), (39, 39), (58, 58), (52, 52), (63, 63), (83, 83), (64, 62)),
     "house_wide": ((58, 58), (77, 77), (84, 84), (63, 63), (138, 138), (109, 109), (117, 117), (112, 112)),
     "office": ((2906, 2906), (1957, 1957), (1334, 1334), (2221, 2221), (2973, 2968), (2027, 2019), (1402, 1399), (2286, 2288), (2973, 2968), (2027, 2019), (1402, 1399), (2286, 2288), (2973, 2968), (2027, 2019), (1402, 1399), (2286, 2288)),   # 看板の線で 50 画素増えた（#1010）。入口の段を光らせなくして 225 画素減った（#1210）
     "shop": ((162, 162), (179, 179), (158, 158), (150, 150)),
-    "store": ((819, 819), (785, 785), (553, 553), (603, 603)),
+    "store": ((819, 819), (741, 741), (532, 526), (635, 630)),   # 裏の自販機を外した（#1701）
     "townhall": ((347, 347), (392, 392), (577, 577), (561, 561)),   # 時計の文字盤 2 面で 130 画素増えた（#1028）
     "townhall_2": ((715, 715), (730, 730), (780, 780), (760, 760)),
     "townhall_3": ((1460, 1460), (1424, 1424), (1595, 1595), (1607, 1607)),
@@ -251,6 +251,7 @@ LIGHT_PIXELS = {
     "factory_prewar": ((77, 77), (126, 126), (226, 226), (175, 175)),
     "warehouse_prewar": ((42, 42), (60, 60), (68, 68), (56, 56)),
     "workshop_prewar": ((41, 41), (58, 58), (43, 43), (36, 36), (79, 79), (110, 110), (93, 93), (59, 59)),
+    "shop_prewar": ((153, 153), (152, 152), (141, 141), (170, 170)),   # 戦前の商店（#1701）
     # 手で置く古い農家と納屋（#1488）
     "farmhouse": ((72, 71), (83, 75), (77, 77), (67, 67)),
     "barn": ((10, 10), (10, 10), (11, 11), (10, 10)),
@@ -329,7 +330,8 @@ ERAS = {
     "pak256_house_small": ("res", 1, 100, 1900, None), "pak256_house_wide": ("res", 1, 100, 1900, None),
     "pak256_row_house": ("res", 2, 100, 1900, None), "pak256_apartment": ("res", 3, 100, 1900, 1950),
     "pak256_apartment_gable": ("res", 3, 100, 1950, 1980), "pak256_apartment_tile": ("res", 3, 100, 1980, None),
-    "pak256_shop": ("com", 1, 100, 1900, None), "pak256_store": ("com", 2, 100, 1900, 1960),
+    "pak256_shop": ("com", 1, 100, 1950, None), "pak256_shop_prewar": ("com", 1, 100, 1900, 1950),
+    "pak256_store": ("com", 2, 100, 1900, 1960),
     "pak256_store_terrace": ("com", 2, 100, 1950, None), "pak256_store_round": ("com", 3, 100, 1960, None),
     "pak256_office_stone": ("com", 3, 100, 1900, 1960), "pak256_office_brick": ("com", 4, 100, 1900, 1980),
     "pak256_office": ("com", 4, 100, 1950, None),

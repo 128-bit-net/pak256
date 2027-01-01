@@ -47,7 +47,7 @@ def build(variant):
 
 
 def wing(k, i, r):
-    """4 棟の 1 つ。外を向く 2 面に飾り窓・窓・屋根窓、屋上に物を 1 つ"""
+    """4 棟の 1 つ。外を向く 2 面に飾り窓・窓・屋根窓、屋上に塔屋（2 棟）か庭（1 棟）"""
     B.core(k, "dark", r, 0, Z2, 1.2)
     B.core(k, "g0", r, Z2, ZT, 0.6)
     faces = B.rect_faces(k, r)
@@ -77,12 +77,9 @@ def wing(k, i, r):
     z = ZT + 5.15
     k.box("rooft", *H.grow(top, -0.2), z - 0.25, z)
     x, y = (r[0] + r[1]) / 2, (r[2] + r[3]) / 2
-    if i == 0:
-        H.hvac(k, x - 3, x + 3, y - 2, y + 2, z, z + 2.0, 3)
-        k.cap(x - 3, x + 3, y - 2, y + 2, z + 2.0, 0.12)
-    elif i < 3:
+    if i in (1, 2):                                       # 0 の棟は何も置かない（1936 年の屋上に、室外機は無い）
         B.penthouse(k, (x - 2.6, x + 2.4, y - 2.5, y + 2.1), z, 2.8, "cream2", "cream2")
-    else:                                                 # 屋上の庭
+    elif i == 3:                                          # 屋上の庭
         B.lawn(k, x - 5, x + 5, y - 5, y + 5, z)
         for j, (dx, dy) in enumerate(((-3, -3), (3, -2.6), (-2.8, 3), (2.8, 3), (0, 0))):
             B.bush(k, x + dx, y + dy, z + 0.3, 1.2, 1.7, j)

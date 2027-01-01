@@ -7,23 +7,28 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 - 壁は赤茶のタイル（材質のむらと縦の面の雨だれ。目地は 1px 未満なので描かない）。ガラスのカーテンウォールにしない。
 - 画面の左の面（+y）: 1 階の店先（腰・9 枚のガラス・中央の両開きの戸・商品の塊）、黄色い看板の帯（3.1〜4.5m、0.35m 出。
   中に濃い赤の帯。字は省く）、2〜4 階の窓 6 つずつ。右の面（+x）: 1〜4 階の窓 3 つずつ。
-- 窓はアルミの引き違い（枠・中央の方立・2 段のガラス・水切り）。雑居ビルなので、階ごとに借り手が違う: 階ごとにガラスの色と
+- 窓はクリーム色に塗った木の枠（中央の方立・2 段のガラス・石のまぐさと水切り）。雑居ビルなので、階ごとに借り手が違う: 階ごとにガラスの色と
   ブラインドの掛け方（全部・一部・無し）を選び、窓ごとに少しばらつかせる（種は固定）。
-- 屋上: 縁（パラペット・笠木）・防水の面・看板塔（黄、濃い帯）・室外機 3 台（少なめ）。
-- 細部（#1244。add_fittings）: 看板 2 枚の丸い印・屋上の塔屋・台に載せた空調 2・天窓 2・入口の庇・3〜4 階の窓下の帯。
-- 冬は、屋上の面・笠木・室外機・看板塔・塔屋の上に雪を載せる（天窓のガラスは出したまま）。壁・窓・看板の帯は夏と同じ。
+- 1900 年から 1959 年まで建つので、室外機・自動販売機・金属のダクト・巻き上げ戸・白線は置かない（#1701）。
+- 屋上: 縁（パラペット・笠木）・防水の面・看板塔（黄、濃い帯）・木の水槽・亜鉛の換気の筒 3・れんがの煙突。
+- 細部（#1244。add_fittings）: 看板 2 枚の丸い印・屋上の塔屋・ガラスの明かり取り 2・入口の庇・3〜4 階の窓下の帯。
+- 冬は、屋上の面・笠木・水槽・看板塔・塔屋の上に雪を載せる（天窓のガラスは出したまま）。壁・窓・看板の帯は夏と同じ。
 - 配置 1〜3 は、配置 0 で見えない裏（-y）と左の横（-x）に back の部品を足して回す。配置 0 には足さない（影も出さない）。
-  -y = 荷捌きの台と巻き上げ戸 2 つ（1 つは半開き）・庇・通用口・ごみ箱・階段室の小窓・排気ダクト・室外機の列、-x = 鉄の外階段・通用口・自動販売機・壁の看板。
+  -y = 荷捌きの台と板戸 2 組（1 つは開いている）・庇・通用口・木箱・れんがの煙道・階段室の小窓・灰の缶・荷車、-x = 鉄の外階段・通用口・木箱と樽・壁の看板。
   部品の道具 BackKit は store_round.py・store_terrace.py も使う。
 """
 import random
 
 import bpy
 
+import parts_old as O
+import parts_roof_planes as roofs
+import parts_works_prewar as V
 import turns
 from common import box, cyl, light_mat, mat
 from parts import bmat, decal_mat, flat_shade_caps, light_inside, light_window, slab, snow_cap, snow_mat, wbox
-from parts_town_b import parapet_ring, roof_snow, roof_unit, sign_board, storefront, wall_pipe, window_alu
+from parts_office_2 import revolve, sky_glass, skylight
+from parts_town_b import parapet_ring, roof_snow, sign_board, storefront, wall_pipe, window_alu
 
 CELL = 256
 ORIGIN_Y = 192
@@ -34,14 +39,14 @@ FLOOR = 3.4                            # 階高
 PAR_T, PAR_OUT = 0.3, 0.03             # 屋上の縁の厚さ・壁の外への出
 ZR = H + 0.08                          # 屋上の防水の面
 TOWER = (-6.96, -0.96, 2.57, 3.77)     # 屋上の看板塔（今の絵と同じ足跡）
-UNITS = ((3.0, -3.0), (4.4, -3.0), (5.8, -3.0))
+TANK = (6.9, -2.7, 1.15)               # 木の水槽の中心・半径
+VENTS = ((-7.0, -3.2), (2.6, -3.4), (8.6, 1.4))   # 換気の筒の中心
+FLUE = (4.55, 5.65, 0.5, 15.2)         # 裏の壁のれんがの煙道（x0, x1, 出, 煙突の上端）
 WIN_W, WIN_H = 1.6, 1.6
 # 屋上と壁の細部（#1244）。塔屋は、上の奥の角が屋上の縁の奥の線を越えない位置に置く（輪郭を変えない）
 HOUSE = (-2.3, 0.1, -3.5, -1.1, 2.2)   # 塔屋（x0, x1, y0, y1, 高さ）
-STAND = 0.25                           # 足した空調の台の高さ（冬の屋上の雪 0.22m より高く。低いと雪に埋まって灰色の三角に見える）
-COOLERS = ((-6.9, -3.2), (8.6, 1.2))   # 足した空調の中心
-SKYLIGHTS = ((2.1, 2.6), (6.1, 2.6))   # 天窓の中心
-SKY_W, SKY_D, SKY_H = 2.0, 1.4, 0.5    # 天窓の幅（x）・奥行き（y）・立ち上がり
+SKYLIGHTS = ((1.9, 2.5), (6.0, 2.5))   # 明かり取りの中心
+SKY_W, SKY_D, SKY_H = 2.9, 1.9, 0.45   # 明かり取りの幅（x）・奥行き（y）・立ち上がり
 # 階ごとの借り手: (ガラスの色の組の番号, ブラインドの掛け方)。blind = 全部（窓ごとに高さが違い、4 つに 1 つは開け）、
 # part = 一部（3 割の窓）、none = 無し。1 階は店の横の窓
 TENANTS = {0: (0, "none"), 1: (1, "blind"), 2: (2, "none"), 3: (3, "part")}
@@ -54,7 +59,7 @@ LIT = {("+x", 0, 0): "warm_dim", ("+x", 0, 1): "warm", ("+x", 0, 2): "warm",
        ("+y", 2, 4): "warm", ("+y", 2, 5): "warm", ("+x", 2, 2): "warm",
        ("+x", 1, 0): "warm_dim", ("+x", 3, 1): "warm"}
 # 裏（-y）と左の横（-x）の窓の中心と、点く窓 {(面, 階, 窓): 灯り}。配置 1〜3 だけ
-BACK_COLS = {"-y": (-8.0, -5.2, -2.4, 0.4), "-x": (2.7, 4.7)}
+BACK_COLS = {"-y": (-8.0, -5.2, -2.4, 0.4, 3.2), "-x": (2.7, 4.7)}
 BACK_LIT = {("-y", 1, 0): "warm", ("-y", 1, 1): "warm", ("-y", 2, 3): "warm", ("-y", 3, 1): "warm", ("-y", 3, 2): "warm_dim",
             ("-x", 1, 0): "warm", ("-x", 2, 1): "warm"}
 
@@ -74,14 +79,14 @@ def build(variant):
     stone = bmat("t_plinth", (0.30, 0.29, 0.27), P, rough=0.95, noise=(6, 0.1), bump=(60, 0.3))
     roofm = bmat("t_roof", (0.17, 0.165, 0.15), P, rough=0.85, noise=(0.8, 0.10), bump=(40, 0.15),
                  noise2=(0.35, 0.16, 0.44, 0.56))
-    alu = bmat("t_alu", (0.45, 0.46, 0.47), P, rough=0.35, metal=0.6)
-    kick = bmat("t_kick", (0.10, 0.095, 0.09), P, rough=0.6, noise=(8, 0.08))
+    alu = bmat("t_sash", (0.62, 0.56, 0.43), P, rough=0.6, spec=0.2, noise=(3, 0.05))      # 窓の枠（塗った木）
+    shopwood = bmat("t_shopwood", (0.23, 0.105, 0.048), P, rough=0.5, spec=0.3, noise=(4, 0.10))
+    kick = bmat("t_kick", (0.15, 0.068, 0.034), P, rough=0.6, noise=(4, 0.10))
     sill = bmat("t_sill", (0.55, 0.54, 0.50), P, rough=0.6)
     yellow = bmat("t_yellow", (0.78, 0.53, 0.05), P, rough=0.45, spec=0.3, noise=(2, 0.03))
     signband = mat("t_signband", (0.20, 0.025, 0.02), rough=0.45)
-    blind = bmat("t_blind", (0.48, 0.48, 0.46), P, rough=0.8)
+    blind = bmat("t_blind", (0.55, 0.49, 0.36), P, rough=0.9)      # 布の日よけ
     gut = bmat("t_gutter", (0.36, 0.35, 0.34), P, rough=0.5, spec=0.4)
-    mech = bmat("t_mech", (0.60, 0.60, 0.57), P, rough=0.5, noise=(2, 0.05))
     steel = bmat("t_steel", (0.12, 0.12, 0.12), P, rough=0.5, metal=0.4)
     dark = mat("t_dark", (0.02, 0.02, 0.022), rough=0.7)
     # ガラスの色の組（下, 上）。オフィスの 4 色に近い幅で、引き違いの 2 段にする
@@ -103,7 +108,7 @@ def build(variant):
     # 1 階の店先（+y）: 腰・ガラス 9 枚・中央の両開きの戸（枠が方立の位置に来る幅）・入口の前の段
     pw = 18.8 / 9
     before = set(P.children)
-    storefront(P, "+y", y1, -9.4, 9.4, 0.31, 2.8, alu, pal[:2], kick, 9, doors=((0.0, pw - 0.24, 2.2),),
+    storefront(P, "+y", y1, -9.4, 9.4, 0.31, 2.8, shopwood, pal[:2], kick, 9, doors=((0.0, pw - 0.24, 2.2),),
                goods=goods, seed=692)
     # 夜は店先を全部点ける。ガラスの組で強弱を付け、商品は一番薄い灯りで形と色を残す（全部同じ強さだと、幅 19m の店先が平らな明るい帯に見えた）。
     # 光らせるのは下の暗いガラスだけ。上の明るいガラスの途中で終わらせると、昼に上端の段の角が 1 画素おきの暗い点に見えた。白い商品（goods の最後）も
@@ -137,6 +142,7 @@ def build(variant):
                 window_alu(P, side, p, a, zb, WIN_W, WIN_H, alu, g[0], g[1], sill, blind=bl, blind_h=bh)
                 if lit:
                     light_window(P, before, side, a, zb, WIN_W, WIN_H, "open", {m: lit for m in g})
+                wbox(P, side, p, a - WIN_W / 2 - 0.26, a + WIN_W / 2 + 0.26, 0.0, 0.10, zb + WIN_H + 0.12, zb + WIN_H + (0.28 if fl == 3 else 0.38), sill, name="lintel")
                 wins.append((side, p, a, zb))
 
     # 窓の下の染み（水切りから下へ、縦の筋。6 割の窓）。壁から 0.006〜0.012m 浮かせた半透明の薄い板（縦の面だけ）
@@ -150,7 +156,7 @@ def build(variant):
     wall_pipe(P, "+x", x1, -5.72, 0.25, H - 0.5, gut)
     wall_pipe(P, "+x", x1, 5.72, 0.25, H - 0.5, gut)     # 表の角に 2 本並べると、角に灰の線が 2 本出たので +x の面だけ
 
-    # 屋上: 看板塔（下に暗い鋼の台、黄の箱、+y と +x の面に濃い帯、上に笠木）と室外機 3 台
+    # 屋上: 看板塔（下に暗い鋼の台、黄の箱、+y と +x の面に濃い帯、上に笠木）
     tx0, tx1, ty0, ty1 = TOWER
     box("towerbase", tx0 + 0.4, tx1 - 0.4, ty0 + 0.25, ty1 - 0.25, ZR, 14.05, steel, parent=P)
     box("tower", tx0, tx1, ty0, ty1, 14.0, 16.7, yellow, parent=P)
@@ -159,12 +165,7 @@ def build(variant):
         bmat("t_yellow_top", (0.55, 0.38, 0.04), P, rough=0.5, spec=0.3), parent=P)
     wbox(P, "+y", ty1, tx0 + 0.5, tx1 - 0.5, 0.0, 0.03, 14.7, 16.1, signband, name="towerband")
     wbox(P, "+x", tx1, ty0 + 0.25, ty1 - 0.25, 0.0, 0.03, 14.7, 16.1, signband, name="towerband")
-    flat = []
-    for (ux, uy) in UNITS:
-        roof_unit(P, ux, uy, ZR, mech, dark, flat)
-    flat_shade_caps(flat)
-
-    add_fittings(P, variant == "winter", dict(tile=tile, cap=cap, yellow=yellow, dark=dark, stone=stone))
+    add_fittings(P, variant == "winter", dict(tile=tile, band=band, cap=cap, sill=sill, yellow=yellow, dark=dark, stone=stone, steel=steel))
 
     if n:
         back(P, x0, y0, variant == "winter", dict(alu=alu, pal=pal, sill=sill, blind=blind, stone=stone, dark=dark, yellow=yellow, red=signband,
@@ -172,15 +173,14 @@ def build(variant):
 
     if variant == "winter":
         snow = snow_mat(P)
-        roof_snow(P, x0, x1, y0, y1, PAR_OUT, PAR_T, ZR, caps, TOP, snow_mat(P, "snow_roof", drift=True), snow,
-                  UNITS, ZR + 0.75, dark)
+        roof_snow(P, x0, x1, y0, y1, PAR_OUT, PAR_T, ZR, caps, TOP, snow_mat(P, "snow_roof", drift=True), snow)
         snow_cap("snowTower", P, tx0 - 0.04, tx1 + 0.04, ty0 - 0.04, ty1 + 0.04, 16.8, 0.14, snow, inset=0.04)
     return turns.turn(P, n)
 
 
 # ---------- 看板の印・屋上・入口・壁の細部（#1244） ----------
 def add_fittings(P, winter, m):
-    """看板の印 2・塔屋 1・台に載せた空調 2・天窓 2・入口の庇 1・窓下の帯 2"""
+    """看板の印 2・塔屋 1・水槽・換気の筒 3・煙突・明かり取り 2・入口の庇 1・窓下の帯 2"""
     x0, x1, y0, y1 = -W / 2, W / 2, -D / 2, D / 2
     snow = snow_mat(P) if winter else None
     flat = []
@@ -208,23 +208,40 @@ def add_fittings(P, winter, m):
     door = bmat("t_housedoor", (0.20, 0.21, 0.21), P, rough=0.6)
     wbox(P, "+x", hx1, (hy0 + hy1) / 2 - 0.5, (hy0 + hy1) / 2 + 0.5, 0.0, 0.05, ZR, ZR + 1.75, door, name="housedoor")
 
-    # 空調: 台に載せる。胴は雪より暗い灰
-    body = bmat("t_cooler", (0.50, 0.50, 0.48), P, rough=0.5)
-    for x, y in COOLERS:
-        box("coolerstand", x - 0.42, x + 0.42, y - 0.32, y + 0.32, ZR - 0.01, ZR + STAND, m["stone"], parent=P)
-        roof_unit(P, x, y, ZR + STAND, body, m["dark"], flat)
+    # 木の水槽: 鉄の脚・たが・浅い円錐のふた
+    tx, ty, tr = TANK
+    wood = bmat("t_tankwood", (0.33, 0.185, 0.095), P, rough=0.85, noise=(1.0, 0.12), streak=(2.2, 0.25, True))
+    for sx in (-0.72, 0.72):
+        for sy in (-0.72, 0.72):
+            box("leg", tx + sx - 0.12, tx + sx + 0.12, ty + sy - 0.12, ty + sy + 0.12, ZR, ZR + 0.7, m["steel"], parent=P)
+    flat.append(cyl("tank", tx, ty, ZR + 1.45, tr, 1.6, "z", wood, verts=32, parent=P))
+    for z in (0.95, 1.9):
+        flat.append(cyl("hoop", tx, ty, ZR + z, tr + 0.05, 0.16, "z", m["steel"], verts=32, parent=P))
+    revolve("tanklid", P, tx, ty, ((tr + 0.15, ZR + 2.22), (tr + 0.15, ZR + 2.32), (0.0, ZR + 2.85)), snow or bmat("t_tanklid", (0.20, 0.245, 0.235), P, rough=0.7), n=24)
 
-    # 天窓: 立ち上がりと枠の上に、ガラスを 1 枚。冬もガラスは出したまま（下の部屋の熱で雪が残らない。雪を載せると暗い帯だけが残り、天窓に見えない）
-    glass = bmat("t_skyglass", (0.13, 0.17, 0.20), P, rough=0.25)
+    # 換気の筒: 亜鉛の胴と、雨よけの笠
+    zinc = bmat("t_zinc", (0.33, 0.36, 0.35), P, rough=0.55, noise=(2, 0.08))
+    for x, y in VENTS:
+        flat.append(cyl("vent", x, y, ZR + 0.4, 0.30, 0.8, "z", zinc, verts=16, parent=P))
+        flat.append(cyl("ventgap", x, y, ZR + 0.86, 0.22, 0.14, "z", m["dark"], verts=16, parent=P))
+        revolve("venthood", P, x, y, ((0.52, ZR + 0.92), (0.52, ZR + 0.99), (0.0, ZR + 1.3)), snow or zinc, n=16)
+
+    # 煙突: 裏の壁の煙道（back）の先。縁の上へ 0.9m 出る
+    fx0, fx1, fd, ft = FLUE
+    box("stack", fx0, fx1, y0 - fd, y0 + 0.5, H - 0.01, ft - 0.18, m["band"], parent=P)
+    box("stackcap", fx0 - 0.1, fx1 + 0.1, y0 - fd - 0.1, y0 + 0.6, ft - 0.2, ft, m["cap"], parent=P)
+    pot = bmat("t_pot", (0.42, 0.18, 0.10), P, rough=0.85)
+    for x in (fx0 + 0.28, fx1 - 0.28):
+        flat.append(cyl("pot", x, y0, ft + 0.18, 0.2, 0.4, "z", pot, verts=12, parent=P))
+
+    # 明かり取り: 立ち上がりの上に、ガラスの屋根形
     for x, y in SKYLIGHTS:
         a0, a1, b0, b1, z = x - SKY_W / 2, x + SKY_W / 2, y - SKY_D / 2, y + SKY_D / 2, ZR + SKY_H
         box("skycurb", a0, a1, b0, b1, ZR - 0.01, z, m["cap"], parent=P)
-        box("skyglass", a0 + 0.2, a1 - 0.2, b0 + 0.2, b1 - 0.2, z - 0.1, z + 0.03, glass, parent=P)
+        skylight(P, a0 + 0.12, a1 - 0.12, b0 + 0.12, b1 - 0.12, z, z + 0.85, sky_glass(P), m["sill"], 3, snow=snow)
     if winter:
         snow_cap("snowHouse", P, hx0 - 0.1, hx1 + 0.1, hy0 - 0.1, hy1 + 0.1, ZR + hh, 0.14, snow)
-        for x, y in COOLERS:
-            snow_cap("snowCooler", P, x - 0.5, x + 0.5, y - 0.4, y + 0.4, ZR + STAND + 0.79, 0.12, snow)
-            flat.append(cyl("snowCoolerFan", x, y, ZR + STAND + 0.92, 0.27, 0.03, "z", m["dark"], verts=16, parent=P))   # 口が無いと灰色の三角に見える
+        snow_cap("snowStack", P, fx0 - 0.1, fx1 + 0.1, y0 - fd - 0.1, y0 + 0.6, ft, 0.12, snow)
     flat_shade_caps(flat)
 
 
@@ -379,31 +396,91 @@ def back(P, x0, y0, winter, m):
                 if lit:
                     light_window(P, before, side, a, zb, WIN_W, WIN_H, "open", {c: lit for c in g})
 
-    # 裏: 荷捌き・通用口・ごみ箱
-    k.bay(((-6.3, 0.0), (-2.6, 1.35)), 2.9, 0.9, 3.35, -8.3, -0.7, 1.5, 3.85)
-    k.service("-y", 1.0)
-    k.boxes("-y", 2.6)
-    k.trash("-y", 5.6)
-    # 室外機の列・排気ダクト・階段室（壁より 0.4m 出た縦の帯に、踊り場の小窓）
-    k.acs("-y", 2.55, (4.5, 7.9, 11.3), H - 0.3)
-    k.riser("-y", 4.75, 3.7, TOP - 0.5)       # 上端は縁より下（越えると、配置 1 で屋上の奥に切れ端だけが浮く）
-    k.put("-y", 6.2, 9.2, -0.02, 0.4, 3.3, H - 0.35, m["band"], "bcore", white=True)
+    # 裏: 荷捌き・通用口・木箱・ボイラーの煙道・灰の缶
+    sd = "-y"
+    old_bay(k, ((-6.3, False), (-2.6, True)), 2.9, 0.9, 3.35, -8.3, -0.7, 1.5, 3.85)
+    k.service(sd, 1.0)
+    fx0, fx1, fd, _ = FLUE
+    k.put(sd, fx0, fx1, -0.02, fd, 0.0, H, m["band"], "bflue")
+    k.put(sd, fx0 - 0.12, fx1 + 0.12, -0.02, fd + 0.12, 0.0, 0.9, m["stone"], "bfluebase")
+    for z in (3.4, 6.8, 10.2):
+        k.put(sd, fx0 - 0.08, fx1 + 0.08, -0.02, fd + 0.08, z, z + 0.24, m["sill"], "bfluebelt")
+    # 階段室（壁より 0.4m 出た縦の帯に、踊り場の小窓）
+    k.put(sd, 6.2, 9.2, -0.02, 0.4, 3.3, H - 0.35, m["band"], "bcore", white=True)
     for j, z in enumerate((4.3, 6.2, 8.1, 10.0, 11.7)):
-        k.put("-y", 6.95, 8.45, 0.3, 0.46, z - 0.12, z + 1.12, k.frame, "bwinframe")
-        k.put("-y", 7.08, 8.32, 0.3, 0.50, z, z + 1.0, light_mat(k.pane, "warm" if j in (1, 2, 4) else "warm_dim"), "bwin")
-    wall_pipe(P, "-y", y0, 9.6, 0.25, H - 0.5, m["gut"])
+        k.put(sd, 6.95, 8.45, 0.3, 0.46, z - 0.12, z + 1.12, m["alu"], "bwinframe")
+        k.put(sd, 7.08, 8.32, 0.3, 0.50, z, z + 1.0, light_mat(k.pane, "warm" if j in (1, 2, 4) else "warm_dim"), "bwin")
+    wall_pipe(P, sd, y0, 9.6, 0.25, H - 0.5, m["gut"])
 
-    # 左の横: 外階段・通用口・自動販売機・黄色い壁の看板（表の看板と同じ印）
+    # 左の横: 外階段・通用口・荷・黄色い壁の看板（表の看板と同じ印）
     k.stairs(-4.6, 1.1, [0.4 + fl * FLOOR for fl in (1, 2, 3)])
-    k.boxes("-x", -2.4)
     k.service("-x", 2.1)
-    k.vending("-x", 3.3, (m["red"], k.crates[2]))
     k.put("-x", 1.75, 5.6, -0.02, 0.3, 10.7, 13.1, m["yellow"], "sign")
     k.put("-x", 2.1, 5.25, 0.3, 0.33, 11.05, 12.75, m["red"], "signband")
     flat_shade_caps([cyl("mark", x0 - 0.35, 3.675, 11.9, 0.55, 0.06, "x", m["yellow"], parent=P)])
+    old_goods(P, k, x0, y0, winter)
 
     # 屋上の看板塔の裏の面
     tx0, tx1, ty0, ty1 = TOWER
     wbox(P, "-y", ty0, tx0 + 0.5, tx1 - 0.5, 0.0, 0.03, 14.7, 16.1, m["red"], name="towerband")
     wbox(P, "-x", tx0, ty0 + 0.25, ty1 - 0.25, 0.0, 0.03, 14.7, 16.1, m["red"], name="towerband")
     cyl("mark", (tx0 + tx1) / 2, ty0 - 0.04, 15.4, 0.5, 0.06, "y", m["yellow"], parent=P)
+
+
+# ---------- 1900 年に合う荷捌きと荷（#1701。store_round・store_terrace は BackKit の今の部品のまま） ----------
+def old_bay(k, bays, w, zd, zt, a0, a1, depth, canopy):
+    """荷捌きの台と、緑の板戸 2 枚ずつの戸口（bays = ((中心, 開いているか), ...)）。寸法は BackKit.bay と同じ。開いた戸は両脇へ折れ、中の灯りと荷が見える"""
+    put, sd = k.put, "-y"
+    door = [bmat(f"k_plank{i}", tuple(q * c for c in (0.075, 0.170, 0.120)), k.P, rough=0.7, noise=(3, 0.10), streak=(1.8, 0.14, True)) for i, q in enumerate((1.0, 0.82, 1.18))]
+    rail = bmat("k_rail", (0.16, 0.30, 0.22), k.P, rough=0.7)
+    wood = bmat("k_timber", (0.25, 0.155, 0.080), k.P, rough=0.9, noise=(3, 0.12))
+    put(sd, a0, a1, 0.0, depth, 0.0, zd - 0.02, k.stone, "bdock")
+    put(sd, a0, a1, depth, depth + 0.12, zd - 0.34, zd, wood, "bdockedge")
+
+    def leaf(u0, u1, d):
+        n = 3
+        for i in range(n):
+            put(sd, u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n - 0.05, -0.04, d, zd, zt, door[i % 3], "bplank")
+        for z in (zd + 0.2, (zd + zt) / 2 - 0.1, zt - 0.4):
+            put(sd, u0 + 0.05, u1 - 0.10, d, d + 0.06, z, z + 0.2, rail, "brail")
+
+    for c, is_open in bays:
+        h = w / 2
+        put(sd, c - h, c + h, -0.04, 0.03, zd, zt, light_mat(k.inside, "warm_bright") if is_open else k.dark, "binside")
+        if is_open:
+            leaf(c - h - 0.72, c - h, 0.16)
+            leaf(c + h, c + h + 0.72, 0.16)
+        else:
+            leaf(c - h, c - 0.02, 0.08)
+            leaf(c + 0.02, c + h, 0.08)
+        put(sd, c - h - 0.2, c + h + 0.2, -0.04, 0.22, zt, zt + 0.28, wood, "blintel")
+        for e in (c - h * 0.7, c + h * 0.7):
+            put(sd, e - 0.2, e + 0.2, depth, depth + 0.26, 0.1, zd - 0.34, wood, "bbumper")
+    put(sd, a0 - 0.1, a1 + 0.1, -0.02, depth - 0.1, canopy, canopy + 0.22, k.accent, "bcanopy", white=True)
+    put(sd, a0 - 0.1, a1 + 0.1, depth - 0.1, depth, canopy - 0.12, canopy + 0.30, k.frame, "bcanopyedge")
+
+
+def old_goods(P, k, x0, y0, winter):
+    """木箱・麻袋・樽・灰の缶と、台の前の手引きの荷車"""
+    if winter:
+        roofs.winter(P)
+    m = V.materials(P)
+    kit = O.Kit(P, "goods")
+    V.crate(P, kit, m, -3.35, y0 - 0.62, 0.88, 0.95, 0.85, 1)          # 開いた戸の中と台の上
+    V.sacks(P, m, -2.0, y0 - 0.60, 0.88, 2, "x", 3)
+    V.crate(P, kit, m, -7.6, y0 - 0.80, 0.88, 0.9, 0.75, 0)
+    V.crate(P, kit, m, 2.75, y0 - 0.75, 0.0, 1.1, 0.95, 0)
+    V.crate(P, kit, m, 2.75, y0 - 0.75, 0.98, 0.85, 0.65, 2)
+    O.barrel(P, m, 3.85, y0 - 0.70, 0.46, 1.1)
+    V.wagon(P, kit, m, -7.0, y0 - 4.1, "x", 2.5, 1.3, "crate", 1)
+    V.crate(P, kit, m, x0 - 0.75, 3.9, 0.0, 1.1, 0.95, 1)
+    V.crate(P, kit, m, x0 - 0.75, 3.9, 0.98, 0.8, 0.65, 0)
+    O.barrel(P, m, x0 - 0.7, 5.1, 0.46, 1.1)
+    V.sacks(P, m, x0 - 0.7, -1.7, 0.0, 2, "y", 5)
+    kit.done()
+    zinc = bmat("k_zinc", (0.42, 0.44, 0.43), P, rough=0.5, noise=(3, 0.08))
+    for i in range(3):
+        cyl("bcan", 6.7 + 0.95 * i, y0 - 0.8, 0.55, 0.37, 1.1, "z", zinc, verts=14, parent=P)
+        cyl("bcanlid", 6.7 + 0.95 * i, y0 - 0.8, 1.14, 0.42, 0.12, "z", k.snow or k.groove, verts=14, parent=P)
+    if winter:
+        O.whiten(P, "v_plank", "v_crate", "v_batten", "v_sack", "o_tub")
