@@ -36,6 +36,33 @@ class RoadDeckBridgeTest(unittest.TestCase):
         for name in VALUES:
             self.assertGreater(int(dat_values(name)["maintenance"]), top, name)
 
+    def test_automatic_choice_is_unchanged_except_fast_ai_before_1930(self):
+        """本体の find_bridge の写し（bauer/brueckenbauer.cc）で、全部の年と速さで選ばれる橋を、足す前と比べる。
+
+        違いが出てよいのは、1905〜1929 年に 40km/h を超える速さを求めるとき（AI の速い車）だけ。年代設定オフ（year=None）は全部の橋が候補。
+        """
+        old = [dat_values(n) for n in (CURRENT, STONE)]
+        new = old + [dat_values(n) for n in VALUES]
+
+        def find(bridges, min_speed, year):
+            chosen = None
+            for d in bridges:
+                if year is not None and not int(d["intro_year"]) <= year < int(d["retire_year"]):
+                    continue
+                speed, upkeep = int(d["topspeed"]), int(d["maintenance"])
+                if (chosen is None or (int(chosen["topspeed"]) < min_speed and int(chosen["topspeed"]) < speed)
+                        or (speed >= min_speed and upkeep < int(chosen["maintenance"]))):
+                    chosen = d
+            return None if chosen is None else chosen["name"]
+
+        differ = set()
+        for min_speed in range(1, 131):
+            for year in [None, *range(1900, 2051)]:
+                for order in (new, new[::-1]):  # 表の並びに頼らない
+                    if find(order, min_speed, year) != find(old, min_speed, year):
+                        differ.add((min_speed, year))
+        self.assertEqual(differ, {(s, y) for s in range(41, 131) for y in range(1905, 1930)})
+
     def test_keys_cover_current_bridge(self):
         keys = {k for k in dat_values(CURRENT) if "[" in k}
         for name in VALUES:
