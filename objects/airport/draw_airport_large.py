@@ -872,8 +872,9 @@ WIDE_NAMES = {"hangar_3x3": "pak256_hangar_3x3", "hangar_3x3_bay": "pak256_hanga
 WIDE_GLOW = {0: ((0, 1), (0, 2), (1, 2)), 1: ((1, 0), (2, 0), (2, 1))}
 
 
-# 上に空ける段数。床の光の高さ 1 の絵を足すので、昼の絵の上端（行 0）から本体の式で出る値を表に書く（#1463・#1692）
-WIDE_CLEARANCE = "height_clearance: 4"
+# 上に空ける段数。床の光の高さ 1 の絵を足すと本体の自動の値が変わるので、足す前の値を表に書く（#1463・#1692）。
+# 本体は後ろの絵（高さ 0）だけを数える（descriptor/building_desc.cc の get_drawn_height）。前の絵の屋根は数えない
+WIDE_CLEARANCE = {"hangar_3x3": 3, "hangar_3x3_bay": 1}
 
 
 def glow_entry(key, row, col):
@@ -896,7 +897,7 @@ def wide_table():
         "needs_ground: 1",
         "noinfo: 1",
         "intro_year: 1930",
-        WIDE_CLEARANCE,
+        f"height_clearance: {WIDE_CLEARANCE[key]}",
         "dims: 3,3,4",
         f"icon: \"> {key}.6.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
@@ -948,7 +949,7 @@ def bay_table():
         "waytype: air",
         "intro_year: 1930",
         "noinfo: 1",
-        WIDE_CLEARANCE,
+        f"height_clearance: {WIDE_CLEARANCE[key]}",
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py

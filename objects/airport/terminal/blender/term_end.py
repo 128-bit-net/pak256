@@ -86,7 +86,7 @@ def piece(variant, sg):
         yc_ = (L0 + L1) / 2
         e.sheet([(3.6, yc_ - 0.18), (6.0, yc_ - 0.18), (6.0, yc_ + 0.18), (3.6, yc_ + 0.18)], 0.036, "stripe")
         e.sheet([(6.0, yc_ - 0.62), (7.4, yc_), (6.0, yc_ + 0.62)], 0.036, "stripe")
-    if not s.winter:                                          # 停める所の枠は、ウイングから 1 台分だけ続けて終わる
+        # 停める所の枠は、ウイングから 1 台分だけ続けて終わる
         e.sheet([(0, L0 - 2.7), (3.3, L0 - 2.7), (3.3, L0 - 2.46), (0, L0 - 2.46)], 0.034, "stripe")
         e.sheet([(3.18, L0 - 2.7), (3.42, L0 - 2.7), (3.42, L0 - 0.55), (3.18, L0 - 0.55)], 0.034, "stripe")
     # 道の側の植え込み・木・柵
@@ -112,4 +112,9 @@ def piece(variant, sg):
     for y0, y1, z0, z1 in ((P.FY, P.BY, 0.0, P.HW), (P.FY - 5.0, P.FY, 4.0, 4.5)):
         o = e.box(-2 * T, -0.05, y0, y1, z0, z1, "dark", name="ghost")
         o.visible_camera = o.visible_diffuse = o.visible_glossy = False
+    # 端の妻の物が 1 つも無いと、妻のための 2 つ目の太陽（parts_term の finish）が全部を照らして、地面がウイングより明るくなる。地面の下の、写らない箱を妻の物にする
+    def dummy():
+        o = s.b(0.0, 0.1, 0.0, 0.1, -5.0, -4.9, "dark", name="enddummy")
+        o.visible_camera = o.visible_diffuse = o.visible_glossy = o.visible_shadow = False
+    s.end(dummy)
     return s.finish()

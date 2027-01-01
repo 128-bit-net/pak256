@@ -9,7 +9,7 @@ level: 1
 needs_ground: 1
 noinfo: 1
 intro_year: 1930
-height_clearance: 4
+height_clearance: 3
 dims: 3,3,4
 icon: "> hangar_3x3.6.0"
 cursor: hangar_3x3_cursor.0.0,0,-16

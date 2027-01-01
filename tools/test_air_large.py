@@ -459,6 +459,43 @@ class HangarWideTest(unittest.TestCase):
             self.assertEqual(read(path_of(key, ".yaml")), table(), key)
             self.assertEqual(picture(key).size, (size[0] * 256, size[1] * 256), key)
 
+    def test_height_clearance_is_from_the_ground_back_pictures(self):
+        """空ける段数は、後ろの絵の高さ 0 の上端から本体の式で出る値（床の光の高さ 1 の絵を足しても変えない。#1463・#1692）。"""
+        for key, t in self.tables().items():
+            sheet = picture(key)
+            tops = []
+            def walk(v):
+                if isinstance(v, str):
+                    name, row, col = v.split(".")
+                    box = small.cell_of(sheet, int(row), int(col))
+                    ys = [y for y in range(256) if any(box.getpixel((x, y)) != large.CLEAR for x in range(256))]
+                    tops.append(ys[0])
+                else:
+                    for k in v.values():
+                        walk(k)
+            for layout in t["backimage"].values():
+                for y in layout.values():
+                    for x in y.values():
+                        walk(x[0])
+            self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 32, key)
+
+    def test_work_lamps_in_both_mouth_facing_directions(self):
+        """口の中の作業灯（#1692）は、建物と口の升の車庫の両方の後ろの絵にあり、床の光は自分の升の絵の上だけにある。"""
+        with Image.open(path_of("hangar_3x3_bay", ".png")) as im:
+            bay = im.convert("RGBA")
+        with Image.open(path_of("hangar_3x3", ".png")) as im:
+            wide = im.convert("RGBA")
+        for layout in (0, 1):
+            self.assertGreater(glow_pixels(small.cell_of(picture("hangar_3x3_bay"), 0, layout)), 0, layout)
+        for sheet, rows, base in ((bay, (4,), lambda r: 0), (wide, (10, 11, 12), lambda r: r - 10)):
+            a = sheet.getchannel("A")
+            for row in rows:
+                for col in range(sheet.width // 256):
+                    light = a.crop((col * 256, row * 256, (col + 1) * 256, (row + 1) * 256))
+                    under = a.crop((col * 256, base(row) * 256, (col + 1) * 256, (base(row) + 1) * 256))
+                    out = sum(1 for p, q in zip(light.tobytes(), under.tobytes()) if p and not q)
+                    self.assertEqual(out, 0, (row, col))
+
     def test_references_point_at_drawn_cells(self):
         """[向き][y][x] が指すセルは空でなく（空のセルを指すと、その升は建たず穴になる）、指されないセルは空。季節は 2 枚。"""
         for key, t in self.tables().items():
