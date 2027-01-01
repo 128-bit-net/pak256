@@ -211,13 +211,13 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 高速の電車（160km/h） | `express_emu_lead` 1990–、`express_emu_middle` 1990–、`express_emu_tail` 1990– | — | — | — |
 | 超高速の電車（240km/h） | `super_express_emu_lead` 2000–、`super_express_emu_middle` 2000–、`super_express_emu_tail` 2000– | — | — | — |
 | 郵便車 | `mail_van` 1900– | — | — | — |
-| 混載・コンテナ | `mixed_wagon` 1900–（→1993） | **コンテナ貨車 1985–** | — | — |
-| 石炭・鉄鉱石 | `coal_wagon` 1900–（→1988） | **大型ホッパ 1980–** | — | — |
-| 原油・ガソリン | `oil_wagon` 1921–（→1988） | **大型タンク 1980–** | — | — |
+| 混載・コンテナ | `mixed_wagon` 1900–（→1993） | `rail_container_wagon` 1985– | — | — |
+| 石炭・鉄鉱石 | `coal_wagon` 1900–（→1988） | `rail_hopper_wagon` 1980– | — | — |
+| 原油・ガソリン | `oil_wagon` 1921–（→1988） | `rail_oil_wagon_1980` 1980– | — | — |
 | 木材 | `log_wagon` 1900– | — | — | — |
 | 鋼材 | `steel_wagon` 1900– | — | — | — |
 
-- 済んだ物: 順 1 蒸気機関車 + 客車（[#668](https://github.com/128-bit-net/pak256/issues/668)）、順 2 電気機関車と 2 形（#669・[#734](https://github.com/128-bit-net/pak256/issues/734)）、順 3 ディーゼル機関車 2 形（[#698](https://github.com/128-bit-net/pak256/issues/698)）、順 4 客車 2 形・気動車 2 形・電車（[#699](https://github.com/128-bit-net/pak256/issues/699)・[#713](https://github.com/128-bit-net/pak256/issues/713)・[#714](https://github.com/128-bit-net/pak256/issues/714)・[#735](https://github.com/128-bit-net/pak256/issues/735)）、順 6 高速の電車（[#1089](https://github.com/128-bit-net/pak256/issues/1089)）と超高速の電車（[#1522](https://github.com/128-bit-net/pak256/issues/1522)）。順 5（貨車の世代 2）は上の表。
+- 済んだ物: 順 1 蒸気機関車 + 客車（[#668](https://github.com/128-bit-net/pak256/issues/668)）、順 2 電気機関車と 2 形（#669・[#734](https://github.com/128-bit-net/pak256/issues/734)）、順 3 ディーゼル機関車 2 形（[#698](https://github.com/128-bit-net/pak256/issues/698)）、順 4 客車 2 形・気動車 2 形・電車（[#699](https://github.com/128-bit-net/pak256/issues/699)・[#713](https://github.com/128-bit-net/pak256/issues/713)・[#714](https://github.com/128-bit-net/pak256/issues/714)・[#735](https://github.com/128-bit-net/pak256/issues/735)）、順 6 高速の電車（[#1089](https://github.com/128-bit-net/pak256/issues/1089)）と超高速の電車（[#1522](https://github.com/128-bit-net/pak256/issues/1522)）。順 5（貨車の世代 2）は上の表（[#1791](https://github.com/128-bit-net/pak256/issues/1791) で足した。前の世代は混載 1993 年・石炭とタンク 1988 年に引退）。
 - 済んだ物: 3 形（[#1791](https://github.com/128-bit-net/pak256/issues/1791)）。2 形 + 客車と電車 2 形は引退年が無いと現役の間に `L*` が 100% を超えたので、3 形を足して引退年を付けた（[balance.md](balance.md) の 5.3）。ディーゼル 3 形の引退年は、水素の機関車を足すときに付ける。
 - 気動車は 1985 年で終える（[#751](https://github.com/128-bit-net/pak256/issues/751)）。
 

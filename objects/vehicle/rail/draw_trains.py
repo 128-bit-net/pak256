@@ -113,6 +113,24 @@ MIX_ROWS = (
 )
 MIX_ROWS = (*MIX_ROWS, MIX_ROWS[1])  # 空・家具・加工食品の箱（家具の範囲と高さまで。#1607）
 
+# 世代 2 の貨車（#1791。Blender の絵）の外接の検査用の箱。値は各モデル（<dir>/blender/<stem>.py）と合わせる
+CONT_Z, CONT_TOP = 0.84, 3.75  # 台枠の下面と、コンテナの上
+_CONT_FRAME = ((0.0, 1.0, 0.0, 1.0, CONT_Z, 1.27, (44, 44, 50), "floor"),)
+CONT_ROWS = (
+    _CONT_FRAME,
+    _CONT_FRAME + ((0.07, 0.49, 0.03, 0.97, 1.27, CONT_TOP, dv.MIX_LOAD[0][5], "load"), (0.51, 0.93, 0.03, 0.97, 1.27, CONT_TOP, dv.MIX_LOAD[1][5], "load")),
+    _CONT_FRAME + ((0.1, 0.9, 0.03, 0.97, 1.27, CONT_TOP, dv.MIX_LOAD[2][5], "load"),),
+)
+HOP_Z, HOP_TOP = 0.95, 3.3  # 台枠の下面と、壁の上
+_HOP_EMPTY = ((0.0, 1.0, 0.0, 1.0, HOP_Z, HOP_TOP, COAL_BODY, "wall"),)
+HOP_ROWS = (_HOP_EMPTY, *(_HOP_EMPTY + ((0.05, 0.95, 0.07, 0.93, 1.5, HOP_TOP + 0.15, color, "load"),) for color in (dv.COAL[5], dv.ORE[5], dv.GRAIN[5])))
+TANK2_Z, TANK2_TOP = 0.95, 4.1  # 端の台の下面と、弁の箱の上
+TANK2_ROWS = ((
+    (0.0, 1.0, 0.0, 1.0, TANK2_Z, 1.22, (44, 44, 50), "floor"),
+    (0.08, 0.92, 0.08, 0.92, 1.3, 3.75, (168, 172, 174), "wall"),
+    (0.47, 0.53, 0.3, 0.7, 3.75, TANK2_TOP, (44, 44, 50), "wall"),
+),)
+
 # 蒸気機関車（炭水車を含む 1 両）: 前（t=0）から煙室・ボイラー・運転室・炭水車。箱を組んだ物（貨車と同じ組み方）。
 # 位置は車体の長さ・幅の 0〜1、高さは m。煙突・ドーム・石炭の山・動輪（横の黒い円盤の代わりの薄い箱）で蒸気機関車に読ませる。
 STEAM_BLACK = (44, 44, 50)
@@ -372,7 +390,7 @@ VEHICLES = [
         "width_m": 2.6, "height_m": COAL_TOP, "floor_m": _CZ, "bogie_width_m": 2.0,
         "freight": "Kohle", "freight_image": True, "boxes_rows": COAL_ROWS, "freight_types": vehicle_art.BULK_TYPES,
         "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 13,
-        "cost": 350000, "runningcost": 10, "intro_year": 1900,
+        "cost": 350000, "runningcost": 10, "intro_year": 1900, "retire_year": 1988,
         "blender": True,  # 絵は Blender（coal_wagon/blender/render_coal_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
@@ -385,7 +403,7 @@ VEHICLES = [
         "width_m": 2.4, "height_m": OIL_TOP, "floor_m": OIL_Z, "bogie_width_m": 2.0,
         "freight": "Oel", "boxes_rows": OIL_ROWS,
         "payload": 15, "power": 0, "speed": 70, "gear": 100, "weight": 7,
-        "cost": 359000, "runningcost": 7, "intro_year": 1921,  # 油田・製油所・給油所の登場年（#1407）
+        "cost": 359000, "runningcost": 7, "intro_year": 1921, "retire_year": 1988,  # 油田・製油所・給油所の登場年（#1407）
         "blender": True,  # 絵は Blender（oil_wagon/blender/render_oil_wagon.py。#1087）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 胴の真ん中の帯が会社の色1（docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間）
@@ -424,12 +442,43 @@ VEHICLES = [
         "width_m": 2.2, "height_m": MIX_TOP, "floor_m": MIX_Z, "bogie_width_m": 1.8,
         "freight": "Moebel", "freight_image": True, "boxes_rows": MIX_ROWS, "freight_types": vehicle_art.PIECE_TYPES,
         "payload": 20, "power": 0, "speed": 90, "gear": 100, "weight": 16,
-        "cost": 999000, "runningcost": 15, "intro_year": 1900,
+        "cost": 999000, "runningcost": 15, "intro_year": 1900, "retire_year": 1993,
         "blender": True,  # 絵は Blender（mixed_wagon/blender/render_mixed_wagon.py。#762）。このスクリプトは表と外接の検査の箱（boxes_rows）だけ
         "player_body": True,  # 側面が会社の色1（#819。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#819）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.02,  # 車体の端（柱・壁）の、車両の端からの引っ込み
         "coupler_width_m": 0.52, "coupler_z": (0.70, 0.86),  # 連結器の頭（幅 ±0.26m、高さ wagon_parts.running_gear の ends（床の下面 0.8m − 0.12m + 0.02〜0.18m））
+    },
+    # 以下は #1791 の貨車（1980 年より後の世代。手本は pak128 の登場年に走る貨車）
+    {
+        "name": "pak256_rail_container_wagon", "role": "wagon", "dir": "container_wagon", "stem": "container_wagon", "title": "コンテナ貨車", "style": "wagon",
+        "real_length_m": 16.5, "standards": "コンテナ貨車",
+        "width_m": 2.6, "height_m": CONT_TOP, "empty_height_m": 1.27, "floor_m": CONT_Z, "bogie_width_m": 2.0,
+        "freight": "Moebel", "freight_image": True, "boxes_rows": CONT_ROWS, "freight_types": vehicle_art.PIECE_TYPES,
+        "payload": 26, "speed": 145, "weight": 16, "cost": 1505000, "runningcost": 14, "intro_year": 1985,
+        "coupler_width_m": 0.52, "coupler_z": (0.82, 0.98),
+        "blender": True, "player_body": True, "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.02,
+        "power": 0, "gear": 100,
+    },
+    {
+        "name": "pak256_rail_hopper_wagon", "role": "wagon", "dir": "hopper_wagon", "stem": "hopper_wagon", "title": "大型ホッパ貨車", "style": "wagon",
+        "real_length_m": 13.2, "standards": "大型ホッパ貨車",
+        "width_m": 2.6, "height_m": HOP_TOP, "floor_m": HOP_Z, "bogie_width_m": 2.0,
+        "freight": "Kohle", "freight_image": True, "boxes_rows": HOP_ROWS, "freight_types": vehicle_art.BULK_TYPES,
+        "payload": 30, "speed": 110, "weight": 19, "cost": 897000, "runningcost": 11, "intro_year": 1980,
+        "coupler_width_m": 0.52, "coupler_z": (0.85, 1.01),
+        "blender": True, "player_body": True, "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.02,
+        "power": 0, "gear": 100,
+    },
+    {
+        "name": "pak256_rail_oil_wagon_1980", "role": "wagon", "dir": "oil_wagon_1980", "stem": "oil_wagon_1980", "title": "大型タンク車", "style": "tank",
+        "real_length_m": 16.5, "standards": "大型タンク車",
+        "width_m": 2.6, "height_m": TANK2_TOP, "floor_m": TANK2_Z, "bogie_width_m": 2.0,
+        "freight": "Oel", "boxes_rows": TANK2_ROWS,
+        "payload": 28, "speed": 100, "weight": 17, "cost": 774000, "runningcost": 10, "intro_year": 1980,
+        "coupler_width_m": 0.52, "coupler_z": (0.90, 1.06),
+        "blender": True, "player_body": True, "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.02,
+        "power": 0, "gear": 100,
     },
     # 以下は #668（蒸気機関車と客車。方針は docs/vehicle-eras.md の 3.1 の順 1）。
     {
