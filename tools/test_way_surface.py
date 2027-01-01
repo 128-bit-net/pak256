@@ -239,7 +239,8 @@ class WaySurfaceTest(unittest.TestCase):
         look, stones = surface.TRAMS["cobble"], surface.SETTS["setts"]
         arc = [(-5 + 5 * math.cos(t), -5 + 5 * math.sin(t), 0) for t in np.linspace(0, math.pi / 2, 24)]
         east = [(0, 0, 0), (5, 0, 0)]
-        for paths, laid in (([NS], [NS]), ([NS, east], [NS, east]), ([arc], [arc])):
+        chord = [arc[0], arc[-1]]  # 弧の経路の床は、端を結んだ向きの石（弧の石は道だけ。#1697）
+        for paths, laid in (([NS], [NS]), ([NS, east], [NS, east]), ([arc], [chord])):
             for snow in (False, True):
                 tram = surface.tram_cobble_image(look, paths, 1.0, snow)
                 road = surface.paving_setts(stones, laid, surface.exits(paths), np.zeros_like(surface.X), snow)
