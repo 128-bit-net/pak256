@@ -1,7 +1,7 @@
 """高架の駅の階段と入口（#1693）の Blender モデルが共有する部品。MIT License。bpy の中だけで読み込む。
 
 座標と敷地の部品は駅舎（station_houses/blender/parts_house_station.py）と同じ。寸法は ../stairs_layout.py。
-変種は <std|mono>_r<向き> と、その雪（_snow）、それぞれの舗装だけの絵（_bare。影を升の縁で消すのに使う）、道具の絵の元（<std|mono>-icon。大きく描く名前の決まりは tools/blender/iconsize.py）。
+変種は <std|mono|low>_r<向き> と、その雪（_snow）、それぞれの舗装だけの絵（_bare。影を升の縁で消すのに使う）、道具の絵の元（<std|mono|low>-icon。大きく描く名前の決まりは tools/blender/iconsize.py）。
 床は、駅前広場の部品（station_plaza/blender/parts_plaza.py の paving_mat）と同じ舗装を升の縁まで敷く（隣の升と目地・色・雪のむらがつながる）。
 等倍で 1m は横 4.8px・高さ 5.9px。手すりと縁は 0.18m（1px）より細くしない。
 """
@@ -37,8 +37,17 @@ class Stairs(H.House):
         self.back = {0: ("-x", "-y"), 1: ("+x", "-y"), 2: ("+x", "+y"), 3: ("-x", "+y")}[self.rot]   # 画面の奥を向く側
         self.rnd = random.Random(1693)
         self.Z, self.end = L.RAILS[rail]["floor"], L.RAILS[rail]["end"]
-        self.steps, self.mid = L.steps(self.Z)
-        self.line = L.slope(self.Z)
+        self.foot, self.top, self.walk, self.flip = L.FOOT_X, L.TOP_X, L.WALK_X, False
+        self.low = rail == "low"
+        if self.low:
+            o = L.LOW[self.rot]
+            self.end, self.flip = L.LOW_ICON_END if self.icon else o["end"], o["flip"]
+            self.foot, self.top, self.walk = o["walk"] - L.LOW_RUN, o["walk"], (o["walk"], o["walk"] + L.WALK_X[1] - L.WALK_X[0])
+        if self.flip:                                         # 裏返すと、画面の奥を向く x の側が入れ替わる
+            self.back = tuple({"-x": "+x", "+x": "-x"}.get(k, k) for k in self.back)
+        self.closed = self.low and self.rot > 1          # 通路の終わりを壁で閉じる（駅が手前の向きは、ホームの床の下に見える）
+        self.steps, self.mid = L.steps(self.Z, self.foot, self.top)
+        self.line = L.slope(self.Z, self.foot, self.top)
         P = self.P
         self.m.update(
             conc2=bmat("t_conc", (0.47, 0.455, 0.415), P, rough=0.92, spec=0.12, noise=(1.2, 0.06), streak=(1.1, 0.16, True), grime=(0.22, 0.0, 2.5)),
@@ -94,7 +103,7 @@ class Stairs(H.House):
 
     def up(self, t):
         """上り口 0 〜 踊り場 1 の x。"""
-        return L.FOOT_X + (L.TOP_X - L.FOOT_X) * t
+        return self.foot + (self.top - self.foot) * t
 
     # ---- 階段 ----
     def flight(self, body, tread, riser, depth=0.75, solid=True, open_to=None):
@@ -107,13 +116,13 @@ class Stairs(H.House):
             for x0, x1, z in st:
                 top += [(x0, z - 0.06), (x1, z - 0.06)]
             x1, z1 = st[-1][1], st[-1][2]
-            low = [(x1, z1 - depth - 0.35)] + [(x, z - depth - rise) for x, z in reversed(self.line[1:3])] + [(L.FOOT_X + depth + 0.5, 0.0)]
+            low = [(x1, z1 - depth - 0.35)] + [(x, z - depth - rise) for x, z in reversed(self.line[1:3])] + [(self.foot + depth + 0.5, 0.0)]
             self.ext("y", top + low, y0 + 0.06, y1 - 0.06, body, "flight")
-        for x0, x1, z in st + [(L.TOP_X, L.TOP_X + 0.3, self.Z)]:
-            self.b(x0 - 0.10, x1, y0, y1, z - 0.15, z + (0.0 if x0 < L.TOP_X else 0.012), tread, name="tread")
+        for x0, x1, z in st + [(self.top, self.top + 0.3, self.Z)]:
+            self.b(x0 - 0.10, x1, y0, y1, z - 0.15, z + (0.0 if x0 < self.top else 0.012), tread, name="tread")
             if solid:
                 self.b(x0 - 0.03, x0 + 0.05, y0 + 0.1, y1 - 0.1, z - rise, z - 0.15, riser, name="riser")
-            if self.winter and x0 < L.TOP_X and (open_to is None or x1 < open_to + 0.3):
+            if self.winter and x0 < self.top and (open_to is None or x1 < open_to + 0.3):
                 for q, sg in ((y0 + 0.02, 1), (y1 - 0.02, -1)):
                     w = self.rnd.uniform(0.44, 0.66)
                     self.b(x0 - 0.06, x1, *sorted((q, q + sg * w)), z - 0.02, z + self.rnd.uniform(0.13, 0.20), "snow", bevel=0.05, name="stepsnow")
@@ -133,7 +142,9 @@ class Stairs(H.House):
         """駅前広場の部品と同じ無地の舗装を、升の縁まで敷く（親の下に置かず、ゲームの座標のまま。向きの違う升とも目地がつながる）。
         升の外へはみ出す分は render_stairs.py が切る。heaps = 冬に雪を寄せる所 (x, y, 半幅 x, 半幅 y)。道具の絵は階段のまわりだけに敷く。"""
         e = E + PL.D.PAD
-        r = [(-E, 8.0, -E, -5.0)] if self.icon else [(-e, e, -e, e)]
+        r = [(*((self.foot - 1.8, E) if self.low else (-E, 8.0)), -E, -5.0)] if self.icon else [(-e, e, -e, e)]
+        if self.flip:
+            heaps = [(-x, y, hx, hy) for x, y, hx, hy in heaps]
         for _ in range(self.rot):
             r = [(y0, y1, -x1, -x0) for x0, x1, y0, y1 in r]
             heaps = [(y, -x, hy, hx) for x, y, hx, hy in heaps]
@@ -193,6 +204,8 @@ class Stairs(H.House):
 
     def done(self):
         P = self.finish()
+        if self.flip:
+            P.scale.x *= -1
         if self.bare:                                         # 舗装（親の下に無い）だけを描く
             for o in P.children_recursive:
                 o.hide_render = True
