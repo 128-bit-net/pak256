@@ -83,7 +83,7 @@ class TestWideVehicles(RailChecks):
                  "pak256_wide_diesel_loco_2": "pak256_diesel_loco_2", "pak256_wide_railcar_2": "pak256_railcar_2",
                  "pak256_wide_passenger_coach": "pak256_passenger_coach_2",
                  "pak256_wide_steam_loco_1900": "pak256_steam_loco_1900", "pak256_wide_wooden_coach": "pak256_passenger_coach"}
-        # 1980 年より後の 4 両（#1771）は、標準軌に対応する車両が無いので比べない（下の test_modern_vehicles が見る）
+        # 1980 年より後の 5 両（#1771）は、標準軌に対応する車両が無いので比べない（下の test_modern_vehicles が見る）
         for spec in (s for s in self.mod.VEHICLES if s["name"] not in MODERN):
             other = std[pairs[spec["name"]]]
             ratio = spec["real_length_m"] / other["real_length_m"]
@@ -96,7 +96,7 @@ class TestWideVehicles(RailChecks):
             self.assertLessEqual(spec["speed"], 120, spec["name"])  # 広軌の道の上限（infra/wide/pak256_wide_rail。#811 で 160 から下げた）
 
     def test_modern_vehicles(self):
-        # 1980 年より後の 4 両（#1771）: 描く幅はホームに触れない上限以内、高さは架線のトロリ線（レールから描いて 6.0m）以下、速さは道の上限以下
+        # 1980 年より後の 5 両（#1771）: 描く幅はホームに触れない上限以内、高さは架線のトロリ線（レールから描いて 6.0m）以下、速さは道の上限以下
         for spec in (s for s in self.mod.VEHICLES if s["name"] in MODERN):
             width, height, _, _ = self.mod.dims(spec)
             self.assertLessEqual(width * V.RAIL_WIDTH_SCALE, 2 * self.mod.MAX_HALF_WIDTH_M + 1e-9, spec["name"])
