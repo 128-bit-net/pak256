@@ -362,6 +362,22 @@ class TestRailVehicles(RailChecks):
             topspeed = json.load(f)["dat"]["topspeed"]
         self.assertLessEqual(motor["speed"], topspeed)
 
+    def test_rail_gen3(self):
+        # 標準軌の 3 形（#1791）: 値は見本で決めた物（pak128 の 1Benst162t・3Bens186t〔速さ 225 → 160〕・SMC_XT-1000/1001〔速さ 180 → 140〕）。引退年は無い
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        keys = ("payload", "power", "speed", "gear", "weight", "cost", "runningcost", "intro_year")
+        expected = {
+            "pak256_rail_diesel_loco_1995": (0, 1970, 150, 95, 98, 22177000, 98, 1995),
+            "pak256_rail_electric_loco_2000": (0, 4680, 160, 95, 117, 43903000, 118, 2000),
+            "pak256_rail_emu_2005": (88, 1280, 140, 110, 42, 19067000, 188, 2005),
+            "pak256_rail_emu_trailer_2005": (122, 0, 140, 100, 23, 5057000, 37, 2005),
+        }
+        for name, values in expected.items():
+            spec = by_name[name]
+            self.assertEqual(tuple(spec.get(k, 100 if k == "gear" else 0) for k in keys), values, name)
+            self.assertNotIn("retire_year", spec, name)
+        self.assertEqual(by_name["pak256_rail_emu_2005"]["speed"], by_name["pak256_rail_emu_trailer_2005"]["speed"])
+
     def test_emu_gen2(self):
         # 電車の世代 2（#735）: 電動車 + 付随車。手本は pak128 の SMC_XT-500_Hot_Duck（動力車）・SMC_XT-501_(car)（付随車）。値は手本のまま（登場年は手本と同じ 1971）。
         # 今の電車は後継の登場年 + 5〜10 年に引退する。外接の枠は今の電車と同じ
