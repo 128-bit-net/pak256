@@ -163,6 +163,7 @@ SCRIPTS = (
 )
 # ほかのスクリプトに読み込まれるだけで、単独では何も書かないもの
 LIBRARIES = (
+    "objects/airport/grass_field.py",  # 草の踏み跡と敷地の地面（draw_airport.py と render_airport.py が読む。#1716）
     "objects/airport/pavement.py",  # 舗装の質感（draw_airport.py・draw_airport_large.py・draw_airport_sign.py が読む）
     "objects/airport/terminal/terminal_layout.py",  # ターミナルの寸法と向き（draw_terminal.py・blender/ のモデル・検査が読む）
     "objects/ground/temperate/ground_art.py",  # 気候・水・壁の模様（draw_ground.py・draw_river.py が読む）

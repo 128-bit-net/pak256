@@ -338,6 +338,29 @@ class AirportTest(unittest.TestCase):
                 tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(layouts)]
                 self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 32, key)
 
+    def test_airfield_buildings(self):
+        """草地の発着場と布張りの格納庫（#1716）。4 向きと雪の絵を表が引き、旗と庇の会社の色がどの向きにもある。
+        乗り場は、空港の駅が出る年に引退する（AI が空港の代わりに選ばないように）。"""
+        for key, kind, season_rows in (("airfield_stop", "stop", ((0,), (1,))), ("airfield_depot", "depot", ((0, 1), (4, 3)))):
+            t = table(key, key)
+            self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"]), t["intro_year"]),
+                             ("building", kind, "air", "1,1,4", 1900))
+            self.assertEqual(list(t["backimage"]), [0, 1, 2, 3])
+            self.assertEqual(list(t.get("frontimage", {})), [0, 1, 2, 3] if kind == "depot" else [])
+            for k in ("backimage", "frontimage"):
+                for layout in t.get(k, {}).values():
+                    check_seasons(self, layout)
+            im = self.building(key)
+            self.assertEqual(im.size, (256 * 4, 256 * 5))
+            check_references(self, key, t, im)
+            for rows in season_rows:
+                for layout in range(4):
+                    n = sum(c for row in rows for c, (r, g, b) in cell_of(im, row, layout).getcolors(1 << 16)
+                            if (r << 16 | g << 8 | b) in PLAYER1)
+                    self.assertGreater(n, 80, (key, rows, layout))
+            self.assertTrue({r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)} & PLAYER1, key)
+        self.assertEqual(table("airfield_stop", "airfield_stop")["retire_year"], table("air_stop", "air_stop")["intro_year"])
+
     def test_stop_night_lights(self):
         """駅の夜の灯りは、後ろの絵の高さ 1 に置いて 256px 下げる（飛行機より先に描かれ、駐機中の機体に透けない。#964）。
         4 つの向きと雪の全部にあり、自分の絵の上だけにある。空けておく段数は、2 枚目で増えないように表で止める。"""

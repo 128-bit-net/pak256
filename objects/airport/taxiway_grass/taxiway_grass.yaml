@@ -1,0 +1,31 @@
+# 空港の道。この表と PNG は ../draw_airport.py が書き出す（docs/airport.md）。
+# 草の誘導路（system_type=0。#1716）。草地の踏み跡。気球と飛行船の乗り場・格納庫を置く
+obj: way
+name: pak256_taxiway_grass
+copyright: pak256.LongScale チーム
+waytype: air
+system_type: 0
+cost: 15000
+maintenance: 200
+topspeed: 14
+max_weight: 20
+intro_year: 1900
+image:            # つながる向き（n 北・e 東・s 南・w 西）ごとの絵。0 = 夏、1 = 雪
+  "-": {0: taxiway_grass.0.0, 1: taxiway_grass.5.0}
+  "n": {0: taxiway_grass.0.1, 1: taxiway_grass.5.1}
+  "e": {0: taxiway_grass.0.2, 1: taxiway_grass.5.2}
+  "ne": {0: taxiway_grass.0.3, 1: taxiway_grass.5.3}
+  "s": {0: taxiway_grass.1.0, 1: taxiway_grass.6.0}
+  "ns": {0: taxiway_grass.1.1, 1: taxiway_grass.6.1}
+  "se": {0: taxiway_grass.1.2, 1: taxiway_grass.6.2}
+  "nse": {0: taxiway_grass.1.3, 1: taxiway_grass.6.3}
+  "w": {0: taxiway_grass.2.0, 1: taxiway_grass.7.0}
+  "nw": {0: taxiway_grass.2.1, 1: taxiway_grass.7.1}
+  "ew": {0: taxiway_grass.2.2, 1: taxiway_grass.7.2}
+  "new": {0: taxiway_grass.2.3, 1: taxiway_grass.7.3}
+  "sw": {0: taxiway_grass.3.0, 1: taxiway_grass.8.0}
+  "nsw": {0: taxiway_grass.3.1, 1: taxiway_grass.8.1}
+  "sew": {0: taxiway_grass.3.2, 1: taxiway_grass.8.2}
+  "nsew": {0: taxiway_grass.3.3, 1: taxiway_grass.8.3}
+icon: "> taxiway_grass.4.0"
+cursor: taxiway_grass.4.1

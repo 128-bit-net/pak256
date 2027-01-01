@@ -43,7 +43,6 @@ YEAR_GAPS = {
     **{(kind, "monorail_track"): (1930, _EARLY) for kind in ("way", "bridge", "tunnel", "depot", "stop", "vehicle")},
     **{(f"signal:{flags}", "monorail_track"): (1930, _EARLY)
        for flags in ("is_signal", "is_signal+free_route", "is_presignal", "is_prioritysignal", "is_longblocksignal")},
-    **{(kind, "air"): (1930, _EARLY) for kind in ("way", "depot", "stop")},
     ("wayobj", "track"): (1930, "電気の動力車が 1930 年から（同じ記録）"),
     ("wayobj", "narrowgauge_track"): (1930, "電気の動力車が 1930 年から（同じ記録）"),
     ("wayobj", "maglev_track"): (1930, _EARLY),
