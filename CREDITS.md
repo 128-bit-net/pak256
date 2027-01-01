@@ -131,6 +131,9 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/road/furniture_truck`（混載用のトラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/furniture_truck_1930`（ボンネット型混載用トラック。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/coal_truck_2`（石炭トラック 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
+| `objects/vehicle/road/coal_truck_3`（石炭トラック 3 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
+| `objects/vehicle/road/log_truck_3`（長物用のトラック 3 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
+| `objects/vehicle/road/furniture_truck_3`（混載用のトラック 3 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/log_truck_2`（長物用のトラック 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/road/furniture_truck_2`（混載用のトラック 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_vehicles.py` は MIT） |
 | `objects/vehicle/tram/city_tram`（市電。絵は Blender で描いた（#764）。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_tram.py` と `blender/` は MIT） |

@@ -36,6 +36,7 @@ KNOWN_CALLS = {
     },
     "objects/gui/draw_gui.py": {
         "Image.open(CONSTRUCTION_SITE)",
+        "Image.open(os.path.join(ROOT, path))",   # 大型の空港の欄の行の絵（OBJECT_ICONS。INPUTS）
         "open(path, encoding='utf-8')",   # config/menuconf.tab
     },
     "objects/gui/logo.py": {
@@ -331,6 +332,8 @@ INPUTS = {
     "objects/bridge/stone_arch/blender/render_stone_arch.py": ("infra/road/pak256_road_bridge/*", "infra/road/pak256_road_cobble/*"),
     "objects/bridge/road_deck/blender/render_road_bridges.py": (
         "infra/road/pak256_road_bridge/*", "infra/road/pak256_road_concrete/*", "infra/road/pak256_road_dirt/*"),
+    # 大型の空港の欄の行の絵は、大型の物のシートの道具の絵の升を縮めて作る（#1780）
+    "objects/gui/draw_gui.py": ("objects/airport/*/*.png",),
     # Blender を使わない側: Blender の描くスクリプトが書いた PNG を、組み立てた名前で読む（#1376）
     "objects/power/draw_power.py": ("objects/power/blender/*.png",),
     "objects/signal/rail_signal/draw_signal.py": ("objects/signal/*/*.png",),

@@ -23,7 +23,7 @@ OBJ_KINDS = {"vehicle": "vehicle", "way": "way", "way-object": "wayobj", "roadsi
 STATION_TYPES = ("stop", "extension", "dock", "habour")
 FIRST_INTRO, NEVER = (1900, 1), (2999, 1)  # intro_year・retire_year の無い物（makeobj の既定）
 
-# dat にあるのに一覧に載らなくてよい物（名前 → 理由）。どれも icon が無く、道具の並びに出さない
+# dat にあるのに一覧に載らなくてよい物（名前 → 理由）。どれも icon が無く、本体の道具の並びに自動では出ない
 _RIVER = "川。地図を作るときに敷かれ、プレイヤーは建てない（icon と cursor が無い）"
 NOT_LISTED = {
     "pak256_river_10": _RIVER,
@@ -31,6 +31,13 @@ NOT_LISTED = {
     "pak256_river_30": _RIVER,
     "pak256_power_conduits": "地下の送電線の中の道。送電線のトンネルの道具が置く（icon が空）",
     "pak256_seawall_paving": "駅前広場の舗装と同じ見た目なので、並びから消した（#1470。前の版で置いた物のために残す）",
+    # 大型の空港の物は icon が無く、大型の欄の行（config/menuconf.tab の toolbar[14]）で出す（#1780）
+    **{name: "大型の空港の欄の行だけで出す（#1780）" for name in (
+        "pak256_runway_large", "pak256_runway_large_crossing", "pak256_runway_shoulder_ns_w", "pak256_runway_shoulder_ns_e",
+        "pak256_runway_shoulder_ew_n", "pak256_runway_shoulder_ew_s", "pak256_runway_shoulder_corner", "pak256_taxiway_large",
+        "pak256_taxiway_shoulder_nw", "pak256_taxiway_shoulder_se", "pak256_taxiway_shoulder_outer_nw",
+        "pak256_taxiway_shoulder_outer_se", "pak256_airport_large", "pak256_airport_large_busy", "pak256_hangar_3x3",
+        "pak256_approach_lights", "pak256_runway_overrun")},
 }
 # 一覧の値が dat と違ってよい物（(名前, 値の名前) → 理由）
 DIFFERENCES = {}

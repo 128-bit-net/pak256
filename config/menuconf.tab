@@ -327,8 +327,30 @@ toolbar[10][3]=general_tool[17],53,,16
 toolbar[10][4]=buildings(33,16)
 toolbar[10][5]=buildings(34,16)
 toolbar[10][6]=buildings(35,16)
-# 大型の路肩をまとめて敷くスクリプトの道具（tool/large_shoulder の description.tab の menu=airport。#1632）
-toolbar[10][7]=scripts(airport)
+# 大型の空港の欄を開くボタン（下の toolbar[14]。#1780）
+toolbar[10][7]=toolbar[14],96,,LARGEAIRPORTTOOLS,airtools.txt
+# ほかの人のスクリプトの道具（description.tab の menu=airport）。この pak の大型の路肩の道具は下の欄（menu=airport_large）
+toolbar[10][8]=scripts(airport)
+
+# ---- 大型の空港（飛行機の段から開く。大型の物は dat に icon が無く、ここの行だけで出る。docs/airport.md。#1780）----
+toolbar[14][0]=general_tool[14],84,,pak256_runway_large
+toolbar[14][1]=general_tool[14],85,,pak256_runway_large_crossing
+toolbar[14][2]=general_tool[14],86,,pak256_runway_shoulder_ns_w
+toolbar[14][3]=general_tool[14],87,,pak256_runway_shoulder_ns_e
+toolbar[14][4]=general_tool[14],88,,pak256_runway_shoulder_ew_n
+toolbar[14][5]=general_tool[14],89,,pak256_runway_shoulder_ew_s
+toolbar[14][6]=general_tool[14],90,,pak256_runway_shoulder_corner
+toolbar[14][7]=general_tool[14],91,,pak256_taxiway_large
+toolbar[14][8]=general_tool[14],92,,pak256_taxiway_shoulder_nw
+toolbar[14][9]=general_tool[14],93,,pak256_taxiway_shoulder_se
+toolbar[14][10]=general_tool[14],94,,pak256_taxiway_shoulder_outer_nw
+toolbar[14][11]=general_tool[14],95,,pak256_taxiway_shoulder_outer_se
+toolbar[14][12]=general_tool[19],96,,pak256_airport_large
+toolbar[14][13]=general_tool[19],97,,pak256_airport_large_busy
+toolbar[14][14]=general_tool[19],98,,pak256_hangar_3x3
+toolbar[14][15]=general_tool[19],99,,pak256_approach_lights
+toolbar[14][16]=general_tool[19],100,,pak256_runway_overrun
+toolbar[14][17]=scripts(airport_large)
 
 # ---- 特殊（プレイヤーの切り替え・木・目印・街の建物の購入・スクリプト・送電）----
 toolbar[11][0]=buildings(35,0)
@@ -351,7 +373,7 @@ toolbar[11][15]=bridges(128)
 toolbar[11][16]=tunnels(128)
 toolbar[11][17]=general_tool[8]
 toolbar[11][18]=general_tool[17],64,,128
-toolbar[11][19]=toolbar[14],65,,SCENERYTOOLS
+toolbar[11][19]=toolbar[15],65,,SCENERYTOOLS
 # 送電線を引くキー（pak128 と同じ l。#1729）
 toolbar[11][20]=general_tool[14],,l,128
 
@@ -391,25 +413,25 @@ toolbar[13][13]=dialog_tool[39]
 toolbar[13][14]=dialog_tool[40]
 
 # ---- 景観（地面の飾り。docs/scenery.md）----
-toolbar[14][0]=general_tool[44],66,,10,pak256_field_greens_rise
-toolbar[14][1]=general_tool[44],67,,10,pak256_field_greens_fall
+toolbar[15][0]=general_tool[44],66,,10,pak256_field_greens_rise
+toolbar[15][1]=general_tool[44],67,,10,pak256_field_greens_fall
 # 麦畑・刈り跡の畑・野の花の草地（#1699）
-toolbar[14][2]=general_tool[44],69,,10,pak256_field_wheat
-toolbar[14][3]=general_tool[44],70,,10,pak256_field_stubble_rise
-toolbar[14][4]=general_tool[44],71,,10,pak256_field_stubble_fall
-toolbar[14][5]=general_tool[44],73,,10,pak256_undergrowth_flowers
+toolbar[15][2]=general_tool[44],69,,10,pak256_field_wheat
+toolbar[15][3]=general_tool[44],70,,10,pak256_field_stubble_rise
+toolbar[15][4]=general_tool[44],71,,10,pak256_field_stubble_fall
+toolbar[15][5]=general_tool[44],73,,10,pak256_undergrowth_flowers
 # 手で置く古い建物（#1488・#1544）。名所なので撤去は公共プレーヤーだけ。向きは置くたびに乱数（A）
-toolbar[14][6]=general_tool[22],68,,0Apak256_farmhouse
-toolbar[14][7]=general_tool[22],72,,0Apak256_barn
+toolbar[15][6]=general_tool[22],68,,0Apak256_farmhouse
+toolbar[15][7]=general_tool[22],72,,0Apak256_barn
 # 茂みと丈の高い草（#1486）。密とまばら
-toolbar[14][8]=general_tool[44],76,,10,pak256_bush_broadleaf
-toolbar[14][9]=general_tool[44],77,,10,pak256_bush_broadleaf_sparse
-toolbar[14][10]=general_tool[44],78,,10,pak256_undergrowth_grass
-toolbar[14][11]=general_tool[44],79,,10,pak256_undergrowth_grass_sparse
+toolbar[15][8]=general_tool[44],76,,10,pak256_bush_broadleaf
+toolbar[15][9]=general_tool[44],77,,10,pak256_bush_broadleaf_sparse
+toolbar[15][10]=general_tool[44],78,,10,pak256_undergrowth_grass
+toolbar[15][11]=general_tool[44],79,,10,pak256_undergrowth_grass_sparse
 # 葦と川原の石（#1699）
-toolbar[14][12]=general_tool[44],74,,10,pak256_undergrowth_reed
-toolbar[14][13]=general_tool[44],75,,10,pak256_undergrowth_reed_sparse
-toolbar[14][14]=general_tool[44],80,,10,pak256_rock_boulders
-toolbar[14][15]=general_tool[44],81,,10,pak256_rock_boulders_scattered
-toolbar[14][16]=general_tool[44],82,,10,pak256_rock_outcrop
-toolbar[14][17]=general_tool[44],83,,10,pak256_rock_gravel
+toolbar[15][12]=general_tool[44],74,,10,pak256_undergrowth_reed
+toolbar[15][13]=general_tool[44],75,,10,pak256_undergrowth_reed_sparse
+toolbar[15][14]=general_tool[44],80,,10,pak256_rock_boulders
+toolbar[15][15]=general_tool[44],81,,10,pak256_rock_boulders_scattered
+toolbar[15][16]=general_tool[44],82,,10,pak256_rock_outcrop
+toolbar[15][17]=general_tool[44],83,,10,pak256_rock_gravel
