@@ -540,7 +540,8 @@ def crossing_icon_art(key):
 def way_sheet(key):
     kind = WAYS[key]["kind"]
     art = shoulder_icon_art(key) if kind in ("txsh", "txout") else crossing_icon_art(key) if kind == "rwcross" else None
-    return da.lay_ways(functools.partial(way_tiles, key), straight_of(key), large_mark, not is_apron(key), key, art)
+    mark = (lambda icon: icon) if is_apron(key) else large_mark   # エプロンは大小どちらでも使うので印を付けない（#1780）
+    return da.lay_ways(functools.partial(way_tiles, key), straight_of(key), mark, not is_apron(key), key, art)
 
 
 def way_table(key):
@@ -553,7 +554,11 @@ def way_table(key):
         f"copyright: {COPYRIGHT}",
         "waytype: air",
     ]
-    lines += [f"{k}: {v}" for k, v in o["dat"].items()] + da.way_images(key, not is_apron(key))
+    images = da.way_images(key, not is_apron(key))
+    if not is_apron(key):
+        # 大型の道は icon を持たず、上の欄に出さずに大型の欄の行（config/menuconf.tab）で出す（#1780）
+        images = [line for line in images if not line.startswith("icon:")]
+    lines += [f"{k}: {v}" for k, v in o["dat"].items()] + images
     return "\n".join(lines) + "\n"
 
 
@@ -799,8 +804,7 @@ def building_table(key):
         "needs_ground: 1",
         "noinfo: 1",
         "intro_year: 1930",
-        f"dims: {o['width']},{o['length']},4",
-        f"icon: \"> {key}.{rows}.0\"",
+        f"dims: {o['width']},{o['length']},4",   # icon は無い（大型の欄の行で出す。#1780）
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
         "backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪。地面に敷く物なので、道の絵と同じく雪のある所だけ雪の絵]。向きは 0 滑走路が南・1 東・2 北・3 西",
     ]
@@ -877,8 +881,7 @@ def stop_table(key):
         f"name: {o['name']}",
         f"copyright: {COPYRIGHT}",
     ] + o["dat"] + [
-        "dims: 1,1,4",
-        f"icon: \"> {key}.2.0\"",
+        "dims: 1,1,4",   # icon は無い（大型の欄の行で出す。#1780）
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
     ] + da.building_images(key, False, o["lit"])
     return "\n".join(lines) + "\n"
@@ -919,8 +922,7 @@ def wide_table():
         "noinfo: 1",
         "intro_year: 1930",
         f"height_clearance: {WIDE_CLEARANCE[key]}",
-        "dims: 3,3,4",
-        f"icon: \"> {key}.6.0\"",
+        "dims: 3,3,4",   # icon は無い（大型の欄の行で出す。#1780）
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
     ]
     for head, summer, winter in (("backimage:        # backimage[向き][y][x][高さ][コマ][季節 0 = 夏、1 = 雪]。向きは口の側（0 南・1 東・2 北・3 西）", 0, 0),

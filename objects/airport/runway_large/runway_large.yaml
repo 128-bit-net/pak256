@@ -27,5 +27,4 @@ image:            # つながる向き（n 北・e 東・s 南・w 西）ごと�
   "nsw": {0: runway_large.3.1, 1: runway_large.8.1}
   "sew": {0: runway_large.3.2, 1: runway_large.8.2}
   "nsew": {0: runway_large.3.3, 1: runway_large.8.3}
-icon: "> runway_large.4.0"
 cursor: runway_large.4.1

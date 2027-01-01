@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OBJ = os.path.join(ROOT, "objects")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import lights  # noqa: E402
+import list_check  # noqa: E402
 import vehicles as V  # noqa: E402
 from specialcolors import PLAYER1, PLAYER2, SPECIAL  # noqa: E402
 from vehicle_testlib import HEAD_LIGHT, NIGHT_LIGHTS, TAIL_LIGHT, assert_even_windows, lit_windows  # noqa: E402
@@ -36,6 +37,10 @@ airport = load("draw_airport", "airport", "draw_airport.py")
 airport_large = load("draw_airport_large", "airport", "draw_airport_large.py")
 aircraft = load("draw_aircraft", "vehicle", "air", "draw_aircraft.py")
 sign = load("draw_airport_sign", "airport", "draw_airport_sign.py")
+
+
+sys.path.insert(0, os.path.join(ROOT, "objects", "gui"))
+import draw_gui  # noqa: E402
 
 
 def read(*path):
@@ -101,9 +106,9 @@ def is_line(c):
     return c[2] < 0.55 * c[0] and c[1] > 0.6 * c[0]
 
 
-def check_references(case, key, t, im):
-    """表が指すセルは全部空でなく、どこからも指されないセルは全部空（空のセルを指すと、その升が穴になる）。"""
-    used = set()
+def check_references(case, key, t, im, extra=()):
+    """表が指すセルは全部空でなく、どこからも指されないセルは全部空（空のセルを指すと、その升が穴になる）。extra は表の外で使う升。"""
+    used = set(extra)
 
     def walk(v):
         if isinstance(v, dict):
@@ -1096,14 +1101,41 @@ class ToolbarTest(unittest.TestCase):
         self.assertTrue(m, "AIRTOOLS の入口が無い")
         lines = re.findall(r"(?m)^toolbar\[%s\]\[\d+\]=(\S+)" % m.group(1), menu)
         self.assertEqual(lines, ["ways(16,0)", "ways(16,1)", "signs(16)", "general_tool[17],53,,16", "buildings(33,16)",
-                                 "buildings(34,16)", "buildings(35,16)", "scripts(airport)"])
+                                 "buildings(34,16)", "buildings(35,16)", "toolbar[14],96,,LARGEAIRPORTTOOLS,airtools.txt",
+                                 "scripts(airport)"])
+
+    def test_every_air_object_is_in_exactly_one_toolbar(self):
+        """飛行機の物は、上の欄の自動の行（icon がある物）か大型の欄の行（icon が無い物）の、ちょうど 1 つに出る（#1780）。
+
+        icon の無い道・建物は、本体の自動の行が飛ばす。車庫は行を書いても出ない（tool_build_depot_t は物の icon しか使わない）。
+        """
+        menu = read(ROOT, "config", "menuconf.tab")
+        rows = re.findall(r"(?m)^toolbar\[14\]\[\d+\]=general_tool\[(\d+)\],(\d+),,(\S+)", menu)
+        names = [name for _, _, name in rows]
+        self.assertEqual(len(names), len(set(names)), "大型の欄に同じ名前が 2 回ある")
+        numbers = [int(n) for _, n, _ in rows]
+        self.assertEqual(sorted(numbers), sorted(set(numbers)))
+        objects = {o["name"]: o for o in list_check.source_objects(ROOT)
+                   if o.get("waytype", "").lower() == "air" and o["obj"].lower() in ("way", "building", "roadsign")}
+        self.assertTrue(set(names) <= set(objects), set(names) - set(objects))
+        for name, o in objects.items():
+            with self.subTest(name=name):
+                depot = o.get("type", "").lower() == "depot"
+                self.assertEqual("icon" in o, name not in names, "icon のある物は上の欄だけ、無い物は大型の欄の行だけ")
+                if name in names:
+                    self.assertFalse(depot, "車庫は大型の欄に行を書いても出ない")
+                    tool = rows[names.index(name)][0]
+                    self.assertEqual(tool, {"way": "14", "building": "19"}[o["obj"].lower()])
+        self.assertTrue({int(n) for n in numbers} <= set(draw_gui.OBJECT_ICONS), "行の番号の絵が draw_gui.OBJECT_ICONS に無い")
 
     def test_large_shoulder_button(self):
         """路肩の道具のボタンは、description.tab の menu と icon が menuconf・絵の名前と合わないと、黙って消える。"""
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "tool", "large_shoulder", "description.tab"), encoding="utf-8") as f:
             desc = dict(ln.strip().split("=", 1) for ln in f if "=" in ln and not ln.startswith("#"))
-        self.assertEqual(desc["menu"], "airport")
+        self.assertEqual(desc["menu"], "airport_large")
+        with open(os.path.join(root, "config", "menuconf.tab"), encoding="utf-8") as f:
+            self.assertRegex(f.read(), r"(?m)^toolbar\[14\]\[\d+\]=scripts\(airport_large\)$")
         with open(os.path.join(root, "objects", "gui", "cursor_large_shoulder.dat"), encoding="utf-8") as f:
             self.assertIn(f"Name={desc['icon']}\n", f.read())
 

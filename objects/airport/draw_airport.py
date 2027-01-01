@@ -63,7 +63,7 @@ WAYS = {
     ),
     "taxiway": dict(
         name="pak256_taxiway", half=0.20, surface=ASPHALT_TAXI,
-        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 30, "max_weight": 20, "intro_year": 1930},
+        dat={"system_type": 0, "cost": 30000, "maintenance": 500, "topspeed": 25, "max_weight": 20, "intro_year": 1930},
         note="誘導路（system_type=0）。地上を走る道。駅と格納庫は誘導路に置く",
     ),
     "taxiway_grass": dict(     # 舗装の無い道。形と色は grass_field.py（half・surface は無い）
