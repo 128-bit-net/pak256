@@ -677,6 +677,14 @@ pak256_field_greens_rise
 畑（葉物・右上がりの畝）
 pak256_field_greens_fall
 畑（葉物・右下がりの畝）
+pak256_field_wheat
+麦畑
+pak256_field_stubble_rise
+刈り跡の畑（右上がりの畝）
+pak256_field_stubble_fall
+刈り跡の畑（右下がりの畝）
+pak256_undergrowth_flowers
+野の花の草地
 pak256_bush_broadleaf
 茂み
 pak256_bush_broadleaf_sparse

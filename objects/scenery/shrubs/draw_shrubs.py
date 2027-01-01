@@ -1,4 +1,4 @@
-"""地面の飾りの茂みと下草（密とまばら）のシートと表を書き出す（docs/scenery.md）。MIT License。
+"""地面の飾りの茂みと下草（密とまばら）と野の花の草地のシートと表を書き出す（docs/scenery.md）。MIT License。
 
 形は shrub_art.py の葉の点を ../decor/ground_decor.py で本体で作れる坂 65 種に投影する（夏と雪。地面は透ける）。
 
@@ -16,7 +16,8 @@ import shrub_art  # noqa: E402
 
 COST = 300                     # 置くときと撤去のときの費用
 LABELS = {"bush_broadleaf": "茂み（密）", "bush_broadleaf_sparse": "茂み（まばら）",
-          "undergrowth_grass": "下草・丈の高い草（密）", "undergrowth_grass_sparse": "下草・丈の高い草（まばら）"}
+          "undergrowth_grass": "下草・丈の高い草（密）", "undergrowth_grass_sparse": "下草・丈の高い草（まばら）",
+          "undergrowth_flowers": "野の花の草地"}
 
 
 def main(kinds):
