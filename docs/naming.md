@@ -45,7 +45,7 @@ dat の `name`（保存データが物を引く名前）の付け方。v1.0 の�
 ## 付け替えの表と道具
 
 - [`tools/name_renames.tsv`](../tools/name_renames.tsv): 種類・古い名前・新しい名前。[`tools/naming.py`](../tools/naming.py) が書く。
-- 付け替える前は、表にある物が消えたら `python -X utf8 tools/naming.py` で作り直す。新しく足す物は決まりの名前で足すので、表は変わらない（道具は、公開していない決まり違いの物を表に足さず、付け替えた後は書かない）。`tools/test_naming.py` は、付け替える前は表と物が過不足なく合うことを見る。
+- 付け替える前は、表にある物が消えたら `python -X utf8 tools/naming.py` で作り直す。新しく足す物は決まりの名前で足すので、表は変わらない（道具は、公開していない決まり違いの物を、`naming.py` の `OVERRIDES` に書いた名前のほかは表に足さず、付け替えた後は書かない）。`tools/test_naming.py` は、付け替える前は表と物が過不足なく合うことを見る。
 - `python -X utf8 tools/naming.py --check` は、公開した版と表に無い物（新しく足した物）の名前を見る。`tools/test_naming.py` が CI で同じ確かめをする。名前の年（4 桁）と登場年の一致と、車両・産業の番号も、新しく足す物だけを見る。
 
 ## 付け替えるときに気をつけること
