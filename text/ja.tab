@@ -5,6 +5,8 @@ pak256_taxiway
 誘導路
 pak256_airport
 空港
+pak256_airport_no_tower
+空港（管制塔なし）
 pak256_hangar
 格納庫
 pak256_taxiway_grass

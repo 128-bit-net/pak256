@@ -56,7 +56,29 @@ def tower_shaft(sc):
     panel(sc, "shaftdoor", 0, 0.42, 0.5, 2.6, "door", 0.07)
 
 
-def build(variant):
+def build_tower(sc):
+    """管制の塔: 胴（コンクリートに色1 の帯）・持ち送り・ガラスの部屋・屋根・赤い灯。"""
+    B = sc.B
+    prism8(sc, "tbase", TR + 0.12, TR + 0.12, 0, 0.5, "conc")
+    tower_shaft(sc)
+    prism8(sc, "corbel", TR * 0.9, TR * 1.35, 8.4, 9.3, "offwhite")
+    prism8(sc, "deck", TR * 1.45, TR * 1.45, 9.3, 9.55, "white")
+    prism8(sc, "cab", TR * 1.12, TR * 1.32, 9.55, 11.35, "lit_cab")
+    prism8(sc, "cabroof", TR * 1.5, TR * 1.42, 11.35, 11.75, "white")
+    prism8(sc, "cabtop", TR * 1.2, TR * 1.1, 11.75, 11.95, "roof")
+    for k in range(8):                                  # ガラスの部屋の柱
+        t = math.pi / 8 + k * math.pi / 4
+        r0, r1 = TR * 1.14, TR * 1.34
+        a, b = (TX + r0 * math.cos(t), TY + r0 * math.sin(t)), (TX + r1 * math.cos(t), TY + r1 * math.sin(t))
+        w = 0.09
+        v = [G(x + dx, y + dy, z) for (x, y), z in ((a, 9.55), (b, 11.35)) for dx, dy in ((-w, -w), (w, -w), (w, w), (-w, w))]
+        o = mesh_obj("cabpost", v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], sc.M["white"], sc.P)
+        _make_consistent(o)
+    B(TX - 0.13, TX + 0.13, TY - 0.13, TY + 0.13, 11.95, 13.2, "red", name="beacon")
+
+
+def build(variant, tower=True):
+    """tower=False は塔を置かない姿（air_stop_no_tower.py。#1692）。床・ロビー・看板・光は同じ。"""
     sc = Site(variant, PLACE_EDGE)
     B, pc = sc.B, sc.pc
     if not sc.icon:                    # 光るガラス（道具の絵は光らせない）
@@ -105,27 +127,12 @@ def build(variant):
     # 妻の看板（色1 の大きな面に白い飛行機）
     pc(X0 + 0.25, X1 - 0.35, Y1, Y1 + 0.14, 0.75, 4.15, faces=("+y",), base="offwhite", name="endsign")   # 上の面まで色にすると、向き 1・3 で縁が点線になる
     plane_icon(sc, "+y", Y1 + 0.14, (X0 + X1) / 2 - 0.05, 2.45, 1.35)
-    # 管制の塔: 胴（コンクリートに色1 の帯）・持ち送り・ガラスの部屋・屋根
-    prism8(sc, "tbase", TR + 0.12, TR + 0.12, 0, 0.5, "conc")
-    tower_shaft(sc)
-    prism8(sc, "corbel", TR * 0.9, TR * 1.35, 8.4, 9.3, "offwhite")
-    prism8(sc, "deck", TR * 1.45, TR * 1.45, 9.3, 9.55, "white")
-    prism8(sc, "cab", TR * 1.12, TR * 1.32, 9.55, 11.35, "lit_cab")
-    prism8(sc, "cabroof", TR * 1.5, TR * 1.42, 11.35, 11.75, "white")
-    prism8(sc, "cabtop", TR * 1.2, TR * 1.1, 11.75, 11.95, "roof")
-    for k in range(8):                                  # ガラスの部屋の柱
-        t = math.pi / 8 + k * math.pi / 4
-        r0, r1 = TR * 1.14, TR * 1.34
-        a, b = (TX + r0 * math.cos(t), TY + r0 * math.sin(t)), (TX + r1 * math.cos(t), TY + r1 * math.sin(t))
-        w = 0.09
-        v = [G(x + dx, y + dy, z) for (x, y), z in ((a, 9.55), (b, 11.35)) for dx, dy in ((-w, -w), (w, -w), (w, w), (-w, w))]
-        o = mesh_obj("cabpost", v, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], sc.M["white"], sc.P)
-        _make_consistent(o)
-    B(TX - 0.13, TX + 0.13, TY - 0.13, TY + 0.13, 11.95, 13.2, "red", name="beacon")
+    if tower:
+        build_tower(sc)
     # 雪: 屋根・塔の屋根と縁・出入口の箱・笠（会社の色の面の縁は出しておく）
     lx = xs[-1] - xs[0]
     snow_sheet(sc, "sn_roof", lx, Y1 - Y0 + 0.5, lambda u, v, h: (xs[0] + u, Y0 - 0.2 + v, zt(max(xs[0] + u, X0)) + h), 0.26, edge=0.5, wave=0.35, dip=0.06)
-    if sc.winter:
+    if sc.winter and tower:
         prism8(sc, "sn_cab", TR * 1.12, TR * 1.0, 11.93, 12.13, "snow")
         prism8(sc, "sn_cabroof", TR * 1.38, TR * 1.28, 11.73, 11.87, "snow")
     for y in (Y0 + 4.95, Y0 + 9.8):

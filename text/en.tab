@@ -5,6 +5,8 @@ pak256_taxiway
 Taxiway
 pak256_airport
 Airport
+pak256_airport_no_tower
+Airport (no tower)
 pak256_hangar
 Hangar
 pak256_taxiway_grass

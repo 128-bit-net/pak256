@@ -655,7 +655,7 @@ class PavementEdgeTest(unittest.TestCase):
         return int((g[:, :128].sum() if left else 0) + (g[:, 128:].sum() if right else 0))
 
     def test_single_tile_buildings(self):
-        sheets = [f"{n}/{n}.png" for n in ("air_floodlight", "air_paving", "air_tower", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_depot")]
+        sheets = [f"{n}/{n}.png" for n in ("air_floodlight", "air_paving", "air_tower", "air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_depot")]
         sheets += ["terminal/air_terminal_wing.png", "terminal/air_terminal_pier.png"]
         for path in sheets:
             with Image.open(os.path.join(ROOT, "objects", "airport", path)) as im:

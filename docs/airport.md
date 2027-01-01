@@ -9,6 +9,7 @@
 | `pak256_runway` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 滑走路 / Runway | 175000 | 3000 | 100 | 20 | 1930 |
 | `pak256_taxiway` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 誘導路 / Taxiway | 30000 | 500 | 30 | 20 | 1930 |
 | `pak256_airport` | `building` | `type: stop`・旅客と郵便・`level` 2 | 空港 / Airport | — | — | — | — | 1930 |
+| `pak256_airport_no_tower` | `building` | 空港と同じ（管制塔の無い絵。[#1692](https://github.com/128-bit-net/pak256/issues/1692)） | 空港（管制塔なし） / Airport (no tower) | — | — | — | — | 1930 |
 | `pak256_hangar` | `building` | `type: depot` | 格納庫 / Hangar | — | — | — | — | 1930 |
 | `pak256_heliport_single` | `building` | `type: stop`・旅客と郵便と貨物・`level` 2 | ヘリポートの乗り場 / Heliport Stop | — | — | — | — | 1968 |
 | `pak256_taxiway_grass` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 草の踏み跡の誘導路 / Grass Taxiway | 15000 | 200 | 14 | 20 | 1900 |
@@ -354,11 +355,12 @@
 
 夜の灯り（[#964](https://github.com/128-bit-net/pak256/issues/964)）の置き方と画像は [記録](records/2026-12-23_airport-night-lights.md)。
 
-駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`heliport_single.py`（部品は `heliport_parts.py`）・`air_depot.py`・`air_stop_large.py`・`air_floodlight.py`・`air_paving.py`・`air_tower.py`・`hangar_3x3.py`・`airfield_stop.py`・`airfield_depot.py`（部品は `parts_airfield.py`。地面は `../grass_field.py`）、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
+駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`air_stop_no_tower.py`（塔を外した呼び出し）・`heliport_single.py`（部品は `heliport_parts.py`）・`air_depot.py`・`air_stop_large.py`・`air_floodlight.py`・`air_paving.py`・`air_tower.py`・`hangar_3x3.py`・`airfield_stop.py`・`airfield_depot.py`（部品は `parts_airfield.py`。地面は `../grass_field.py`）、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
 
 | 物 | 形 | 会社の色1 | 会社の色2 | 上端 |
 |---|---|---|---|---|
 | `pak256_airport` | 跳ね上がる屋根のガラスのロビーと、窓と目地のあるコンクリートの 8 角の管制塔 | 塔の帯・妻の看板 | ひさしの手前の縁 | 13.2m |
+| `pak256_airport_no_tower` | 上と同じロビーで、塔の無い姿。塔の跡は舗装 | 妻の看板 | ひさしの手前の縁 | — |
 | `pak256_heliport_single` | 待合の小屋と吹き流し、照明の柱 | 屋根の縁の帯 | 出入口のひさし | — |
 | `pak256_airport_floodlight` | 上に行くほど細い柱と、2 段の灯の枠の照明塔。駐機場と同じ舗装 | 柱の帯 | — | 21.1m |
 | `pak256_airport_paving` | 駐機場と同じ舗装だけ | — | — | — |
