@@ -41,6 +41,7 @@ EXCEPTIONS = {
     "station/ports/quay_moor": (12, 5),         # 同上
     "station/ports/pier": (4, 5),               # 杭は暗い木の茶色。色を変えない
     "station/ports/canal_wharf": (4, 5),        # 板の側面は暗い木の茶色。色を変えない
+    "station/ports/canal_wharf_brick": (4, 5),  # 今の船着き場と同じ板（#1725）
 }
 
 
