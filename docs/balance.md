@@ -84,6 +84,8 @@ pak256 の値（速さ・出力・定員・購入費・維持費・運賃・速�
 | `road_bridge_stone`（石のアーチの道路橋。40km/h、1900 年から。#1512・#1646） | 低速の道路橋。値は [speed-classes.md](speed-classes.md) | 56000 | 2200 |
 | `road_bridge_concrete_girder`（コンクリートの桁の道路橋。70km/h、1905 年から。#1695） | 建設費は `Road_070_Bridge`。維持費は石のアーチより高くする（[speed-classes.md](speed-classes.md)） | 68000 | 2300 |
 | `road_bridge_timber`（木の桁の道路橋。30km/h、1900 年から。#1695） | 建設費は `road_030_bridge`。維持費は石のアーチより高くする（同上） | 43000 | 2400 |
+| `road_bridge_concrete_open_arch`（コンクリートのアーチの道路橋。70km/h、1905 年から。#1695） | 建設費・維持費は桁の橋より少し高くする | 76000 | 2500 |
+| `road_bridge_rubble`（野石のアーチの道路橋。30km/h、1900 年から。#1695） | 同上 | 50000 | 2600 |
 | `road_elev` | `Highway_110_Elevated` | 130000 | 2100 |
 | `road_tunnel` | `Highway_110_Tunnel` | 210000 | 2900 |
 | `tram_track` | `Tram_Track_070_B` | 40000 | 400 |
