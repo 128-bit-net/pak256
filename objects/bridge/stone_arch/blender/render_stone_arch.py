@@ -2,7 +2,7 @@
 
 橋の形は stone_arch_parts.py。床には、石畳の道（pak256_road_cobble）のシートの画素をそのまま敷く（橋の口で道とつなぎ目が出ない）。
 シートの大きさと並び・dat の絵の指定は、今の道路の橋（pak256_road_bridge）の dat から取る。違うのは名前と VALUES の値、雪の橋脚のセル（行 10）。
-カーソルの印の置き場も今の橋のシートから測る。アイコン（セル 0.0）は新しい絵から tools/way_icons.py が描く。way.json は持たない。
+カーソルの速さの札は石畳の道のカーソルから写す。アイコン（セル 0.0）は新しい絵から tools/way_icons.py が描く。way.json は持たない。
 
     python -X utf8 objects/bridge/stone_arch/blender/render_stone_arch.py                     # 全部描いて組む
     python -X utf8 objects/bridge/stone_arch/blender/render_stone_arch.py --draw flat pier    # 名前に flat か pier を含む変種だけ描く（組まない）
@@ -136,19 +136,15 @@ def variant_of(key):
     return f"{part}_{way}_{layer}_{'snow' if snow == '1' else 'summer'}"
 
 
-def cursor_sign(cell, text):
-    """カーソルの速さの札。今の橋のカーソルの札と同じ所・大きさの地に、数字を 3x5 の点（縦横 2 倍）で描く。"""
-    ys, xs = np.nonzero(opaque(cell[:CURSOR_SIGN]))
-    y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
-    out = np.full_like(cell, CLEAR)
-    out[y0:y1 + 1, x0:x1 + 1] = 252
-    out[y0 + 1:y1, x0 + 1:x1] = (28, 52, 108)
-    px, py = (x0 + x1 + 1 - (len(text) * 8 - 2)) // 2, (y0 + y1 + 1 - 10) // 2
-    for i, ch in enumerate(text):
-        for y, row in enumerate(way_icons.DIGITS[ch].split()):
-            for x, c in enumerate(row):
-                if c == "#":
-                    out[py + y * 2:py + y * 2 + 2, px + i * 8 + x * 2:px + i * 8 + x * 2 + 2] = 252
+def cursor_sign(cobble):
+    """カーソルの速さの札。石畳の道のカーソルの札（AMI の icons.py が描いた物。同じ速さ・道の色）を写す。"""
+    dat = way_icons.read_dat(os.path.join(ROOT, COBBLE + ".dat"))
+    if int(dat["topspeed"]) != VALUES["topspeed"]:
+        raise SystemExit("石畳の道と速さが違うので、札を写せない")
+    r, c = way_icons.cell_of(dat["cursor"])
+    out = np.empty((CELL, CELL, 3), np.uint8)
+    out[:] = CLEAR
+    out[:CURSOR_SIGN] = cobble[r * CELL:r * CELL + CURSOR_SIGN, c * CELL:(c + 1) * CELL]
     return out
 
 
@@ -186,7 +182,7 @@ def assemble(work, folder):
         name = variant_of(key) if key.startswith(("back", "front")) else None
         if name:
             sheet[at(key)] = art(work, name, cobble)
-    cursor = cursor_sign(source[at("cursor")], str(VALUES["topspeed"]))
+    cursor = cursor_sign(cobble)
     for key in ("backimage[ns][0]", "frontimage[ns][0]"):
         cell = sheet[at(key)]
         cursor[opaque(cell)] = cell[opaque(cell)]
