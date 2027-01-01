@@ -290,7 +290,7 @@
 | 4・5・6・7 | 下の角・右の角・上の角・左の角 | 2 本の道の角 |
 
 - 4〜7 は、今の形を 45 度に回すのでなく、角の形（L 字など）を描く。45 度は、正面の立面を平らに置いた見え方になり、番号によって無地の壁だけが見えた。
-- 裏と横の面にも窓・勝手口・配管・室外機を描く。どの配置でも、画面の手前に見える面に夜の灯りがある。
+- 裏と横の面にも窓・勝手口と、その建物の建つ年に合う物（今の建物は配管・室外機など）を描く。どの配置でも、画面の手前に見える面に夜の灯りがある。
 - 光と影の向きは、建物を回しても画面で変えない（`blender/turns.py` がモデルだけを回す）。
 - 本体は、全部の向きの絵の一番高い所で、上に空ける段数（`height_clearance`）を決める。向きを足して段が変わる物は、表に前の値を書く（高架・橋の下に建つ条件を変えない）。
 - ゲームで確かめたのは、v64_2 までの版で新しく建てる時の向き。斜めの隣にだけ道がある升は、版で違う（本体のコードの読み）。
@@ -373,7 +373,7 @@
 
 街の建物は、back の行（夏・冬）の建物の後ろに、影と敷地を重ねてある（[#1010](https://github.com/128-bit-net/pak256/issues/1010)。経緯と画面は[記録](records/2026-12-23_town-tree-ground.md)）。影の決まり（色・濃さの上限・升の端での消し方）は [blender-art.md](blender-art.md) の「地面の影」。
 
-- 敷地のモデルは `objects/city/town_buildings/blender/ground.py`（建物ごとの関数。年代の 9 種は `site_house_era.py`・`site_shop_era.py`、戦前の戸建て 4 種は `site_house_prewar.py`、戦前の工業の 3 物は `site_works_prewar.py`）、部品は同じフォルダの `parts_ground.py`。`render_buildings.py` が建物と別に描いて重ねるので、建物と夜の灯りの画素は変わらない。敷地だけを直すときは `render_buildings.py <名前> --ground-only`（建物は `build/blender/town_buildings/<名前>/building.png` を使う）。
+- 敷地のモデルは `objects/city/town_buildings/blender/ground.py`（建物ごとの関数。年代の 9 種は `site_house_era.py`・`site_shop_era.py`、戦前の戸建て 4 種は `site_house_prewar.py`、戦前の工業の 3 物は `site_works_prewar.py`、戦前の商店は `site_shops_prewar.py`）、部品は同じフォルダの `parts_ground.py`。`render_buildings.py` が建物と別に描いて重ねるので、建物と夜の灯りの画素は変わらない。敷地だけを直すときは `render_buildings.py <名前> --ground-only`（建物は `build/blender/town_buildings/<名前>/building.png` を使う）。
 - 敷地の物は、升の端から 0.9m 内側（±12.3m）まで。玄関・搬入口から道への道だけ、升の端（±13.2m）まで伸ばす。升の外へは出さない（隣の道・線路・建物に重なる）。端まで伸ばした所は、下の辺の画素を全部塗る（歩道との間に芝の点線を残さない。`render_buildings.py` が `shadow.fill_edge` で埋める）。それ以外の、縁石の外の芝の帯は残す。
 - 建物の画素が必ず手前に来る。建物の正面のすぐ前に高い物を置くと、建物で切れて見える。正面の 2m 先で高さ 0.85m まで。木は建物の脇に置く。
 - 戸建てと長屋の踏み石は、正面が道の形（番号 0〜3）では玄関の前だけにする。升の端まで伸ばすと、並んだときに同じ線がくり返す（[#1475](https://github.com/128-bit-net/pak256/issues/1475)）。

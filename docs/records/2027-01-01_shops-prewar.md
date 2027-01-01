@@ -50,7 +50,7 @@ dat で段・年を確かめ、Blender で描いたシートを開いて見た�
 
 ## 前の版の地図
 
-v0.26.0 の pak（タグから手元で組んだ）で `shop`・`store`・`office_stone`・`office_brick`・`office_campanile`・`department_store_arcade` を建てて保存し、この変更の pak で開いた。7 升とも同じ名前の建物が残った。
+v0.26.0 の pak（タグから手元で組んだ）で `shop`・`store`・`office_stone`・`office_brick`・`office_campanile`・`department_store_arcade` を建てて保存し、この変更の pak で開いた。7 棟（`shop` は 2 棟）とも同じ名前の建物が残った。
 
 ## 確かめていないこと
 
