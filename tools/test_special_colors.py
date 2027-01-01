@@ -145,11 +145,16 @@ ALLOWED = {
     "objects/airport/air_stop_large/air_stop_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 屋根の縁・搭乗橋の帯の会社の色1 と飛行機の印の板の色2（#901）、夜の窓 4D4D4D・57656F と照明塔の灯具 C9C9C9（#964）
     "objects/airport/air_stop_large_busy/air_stop_large_busy.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 同じ建物に階段車とけん引車を足した絵（#1258）
     "objects/airport/hangar_3x3/hangar_3x3.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 引き戸・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
-    "objects/airport/hangar_3x3/hangar_3x3_bay.png": (0x88ABD3, 0xC6B408, 0xD9CB0A),  # 口の升に入る丸い看板の色2（#901）、道具の絵の引き戸の色1（#1162）
+    "objects/airport/hangar_3x3/hangar_3x3_bay_cursor.png": (0x4D4D4D,),  # 口の中の作業灯（#1692）
+    "objects/airport/hangar_3x3/hangar_3x3_bay.png": (0x4D4D4D, 0x88ABD3, 0xC6B408, 0xD9CB0A),  # 口の升に入る丸い看板の色2（#901）、道具の絵の引き戸の色1（#1162）、口の中の作業灯と床の光（#1692）
     "objects/airport/terminal/air_terminal.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 庇と荷物の庇の縁の会社の色1、窓と灯具の夜の灯り（#1450）
     "objects/airport/terminal/air_terminal_wing.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 本館と同じ（#1450）
     "objects/airport/terminal/air_terminal_pier.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3),  # 荷物の庇の縁の会社の色1、窓の夜の灯り（#1468）
     "objects/airport/terminal/air_terminal_pier_cursor.png": (0x7497BD, 0x88ABD3),  # 同上（道具の絵）
+    "objects/airport/terminal/air_terminal_end_left.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
+    "objects/airport/terminal/air_terminal_end_left_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
+    "objects/airport/terminal/air_terminal_end_right.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
+    "objects/airport/terminal/air_terminal_end_right_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
     "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
     "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
     "objects/gui/cursor_marked.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x9CBEE9),  # 目印の看板の板（持ち主の会社の色）

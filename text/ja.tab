@@ -71,6 +71,10 @@ pak256_airport_terminal_wing
 空港のターミナル（ウイング）
 pak256_airport_terminal_pier
 空港のターミナル（両側の搭乗棟）
+pak256_airport_terminal_end_left
+ターミナルの車寄せの端（左）
+pak256_airport_terminal_end_right
+ターミナルの車寄せの端（右）
 pak256_townhall
 役場
 pak256_townhall_2

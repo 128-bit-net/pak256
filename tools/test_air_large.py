@@ -432,14 +432,17 @@ class LargeStopTest(unittest.TestCase):
 class HangarLightTest(unittest.TestCase):
     def test_front_windows_glow_without_a_second_layer(self):
         """格納庫の夜の窓は、前の絵の画素を不透明の光る色に置き換える（半透明を重ねると、前を通る機体に透ける。#964）。
-        4 つの向きと雪の全部にあり、後ろの絵（機体の下）と道具の絵には無い。"""
+        4 つの向きと雪の全部にあり、道具の絵には無い。後ろの絵（機体の下）にあるのは、口が手前を向く向き 0・1 の作業灯だけ（#1692）。"""
         depot, wide = picture("air_depot"), picture("hangar_3x3")
         for layout in range(4):
             self.assertEqual(glow_pixels(small.cell_of(depot, 0, layout)), 0)
             for row in (1, 3):
                 self.assertGreater(glow_pixels(small.cell_of(depot, row, layout)), 40, (row, layout))
             cells = lambda top: sum(glow_pixels(small.cell_of(wide, top + y, layout * 3 + x)) for y in range(3) for x in range(3))
-            self.assertEqual(cells(0), 0, layout)
+            if layout < 2:
+                self.assertGreater(cells(0), 0, layout)
+            else:
+                self.assertEqual(cells(0), 0, layout)
             for top in (3, 7):
                 self.assertGreater(cells(top), 200, (top, layout))
         self.assertEqual(glow_pixels(small.cell_of(depot, 2, 0)) + glow_pixels(small.cell_of(wide, 6, 0)), 0)
@@ -452,7 +455,7 @@ class HangarWideTest(unittest.TestCase):
         return {k: yaml.safe_load(read(path_of(k, ".yaml"))) for k in ("hangar_3x3", "hangar_3x3_bay")}
 
     def test_files_are_what_the_script_writes(self):
-        for key, table, size in (("hangar_3x3", large.wide_table, (12, 10)), ("hangar_3x3_bay", large.bay_table, (4, 4))):
+        for key, table, size in (("hangar_3x3", large.wide_table, (12, 13)), ("hangar_3x3_bay", large.bay_table, (4, 5))):
             self.assertEqual(read(path_of(key, ".yaml")), table(), key)
             self.assertEqual(picture(key).size, (size[0] * 256, size[1] * 256), key)
 
@@ -656,7 +659,7 @@ class PavementEdgeTest(unittest.TestCase):
 
     def test_single_tile_buildings(self):
         sheets = [f"{n}/{n}.png" for n in ("air_floodlight", "air_paving", "air_tower", "air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_depot")]
-        sheets += ["terminal/air_terminal_wing.png", "terminal/air_terminal_pier.png"]
+        sheets += ["terminal/air_terminal_wing.png", "terminal/air_terminal_pier.png", "terminal/air_terminal_end_left.png", "terminal/air_terminal_end_right.png"]
         for path in sheets:
             with Image.open(os.path.join(ROOT, "objects", "airport", path)) as im:
                 cols = im.width // 256

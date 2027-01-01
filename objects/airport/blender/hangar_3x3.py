@@ -8,6 +8,7 @@ import math
 
 from parts_airport import (FOOT, PLACE_OPEN, Site, apron_full, arc, extrude_xz, plane_icon, rect, ring, skylight, stripe, tool_chest, tug, variants,
                            vault, vault_snow, windows)
+from common import glow_point
 from parts import bmat
 
 CELL, ORIGIN_Y = 768, 540
@@ -17,6 +18,22 @@ S, W = 39.6, 38.6                 # 3×3 の半分・壁の面
 MW, HM = 13.2, 17.0               # 口の半幅・高さ（今の絵と同じ）
 ZS, RISE = 8.2, 13.8              # 弧の起点・盛り上がり（頂 22m）
 LIT_BAYS = (0, 1, 4, 7)           # 右の壁の、夜に窓の点く柱間（9 つの半分ほど）
+
+
+def work_lamps(sc):
+    """口の中の弱い作業灯（#1692）: 台の投光器と、工具箱の上の小さい灯、床の淡い光。口から見える床（中心線の左で、口から 15m ほど）に置く。
+    左右と奥の壁は口から見えないので、灯りは床の上に立てる。"""
+    B = sc.B
+    x, y = -20.5, 25.0
+    for dx, dy in ((-0.75, 0), (0.75, 0), (0, -0.75), (0, 0.75)):
+        B(x + min(0, dx) - 0.09, x + max(0, dx) + 0.09, y + min(0, dy) - 0.09, y + max(0, dy) + 0.09, 0.05, 0.25, "steel", name="lampfoot")
+    B(x - 0.1, x + 0.1, y - 0.1, y + 0.1, 0.2, 2.75, "steel", name="lampmast")
+    B(x - 0.95, x + 0.95, y - 0.12, y + 0.12, 2.5, 2.68, "steel", name="lampbar")
+    for s in (-1, 1):
+        B(x + s * 0.6 - 0.36, x + s * 0.6 + 0.36, y - 0.18, y + 0.24, 2.45, 2.98, sc.lit("steel", "worklamp"), name="lamphead")
+    B(-11.2, -10.6, 23.3, 23.9, 2.02, 2.5, sc.lit("steel", "worklamp"), name="chestlamp")
+    glow_point(x + 1.5, y + 3.0, 0.05, parent=sc.P, radius=15.0, height=3.0)
+    glow_point(-9.5, 25.5, 0.05, parent=sc.P, radius=11.0, height=3.0)
 
 
 def build(variant):
@@ -44,6 +61,8 @@ def build(variant):
         tug(sc, -9.0, 28.5)
         for y in (20.0, 23.6):
             tool_chest(sc, -11.0, y)
+        if sc.near and not sc.icon:
+            work_lamps(sc)
 
     rect(sc, -W + 0.6, W - 0.6, YF + 0.15, YF + 0.45, 0.068, "steel", "floorrail")   # 機体の下になるので、後ろの絵
 

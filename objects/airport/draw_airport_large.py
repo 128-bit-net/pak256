@@ -868,6 +868,18 @@ def stop_table(key):
 # 地図を回すと、本体は向き L を (L+3)%4 に、升 (x, y) を (2-y, x) に移すので、この並びが口の升どうしで対応する。
 WIDE_MOUTH = [(1, 2), (2, 1), (1, 0), (0, 1)]
 WIDE_NAMES = {"hangar_3x3": "pak256_hangar_3x3", "hangar_3x3_bay": "pak256_hangar_3x3_bay"}
+# 口の中の作業灯の床の光がある升（向き → 升。#1692）。絵は blender/render_airport.py、そろいは tools/test_air_large.py が見る
+WIDE_GLOW = {0: ((0, 1), (0, 2), (1, 2)), 1: ((1, 0), (2, 0), (2, 1))}
+
+
+# 上に空ける段数。床の光の高さ 1 の絵を足すので、昼の絵の上端（行 0）から本体の式で出る値を表に書く（#1463・#1692）
+WIDE_CLEARANCE = "height_clearance: 4"
+
+
+def glow_entry(key, row, col):
+    """後ろの絵の高さ 1 に足す、床の光の指定（高さ 1 の絵は 256px 上に描かれるので、256px 下げる）。"""
+    ref = f'"{key}.{row}.{col},0,256"'
+    return ", 1: {0: " + da.seasons(ref, ref) + "}"
 
 
 def wide_table():
@@ -884,6 +896,7 @@ def wide_table():
         "needs_ground: 1",
         "noinfo: 1",
         "intro_year: 1930",
+        WIDE_CLEARANCE,
         "dims: 3,3,4",
         f"icon: \"> {key}.6.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
@@ -898,7 +911,8 @@ def wide_table():
                 for x in range(3):
                     if (x, y) != WIDE_MOUTH[layout]:
                         col = layout * 3 + x
-                        lines.append(f"      {x}: {{0: {{0: {da.seasons(f'{key}.{summer + y}.{col}', f'{key}.{winter + y}.{col}')}}}}}")
+                        light = glow_entry(key, 10 + y, col) if summer == 0 and (x, y) in WIDE_GLOW.get(layout, ()) else ""
+                        lines.append(f"      {x}: {{0: {{0: {da.seasons(f'{key}.{summer + y}.{col}', f'{key}.{winter + y}.{col}')}}}{light}}}")
     return "\n".join(lines) + "\n"
 
 
@@ -934,10 +948,16 @@ def bay_table():
         "waytype: air",
         "intro_year: 1930",
         "noinfo: 1",
+        WIDE_CLEARANCE,
         "dims: 1,1,4",
         f"icon: \"> {key}.2.0\"",
         f"cursor: {key}_cursor.0.0,0,-16",  # tools/station_cursors.py
     ] + da.building_images(key, True)
+    for layout, tiles in WIDE_GLOW.items():
+        if WIDE_MOUTH[layout] in tiles:
+            i = next(n for n, line in enumerate(lines) if line.startswith(f"  {layout}: "))   # 最初に当たるのは backimage の行
+            assert lines[i].endswith("}}}}}")
+            lines[i] = lines[i][:-3] + glow_entry(key, 4, layout) + "}}}"
     return "\n".join(lines) + "\n"
 
 

@@ -16,7 +16,7 @@
 - air_depot・hangar_3x3_bay: 行 0 = 後ろの絵（夏と雪で共通）、1 = 前の絵（夏）、2 = 道具の絵（0 列）、3 = 前の絵（雪）。
 - airfield_stop（#1716）: air_stop と同じ並び。敷地の踏み跡（../grass_field.py。夏と雪）と、半透明の黒の影（shadow.py）が、後ろの絵の一番下に入る。床の光は無い。
 - airfield_depot（#1716）: air_depot の並びに、行 4 = 後ろの絵（雪）が足る（踏み跡が後ろの絵にあるため）。シートは RGBA。
-- hangar_3x3: 向きごとに 3 列。行 0〜2 = 後ろの絵、3〜5 = 前の絵（夏）、6 = 道具の絵（0 列）、7〜9 = 前の絵（雪）。口の升は空（車庫の物が持つ）。
+- hangar_3x3: 向きごとに 3 列。行 0〜2 = 後ろの絵、3〜5 = 前の絵（夏）、6 = 道具の絵（0 列）、7〜9 = 前の絵（雪）。口の升は空（車庫の物が持つ）。\n  口が手前を向く向き 0・1 には、口の中の作業灯（#1692）の床の光が行 10〜12（車庫の物は行 4）にあり、後ろの絵の高さ 1 に置く。シートは RGBA。
 3×3 の格納庫は全体を 1 枚で描き、升ごとのセルに切る。戻した絵が元と画素まで同じことを、描くたびに確かめる。
 途中の絵とログは build/blender/airport/<物>/（git 無視）。CI では流さない（Blender が要る）。
 """
@@ -155,6 +155,18 @@ def lit_front(work, name, px=CELL):
     return out
 
 
+def lamp_back(work, name):
+    """3×3 の格納庫の、口が手前を向く後ろの絵: (作業灯を光る色に置き換えた透明色の RGB, 床の淡い光の層 RGBA)。"""
+    img, _ = lit(work, name, CELL * 3, front=False, source=grained)
+    light = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    with Image.open(os.path.join(work, f"{name}_glow.png")) as im:
+        g = im.convert("RGBA").getchannel("R")
+    lights.ground_glow(img, light, g, g.width // img.width)
+    out = Image.new("RGB", img.size, CLEAR)
+    out.paste(img.convert("RGB"), (0, 0), img.getchannel("A"))
+    return out, light
+
+
 def cut(img, work, name):
     """3×3 の 1 枚の絵（会社の色を入れた後）を {(x, y): セル} に切る。升の決め方と窓は tools/blender/cells.py。"""
     tiles = cells.tile_map(img, Image.open(os.path.join(work, f"{name}_tiles.png")), img.width)
@@ -269,9 +281,22 @@ def assemble(key, work):
         out.paste(icon(work, "icon", False, key), (0, CELL * 2))
         return {"air_depot/air_depot.png": out}
     wide, bay = Image.new("RGB", (CELL * 12, CELL * 10), CLEAR), Image.new("RGB", (CELL * 4, CELL * 4), CLEAR)
+    glows = {}   # {(向き, x, y): 床の淡い光の層のセル}。向き 0・1（口が手前）の後ろの絵だけ
     for layout in range(4):
         for r, bay_row, name in ((0, 0, f"b{layout}"), (3, 1, f"f{layout}"), (7, 3, f"f{layout}w")):
-            for (x, y), im in cut((grained if name[0] == "b" else lit_front)(work, name, CELL * 3), work, name).items():
+            light = None
+            if name in ("b0", "b1"):                      # 口の中の作業灯（灯具は光る色への置き換え、床の光は重ねる層）
+                img, light = lamp_back(work, name)
+            else:
+                img = (grained if name[0] == "b" else lit_front)(work, name, CELL * 3)
+            for (x, y), im in cut(img, work, name).items():
+                if light is not None:
+                    win = cells.window(x, y, 3, 3, SITE)
+                    own = cutout(im).getchannel("A")      # この升の画素の上だけに置く
+                    part = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+                    part.paste(light.crop((*win[:2], win[0] + CELL, win[1] + CELL)), (0, 0), own)
+                    if part.getchannel("A").getbbox():
+                        glows[layout, x, y] = part
                 if name[0] == "b":
                     im = filled(im, left=y == 2, right=x == 2)
                 if (x, y) == large.WIDE_MOUTH[layout]:
@@ -280,7 +305,17 @@ def assemble(key, work):
                     wide.paste(im, ((layout * 3 + x) * CELL, (r + y) * CELL))
     wide.paste(icon(work, "icon", True, "hangar_3x3"), (0, CELL * 6))
     bay.paste(icon(work, "icon_dark", True, "hangar_3x3_bay"), (0, CELL * 2))
-    return {"hangar_3x3/hangar_3x3.png": wide, "hangar_3x3/hangar_3x3_bay.png": bay}
+    # シートは RGBA。床の光の層は、建物は行 10〜12（列は向き*3 + x、行は 10 + y）、口の升は行 4（列は向き）
+    wide_out = Image.new("RGBA", (CELL * 12, CELL * 13), (0, 0, 0, 0))
+    wide_out.paste(cutout(level_greys(wide)), (0, 0))
+    bay_out = Image.new("RGBA", (CELL * 4, CELL * 5), (0, 0, 0, 0))
+    bay_out.paste(cutout(level_greys(bay)), (0, 0))
+    for (layout, x, y), part in glows.items():
+        if (x, y) == large.WIDE_MOUTH[layout]:
+            bay_out.paste(part, (layout * CELL, 4 * CELL))
+        else:
+            wide_out.paste(part, ((layout * 3 + x) * CELL, (10 + y) * CELL))
+    return {"hangar_3x3/hangar_3x3.png": wide_out, "hangar_3x3/hangar_3x3_bay.png": bay_out}
 
 
 def main(argv=None):
@@ -303,7 +338,7 @@ def main(argv=None):
             continue
         for path, img in assemble(key, work).items():
             os.makedirs(os.path.dirname(os.path.join(AIRPORT, path)), exist_ok=True)
-            (img if key in LIT else level_greys(img)).save(os.path.join(AIRPORT, path))
+            (img if key in LIT or key == "hangar_3x3" else level_greys(img)).save(os.path.join(AIRPORT, path))
             print(f"[airport] {path} を書いた {img.size}", flush=True)
 
 

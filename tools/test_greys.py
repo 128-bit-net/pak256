@@ -54,6 +54,7 @@ LIT_ART = ("station/ports/quay_busy",   # 床の光（#1288）の昼の打ち消
            "city/headquarters/hq_1", "city/headquarters/hq_2", "city/headquarters/hq_3", "city/attraction/stadium",
            "station/station_houses/station_house_small", "station/station_houses/station_house_large",
            "airport/terminal/air_terminal", "airport/terminal/air_terminal_wing", "airport/terminal/air_terminal_pier",
+           "airport/terminal/air_terminal_end_left", "airport/terminal/air_terminal_end_right",
            "city/large_buildings/department_store_arcade", "city/large_buildings/office_tower_white",
            "city/large_buildings/department_store_rooftop", "city/large_buildings/office_tower_twin",
            "city/large_buildings/department_store_corner", "city/large_buildings/office_tower_curved",
