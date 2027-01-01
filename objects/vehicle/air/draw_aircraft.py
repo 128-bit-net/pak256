@@ -241,7 +241,7 @@ AIRSHIP = dict(
     stop_offset=ROTOR_STOP_OFFSET,
 )
 # 大型の飛行船（#1715）。定員の大きい、客の多い長い路線向けの旅客の飛行船。金属張りのしずく形で、特定の機体は写さない。
-# 値は自分で決めた（docs/airport.md の「飛行船」・docs/records/2027-01-01_large-airship.md）。L*（90 升）は登場年 39%、引退の前の最大 100%（45 だと 1938 年の半ばから 100% を超える）。
+# 値は自分で決めた（docs/airport.md の「飛行船」・docs/records/2027-01-01_large-airship.md）。L*（90 升）は登場年 39%、引退の前の最大 100%（45 だと 1938 年の 12 月から 100% を超える）。
 # 停車の位置の補正は小型と同じだが、sw・ne（斜めの飛行にしか出ない絵）は入れない（入れると胴が画面の帯の境で切れる）
 AIRSHIP_LARGE = dict(
     name="pak256_airship_large", line="airship", dir="airship_large", stem="airship_large", cell=1024, engine_type="diesel", sound="pak256_airplane.wav",

@@ -124,7 +124,7 @@ dat の値（`speed`・`power`・`cost` など）は規格ではなく、各車�
 
 ### 絵が切れる境（飛行機・飛行船）
 
-本体は画面を縦の帯に分けて別々のスレッドが描き、帯の外の升は左右 128px だけ余分に処理する（OTRP `display/simview.cc` の `main_view_t::display`・`simconst.h`）。**升の中央から横に約 256px を超える絵は、帯の境で垂直に切れうる。** 停車の位置の補正で絵をずらす分も、この幅に入れる（大型の飛行船は、斜めの飛行にしか出ない sw・ne の絵には補正を入れない。[#1715](https://github.com/128-bit-net/pak256/issues/1715)）（[#1684](https://github.com/128-bit-net/pak256/issues/1684)・[#1713](https://github.com/128-bit-net/pak256/issues/1713)。[記録](records/2026-12-31_airship.md)）。
+本体は画面を縦の帯に分けて別々のスレッドが描き、帯の外の升は左右 128px だけ余分に処理する（OTRP `display/simview.cc` の `main_view_t::display`・`simconst.h`）。**升の中央から横に約 256px を超える絵は、帯の境で垂直に切れうる。** 停車の位置の補正で絵をずらす分も、この幅に入れる（[#1684](https://github.com/128-bit-net/pak256/issues/1684)・[#1713](https://github.com/128-bit-net/pak256/issues/1713)。[記録](records/2026-12-31_airship.md)）。大型の飛行船は、斜めの飛行にしか出ない sw・ne の絵には補正を入れない（[記録](records/2027-01-01_large-airship.md)）。
 
 ### 道路・線路の幅（2026-12-03、ユーザーの決定。道路の車線の数は 2026-12-08、狭軌・広軌の軌間は 2026-12-18 に決め直した）
 
