@@ -2,14 +2,14 @@
 
 モデルはこのフォルダの <種類>.py、共通の部品は parts_depot.py。dat と way.json は書かない（dat は今の物のまま。docs/layout.md の「自前のインフラ」）。
 
-    python -X utf8 objects/station/depots/blender/render_depots.py                      # 全部（9 種 × 16 枚）
+    python -X utf8 objects/station/depots/blender/render_depots.py                      # 全部（9 種 × 20 枚）
     python -X utf8 objects/station/depots/blender/render_depots.py rail road            # 種類を絞る
     python -X utf8 objects/station/depots/blender/render_depots.py --jobs 3             # 3 本の Blender を並べる（GPU の無い機械で、メモリに余裕があるとき）
     python -X utf8 objects/station/depots/blender/render_depots.py rail --variants f0   # その変種だけを描く（シートは書かない）
     python -X utf8 objects/station/depots/blender/render_depots.py --assemble           # 描かずに、途中の絵からシートを組む
 
 シート（セルは 512。前の絵と同じ並び。列 0〜3 = 入口が南・東・北・西）:
-- 行 0 = 奥の絵（夏）、1 = 手前の絵（夏）、2 = 奥の絵（雪）、3 = 手前の絵（雪）。奥の絵の、手前の絵に隠れる画素は手前の絵と同じ（cover。#992）。モデルの 256 のセルを、512 のセルの (128, 192) に置く。
+- 行 0 = 奥の絵（夏）、1 = 手前の絵（夏）、2 = 奥の絵（雪）、3 = 手前の絵（雪）。奥の絵の、手前の絵に隠れる画素は手前の絵と同じ（cover。#992）。その後、入口が南・東の向きでは、手前の絵の線路より奥の側を消す（behind。#1793）。モデルの 256 のセルを、512 のセルの (128, 192) に置く。
 - 列 4 の行 0 = アイコン（48px。tools/way_icons.py が、組んだシートから描く）、行 1 = カーソル（入口が南の夏の絵と、車庫の印の札）。
 途中の絵とログは build/blender/depots/<種類>/（git 無視）。CI では流さない（Blender が要る）。
 """
@@ -34,6 +34,8 @@ from greys import level_greys  # noqa: E402
 CELL, CLEAR = 256, post.CLEAR
 SHEET_CELL, PUT = 512, (128, 192)       # シートのセルと、その中の、モデルのセルの左上
 VARIANTS = tuple(f"{k}{i}{w}" for w in ("", "w") for k in "bf" for i in range(4))
+NEAR = tuple(f"{i}{w}" for w in ("", "w") for i in range(2))   # 入口が手前の向き（南・東）
+VARIANTS += tuple("m" + v for v in NEAR)                          # 手前の絵の、線路より奥の側の印（#1793）
 # 種類（モデルの名前）→ 物の名前
 THINGS = {
     "rail": "pak256_rail_depot",
@@ -107,6 +109,16 @@ def cover(back, front):
     return out
 
 
+def behind(front, mask):
+    """手前の絵から、線路より奥の側の画素（mask の白）を消す（#1793）。口を出た車両の後ろにある戸や壁は、奥の絵だけに残す。
+    cover の後に流すので、奥の絵は同じ画素を持ち、車両がいないときの見た目は変わらない。"""
+    far = Image.new("L", mask.size)
+    far.putdata([255 if p != CLEAR and p[0] > 127 else 0 for p in zip(*[iter(mask.tobytes())] * 3)])
+    out = front.copy()
+    out.paste(CLEAR, (0, 0), far)
+    return out
+
+
 def assemble(key, work, sheet_path):
     """途中の絵からシートを組んで、sheet_path に書く。"""
     name = THINGS[key]
@@ -121,6 +133,8 @@ def assemble(key, work, sheet_path):
     for w in ("", "w"):
         for i in range(4):
             cells[f"b{i}{w}"] = cover(cells[f"b{i}{w}"], cells[f"f{i}{w}"])
+    for v in NEAR:
+        cells["f" + v] = behind(cells["f" + v], cells["m" + v])
     n = SHEET_CELL
     out = Image.new("RGB", (n * 5, n * 4), CLEAR)
     for r, (k, w) in enumerate((("b", ""), ("f", ""), ("b", "w"), ("f", "w"))):
