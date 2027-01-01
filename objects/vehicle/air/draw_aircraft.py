@@ -116,7 +116,7 @@ def yaml_text(spec=SPEC):
         return f"\"{stem}.{row}.{i},{x - pad},{y - pad}\""
 
     lines += [f"  {direction}: {ref(0, i)}" for i, direction in enumerate(V.DIRECTIONS)]
-    lines += vehicle_art.freight_lines(ref, has_image=spec.get("loaded", False), comment="コンテナをつかんだ絵（1 行）")
+    lines += vehicle_art.freight_lines(ref, has_image=spec.get("loaded", False), comment=spec.get("freight_comment", "コンテナをつかんだ絵（1 行）"))
     return "\n".join(lines) + "\n"
 
 
@@ -256,7 +256,7 @@ AIRSHIP_LARGE = dict(
 # L*（90 升）は全期間 50%（速さが飛行機の基準より遅く、運賃は下限のまま）。引退年は置かない。停車の位置の補正は大型の旅客と同じ
 AIRSHIP_CARGO = dict(
     name="pak256_airship_cargo", line="airship", dir="airship_cargo", stem="airship_cargo", cell=1024, engine_type="diesel",
-    sound="pak256_airplane.wav", loaded=True,
+    sound="pak256_airplane.wav", loaded=True, freight_comment="荷台にコンテナを積んだ絵（1 行）",
     yaml_head="# 大型の貨物飛行船。この表は ../draw_aircraft.py、PNG は blender/render_airship_cargo.py が書き出す（#1715）。直すときはスクリプトを直して流し直す。",
     yaml_comment="# 角ばった胴と尾の輪の翼、下の荷台のコンテナ（胴の真ん中が基準点）。値の決め方は docs/airport.md の「飛行船」。",
     freight="Moebel", payload=80, speed=80, power=2000, weight=40, gear=50, cost=1200000, runningcost=48, intro_year=2035,

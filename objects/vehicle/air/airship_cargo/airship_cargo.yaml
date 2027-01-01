@@ -30,7 +30,7 @@ emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位
   e: "airship_cargo.0.5,-446,-415"
   ne: "airship_cargo.0.6,-384,-384"
   nw: "airship_cargo.0.7,-384,-384"
-freightimage:     # コンテナをつかんだ絵（1 行）
+freightimage:     # 荷台にコンテナを積んだ絵（1 行）
   s: "airship_cargo.1.0,-322,-415"
   w: "airship_cargo.1.1,-384,-384"
   sw: "airship_cargo.1.2,-384,-384"
