@@ -1025,6 +1025,8 @@ pak256_cargo_drone_heavy
 大型貨物ドローン
 pak256_airship
 小型の飛行船
+pak256_airship_large
+大型の飛行船
 pak256_balloon
 熱気球
 pak256_monorail
