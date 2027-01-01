@@ -225,7 +225,7 @@ KNOWN_CALLS = {
         "open(path, 'rb')",
         "open(path, encoding='utf-8')",
         "subprocess.run(['git', '-C', repo, 'cat-file', '-e', f'{commit}^{{commit}}'], capture_output=True)",
-        'subprocess.run(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=RENDER_TIMEOUT, **opts)',
+        'subprocess.Popen(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, **opts)',
         "sys.path: os.path.join(ami, '..', '..', 'tools', 'blender')",
     },
     "tools/ami_way_blender.py": {

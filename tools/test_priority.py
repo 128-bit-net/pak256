@@ -1,8 +1,11 @@
-"""tools/blender/priority.py（描画の優先度。#783）の検査。Blender 無し。MIT License。"""
+"""tools/blender/priority.py（描画の優先度。#783・省電力の扱い。#1743）の検査。Blender 無し。MIT License。"""
 import contextlib
+import ctypes
 import io
 import os
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -55,8 +58,6 @@ class LowerTest(unittest.TestCase):
     @unittest.skipUnless(os.name == "nt", "Windows の優先度クラス")
     def test_real_process(self):
         """別のプロセスで下げて、そのプロセスの優先度クラスを読む（試験のプロセスは下げない）。"""
-        import subprocess
-
         code = ("import ctypes, priority\n"
                 "from ctypes import wintypes\n"
                 "priority.lower({})\n"
@@ -69,37 +70,138 @@ class LowerTest(unittest.TestCase):
         self.assertEqual(r.stdout.decode().strip(), str(0x40), r.stderr.decode(errors="replace"))
 
 
+def throttling(handle):
+    """プロセスの省電力の扱いの指定 (ControlMask, StateMask) を読む。(0, 0) は指定なし、(1, 0) は断っている。"""
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.GetProcessInformation.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+    state = priority.PowerThrottling(1, 0, 0)
+    if not kernel32.GetProcessInformation(handle, priority.POWER_THROTTLING, ctypes.byref(state), ctypes.sizeof(state)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return state.ControlMask, state.StateMask
+
+
+class FullSpeedTest(unittest.TestCase):
+    """省電力の扱いを断る指定（#1743）。"""
+
+    def full_speed(self, environ, name, proc=None, **kw):
+        refuse = mock.Mock(**kw)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            priority.full_speed(proc, environ, name, refuse)
+        return refuse, out.getvalue()
+
+    def test_windows_sets_itself_or_the_child(self):
+        self.full_speed({}, "nt")[0].assert_called_once_with(None)
+        self.full_speed({"SHEET_FULL_SPEED": "1"}, "nt", mock.Mock(_handle=7))[0].assert_called_once_with(7)
+
+    def test_switched_off_and_other_os_do_nothing(self):
+        self.full_speed({"SHEET_FULL_SPEED": "0"}, "nt")[0].assert_not_called()
+        self.full_speed({}, "posix")[0].assert_not_called()
+
+    def test_unknown_value_stops(self):
+        for name in ("nt", "posix"):
+            with self.assertRaises(SystemExit) as c:
+                self.full_speed({"SHEET_FULL_SPEED": "off"}, name)
+            self.assertIn("off", str(c.exception))
+
+    def test_failure_is_reported_and_drawing_goes_on(self):
+        for error in (OSError("denied"), AttributeError("denied")):
+            _, out = self.full_speed({}, "nt", side_effect=error)
+            self.assertEqual(len(out.strip().splitlines()), 1)
+            self.assertIn("denied", out)
+
+    def test_finished_child_is_not_reported(self):
+        for code, lines in ((None, 1), (0, 0)):
+            proc = mock.Mock(_handle=7, **{"poll.return_value": code})
+            _, out = self.full_speed({}, "nt", proc, side_effect=OSError("denied"))
+            self.assertEqual(len(out.splitlines()), lines)
+
+    @unittest.skipUnless(os.name == "nt", "Windows の省電力の扱い")
+    def test_real_child(self):
+        """起こした子に付けて、その子の指定と優先度を読む。切ると、指定なしのまま。"""
+        for value, want in (("1", (1, 0)), ("0", (0, 0))):
+            with subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE, **priority.popen_opts({})) as p:
+                try:
+                    priority.full_speed(p, {"SHEET_FULL_SPEED": value})
+                    self.assertEqual(throttling(int(p._handle)), want)
+                    self.assertEqual(ctypes.WinDLL("kernel32").GetPriorityClass(ctypes.c_void_p(int(p._handle))), 0x40)
+                finally:
+                    p.kill()
+
+
 class CallerTest(unittest.TestCase):
     """描画の入口が優先度を使っていること（Blender の中の物は構文の外から読むだけ）。"""
 
     def test_entries_use_priority(self):
         for path, call in (("blender/run.py", "priority.lower()"), ("blender/render.py", "priority.level()"),
-                           ("ami_way.py", "priority.popen_opts()")):
+                           ("ami_way.py", "priority.popen_opts()"), ("blender/render.py", "priority.full_speed()"),
+                           ("ami_way.py", "priority.full_speed()")):
             with open(os.path.join(HERE, path), encoding="utf-8") as f:
                 self.assertIn(call, f.read(), path)
 
 
 class AmiWayRunTest(unittest.TestCase):
-    """run.py を通らない起動（tools/ami_way.py の run_blender）が、subprocess に優先度を渡すこと。"""
+    """run.py を通らない起動（tools/ami_way.py の run_blender）が、Blender に優先度と省電力の扱いを渡すこと。"""
 
-    def test_run_blender_passes_priority(self):
-        import tempfile
-
+    def run_blender(self, **kw):
+        """(Popen の代わりの物, full_speed の代わりの物, 起こしたプロセスの代わりの物, 枠) を返す。kw は起こしたプロセスの振る舞い。"""
         sys.path.insert(0, HERE)
         try:
             import ami_way
         finally:
             sys.path.remove(HERE)
         slots, settings = mock.Mock(), mock.Mock(SLOT_DIR="x", SLOTS=1)
-        done = mock.Mock(returncode=0)
+        proc = mock.MagicMock(returncode=0, **kw)
+        proc.__enter__.return_value = proc
+        self.made = proc, slots.SlotPool.return_value.try_acquire.return_value
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.dict(sys.modules, {"render_slots": slots, "sheet_settings": settings}), \
                 mock.patch.dict(os.environ, {"SHEET_PRIORITY": "below_normal"}), \
-                mock.patch.object(ami_way.subprocess, "run", return_value=done) as run:
+                mock.patch.object(ami_way.priority, "full_speed") as full_speed, \
+                mock.patch.object(ami_way.subprocess, "Popen", return_value=proc) as popen:
             ami_way.run_blender(["blender"], tmp, {}, os.path.join(tmp, "a.log"))
-        self.assertEqual(run.call_args.args[0], ["blender", "--threads", "1"])  # 枠 1 つ分のスレッド（#798）
+        return popen, full_speed
+
+    def test_run_blender_passes_priority(self):
+        popen, full_speed = self.run_blender()
+        proc, slot = self.made
+        self.assertEqual(popen.call_args.args[0], ["blender", "--threads", "1"])  # 枠 1 つ分のスレッド（#798）
         expected = 0x4000 if os.name == "nt" else None
-        self.assertEqual(run.call_args.kwargs.get("creationflags"), expected)
+        self.assertEqual(popen.call_args.kwargs.get("creationflags"), expected)
+        full_speed.assert_called_once_with(proc)
+        proc.kill.assert_not_called()
+        slot.release.assert_called_once_with()
+
+    def test_timeout_stops_blender_and_frees_the_slot(self):
+        with self.assertRaises(SystemExit) as c:
+            self.run_blender(**{"wait.side_effect": subprocess.TimeoutExpired("blender", 1)})
+        self.assertIn("描き終わらない", str(c.exception))
+        proc, slot = self.made
+        proc.kill.assert_called_once_with()
+        slot.release.assert_called_once_with()
+
+
+class RenderRunTest(unittest.TestCase):
+    """tools/blender/render.py の run_process が、起こした Blender の省電力の扱いを断ること。"""
+
+    @unittest.skipUnless(os.name == "nt", "Windows の省電力の扱い")
+    def test_real_child(self):
+        sys.path.insert(0, HERE)
+        try:
+            import render
+        finally:
+            sys.path.remove(HERE)
+        seen, real = [], priority.full_speed
+
+        def spy(proc):
+            real(proc, {})
+            seen.append(throttling(int(proc._handle)))
+
+        with tempfile.TemporaryFile() as out, mock.patch.object(priority, "full_speed", spy):
+            code = render.run_process([sys.executable, "-c", "import time; time.sleep(0.5)"], out, dict(os.environ), 60, "")
+        self.assertEqual((code, seen), (0, [(1, 0)]))
 
 
 if __name__ == "__main__":

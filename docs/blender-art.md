@@ -349,6 +349,9 @@ PNG は夏（左）・冬（右）の 2 枚並び（[buildings.md](buildings.md)
 - 「絵が変わっていないこと」を GPU の順番を待たずに確かめるときは、直す前と後の木を `git archive` で作業フォルダの外へ書き出し、両方を `PAK256_BLENDER_DEVICE=cpu` で描いて画素を比べる（CPU の描きは、同じ物なら画素まで同じになる）。書き出した木からは隣の AMI の道具が見えないので、`AMI_REPO` に simutrans-addon-dev の場所を渡す（渡さないと、Blender の枠も GPU の鍵も見ずに流れる）。コミット済みの GPU の絵とは比べない（装置が違うと画素が違う）。
 - 描く: `python -X utf8 objects/city/town_buildings/blender/render_buildings.py`（Blender が要る。`SHEET_BLENDER` か PATH。約 2 分）。途中の絵とログは `build/blender/town_buildings/<名前>/`（git 無視）。
 - 描いている間も端末やゲームが遅くならないように、Blender は優先度「低」で動く（Windows だけ。[`priority.py`](../tools/blender/priority.py)。道・橋の `tools/ami_way.py` も同じ）。GPU で描く Blender だけは、既定が「通常以下」（鍵を持つ時間を短くする。#1112）。環境変数 `SHEET_PRIORITY` で `below_normal`（通常以下）・`normal`（下げない）にできる（名前と値は AMI と同じ）。
+- Windows では、描く処理（Blender と、描いた後に画素を加工する処理）の省電力の扱いを断る（`priority.py` の `full_speed`。#1743）。速いコアと省電力コアを持つ CPU では、しばらく操作が無いと、裏の処理が省電力コアだけで動くことがある。優先度「低」の描画は、そこに別の処理が重なるとほとんど進まず、枠だけを持ち続ける（2027-01-01、i9-12900F。速いコアは空いていた）。
+  - 優先度と枠の数は変わらない。環境変数 `SHEET_FULL_SPEED=0` で切れる。
+  - 指定は子の処理に引き継がれないので、Blender を起こす道具を足したら、起こした直後に `priority.full_speed(<Popen>)` を呼ぶ。git と dat 作りの子には付けていない（dat 作りは 1 個で 0.2 秒ほどしか縮まない）。
 - Blender はマシン全体で 16 枠まで。[`render.py`](../tools/blender/render.py) は CPU で描く 1 本で AMI の枠を 4〜8 個取り、枠の数 × 1.5 を `--threads` に渡す（Cycles は 1 本でもコアを全部使うため。[`slots.py`](../tools/blender/slots.py)）。GPU で描く 1 本は枠 2 個（`--threads 3`）を取り、描く間だけ GPU の鍵を持つ（下の「描く装置（GPU・CPU）」）。道・橋の `tools/ami_way.py`（AMI の Eevee の描き）は 1 本 1 枠で、`--threads 1` を渡す（#798。測り: 4 個を並べた描きで CPU の時間が 90 秒 → 77 秒、全体は約 31 秒で同じ、1 個だけの描きも 7.2 秒で同じ。絵は画素まで同じ）。出力のフォルダは絶対パス（相対だと Blender を起動したフォルダに書く）。
 
 ### 並べて流す

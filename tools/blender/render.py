@@ -98,6 +98,7 @@ def run_process(cmd, out, env, timeout, waitfile, clock=time.time):
     p = subprocess.Popen(cmd, stdout=out, stderr=subprocess.STDOUT, env=env)
     began = clock()
     try:
+        priority.full_speed(p)
         while True:
             now = clock()
             left = timeout - (now - began - slots.waited(waitfile, now))
@@ -119,6 +120,7 @@ def run_blender(cmd, log, timeout=None, choice=None):
     timeout は秒（省くと TIMEOUT。GPU の鍵を待った時間は数えない）。choice は (装置, 理由)（省くと device.choose()。試験が差し替える）。"""
     timeout = timeout or TIMEOUT
     priority.level()  # 知らない SHEET_PRIORITY は、枠を取って描く前に止める
+    priority.full_speed()  # 描いた後の画素の加工（この処理）の分。知らない SHEET_FULL_SPEED もここで止まる
     dev, why = choice or device.choose()
     print(f"[blender] 装置: {dev.upper()}（{why}）", flush=True)
     pool = _slot_pool()

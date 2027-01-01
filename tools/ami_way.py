@@ -404,7 +404,13 @@ def run_blender(cmd, cwd, env, log):
         render_slots.kill_children_with_parent()
         with open(log, "wb") as f:
             try:
-                r = subprocess.run(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=RENDER_TIMEOUT, **opts)
+                with subprocess.Popen(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT, **opts) as r:
+                    try:
+                        priority.full_speed(r)
+                        r.wait(timeout=RENDER_TIMEOUT)
+                    except BaseException:  # 時間切れ・Ctrl+C。枠を返す前に止める
+                        r.kill()
+                        raise
             except subprocess.TimeoutExpired:
                 die(f"{RENDER_TIMEOUT} 秒で描き終わらない（ログ {log}）")
     finally:
@@ -1038,6 +1044,7 @@ def main():
     ap.add_argument("--blender", help="省くと環境変数 SHEET_BLENDER、無ければ AMI の道具の既定（sheet_settings.BLENDER）")
     a = ap.parse_args()
     priority.level()  # 知らない SHEET_PRIORITY は、途中の物や印を消す前に止める
+    priority.full_speed()  # 描いた後の画素の加工（この処理）の分。知らない SHEET_FULL_SPEED もここで止まる
 
     found = specs()
     unknown = [n for n in a.names if n not in found]
