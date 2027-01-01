@@ -854,6 +854,7 @@ NIGHT_CELLS = {
     "road_stops/bus_stop_wood": [_EAVE + _NONE8, _NONE8 + _EAVE, ["."] * 16], "road_stops/bus_stop_both_wood": [_EAVE, _EAVE, _NONE8],
     "tram_stops/tram_stop_wood": [_EAVE + _NONE8, _NONE8 + _EAVE, ["."] * 16], "tram_stops/tram_stop_both_wood": [_EAVE, _EAVE, _NONE8],
     "road_stops/truck_stop_brick": [["w"] * 8, _NONE8, _NONE8], "ports/quay_brick": [["Cw"] * 4, ["."] * 4, ["."] * 4],
+    "ports/canal_wharf_brick": [["w"] * 8, _NONE8, _NONE8],
     "ports/pier": [["Cw"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/quay_busy": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/quay_moor": [["C"] * 4, ["."] * 4, ["."] * 4],
@@ -896,7 +897,7 @@ class NightLightTest(unittest.TestCase):
         warm = {(87, 101, 111), (77, 77, 77)}
         # 灯籠の窓だけなら 1 升 17〜22 画素。荷役所は小屋の窓 14 画素が足されて 32 画素なので、灯籠が消えると下限を割る
         for name, wide, least, most in (("road_stops/bus_stop_wood", 16, 10, 26), ("tram_stops/tram_stop_wood", 16, 10, 26),
-                                        ("road_stops/truck_stop_brick", 8, 24, 40),
+                                        ("road_stops/truck_stop_brick", 8, 24, 40), ("ports/canal_wharf_brick", 8, 36, 56),
                                         ("road_stops/bus_stop_both_wood", 8, 10, 26), ("tram_stops/tram_stop_both_wood", 8, 10, 26)):
             with Image.open(os.path.join(ROOT, "objects", "station", name + ".png")) as src:
                 im = src.convert("RGB")
@@ -1036,7 +1037,7 @@ class LevelTest(unittest.TestCase):
     LEVELS = {"bus_stop_wood": 2, "bus_stop_both_wood": 4, "tram_stop_wood": 2, "tram_stop_both_wood": 4,
               "truck_stop_brick": 3, "quay_brick": 6, "bus_stop": 2, "bus_stop_both": 4, "tram_stop_both": 4, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
-              "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2,
+              "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2, "canal_wharf_brick": 2,
               "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "quay_plain": 6, "quay_moor": 6, "quay_crane": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               **{p + k: 4 if k in PLATFORM_BOTH else 2 for p in ("", "narrow_", "wide_") for k in PLATFORMS},  # #1303・#1381
@@ -1523,7 +1524,7 @@ class PortTest(unittest.TestCase):
     PORTS = {"pier": ("habour", 4, 1), "quay": ("dock", 4, 1), "canal_wharf": ("stop", 8, 1),
              "large_berth": ("habour", 16, 1), "large_jetty": ("habour", 4, 5),
              "quay_busy": ("dock", 4, 1), "quay_plain": ("dock", 4, 1), "quay_moor": ("dock", 4, 1), "quay_crane": ("dock", 4, 1), "large_berth_busy": ("habour", 16, 1),
-             "quay_brick": ("dock", 4, 1)}
+             "quay_brick": ("dock", 4, 1), "canal_wharf_brick": ("stop", 8, 1)}
     DIR = os.path.join(ROOT, "objects", "station", "ports")
 
     def script(self):
@@ -1561,7 +1562,7 @@ class PortTest(unittest.TestCase):
     def test_old_stops_have_the_same_values(self):
         """1900〜1949 年の古い姿は、名前・建てられる年・絵の参照のほか今の物と同じで、今の物は 1950 年から（#1476）。"""
         skip = {"name", "intro_year", "retire_year", "icon", "cursor", "backimage", "frontimage"}
-        for folder, base, key in (("ports", "quay", "quay_brick"), ("road_stops", "bus_stop", "bus_stop_wood"),
+        for folder, base, key in (("ports", "quay", "quay_brick"), ("ports", "canal_wharf", "canal_wharf_brick"), ("road_stops", "bus_stop", "bus_stop_wood"),
                                   ("road_stops", "bus_stop_both", "bus_stop_both_wood"),
                                   ("road_stops", "truck_stop", "truck_stop_brick"), ("tram_stops", "tram_stop", "tram_stop_wood"),
                                   ("tram_stops", "tram_stop_both", "tram_stop_both_wood")):
@@ -1716,11 +1717,12 @@ class PortTest(unittest.TestCase):
                         cell = im.crop((i * 256, k * 256, i * 256 + 256, k * 256 + 256))
                         got |= {c[0] << 16 | c[1] << 8 | c[2] for c in cell.get_flattened_data()}
                     self.assertTrue(got & specialcolors.PLAYER1, f"{key}: 向き {i} に色1 が無い")
-                    self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 向き {i} に色2 が無い")
+                    if key != "canal_wharf_brick":   # 固定の設備は控えめに、破風と軒の縁の帯だけが色1（#1725）
+                        self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 向き {i} に色2 が無い")
                 icon = im.crop((0, rows * 256, 256, rows * 256 + 256))
                 got = {c[0] << 16 | c[1] << 8 | c[2] for c in icon.get_flattened_data()}
                 self.assertTrue(got & specialcolors.PLAYER1, f"{key}: 道具の絵に会社の色1 が無い")
-                if key != "large_jetty":   # 突堤の係船柱は、アイコンでは画面の 1px に届かない
+                if key not in ("large_jetty", "canal_wharf_brick"):   # 突堤の係船柱は、アイコンでは画面の 1px に届かない。れんがの船着き場は色2 を持たない
                     self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 道具の絵に会社の色2 が無い")
 
     def test_sheet_wiring(self):

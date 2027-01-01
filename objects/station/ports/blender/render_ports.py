@@ -92,7 +92,7 @@ def icon_art(key, cells):
 
 def names(key, i, k=0):
     """向き i（升 k）の変種の名前（後ろ・前）。"""
-    if key == "canal_wharf":
+    if key.startswith("canal_wharf"):
         return f"b{i}", f"f{i}"
     if key == "large_jetty":
         return f"{i}_{k}", None
