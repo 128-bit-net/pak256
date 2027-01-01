@@ -2,12 +2,12 @@
 
 - girder → pak256_road_bridge_concrete_girder（コンクリートの桁と柱。1905 年から、床はコンクリートの道）
 - timber → pak256_road_bridge_timber（木の桁橋。1900 年から、床は土の道）
-- arch → pak256_road_bridge_concrete_arch（開いたコンクリートのアーチ。1905 年から、床はコンクリートの道）
+- arch → pak256_road_bridge_concrete_open_arch（開いたコンクリートのアーチ。1905 年から、床はコンクリートの道）
 - rubble → pak256_road_bridge_rubble（野石積みのアーチ。1900 年から、床は土の道）
 
 橋の形は road_bridge_parts.py。組み方は objects/bridge/stone_arch/blender/render_stone_arch.py と同じで、その関数を使う。
 違うのは、床に敷く道（コンクリートか土）・材の色の段・土の道の縁の埋め方。way.json は持たない。
-土の道の明るい縁を埋めるぶん床が暗くなるので、南と西の端の床は、つながる道のセルの平均の明るさまで上げる（LIFT）。
+床は橋の材の影で道より暗くなるので、南と西の端の床は、つながる道のセルの平均の明るさまで上げる（LIFT）。
 
     python -X utf8 objects/bridge/road_deck/blender/render_road_bridges.py                                     # 4 つとも全部描いて組む
     python -X utf8 objects/bridge/road_deck/blender/render_road_bridges.py --style girder                      # 1 つだけ
@@ -38,7 +38,7 @@ STYLES = {
     "timber": ("pak256_road_bridge_timber", DIRT,
                {"intro_year": 1900, "cost": 43000, "maintenance": 2400, "topspeed": 30, "max_length": 64, "pillar_distance": 1},
                (lambda g: np.rint(g * .16).clip(0, 2), lambda g: -np.rint(g * .21).clip(1, 3))),   # 灰色がかった茶
-    "arch": ("pak256_road_bridge_concrete_arch", CONCRETE,
+    "arch": ("pak256_road_bridge_concrete_open_arch", CONCRETE,
              {"intro_year": 1905, "cost": 76000, "maintenance": 2500, "topspeed": 70, "max_length": 64, "pillar_distance": 1},
              (lambda g: 0 * g, lambda g: 0 * g - 1)),
     "rubble": ("pak256_road_bridge_rubble", DIRT,

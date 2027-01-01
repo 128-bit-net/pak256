@@ -356,7 +356,7 @@ OUTPUTS = {
     "objects/bridge/stone_arch/blender/render_stone_arch.py": ("infra/road/pak256_road_bridge_stone",),
     "objects/bridge/road_deck/blender/render_road_bridges.py": (
         "infra/road/pak256_road_bridge_concrete_girder", "infra/road/pak256_road_bridge_timber",
-        "infra/road/pak256_road_bridge_concrete_arch", "infra/road/pak256_road_bridge_rubble"),
+        "infra/road/pak256_road_bridge_concrete_open_arch", "infra/road/pak256_road_bridge_rubble"),
     "objects/signal/blender/render_signals.py": ("left_traffic",),
     "objects/station/rail_stops/blender/render_rail.py": (
         "objects/station/monorail_stops", "objects/station/narrow_stops", "objects/station/wide_stops"),

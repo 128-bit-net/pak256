@@ -1,4 +1,4 @@
-"""コンクリートの桁と木の桁の道路橋（#1695）の確かめ。MIT License。
+"""コンクリートと土の道の道路橋 4 つ（#1695）の確かめ。MIT License。
 
 dat の値（速さ・値段・登場年）と、本体が橋を自動で選ぶときに今の橋に勝たない維持費、絵の指定の並びが今の道路の橋と同じこと、dat が組むスクリプトと合うことを見る。
 """
@@ -19,10 +19,12 @@ import way_icons  # noqa: E402  render_road_bridges が tools/ を sys.path に�
 
 CURRENT = "pak256_road_bridge"
 STONE = "pak256_road_bridge_stone"
+# 手で選ぶアーチの橋（自動では選ばれない）
+ARCHES = ("pak256_road_bridge_concrete_open_arch", "pak256_road_bridge_rubble")
 # 名前: (登場年, 速さ, 建設費, 維持費)
 VALUES = {"pak256_road_bridge_concrete_girder": ("1905", "70", "68000", "2300"),
           "pak256_road_bridge_timber": ("1900", "30", "43000", "2400"),
-          "pak256_road_bridge_concrete_arch": ("1905", "70", "76000", "2500"),
+          "pak256_road_bridge_concrete_open_arch": ("1905", "70", "76000", "2500"),
           "pak256_road_bridge_rubble": ("1900", "30", "50000", "2600")}
 
 
@@ -66,9 +68,12 @@ class RoadDeckBridgeTest(unittest.TestCase):
         differ = set()
         for min_speed in range(1, 131):
             for year in [None, *range(1900, 2051)]:
-                for order in (new, new[::-1]):  # 表の並びに頼らない
-                    if find(order, min_speed, year) != find(old, min_speed, year):
-                        differ.add((min_speed, year))
+                # 本体の表の並び。道の橋の名前は先頭 16 文字が同じで同じ束になり、束の中は名前の順。
+                # 速さが足りる橋が無いときは先に見た橋が残るので、並びで結果が変わる。
+                chosen = find(sorted(new, key=lambda d: d["name"]), min_speed, year)
+                self.assertNotIn(chosen, ARCHES, (min_speed, year))
+                if chosen != find(sorted(old, key=lambda d: d["name"]), min_speed, year):
+                    differ.add((min_speed, year))
         self.assertEqual(differ, {(s, y) for s in range(41, 131) for y in range(1905, 1930)})
 
     def test_dat_is_what_the_script_writes(self):
