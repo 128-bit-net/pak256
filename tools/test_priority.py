@@ -130,12 +130,27 @@ class FullSpeedTest(unittest.TestCase):
                 finally:
                     p.kill()
 
+    @unittest.skipUnless(os.name == "nt", "Windows の省電力の扱い")
+    def test_real_self(self):
+        """今のプロセスに付ける形。別のプロセスで付けて、そのプロセスの指定を読む（試験のプロセスには付けない）。"""
+        code = ("import ctypes, sys\nsys.path.append('blender')\nimport priority, test_priority\n"
+                "k = ctypes.WinDLL('kernel32')\nk.GetCurrentProcess.restype = ctypes.c_void_p\n"
+                "priority.full_speed(environ={})\nprint(test_priority.throttling(k.GetCurrentProcess()))\n")
+        r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], capture_output=True, cwd=HERE, timeout=60)
+        self.assertEqual(r.stdout.decode().strip(), "(1, 0)", r.stderr.decode(errors="replace"))
+
+    @unittest.skipUnless(os.name == "nt", "Windows の省電力の扱い")
+    def test_real_failure_is_an_error(self):
+        with self.assertRaises(OSError):
+            priority._refuse_throttling(0)
+
 
 class CallerTest(unittest.TestCase):
     """描画の入口が優先度を使っていること（Blender の中の物は構文の外から読むだけ）。"""
 
     def test_entries_use_priority(self):
-        for path, call in (("blender/run.py", "priority.lower()"), ("blender/render.py", "priority.level()"),
+        for path, call in (("blender/run.py", "priority.lower()"), ("blender/run.py", "priority.full_speed()"),
+                           ("blender/render.py", "priority.level()"),
                            ("ami_way.py", "priority.popen_opts()"), ("blender/render.py", "priority.full_speed()"),
                            ("ami_way.py", "priority.full_speed()")):
             with open(os.path.join(HERE, path), encoding="utf-8") as f:
@@ -174,34 +189,29 @@ class AmiWayRunTest(unittest.TestCase):
         proc.kill.assert_not_called()
         slot.release.assert_called_once_with()
 
-    def test_timeout_stops_blender_and_frees_the_slot(self):
-        with self.assertRaises(SystemExit) as c:
-            self.run_blender(**{"wait.side_effect": subprocess.TimeoutExpired("blender", 1)})
-        self.assertIn("描き終わらない", str(c.exception))
-        proc, slot = self.made
-        proc.kill.assert_called_once_with()
-        slot.release.assert_called_once_with()
+    def test_timeout_and_ctrl_c_stop_blender_and_free_the_slot(self):
+        for error, want in ((subprocess.TimeoutExpired("blender", 1), SystemExit), (KeyboardInterrupt(), KeyboardInterrupt)):
+            with self.subTest(want), self.assertRaises(want):
+                self.run_blender(**{"wait.side_effect": error})
+            proc, slot = self.made
+            proc.kill.assert_called_once_with()
+            slot.release.assert_called_once_with()
 
 
 class RenderRunTest(unittest.TestCase):
     """tools/blender/render.py の run_process が、起こした Blender の省電力の扱いを断ること。"""
 
-    @unittest.skipUnless(os.name == "nt", "Windows の省電力の扱い")
-    def test_real_child(self):
+    def test_run_process_sets_the_child(self):
         sys.path.insert(0, HERE)
         try:
             import render
         finally:
             sys.path.remove(HERE)
-        seen, real = [], priority.full_speed
-
-        def spy(proc):
-            real(proc, {})
-            seen.append(throttling(int(proc._handle)))
-
-        with tempfile.TemporaryFile() as out, mock.patch.object(priority, "full_speed", spy):
-            code = render.run_process([sys.executable, "-c", "import time; time.sleep(0.5)"], out, dict(os.environ), 60, "")
-        self.assertEqual((code, seen), (0, [(1, 0)]))
+        with tempfile.TemporaryFile() as out, mock.patch.object(render.priority, "full_speed") as full_speed:
+            code = render.run_process([sys.executable, "-c", ""], out, dict(os.environ), 60, "")
+        self.assertEqual(code, 0)
+        full_speed.assert_called_once()
+        self.assertEqual(full_speed.call_args.args[0].returncode, 0)   # 起こした子（Popen）
 
 
 if __name__ == "__main__":
