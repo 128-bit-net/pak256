@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 
+import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,6 +37,20 @@ class StoneArchTest(unittest.TestCase):
         self.assertEqual(new["retire_year"], "2999")
         self.assertEqual((new["intro_year"], new["topspeed"], new["cost"], new["maintenance"]), ("1900", "40", "56000", "2200"))
         self.assertGreater(int(new["maintenance"]), int(cur["maintenance"]))
+
+    def test_cursor_badge_is_the_cobble_road_badge(self):
+        """カーソルの札は、同じ速さの石畳の道の札と同じ絵（描くコードもコミット済みの絵も。#1687）。"""
+        def cell(image, dat):
+            r, c = way_icons.cell_of(way_icons.read_dat(dat)["cursor"])
+            return image[r * 512:r * 512 + render_stone_arch.CURSOR_SIGN, c * 512:(c + 1) * 512]
+
+        with Image.open(os.path.join(ROOT, render_stone_arch.COBBLE + ".png")) as im:
+            cobble = np.array(im.convert("RGB"))
+        with Image.open(sheet(NAME)) as im:
+            committed = cell(np.array(im.convert("RGB")), sheet(NAME)[:-4] + ".dat")
+        badge = cell(cobble, os.path.join(ROOT, render_stone_arch.COBBLE + ".dat"))
+        np.testing.assert_array_equal(render_stone_arch.cursor_sign(cobble)[:render_stone_arch.CURSOR_SIGN], badge)
+        np.testing.assert_array_equal(committed, badge)
 
     def test_keys_cover_current_bridge(self):
         new, cur = dat_values(NAME), dat_values(CURRENT)
