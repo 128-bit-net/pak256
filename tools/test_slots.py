@@ -383,8 +383,8 @@ class RunBlenderTest(unittest.TestCase):
             self.run_blender((module, pool), choice=("cpu", "試験"))
         self.assertFalse({slots.KEY_ENV, slots.WAIT_ENV, slots.POOL_ENV} & set(self.envs))
 
-    def test_only_gpu_renders_raise_the_priority_and_the_variable_wins(self):
-        for device, given, want in (("gpu", "", "below_normal"), ("cpu", "", ""), ("gpu", "low", "low"), ("gpu", "normal", "normal")):
+    def test_only_gpu_renders_keep_the_normal_priority_and_the_variable_wins(self):
+        for device, given, want in (("gpu", "", "normal"), ("cpu", "", ""), ("gpu", "low", "low"), ("gpu", "below_normal", "below_normal")):
             with self.subTest((device, given)), mock.patch.dict(os.environ, {"SHEET_PRIORITY": given}):
                 module, pool = self.found(0)
                 self.run_blender((module, pool), choice=(device, "試験"))
