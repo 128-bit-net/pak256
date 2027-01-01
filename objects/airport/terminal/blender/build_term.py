@@ -7,7 +7,7 @@ import term_a as m
 import term_pier
 
 D = P.D
-VARIANTS = P.VARIANTS + ("icon",)   # 道具の絵の元は向き 2（夏。車寄せの庇がある表を手前にする）
+VARIANTS = P.VARIANTS + ("icon",)   # 道具の絵の元は向き 2（夏。大きい庇がある表を手前にする）
 KINDS = ("roll", "belt", "rolluld", "staff", "rollcart", "roll", "belt", "roll")   # 黄色い台車は 1 升に 1 台まで（並ぶと繰り返しが目立つ）
 # 夜の窓の並び（表の 1 階・表の 2 階・裏の 2 階）。消す窓は 2〜3 枚の続き
 NIGHT_WING = ("mwwm..mwwwmmddmm", "mmwwmddmmm..mwwm", "mmddmwwmm...mwwm")
@@ -32,7 +32,7 @@ def wing(variant):
     plan = m.PLAN_WING
     if variant == "icon":                                # 48px で「表に木のある片側の棟」と読めるように、木を大きくする（#1494）
         plan = [("tree", a[1], a[2] * 1.25, a[3] * 1.6, a[4]) if a[0] == "tree" else a for a in plan]
-    s.forecourt(plan)
+    s.forecourt(plan, m.OPEN_WING, m.PATH_WING)
     m.wing(s, -P.T, P.T, (-1, 1), KINDS, (-1.65,), NIGHT_WING)
     m.wing_roof(s, -P.T)
     s.ghost(P.FY, P.BY, 0.0, P.HW)
@@ -51,7 +51,7 @@ def pier(variant):
 
 def main(variant):
     s = P.Term("r2" if variant == "icon" else variant, 2 * P.T)
-    s.forecourt(m.PLAN_MAIN, crossings=(0.0,))
+    s.forecourt(m.PLAN_MAIN, m.OPEN_MAIN, m.PATH_MAIN)
     if variant != "icon":                                # 道具の絵は、ウイングと形が違うホールだけにする（#1494）
         main_sides(s)
     m.hall(s)

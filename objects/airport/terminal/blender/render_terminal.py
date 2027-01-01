@@ -1,4 +1,4 @@
-"""空港のターミナル 3 種の絵（本館とウイングは 4 つの向き、両側の搭乗棟は 2 つの向き × 夏・雪と、夜の灯り・道具の絵）を Blender で描いて書き出す（docs/airport.md・#1450）。MIT License。
+"""空港のターミナル 4 種の絵（本館・ウイング・前の広場は 4 つの向き、両側の搭乗棟は 2 つの向き × 夏・雪と、夜の灯り・道具の絵）を Blender で描いて書き出す（docs/airport.md・#1450）。MIT License。
 
 敷地の全体を 1 枚に描き、升の番号の絵で升ごとのセルに切る（駅舎の render_houses.py と同じ組み方）。舗装には、空港の建物と同じ粒を入れる。
 シートの並びは ../draw_terminal.py。表（.yaml）は書かない。
@@ -60,7 +60,7 @@ def sheet(key, work):
     for v in variants(key)[:-1]:
         i, season = int(v[1]), int(v.endswith("_snow"))
         nx, ny = D.size(key, i)
-        full, parts, _ = cells.assemble(work, v, nx, ny, SITE_ORIGIN[n], player=os.path.isfile(os.path.join(work, f"{v}_mask.png")))   # 車寄せの端には会社の色が無い
+        full, parts, _ = cells.assemble(work, v, nx, ny, SITE_ORIGIN[n], player=os.path.isfile(os.path.join(work, f"{v}_mask.png")))   # 前の広場には会社の色が無い
         full = grained(level_greys(level_art(full, f"airport/terminal/{key}"), *GREY), os.path.join(work, f"{v}_ground.png"), cells.window(0, 0, nx, ny, SITE_ORIGIN[n]))
         full = level_greys(full, *GREY)   # 粒で 3 色がそろって動いた画素の、残りの段ずれ
         full.save(os.path.join(work, f"full_{v}.png"))
