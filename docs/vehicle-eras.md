@@ -215,8 +215,8 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 役 | 馬車 | 世代 1 | 世代 2 | 世代 3 | 近未来 |
 |---|---|---|---|---|---|
-| 旅客 | `horse_omnibus` 1900–1920 | `bus_1930` 1920–1955、`bus` 1947–1963 | `city_bus` 1958–（→2006） | `lowfloor_bus` 1998–2038 | `electric_bus` 2030– |
-| 郵便 | `horse_mail` 1900–1920 | `mail_truck_1930` 1920–1955、`mail_truck` 1947–1965 | `post_truck` 1957–（→2003） | `post_truck_2` 1995– | — |
+| 旅客 | `horse_omnibus` 1900–1920 | `bus_1930` 1920–1955、`bus` 1947–1963 | `city_bus` 1958–2006 | `lowfloor_bus` 1998–2038 | `electric_bus` 2030– |
+| 郵便 | `horse_mail` 1900–1920 | `mail_truck_1930` 1920–1955、`mail_truck` 1947–1965 | `post_truck` 1957–2003 | `post_truck_2` 1995– | — |
 | 石炭など | `horse_wagon` 1900–1925 | `coal_truck_1930` 1920–1955、`coal_truck` 1947–1968 | `coal_truck_2` 1960–（→2003） | **石炭トラック 3 形 1995–2048** | **無人運転のばら積みトラック 2040–** |
 | 家具など | `horse_goods_wagon` 1900–1920 | `furniture_truck_1930` 1920–1955、`furniture_truck` 1947–1968 | `furniture_truck_2` 1960–（→2003） | **家具トラック 3 形 1995–2048** | **無人運転の小口トラック 2040–** |
 | 木材 | `horse_log_wagon` 1900–1925 | `log_truck_1930` 1920–1955、`log_truck` 1947–1968 | `log_truck_2` 1960–（→2003） | **木材トラック 3 形 1995–** | — |

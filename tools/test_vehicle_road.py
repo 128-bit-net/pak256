@@ -435,6 +435,8 @@ class TestRoadVehicles(unittest.TestCase):
         city, bus = by_name["pak256_city_bus"], by_name["pak256_bus"]
         self.assertEqual((bus["retire_year"], city["runningcost"]), (1963, 77))  # 収支の上限（L* 80% 以内）のため。#721
         self.assertEqual((by_name["pak256_bus_1930"]["retire_year"], bus["intro_year"]), (1955, 1947))  # 後継の登場 + 8 年。#1290
+        years = [by_name[f"pak256_{n}"]["retire_year"] for n in ("city_bus", "post_truck", "lowfloor_bus")]
+        self.assertEqual(years, [2006, 2003, 2038])  # 後継の登場 + 8 年。#1775
 
     def test_truck_1930_years(self):
         # ボンネット型の 4 台は 1920〜1955 年（#1446）、その後の今の 4 台は 1947 年から（引退 = 後継の登場 + 8 年。#1290）

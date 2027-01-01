@@ -72,13 +72,13 @@ class RowTest(unittest.TestCase):
 class SheetTest(unittest.TestCase):
     """`align` を使う車両の、コミットした絵。連結のすき間（gap.trim_ends）で寄った真ん中の 2 枚の窓が、夜に 1 枚につながらない。"""
 
-    COUNT = {   # 片側の、灯る窓の数
+    COUNT = {   # 片側の、灯る窓の数（左右で違う物は (s・w・sw の側, n・e・ne の側)）
         "rail/railcar_2": 12, "rail/railcar_trailer_2": 14, "narrow/railcar": 6, "wide/railcar_2": 13,
         # #1012
         "rail/railcar": 13, "rail/railcar_trailer": 15, "rail/passenger_coach": 14, "wide/railcar": 13,
         "rail/emu": 6, "rail/emu_trailer": 10, "rail/passenger_coach_2": 10, "rail/electric_loco": 4,
-        "road/bus": 5, "road/city_bus": 6, "tram/tramcar": 4, "tram/city_tram": 7, "monorail/monorail": 5}
-    REAR = ("road/bus", "road/city_bus")   # 後ろの窓も灯る物（後ろの見える w・n で 1 枚増え、真後ろの nw は 1 枚だけ）
+        "road/bus": 5, "road/city_bus": 6, "road/electric_bus": 5, "road/lowfloor_bus": (7, 6), "tram/tramcar": 4, "tram/city_tram": 7, "monorail/monorail": 5}
+    REAR = ("road/bus", "road/city_bus", "road/electric_bus", "road/lowfloor_bus")   # 後ろの窓も灯る物（後ろの見える w・n で 1 枚増え、真後ろの nw は 1 枚だけ）
 
     def test_middle_windows_stay_apart(self):
         for path, count in self.COUNT.items():
@@ -91,8 +91,9 @@ class SheetTest(unittest.TestCase):
                 if d in ("se", "nw") and not rear:   # 端の面。側窓は見えない
                     continue
                 cell = img.crop((i * size, 0, (i + 1) * size, size))
+                side = count[d in ("n", "e", "ne")] if isinstance(count, tuple) else count
                 with self.subTest(path, d=d):
-                    self.assertEqual(len(lit_windows(cell)), rear + (0 if d == "nw" else count))
+                    self.assertEqual(len(lit_windows(cell)), rear + (0 if d == "nw" else side))
                     assert_even_windows(self, cell, path)
 
 
