@@ -27,7 +27,7 @@ def load_draw_vehicles():
     return load_module("draw_vehicles", "vehicle", "road", "draw_vehicles.py")
 
 
-SAME_LOADED = ("pak256_oil_truck",)
+SAME_LOADED = ("pak256_oil_truck", "pak256_road_oil_truck_1995")
 
 
 class TestBoxTrucks(unittest.TestCase):
@@ -45,6 +45,8 @@ class TestBoxTrucks(unittest.TestCase):
         "pak256_coal_truck_3": ("coal_truck_3", ("Kohle", "Eisenerz", "grain"), "Kohle"),  # 3 代目の 3 台（#1775）
         "pak256_log_truck_3": ("log_truck_3", ("Holz", "Bretter"), "Holz"),
         "pak256_furniture_truck_3": ("furniture_truck_3", ("Moebel", "canned_food"), "Moebel"),
+        "pak256_road_steel_truck_1995": ("road_steel_truck_1995", None, "Stahl"),  # 鋼材とタンクの 2 代目（#1775）
+        "pak256_road_oil_truck_1995": ("road_oil_truck_1995", None, "Oel"),
         "pak256_coal_truck_1930": ("coal_truck_1930", ("Kohle", "Eisenerz", "grain"), "Kohle"),  # ボンネット型の 4 台（#1290）
         "pak256_log_truck_1930": ("log_truck_1930", ("Holz", "Bretter"), "Holz"),
         "pak256_steel_truck_1930": ("steel_truck_1930", None, "Stahl"),
@@ -440,6 +442,7 @@ class TestRoadVehicles(unittest.TestCase):
         self.assertEqual((by_name["pak256_bus_1930"]["retire_year"], bus["intro_year"]), (1955, 1947))  # 後継の登場 + 8 年。#1290
         years = [by_name[f"pak256_{n}"]["retire_year"] for n in ("city_bus", "post_truck", "lowfloor_bus")]
         self.assertEqual(years, [2006, 2003, 2038])  # 後継の登場 + 8 年。#1775
+        self.assertEqual([by_name[f"pak256_{n}"]["retire_year"] for n in ("steel_truck", "oil_truck")], [2003, 2003])  # 同上
 
     def test_truck_1930_years(self):
         # ボンネット型の 4 台は 1920〜1955 年（#1446）、その後の今の 4 台は 1947 年から（引退 = 後継の登場 + 8 年。#1290）
