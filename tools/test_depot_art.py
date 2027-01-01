@@ -13,7 +13,7 @@ import os
 import sys
 import unittest
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -88,6 +88,14 @@ class DepotSheets(unittest.TestCase):
         n, (dx, dy) = rd.SHEET_CELL, rd.PUT
         x, y = layout * n + dx, ("bf".index(layer) + (2 if snow else 0)) * n + dy
         return self.sheets[key].crop((x, y, x + 256, y + 256))
+
+    def seen(self, key, layout, snow=False):
+        """車両がいないときに見える絵（奥の絵に手前の絵を重ねた物）。"""
+        back, front = (self.cell(key, k, layout, snow) for k in "bf")
+        clear = Image.new("RGB", front.size, CLEAR)
+        mask = ImageChops.difference(front, clear).convert("RGB").point(lambda v: 255 if v else 0).convert("L").point(lambda v: 255 if v else 0)
+        back.paste(front, (0, 0), mask)
+        return back
 
     def each(self):
         for key in rd.THINGS:
@@ -172,6 +180,18 @@ class DepotSheets(unittest.TestCase):
                             shut += px[int(x), int(y)] != CLEAR
                     self.assertLessEqual(shut / total, 0.03, f"{shut}/{total}")
 
+    def test_far_side_of_the_mouth_is_not_in_the_front_picture(self):
+        """入口が手前の向き（0・1）では、線路より奥の側の戸・壁・枠は、口を出た車両の後ろにある。手前の絵に戻ると車両の上に重なる（#1793）。
+        線路の中心から戸口の半幅より奥（入口が南なら西）で、タイルの手前の端より内の物が写りうる画面の列を見る。"""
+        for key in rd.THINGS:
+            half = load(FOLDER[key])[f"depot.{DOOR_KIND.get(key, SAME.get(key, key))}.door_w"] / 2
+            line = screen(-half, TILE / 2, 0)[0]
+            for layout, snow in ((0, False), (0, True), (1, False), (1, True)):
+                with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
+                    px = self.cell(key, "f", layout, snow).load()
+                    columns = range(int(line)) if layout == 0 else range(int(2 * CX - line) + 1, 256)
+                    self.assertEqual([(x, y) for x in columns for y in range(256) if px[x, y] != CLEAR][:5], [])
+
     def test_back_picture_leaves_the_way_free(self):
         """奥の絵の床は、道の絵の幅を避けた両脇だけ（手前の絵に隠れない所を見る）。"""
         for key, layout, snow in self.each():
@@ -199,20 +219,20 @@ class DepotSheets(unittest.TestCase):
         """会社の色1 の画素が、どの向き・季節でも 500 以上。"""
         for key, layout, snow in self.each():
             with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
-                seen = self.cell(key, "f", layout, snow)
+                seen = self.seen(key, layout, snow)
                 count = sum(n for n, (r, g, b) in seen.getcolors(1 << 16) if r << 16 | g << 8 | b in PLAYER1)
                 self.assertGreaterEqual(count, 500)
 
     def test_windows_are_lit_at_night(self):
-        """夜に灯る窓の色が、どの向き・季節でも手前の絵にある（前の車庫は 1 つの向きで 364 画素。その 3 分の 1 から 1.5 倍）。奥の絵の窓は、手前の絵の同じ画素の窓だけ（#992）。カーソル・アイコンには無い。"""
+        """夜に灯る窓の色が、どの向き・季節でも見える絵にある（前の車庫は 1 つの向きで 364 画素。その 3 分の 1 から 1.5 倍）。奥の絵の窓は、手前の絵の同じ画素の窓か、手前の絵が透明な所だけ（#992・#1793）。カーソル・アイコンには無い。"""
         window = 0x57656F
         for key, layout, snow in self.each():
             with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
-                counts = [sum(n for n, (r, g, b) in self.cell(key, k, layout, snow).getcolors(1 << 16) if r << 16 | g << 8 | b == window) for k in "bf"]
+                count = sum(n for n, (r, g, b) in self.seen(key, layout, snow).getcolors(1 << 16) if r << 16 | g << 8 | b == window)
                 back, front = (self.cell(key, k, layout, snow) for k in "bf")
-                extra = [1 for p, q in zip(zip(*[iter(back.tobytes())] * 3), zip(*[iter(front.tobytes())] * 3)) if bytes(p) == window.to_bytes(3, "big") and p != q]
+                extra = [1 for p, q in zip(zip(*[iter(back.tobytes())] * 3), zip(*[iter(front.tobytes())] * 3)) if bytes(p) == window.to_bytes(3, "big") and p != q and bytes(q) != bytes(rd.CLEAR)]
                 self.assertEqual(extra, [])
-                self.assertTrue(120 <= counts[1] <= 546, counts[1])
+                self.assertTrue(120 <= count <= 546, count)
 
     def test_back_picture_is_the_front_where_the_front_hides_it(self):
         """手前の絵が不透明な所の奥の絵は、手前の絵と同じ（#992）。上の高架で手前の絵が切れても、壁の上の黒い線が出ない。"""

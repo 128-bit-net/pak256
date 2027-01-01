@@ -46,6 +46,7 @@ def build(variant):
     k = DepotKit(sc, "NS")
     materials(sc, k)
     sc.door_half, sc.door_h = HA, DH
+    sc.far_from = DW / 2      # 手前の絵を奥と分ける境（#1793）。アーチの戸口（半幅 HA）は、車両の通る幅より広い
     old_inside(sc, bmat("wb_lime", (0.50, 0.46, 0.38), sc.P, rough=0.9, spec=0.15, noise=(1.0, 0.07), streak=(1.0, 0.16, True), grime=(0.3, 0.3, 2.6)))
 
     # ---- 床と中 ----
