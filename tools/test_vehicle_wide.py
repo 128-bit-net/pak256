@@ -19,7 +19,7 @@ from vehicle_testlib import (  # noqa: E402
 WIDE_DIR = os.path.join(VEHICLE_DIR, "wide")
 
 
-# 標準軌に対応する車両が無い物（#1771 の 1980 年より後の 4 両）
+# 標準軌に対応する車両が無い物（#1771 の 1980 年より後の 5 両）
 MODERN = ("pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon", "pak256_wide_diesel_loco_1995", "pak256_wide_double_deck_coach", "pak256_wide_hydrogen_loco")
 
 class TestWideVehicles(RailChecks):

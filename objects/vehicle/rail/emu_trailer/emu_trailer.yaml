@@ -23,6 +23,8 @@ constraint:
     1: pak256_emu_trailer
     2: pak256_emu_2
     3: pak256_emu_trailer_2
+    4: pak256_rail_emu_2005
+    5: pak256_rail_emu_trailer_2005
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "emu_trailer.0.0,-128,-128"
   w: "emu_trailer.0.1,-128,-128"
