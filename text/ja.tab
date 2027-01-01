@@ -1119,6 +1119,12 @@ pak256_steel_wagon
 鋼材の貨車
 pak256_mixed_wagon
 混載用の貨車
+pak256_rail_container_wagon
+コンテナ貨車
+pak256_rail_hopper_wagon
+大型ホッパ貨車
+pak256_rail_oil_wagon_1980
+大型タンク車
 pak256_steam_loco
 蒸気機関車
 pak256_steam_loco_1900

@@ -38,7 +38,8 @@ PASSENGER_CARS = {
 }
 MAIL_CARS = {"track": ("pak256_mail_van",)}
 FREIGHT_CARS = {
-    "track": ("pak256_coal_wagon", "pak256_oil_wagon", "pak256_log_wagon", "pak256_steel_wagon", "pak256_mixed_wagon"),
+    "track": ("pak256_coal_wagon", "pak256_oil_wagon", "pak256_log_wagon", "pak256_steel_wagon", "pak256_mixed_wagon",
+              "pak256_rail_container_wagon", "pak256_rail_hopper_wagon", "pak256_rail_oil_wagon_1980"),
     "maglev_track": ("pak256_wide_mixed_wagon", "pak256_wide_coal_wagon", "pak256_wide_log_wagon", "pak256_wide_oil_wagon", "pak256_wide_steel_wagon", "pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon"),
     "narrowgauge_track": ("pak256_narrow_mixed_wagon", "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon"),
     "monorail_track": ("pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"),

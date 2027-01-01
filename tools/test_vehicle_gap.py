@@ -20,6 +20,10 @@ GROUPS = ("rail", "wide", "narrow", "tram", "monorail")   # 会社の色の描�
 TOL_PX = 0.9   # 描き直しの 1px 未満の揺れは通し、すき間をやめた 2px の差は落とす
 # 車両ごとのすき間（px。2026-12-22 に測った値）
 JOINT_GAP_PX = {
+    # 標準軌の 1980 年より後の貨車（#1791）
+    "pak256_rail_container_wagon": 2.1,
+    "pak256_rail_hopper_wagon": 2.5,
+    "pak256_rail_oil_wagon_1980": 2.1,
     "pak256_coal_wagon": 2.6, "pak256_diesel_loco": 4.5, "pak256_diesel_loco_2": 4.5, "pak256_electric_loco": 3.5,
     "pak256_electric_loco_2": 4.5, "pak256_emu": 3.8, "pak256_emu_2": 3.8, "pak256_emu_trailer": 2.8,
     "pak256_emu_trailer_2": 2.8, "pak256_express_emu_lead": 8.8, "pak256_express_emu_middle": 2.8, "pak256_express_emu_tail": 8.3,
