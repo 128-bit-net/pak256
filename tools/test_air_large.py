@@ -119,14 +119,30 @@ class LargeWayTest(unittest.TestCase):
         self.assertEqual(max(ok)[1], "pak256_taxiway_large")
         self.assertEqual(sum(1 for w in ok if w[0] == max(ok)[0]), 1)
 
-    def test_crossing_has_no_yellow_and_one_dashed_line(self):
-        """交差の中央は黄色の線が無く、十字の破線は 1 本だけ。直線と端の升は大型の滑走路と同じ（#1691）。"""
-        grid = [(i + 0.5) / 100 for i in range(100)]
+    def test_crossing_has_no_yellow_and_both_dashed_lines(self):
+        """交差の中央は黄色の線が無く、十字は両方の破線が中央で交わる。丁字の分かれる側は中央の手前で止まる。直線と端の升は大型の滑走路と同じ（#1691・#1779）。"""
+        grid = [(i + 0.5) / 120 for i in range(120)]
         for r in range(16):
             colours = {large.way_colour("runway_large_crossing", r, u, v) for u in grid for v in grid}
             self.assertNotIn(large.YELLOW, colours, r)
-        cross = functools.partial(large.way_colour, "runway_large_crossing", N | E | S | W)
-        self.assertEqual({cross(u, 0.5) for u in grid if abs(u - 0.5) > 0.05}, {large.ASPHALT})
+
+        def dashes(r, axis):
+            """中心線の上の白い範囲（升の端からの位置）を返す。axis は 0 が東西の線、1 が南北の線。"""
+            at = [(t, 0.5) if axis == 0 else (0.5, t) for t in grid]
+            return [t for t, (u, v) in zip(grid, at) if large.way_colour("runway_large_crossing", r, u, v) == large.WHITE]
+
+        def inside(ts, spans):
+            return [t for t in grid if any(a <= t < b for a, b in spans)] == ts
+
+        cross = ((0, 1 / 4), (5 / 12, 7 / 12), (3 / 4, 5 / 6))
+        for axis in (0, 1):
+            self.assertTrue(inside(dashes(N | E | S | W, axis), cross), axis)
+        through = ((0, 1 / 6), (1 / 3, 1 / 2), (2 / 3, 5 / 6))
+        # 分かれる側を調べる線（中心の 0.5）は、通る側の破線 [1/3, 1/2) のすぐ外の空きなので、通る側の白は混ざらない
+        for r, axis, spans in ((N | E | S, 1, through), (N | E | S, 0, ((2 / 3, 5 / 6),)),
+                               (N | W | S, 0, ((0, 1 / 6),)), (N | W | S, 1, through),
+                               (E | N | W, 0, through), (E | N | W, 1, ((0, 1 / 6),)), (E | S | W, 1, ((2 / 3, 5 / 6),))):
+            self.assertTrue(inside(dashes(r, axis), spans), (r, axis))
         for r in (N, S, N | S, E | W):
             for u in grid:
                 for v in grid:

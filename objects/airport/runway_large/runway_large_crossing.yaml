@@ -1,5 +1,5 @@
 # 大型の空港の道。この表と PNG は ../draw_airport_large.py が書き出す（docs/airport.md）。
-# 大型の滑走路どうしの交差の中央。交差の上に Ctrl を押しながら引いて重ねる。黄色の線を描かず、破線は南北の 1 本だけを通す（#1691）
+# 大型の滑走路どうしの交差の中央。交差の上に Ctrl を押しながら引いて重ねる。黄色の線を描かず、十字は両方の破線を中央で交わらせ、丁字は分かれる側の破線を手前で止める（#1691・#1779）
 obj: way
 name: pak256_runway_large_crossing
 copyright: pak256.LongScale チーム

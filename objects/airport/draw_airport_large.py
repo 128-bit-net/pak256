@@ -90,7 +90,7 @@ WAYS = {
         name="pak256_runway_large_crossing", kind="rwcross", axis=None, side=None,
         # topspeed は大型の滑走路より 1 だけ遅くする。旅客の AI は「250 以下で一番速い滑走路」を選ぶので、速くすると AI の滑走路がこの物になる（#1691）
         dat={"system_type": 1, "cost": 175000, "maintenance": 3000, "topspeed": 99, "max_weight": 20, "intro_year": 1930},
-        note="大型の滑走路どうしの交差の中央。交差の上に Ctrl を押しながら引いて重ねる。黄色の線を描かず、破線は南北の 1 本だけを通す（#1691）",
+        note="大型の滑走路どうしの交差の中央。交差の上に Ctrl を押しながら引いて重ねる。黄色の線を描かず、十字は両方の破線を中央で交わらせ、丁字は分かれる側の破線を手前で止める（#1691・#1779）",
     ),
     "runway_shoulder_corner": dict(
         name="pak256_runway_shoulder_corner", kind="rwcorner", axis=None, side=None,
@@ -355,8 +355,27 @@ def number_colour(open_side, u, v):
 
 # ---- 中央の升 ----
 
+# 交差の中央の升の十字の破線（升の端からの範囲）。真ん中の 1 本は升の中心に置き、両側の空きは隣の升と同じ 1/6。
+# 升の両端の空き（始めの端は 0、終わりの端は 1/6）を変えないので、隣の升の破線と間隔がそろう（#1779）
+CROSS_DASHES = ((0, 1 / 4), (5 / 12, 7 / 12), (3 / 4, 5 / 6))
+
+
+def crossing_dash(r, u, v):
+    """交差の中央の物の、十字と丁字の中心の破線の上か。
+    十字は両方の向きを CROSS_DASHES で描く。丁字は通る側がまっすぐな滑走路と同じで、分かれる側は升の端の 1 本だけ。"""
+    for near, far, x, y in ((N, S, v, u), (W, E, u, v)):
+        if abs(y - 0.5) >= 0.02 or not r & (near if x < 0.5 else far):
+            continue
+        if len(arms(r)) == 4:
+            if any(a <= x < b for a, b in CROSS_DASHES):
+                return True
+        elif (x * 3) % 1 < 0.5 and (r & (near | far) == near | far or not 1 / 3 <= x < 2 / 3):
+            return True
+    return False
+
+
 def runway_colour(r, u, v, crossing=False):
-    """crossing は滑走路どうしの交差の中央の物（#1691）: 黄色の線を描かず、十字の破線は南北の 1 本だけを通す。"""
+    """crossing は滑走路どうしの交差の中央の物（#1691）: 黄色の線を描かず、十字と丁字の破線は crossing_dash で描く。"""
     a_ = arms(r)
     if not a_:
         return ASPHALT if abs(u - 0.5) < 0.4 and abs(v - 0.5) < 0.4 else None
@@ -372,9 +391,11 @@ def runway_colour(r, u, v, crossing=False):
             return WHITE  # 末端の線
         return number_colour(side, u, v) or ASPHALT
     # 中心の破線
+    if crossing and len(a_) >= 3:
+        return WHITE if crossing_dash(r, u, v) else ASPHALT
     if (through_ns or (not through_ew and r & (N | S))) and abs(u - 0.5) < 0.02 and (v * 3) % 1 < 0.5:
         return WHITE
-    if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < 0.02 and (u * 3) % 1 < 0.5 and not (crossing and through_ns and through_ew):
+    if (through_ew or (not through_ns and r & (E | W))) and abs(v - 0.5) < 0.02 and (u * 3) % 1 < 0.5:
         return WHITE
     if crossing:
         return ASPHALT
