@@ -351,7 +351,7 @@ def station_position():
     text(d, (ox - 60, 20), "道路・路面電車の停留所", 20)
     d.rectangle([ox, oy, ox + size, oy + size], fill=(150, 150, 154), outline=CELL)
     band(ox, oy, 0.015, 0.14, (200, 198, 190), "高い物（待合・小屋）")
-    band(ox, oy, 0.86, 0.985, (225, 222, 214), "低い歩道だけ")
+    band(ox, oy, 0.86, 0.985, (225, 222, 214), "空ける（手前の待合室は別）")
     for c in (0.159, 0.841):
         d.line([(ox, oy + c * size), (ox + size, oy + c * size)], fill=(245, 245, 245), width=3)
         mark(ox, oy, c, "%.3f" % c)

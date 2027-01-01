@@ -20,6 +20,18 @@ def square(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
+def packed(rgb):
+    """色（最後の軸が R・G・B の 0〜255）を 1 つの整数にした配列。大きなシートは、色ごとに 3 つの値を比べるとこれの何倍も掛かる（#1762）。"""
+    r, g, b = np.moveaxis(np.asarray(rgb, np.uint8), -1, 0)
+    return r.astype(np.uint32) << 16 | g.astype(np.uint32) << 8 | b
+
+
+def company_colors(steps):
+    """(色1 の段 steps の色, AMI の後処理で 1 ずれた色)。どちらも packed の値。"""
+    colors = np.array([playercolor.PC1[s] for s in steps], np.uint8)
+    return packed(colors), packed(colors + 1)
+
+
 class PlayerColorTest(unittest.TestCase):
     def test_step_boundaries(self):
         self.assertEqual([playercolor.step(k) for k in (1.06, 1.05, 0.95, 0.94, 0.8, 0.79)], [6, 5, 5, 4, 4, 3])
@@ -78,18 +90,17 @@ class PlayerColorTest(unittest.TestCase):
 
     def test_committed_catenaries_have_company_color_but_not_on_the_cursor_plate(self):
         """架線柱 4 種のシートの柱と腕は色1 で、カーソル（升 0.1）の速さの札の上には塗らない（#1708）。"""
-        company = np.array([playercolor.PC1[s] for s in playercolor.TINT_STEPS], np.uint8)
+        company, shifted = company_colors(playercolor.TINT_STEPS)
         for kind in ("rail", "narrow", "wide", "tram"):
             path = os.path.join(ROOT, "infra", kind, f"pak256_{kind}_catenary", f"pak256_{kind}_catenary.png")
             with Image.open(path) as image:
-                rgb = np.asarray(image.convert("RGB"))
-            tinted = (rgb[:, :, None, :] == company).all(axis=3).any(axis=2)
+                colors = packed(image.convert("RGB"))
+            tinted = np.isin(colors, company)
             self.assertGreater(int(tinted.sum()), 1000, kind)
             cell = 512  # カーソルの升は 0 行 1 列
             self.assertGreater(int(tinted[0:cell, cell:2 * cell].sum()), 100, kind)  # 腕が灰に戻ると約 60
             self.assertEqual(int(tinted[156:184, cell + 229:cell + 283].sum()), 0, kind)
-            for s in playercolor.TINT_STEPS:  # AMI の後処理で 1 ずれた色が残っていない
-                self.assertFalse((rgb == np.array(playercolor.PC1[s], np.uint8) + 1).all(axis=2).any(), kind)
+            self.assertFalse(np.isin(colors, shifted).any(), kind)  # AMI の後処理で 1 ずれた色が残っていない
 
     def test_finish_cursor_restores_only_the_cursor_cell_and_runs_after_the_icons(self):
         """カーソルの升だけ、1 ずれた会社の色を戻す。塗りはカーソルを描く前、戻しは後（#1708）。"""
@@ -173,7 +184,7 @@ class PlayerColorTest(unittest.TestCase):
 
     def test_committed_decks_have_company_color_only_on_the_listed_kinds(self):
         """高架と鉄道の橋の 11 枚は色1 を持ち、道路の橋・運河は持たない。コンクリートは線だけなので、鋼の橋より少ない。ずれた色は残らない（#1709・#1748）。"""
-        company = np.array([playercolor.PC1[s] for s in playercolor.DECK_STEPS], np.uint8)
+        company, shifted = company_colors(playercolor.DECK_STEPS)
         steel = ["rail/pak256_rail_bridge", "rail/pak256_rail_fast_bridge", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_bridge"]
         lined = ["rail/pak256_rail_elev", "rail/pak256_rail_fast_elev", "narrow/pak256_narrow_rail_elev", "wide/pak256_wide_rail_elev",
                  "road/pak256_road_elev", "monorail/pak256_monorail_track_elev", "monorail/pak256_monorail_track_bridge"]
@@ -182,16 +193,15 @@ class PlayerColorTest(unittest.TestCase):
         for name in steel + lined + plain:
             path = os.path.join(ROOT, "infra", *name.split("/"), name.split("/")[1] + ".png")
             with Image.open(path) as image:
-                rgb = np.asarray(image.convert("RGB"))
-            found = int((rgb[:, :, None, :] == company).all(axis=3).any(axis=2).sum())
+                colors = packed(image.convert("RGB"))
+            found = int(np.isin(colors, company).sum())
             if name in plain:
                 self.assertEqual(found, 0, name)
                 continue
             self.assertGreater(found, 20000 if name in steel else 1000, name)
             if name in lined:  # 面まで塗ると 2 割ほどになる
-                self.assertLess(found / int((rgb != CLEAR).any(axis=2).sum()), 0.12, name)
-            for s in playercolor.DECK_STEPS:  # AMI の後処理で 1 ずれた色が、アイコンとカーソルを含めて残っていない
-                self.assertFalse((rgb == np.array(playercolor.PC1[s], np.uint8) + 1).all(axis=2).any(), name)
+                self.assertLess(found / int((colors != packed(CLEAR)).sum()), 0.12, name)
+            self.assertFalse(np.isin(colors, shifted).any(), name)  # AMI の後処理で 1 ずれた色が、アイコンとカーソルを含めて残っていない
 
     def test_keep_value_protects_small_lights(self):
         # 前照灯のように会社の色の面の中にある小さな物（マスクの値 KEEP）が 1 点でも映る画素は、過半が色でも塗らない（#820）

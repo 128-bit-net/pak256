@@ -203,7 +203,6 @@ def sign_post(sc, a, c, z, disc_mat, ring_mat, r=0.6):
 # ---- 道路の奥の側の歩道と待合（バス停・路面電車の停留所が共有。値は draw_stops.py の bus_back と同じ） ----
 WZ = 0.15                      # 歩道の高さ
 FAR0, FAR1 = -13.2, -9.0       # 奥の歩道の c の範囲（タイルの端から車道の縁石の線 c = -9.0 まで。隙間を空けると草が線に見える。#139）
-NEAR0, NEAR1 = 9.0, 13.2       # 手前の歩道（前の絵。車道の縁石の線 c = 9.0 から）
 RC0, RC1 = -12.7, -9.7         # 待合の屋根の c の範囲
 RZ0, RZ1 = 2.6, 2.9            # 屋根の板の下面・上面
 
@@ -238,13 +237,6 @@ def far_walk(sc, c0=FAR0, c1=FAR1, z=WZ, up=0.2):
     a0, a1 = sc.walk(c0, c1, z, "hi", up, "walk_far")
     joints(sc, c0, c1 - 0.3, z, a0, a1)
     walk_snow(sc, a0, a1, c0, c1, z, up, -1, 0.95)
-    return a0, a1
-
-
-def near_walk(sc):
-    a0, a1 = sc.walk(NEAR0, NEAR1, WZ, "lo", 0.05, "walk_near")
-    joints(sc, NEAR0 + 0.3, NEAR1, WZ, a0, a1)
-    walk_snow(sc, a0, a1, NEAR0, NEAR1, WZ, 0.05, 1, 1.6)
     return a0, a1
 
 

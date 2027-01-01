@@ -1,6 +1,6 @@
 """トラックの荷役所（pak256_truck_stop）の Blender モデル（#846）。MIT License。
 
-道路の奥の側に、荷台の高さ（1.0m）の積み降ろし場（c は −12.8〜−9.0m）と、小屋・木箱・標識。手前の側は低い歩道だけ（前の絵）。大きさと位置は
+道路の奥の側に、荷台の高さ（1.0m）の積み降ろし場（c は −12.8〜−9.0m）と、小屋・木箱・標識。手前の側には何も置かない（#1697）。大きさと位置は
 前の絵（draw_stops.py の truck_back）を元にした: 小屋は a −5.3〜3.2・c −12.6〜−10.1・床から 3.2m、木箱は a 4.6〜7.6・c −11.8〜−10.1。
 バス停と形で見分ける（高い積み降ろし場・壁のある小屋・シャッター・木箱・四角い標識）。小屋の屋根は灰の折板で、縁の帯が会社の色（バス停と同じ作り）。
 変種は parts_station.VARIANTS と、その雪の変種（`_snow`。#1026）。
@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "blender"))
 from common import cyl, light_mat, mat  # noqa: E402
 import parts_station  # noqa: E402
-from parts_station import Scene, near_walk, player_roof, walk_snow  # noqa: E402,F401
+from parts_station import Scene, player_roof, walk_snow  # noqa: E402,F401
 
 VARIANTS = parts_station.SN.with_snow(parts_station.VARIANTS)
 CELL = 256
@@ -49,7 +49,6 @@ def build(variant):
     s = Scene(variant)
     M = s.M
     if s.layer == "f":
-        near_walk(s)
         return s.P
     a0, a1 = s.walk(DC0, DC1, DZ, "hi", 0.2, "dock")
     walk_snow(s, a0, a1, DC0, DC1, DZ, 0.2, -1, 1.25)

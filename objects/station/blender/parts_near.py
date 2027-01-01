@@ -179,10 +179,3 @@ def tram_near(variant):
     PS.sign_post(s, 1.0, SIGN_C, WZ, s.M["green"], s.M["white"])
     s.planter(-2.4, -0.2)
     return s.finish()
-
-
-def far_walk_only(variant):
-    """待合室が手前の向きの奥の絵: 低い歩道だけを、奥の側に置く。"""
-    s = Near(variant)
-    s.low_walk(far=True)
-    return s.finish()
