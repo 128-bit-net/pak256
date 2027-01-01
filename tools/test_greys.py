@@ -24,6 +24,7 @@ ART = (
     "station/rail_stops/train_station", "station/rail_stops/train_station_elev",
     "station/rail_stops/freight_station", "station/rail_stops/freight_station_elev",
     *(f"station/{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("open", "open_both", "wait", "wait_both", "open_wood", "open_both_wood", "wait_wood", "wait_both_wood")),
+    *(f"station/{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_")) for k in ("halt", "halt_plank")),
     "station/narrow_stops/narrow_train_station", "station/narrow_stops/narrow_freight_station",
     "station/wide_stops/wide_train_station", "station/wide_stops/wide_freight_station",
     *(f"station/{d}_stops/{p}{k}" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_")) for k in ("train_station_wood", "train_station_both_wood", "train_station_terminus_wood", "freight_station_brick")),

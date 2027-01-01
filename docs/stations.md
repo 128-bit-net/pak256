@@ -84,6 +84,8 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_train_station_open_both_wood` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側に屋根の無いホームのある駅（木造） / Wooden Open Two-Platform Station |
 | `pak256_train_station_wait_wood` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 待合室のあるホームの駅（木造） / Wooden Waiting Room Station |
 | `pak256_train_station_wait_both_wood` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 両側に待合室のあるホームの駅（木造） / Wooden Two-Platform Waiting Room Station |
+| `pak256_train_station_halt` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 土盛りの小さいホームの駅 / Small Earth Platform Halt |
+| `pak256_train_station_halt_plank` | `building` | `stop` | `track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 板張りの小さいホームの駅 / Small Plank Platform Halt |
 
 - 郵便は旅客の駅が扱う（[#282](https://github.com/128-bit-net/pak256/issues/282)）。道路でバス停が旅客と郵便を、トラックの荷役所が貨物を扱うのと同じ分け方。貨物の駅は旅客の駅と同じ高さ 0.9m のホームに、れんがの壁の倉庫と荷（木箱と覆いのある荷）を置き、屋根つきの待合とベンチの旅客の駅と形で見分ける。屋根はどちらも灰で、縁の帯が会社の色1、駅名の板の面が色2（[player-color.md](player-color.md)）。
 - **ホームの向き**（[#481](https://github.com/128-bit-net/pak256/issues/481)、判断 287）: 線路の奥と手前の 16 通り。0〜7 がホームが線路の奥、8〜15 が手前（[#1550](https://github.com/128-bit-net/pak256/issues/1550)。前は逆で、バス停・pak128・AMI と合わなかった）。手前の線路の駅を先に、隣の奥の線路を後に建てると島式、逆の順なら対向式になる。前の版の保存データの片側ホームの駅は、線路の反対の側へ移る（番号が保存データに入るため）。道具の絵（`icon`）は手前のホームのまま（線路が無く、置く側はカーソルが示す。描き直すより大きく読みやすい今の絵を残した）。1 マスは向きを変える道具で変えられる。線路に直交する向きの隣に荷役所や、待合室が奥のバス停・路面電車の停留所（向き 0〜7）があると、その停留所がどちら側にあっても手前のホームになる。手前の待合室のバス停・路面電車の停留所（向き 8〜15）の隣は奥のホームになる（[#1319](https://github.com/128-bit-net/pak256/issues/1319)・[#1320](https://github.com/128-bit-net/pak256/issues/1320)）。
@@ -131,6 +133,8 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 | `pak256_narrow_train_station_open_both_wood` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側に屋根の無いホームのある駅（木造） / Narrow Gauge Wooden Open Two-Platform Station |
 | `pak256_narrow_train_station_wait_wood` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の待合室のあるホームの駅（木造） / Narrow Gauge Wooden Waiting Room Station |
 | `pak256_narrow_train_station_wait_both_wood` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の両側に待合室のあるホームの駅（木造） / Narrow Gauge Wooden Two-Platform Waiting Room Station |
+| `pak256_narrow_train_station_halt` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の土盛りの小さいホームの駅 / Narrow Gauge Small Earth Platform Halt |
+| `pak256_narrow_train_station_halt_plank` | `building` | `stop` | `narrowgauge_track` | 旅客（`enables_pax`）・郵便（`enables_post`）。貨物は扱わない | 狭軌の板張りの小さいホームの駅 / Narrow Gauge Small Plank Platform Halt |
 
 - 旅客と貨物の駅の絵・向き 16 通り・`level` 2・登場年（今の物は 1950、古い姿は 1900〜1949）は線路の駅と同じ。ホームも標準軌と同じ位置（線路の中心から 2.1m）。標準軌のレールだけの道を重ねたとき、標準軌の車両がホームに触れないため。違うのは `waytype` と名前、道具の絵の地の色（緑）だけ。
 
@@ -192,6 +196,15 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - **屋根の無いホーム**: ベンチ・植え込み・街灯・案内図を置く。隣に続く側にだけ短い庇を付けるので、1 升だけ置くと庇も屋根も無い。
 - **待合室のあるホーム**: ガラスの中屋根の下に、窓のある待合室を置く。夜は窓と、窓の下の床が光る。
 - 値・向きは、片側は今の駅（`level` 2・16 通り）、両側は両側にホームのある駅（`level` 4・8 通り）と同じ。登場年は 1950（1949 年までは上の「1900 年ごろの古い姿」の物。[#1524](https://github.com/128-bit-net/pak256/issues/1524)）。古い姿の屋根の無いホームには、端の庇が無い（隣の上屋は自分の妻で閉じる）。
+
+## 小さい無人駅のホーム
+
+山里の無人駅向けの、低くて狭いホーム（[#1698](https://github.com/128-bit-net/pak256/issues/1698)）。土盛りに野石の縁（`train_station_halt`、高さ 0.6m）と、杭の上の板張り（`train_station_halt_plank`、高さ 0.72m）の 2 種で、標準軌と狭軌の片側だけ。広軌は太い線路に小さい無人駅が合わないので作らない。両側の物も、無人駅には要らないので作らない。モデルは `rail_stops/blender/parts_platform_halt.py`（[記録](records/2027-01-01_halt-platforms.md)）。
+
+- 線路の側の端は今の駅と同じ（線路の中心から 2.1m）で、線路と反対の側を詰めて奥行きを今の半分ほどにする。今のホーム（0.9m）と続けて置くと段が出る。
+- 置く物は灯 1 本と小さい駅名の板だけで、隣に続く升が無い側の端の升に分けて置く（1 升だけなら両方）。列の端は斜路で地面に下りる。
+- 会社の色は駅名の板の縁の色1 だけ。板を色2 にすると、初めの会社では避けたい黄色い看板に見える。
+- 値: `level` 1（容量 32。無人駅の待合と同じ）。今の屋根の無いホーム（`level` 2）より小さく安い。登場年 1900、廃止年なし。向きは片側の駅と同じ 16 通り。
 
 ## 駅舎（付属の建物）
 
@@ -261,6 +274,10 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 - 道具の絵（`icon`）は 2 行 0 列のセルの左上の角に置いた 192px の角丸の四角（`tools/tool_art.py` の `tool_icon`。地の形と切り出しは [gui.md](gui.md) の「物のアイコン（道具の絵）」）。道路の停留所は後ろ（奥の側）の絵だけ（待合室は 1 升に建つ数を写す。路面電車の停留所は 2 つと間の標識〔[#1637](https://github.com/128-bit-net/pak256/issues/1637)〕、バス停は 1 つ。荷役所は横付けのトラックを足す。両側の待合室の停留所は、奥の後ろに手前の前を寄せて重ねた絵）、線路の駅は向き 0 の後ろと前を重ねた絵（旅客の駅は単独で置いた形の向き 6）から作る（理由は [記録](records/2026-11-27_spec-stations.md)）。192px にした理由は [記録](records/2026-11-25_rail-leftovers.md)（[#71](https://github.com/128-bit-net/pak256/issues/71)）。
 - **置くときのカーソル**（[#1162](https://github.com/128-bit-net/pak256/issues/1162)）: 駅・停留所・港・駅舎・空港の建物の全部に、`cursor` を書く。`tools/station_cursors.py` が、夏の絵（`backimage`・`frontimage`）の向き 1 つを重ねて `<物>_cursor.png` を作る。向きは、まわりに何も無い所に建てた形（向きが 8 通り以上の停留所・駅は 6、向きが 16 通りの港は 15、ほかは 0）。2 升以上の物（大きい駅舎・ターミナル・大型の格納庫・滑走路の過走帯・進入灯・大型の桟橋）は、全部の升を置いた並びで奥から重ね、敷地を囲む四角の幅と底が 1 升の菱形を囲む四角（256×128px）に合う大きさ（倍率は 2÷（幅の升数＋奥行きの升数）。2×1 は 2/3、3×4 は 2/7）に面積の平均で縮める。表の `dims` が 2 升以上なら自動でこの形になる（敷地の大きさも `dims` から取る）（[#1503](https://github.com/128-bit-net/pak256/issues/1503)）。建物は菱形の上へ伸び、正方形でない敷地は角が菱形の外へ少し出る。進入灯は細い物だけでできていて、面積の平均では灯が 2px ほどの半透明の点になって地面に紛れるので、縮めた後に灯を 3px 四方の不透明な点に打ち直し、透明度が 64 以上の画素を不透明にする（`THIN`）。色は透明度を掛けて平均し、会社の色・光る色は、覆う面積の半分を超えるときだけそのまま残す（会社の色は 8 段を合わせて数える）。大型の格納庫は口の升に絵が無い（車庫を置く升）ので、そこは空く。表には `cursor: <物>_cursor.0.0,0,-16` と書き、高架の絵は元の位置指定に -16 を足す（モノレールの高架は `,0,-4`）。シートを描き直したら `python -X utf8 tools/station_cursors.py` を流す（流し忘れと付け忘れは `tools/test_station_cursors.py` が落ちる）。
 - **配置が 17 以上の停留所**（`dims` の 3 つ目が 48・80・112。斜め・坂に建つ OTRP の形）は、雪の行が無いと本家 125.0.1 が起動の途中で落ちる。雪の絵の無い物は配置 16 に空の雪の行を足し、夏に絵のある配置にも同じセルの雪の行を書く（16 だけだと降雪地で絵が消える）（AMI の [way-addon.md](https://github.com/128na/simutrans-addon-dev/blob/main/docs/reference/way-addon.md) の「斜め・坂に建つ停留所」と [rotary-stop.md](https://github.com/128na/simutrans-addon-dev/blob/main/addons/ami/docs/objects/rotary-stop.md)）。pak256 の停留所と付属の建物は多くて 16 配置（2026-12-26 に表で数えた）。
+
+## 新しい駅の絵を足すときに直すテストの一覧
+
+`tools/test_stations.py`（床の光を持つ物・`level` の表・手前の絵が空の向き・雪の差の下限）、`test_greys.py` の段をそろえる絵、`test_special_colors.py` の許可の色、`test_dat_cells.py` の空のセルの控え。
 
 ## 港（pak256 の物）
 
