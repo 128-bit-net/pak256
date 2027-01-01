@@ -88,6 +88,8 @@ def draw_source(key, work, blender=None):
     with open(os.path.join(ROOT, source, "way.json"), encoding="utf-8") as f:
         spec = json.load(f)
     spec["company_color"] = False
+    if "topspeed" in VALUES.get(key, {}):   # カーソルの速さの札は ami_way が way.json の速さで描く（#1710）
+        spec["dat"] = {**spec["dat"], "topspeed": VALUES[key]["topspeed"]}
     if key in LIGHT:
         rail = LIGHT[key]
         with open(os.path.join(ROOT, rail, "way.json"), encoding="utf-8") as f:

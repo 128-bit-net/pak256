@@ -173,6 +173,22 @@ class TrestleTest(unittest.TestCase):
                 painted = sum(p in playercolor.PC1 for p in got.crop(box).get_flattened_data())
                 self.assertGreater(painted, 500, f"{new}: セル {row}.{col} の鋼が会社の色でない")
 
+    def test_cursor_badge_shows_the_dat_speed(self):
+        """カーソルの速さの札は、dat の速さと同じ速さの線路の札と同じ絵（#1710）。"""
+        def badge(group, name):
+            values = way_icons.read_dat(path(group, name, "dat"))
+            row, col = way_icons.cell_of(values["cursor"])
+            with Image.open(path(group, name, "png")) as img:
+                cell = img.convert("RGB").crop((col * CELL, row * CELL, (col + 1) * CELL, row * CELL + CURSOR_SIGN))
+            return values["topspeed"], cell.tobytes()
+
+        for group, name, same in (("rail", "pak256_rail_bridge_trestle", "pak256_rail_light"),
+                                  ("narrow", "pak256_narrow_rail_bridge_trestle", "pak256_narrow_rail_bridge")):
+            speed, drawn = badge(group, name)
+            want_speed, want = badge(group, same)
+            self.assertEqual(speed, want_speed, f"{name}: 比べる先の速さが違う")
+            self.assertEqual(drawn, want, f"{name}: 札が速さ {speed} の物でない")
+
     def test_snow_is_only_in_snow_cells(self):
         for group, name in PAIRS:
             new = name + "_trestle"

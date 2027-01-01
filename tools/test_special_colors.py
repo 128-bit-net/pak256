@@ -428,6 +428,10 @@ for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_bridge", "rail/pak256_r
     _path = f"infra/{_name}/{_name.split('/')[1]}.png"
     ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
 
+# 鋼の鉄道の橋（トレッスル）の床の縁・手すり・トラス・脚の会社の色1（段 0〜3。#1710）
+for _name in ("rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
+    ALLOWED[f"infra/{_name}/{_name.split('/')[1]}.png"] = (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+
 
 def used_colors(img):
     """絵の中の、見える画素の特別な色（透明色は除く）。"""
