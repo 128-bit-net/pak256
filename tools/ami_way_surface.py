@@ -898,7 +898,7 @@ def road_image(look, paths, corners, half, wear, lane, snow):
         g = g * (1 - joint * ramp(gap, 0.075, 0.03))
         rgb = blend(rgb, tint(g), ramp(into, b + 0.012, b - 0.012))
         rgb *= (1 - 0.40 * ramp(np.abs(into - b), 0.045, 0.01))[..., None]  # 路面との境
-        if hole and not bent(paths):  # マンホール: 鉄のふたと、周りのコンクリートの輪。弧の曲がりには置かない（同じ所に並んで目立つ。#1776）
+        if hole and not bent(paths):  # マンホール: 鉄のふたと、周りのコンクリートの輪。弧の曲がり（経路の端が辺と認められず hole が真になる）には置かない（同じ所に並んで目立つ。#1776）
             d = np.hypot(X - MANHOLE[0], Y - MANHOLE[1])
             rgb = blend(rgb, tint(0.105 + 0 * X), ramp(d, 0.27, 0.23))
             rgb = blend(rgb, tint(0.028 + 0.034 * (np.mod(np.floor((X - MANHOLE[0]) / 0.13) + np.floor((Y - MANHOLE[1]) / 0.13), 2))), ramp(d, 0.20, 0.17))
