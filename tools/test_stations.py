@@ -1046,7 +1046,7 @@ class LevelTest(unittest.TestCase):
               **{p + "train_station_bridge_side": 2 for p in ("", "narrow_", "wide_")},  # 片側ホームの跨線橋の駅（#1505）
               **{p + k: 2 for p in ("", "narrow_", "wide_") for k in ("train_station_wood", "freight_station_brick")},  # 1900 年ごろの駅（#1520）。今の駅と同じ
               "station_house_small": 2, "station_house_large": 8, "station_shelter": 1,
-              "station_stairs": 1, "station_stairs_old": 1,
+              "station_stairs": 1, "station_stairs_old": 1, "station_stairs_elevator": 2,
               **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")},
               **{"cargo_yard" + k: 1 for k in CARGO_YARDS},
               **{"seawall" + k: 1 for k in SEAWALLS}}
@@ -1148,6 +1148,7 @@ class StationStairsTest(unittest.TestCase):
     EXPECTED = {
         "station_stairs": ("track", True, 1950, None, "std"),
         "station_stairs_old": ("track", True, 1900, 1950, "std"),
+        "station_stairs_elevator": ("track", True, 1990, None, "std"),
     }
 
     @staticmethod

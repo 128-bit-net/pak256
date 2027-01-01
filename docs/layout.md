@@ -69,6 +69,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 
 - 1 つのフォルダに、表と手書きの dat を混ぜてよい。ただし同じ名前（`a.yaml` と `a.dat`）は置かない。
 - 地面の坂の組み合わせのように規則で並ぶ物は、dat か表を書き出すスクリプトを物のフォルダに置き、書き出した物もコミットする。組むとき（`tools/build.py`）にはスクリプトを走らせない。
+- 物のフォルダを新しく足すときは、次の 4 つにも足す（足し忘れは検査とレビューで落ちる）: [CREDITS.md](../CREDITS.md) の表の行、値の一覧（`python -X utf8 tools/value_list.py` で書き直す）、描き直しの一覧 2 つ（`tools/redraw_check.py` の `SCRIPTS`・`LIBRARIES` と、`tools/redraw_select.py` の `KNOWN_CALLS`）、サイトの該当する頁の一覧。
 
 ## 表から dat を作る
 
