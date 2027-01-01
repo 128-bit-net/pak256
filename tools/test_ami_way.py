@@ -3043,8 +3043,8 @@ class RenderTest(IconFixture):
         def small_icon(stage, n, found):  # pak256 の 48px のアイコン。呼び出しを記録するだけ
             self.calls.append(("way_icons", n, self.read(stage)))
 
-        def tint(stage, mask, **kw):  # 会社の色と、カーソルの色を戻す呼び出しは、それまでの呼び出しと一緒に覚える
-            self.tints.append((os.path.basename(mask), [c[0] for c in self.calls], kw))
+        def tint(stage, mask, style=None):  # 会社の色と、カーソルの色を戻す呼び出しは、それまでの呼び出しと一緒に覚える
+            self.tints.append((os.path.basename(mask), [c[0] for c in self.calls], style))
 
         def cursor(stage, dat, steps=None, level=True):
             self.cursors.append(([c[0] for c in self.calls], steps, level))
@@ -3052,7 +3052,7 @@ class RenderTest(IconFixture):
         self.tints, self.cursors = [], []
         with mock.patch.object(ami_way, "run_blender", fake), mock.patch.object(ami_way, "draw_icons", icons), \
                 mock.patch.object(ami_way.way_icons, "write", small_icon), mock.patch.object(ami_way, "compose_bridge_walls") as walls, \
-                mock.patch.object(ami_way, "tint_sheet", tint), mock.patch.object(ami_way, "finish_cursor", cursor), \
+                mock.patch.object(ami_way, "tint_sheet", tint), mock.patch.object(ami_way, "deck_sheet", tint), mock.patch.object(ami_way, "finish_cursor", cursor), \
                 mock.patch.object(ami_way, "ground_stamp", lambda n, f: "stamp\n" if n.endswith("_bridge") and n.startswith("pak256_rail") else None), \
                 mock.patch("sys.stdout", new_callable=io.StringIO) as shown:
             ami_way.render("ami", {"E": "1"}, "blender", name, self.sheet)
@@ -3074,11 +3074,11 @@ class RenderTest(IconFixture):
                     self.assertEqual(self.walls.call_args[0][1], os.path.join(folder, name + ".dat"))
 
     def test_deck_gets_the_company_color_before_the_icons(self):
-        """高架と鉄道の橋の桁は、アイコンの前に塗り、カーソルの色をアイコンの後で戻す。company_color: false の橋は塗らない（#1709）。"""
+        """高架と鉄道の橋の桁は、アイコンの前に塗り、カーソルの色をアイコンの後で戻す。道路の橋は塗らない（#1709）。"""
         for name, spec, monorail in (("pak256_rail_elev_x", {"kind": "elevated"}, False),
                                      ("pak256_bridge_x", {"kind": "bridge"}, False),
                                      ("pak256_mono_bridge_x", {"kind": "monorail_bridge"}, True),
-                                     ("pak256_plain_bridge", {"kind": "bridge", "company_color": False}, None)):
+                                     ("pak256_road_bridge_x", {"kind": "road_bridge"}, None)):
             self.thing(name, spec)
             self.calls.clear()
             with mock.patch.object(ami_way, "rail_leveler", return_value=None), mock.patch.object(ami_way, "level_sheet"), \
@@ -3088,11 +3088,9 @@ class RenderTest(IconFixture):
                 if monorail is None:
                     self.assertEqual((self.tints, self.cursors), ([], []))
                     continue
-                cuts, line = playercolor.deck_cuts(spec["kind"])
-                (mask, before, kw), = self.tints
+                (mask, before, style), = self.tints
                 self.assertEqual((mask, "icons" in before), (name + "_player.png", False))
-                self.assertEqual((kw["steps"], kw["cuts"], kw["line_cut"]), (playercolor.DECK_STEPS, cuts, line))
-                self.assertEqual(bool(kw["lines"]), False)  # 見本の dat に手前の絵は無い
+                self.assertEqual(style, playercolor.deck_style(spec["kind"]))
                 (after, steps, level), = self.cursors
                 self.assertEqual(("icons" in after, steps, level), (True, playercolor.DECK_STEPS, monorail))
 

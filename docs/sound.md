@@ -22,7 +22,7 @@
 | `pak256_tram.wav` | `pak256_tram_1900`・`pak256_tram`・`pak256_city_tram`・`pak256_lowfloor_tram_front`・`pak256_lowfloor_tram_middle`・`pak256_lowfloor_tram_rear` | 鈴を 2 回（チリンチリン） |
 | `pak256_monorail.wav` | `pak256_monorail`・`pak256_monorail_cargo_motor` | 上がっていくモーターの唸り（低め） |
 | `pak256_ship.wav` | `pak256_ferry`・`pak256_cargo_ship`・`pak256_large_ferry`・`pak256_liner`・`pak256_tanker`・`pak256_freighter`・`pak256_mail_ship`・`pak256_barge_bulk`・`pak256_barge_oil`・`pak256_barge_log`・`pak256_barge_furniture`・`pak256_barge_steel`・`pak256_push_tug`（発車の音は本体が先頭の車両で鳴らすので、はしけの編成では先頭のはしけの音が鳴る） | 低い汽笛 |
-| `pak256_airplane.wav` | `pak256_airliner`・`pak256_airliner_prop`・`pak256_airliner_large`・`pak256_airliner_jet`・`pak256_airliner_a300`・`pak256_airliner_a350`・`pak256_airliner_md90`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_dc10`・`pak256_airliner_dc3`・`pak256_airliner_constellation`・`pak256_helicopter`・`pak256_cargo_drone`・`pak256_cargo_drone_heavy`・`pak256_airship` | プロペラの回転が上がる音（大型旅客機・中型ジェット旅客機はジェット機だが、ジェットの音が無いので仮に同じ音） |
+| `pak256_airplane.wav` | `pak256_airliner`・`pak256_airliner_prop`・`pak256_airliner_large`・`pak256_airliner_jet`・`pak256_airliner_a300`・`pak256_airliner_a350`・`pak256_airliner_md90`・`pak256_airliner_comet`・`pak256_airliner_727`・`pak256_airliner_dc10`・`pak256_airliner_dc3`・`pak256_airliner_constellation`・`pak256_helicopter`・`pak256_cargo_drone`・`pak256_cargo_drone_heavy`・`pak256_airship`・`pak256_airship_large`・`pak256_airship_cargo` | プロペラの回転が上がる音（大型旅客機・中型ジェット旅客機はジェット機だが、ジェットの音が無いので仮に同じ音） |
 | `pak256_balloon.wav` | `pak256_balloon` | 熱気球のバーナーの「ゴーッ」という音（飛行機などより小さめ） |
 | `pak256_coal_mine.wav` | `pak256_coal_mine`・`pak256_iron_mine` | 巻上げ機の唸りと炭車の金物の音 |
 | `pak256_power_plant.wav` | `pak256_coal_kraftwerk` | タービンの唸りと蒸気 |

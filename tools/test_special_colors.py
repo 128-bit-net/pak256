@@ -88,6 +88,7 @@ ALLOWED = {
     "objects/city/town_buildings/factory_prewar.png": (0x57656F,),  # 夜の窓・戸口の灯り（#1696）
     "objects/city/town_buildings/warehouse_prewar.png": (0x57656F, 0x4D4D4D),  # 夜の窓・戸口の灯り（#1696）
     "objects/city/town_buildings/workshop_prewar.png": (0x57656F, 0x4D4D4D),  # 夜の窓・戸口の灯り（#1696）
+    "objects/city/town_buildings/shop_prewar.png": (0x57656F, 0x4D4D4D),  # 夜の窓・戸口の灯り（#1701。front の行だけ）
     "objects/city/large_buildings/department_store_arcade.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口・ガラスの屋根（#1052）
     "objects/city/large_buildings/office_tower_white.png": (0x57656F, 0x4D4D4D),  # 夜の窓・店先・入口（#1052）
     "objects/city/large_buildings/department_store_rooftop.png": (0x57656F, 0x4D4D4D),  # 夜の飾り窓・入口（#1052）
@@ -127,10 +128,13 @@ ALLOWED = {
     "infra/monorail/pak256_monorail_track/pak256_monorail_track.png": (0xE3E3FF,),  # モノレールの行き止まりの車止めの灯り（AMI #685・#726。#888）
     "infra/monorail/pak256_monorail_track_elev/pak256_monorail_track_elev.png": (0xE3E3FF,),  # 同上
     "objects/airport/air_stop/air_stop.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408),  # 塔の胴の帯・妻の看板の会社の色1 と出入口のひさしの縁の色2（段 2〜4。#901）、夜の灯り 4D4D4D・57656F（#964）
+    "objects/airport/air_stop_no_tower/air_stop_no_tower.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0xA18605, 0xB49D07, 0xC6B408),  # 空港の駅と同じ。塔の帯が無いだけ（#1692）
     "objects/vehicle/air/cargo_drone/cargo_drone.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 胴の覆いと箱の帯の会社の色1 と灯り（#1081）
     "objects/vehicle/air/cargo_drone_heavy/cargo_drone_heavy.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 胴の覆いと帯の会社の色1 と灯り（#1169）
     "objects/vehicle/air/helicopter/helicopter.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾と帯の会社の色1 と夜の窓・灯り（旅客機と同じ。#1081）
     "objects/vehicle/air/airship/airship.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 帯と方向舵の会社の色1、夜の窓と尾の灯（#1713）
+    "objects/vehicle/air/airship_large/airship_large.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 帯と方向舵の会社の色1、夜の窓と尾の灯（#1715）
+    "objects/vehicle/air/airship_cargo/airship_cargo.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 帯と尾の輪の翼の会社の色1、夜の窓と尾の灯（#1715）
     "objects/vehicle/air/balloon/balloon.png": (0x244B67, 0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 縦の布の会社の色1 と夜のバーナーの灯り（#1714）
     "objects/airport/heliport_single/heliport_single.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xA18605, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xFF211D),  # ほかの乗り場と同じ。縁の低い灯は窓と同じ色（#1197）
     "objects/airport/air_depot/air_depot.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 扉・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
@@ -142,11 +146,16 @@ ALLOWED = {
     "objects/airport/air_stop_large/air_stop_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 屋根の縁・搭乗橋の帯の会社の色1 と飛行機の印の板の色2（#901）、夜の窓 4D4D4D・57656F と照明塔の灯具 C9C9C9（#964）
     "objects/airport/air_stop_large_busy/air_stop_large_busy.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 同じ建物に階段車とけん引車を足した絵（#1258）
     "objects/airport/hangar_3x3/hangar_3x3.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A),  # 引き戸・奥の妻の帯の会社の色1 と丸い看板の色2（#901）、夜の窓 4D4D4D・57656F（#964）
-    "objects/airport/hangar_3x3/hangar_3x3_bay.png": (0x88ABD3, 0xC6B408, 0xD9CB0A),  # 口の升に入る丸い看板の色2（#901）、道具の絵の引き戸の色1（#1162）
+    "objects/airport/hangar_3x3/hangar_3x3_bay_cursor.png": (0x4D4D4D, 0xD9CB0A),  # 口の中の作業灯（#1692）と、丸い看板の色2
+    "objects/airport/hangar_3x3/hangar_3x3_bay.png": (0x4D4D4D, 0x88ABD3, 0xC6B408, 0xD9CB0A),  # 口の升に入る丸い看板の色2（#901）、道具の絵の引き戸の色1（#1162）、口の中の作業灯と床の光（#1692）
     "objects/airport/terminal/air_terminal.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 庇と荷物の庇の縁の会社の色1、窓と灯具の夜の灯り（#1450）
     "objects/airport/terminal/air_terminal_wing.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 本館と同じ（#1450）
     "objects/airport/terminal/air_terminal_pier.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3),  # 荷物の庇の縁の会社の色1、窓の夜の灯り（#1468）
     "objects/airport/terminal/air_terminal_pier_cursor.png": (0x7497BD, 0x88ABD3),  # 同上（道具の絵）
+    "objects/airport/terminal/air_terminal_end_left.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
+    "objects/airport/terminal/air_terminal_end_left_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
+    "objects/airport/terminal/air_terminal_end_right.png": (0x4D4D4D, 0xC9C9C9),  # 車寄せの端の街灯と床の光（#1692）
+    "objects/airport/terminal/air_terminal_end_right_cursor.png": (0xC9C9C9,),  # 同上（道具の絵）
     "objects/airport/runway_end/approach_lights_front.png": (0xFFFF53,),  # 進入灯の灯（#964）
     "objects/airport/runway_end/runway_overrun_front.png": (0xFF211D, 0xFFFF53),  # 滑走路の末端の赤い灯と進入灯の灯（#964）
     "objects/gui/cursor_marked.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x9CBEE9),  # 目印の看板の板（持ち主の会社の色）
@@ -200,6 +209,7 @@ ALLOWED = {
     "objects/station/ports/quay_crane_glow.png": (0x4D4D4D,),  # 同上
     "objects/station/ports/quay_moor.png": (0xC9C9C9,),  # 柱の頭の灯の夜の灯り（#1289。quay.py の灯と同じ）
     "objects/station/ports/canal_wharf.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0x57656F, 0xC9C9C9, 0xB3B3B3),  # 小屋の屋根の会社の色1 と下の帯の色2（#849）、小屋の窓の夜の灯り（#964）、丸板の標識の白の灯り（#1028・#1727）
+    "objects/station/ports/canal_wharf_brick.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0x57656F, 0x4D4D4D),  # 破風と軒の縁の帯の会社の色1、小屋の窓と灯籠の夜の灯り（#1725）
     "objects/station/ports/large_berth.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）
     "objects/station/ports/large_berth_busy.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B),  # 大型船の船着き場に部品を足した絵（#1258）
     "objects/station/ports/large_jetty.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC6B408, 0xD9CB0A, 0xECE20B, 0xC9C9C9),  # 船が着く縁の帯の会社の色1 と係船柱の頭の色2（#849）、照明の灯具の夜の灯り（#964）
@@ -242,6 +252,13 @@ ALLOWED = {
     "objects/station/station_houses/station_house_small.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC1B1D1, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 庇と屋根の縁の会社の色1・名板の色2、窓・時計の夜の灯り（#1086）
     "objects/station/station_houses/station_house_large.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC1B1D1, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xECE20B),  # 庇と屋根の縁の会社の色1・名板の色2、窓・時計の夜の灯り（#1086）
     "objects/station/station_houses/station_shelter.png": (0x4D4D4D, 0x57656F),  # 中の灯りの夜の色（#1489）
+    # 階段のカーソルの 0x9B9B9B はシートに無く、地面の印と重ねるときに出る数画素
+    "objects/station/station_stairs/station_stairs.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_cursor.png": (0x9B9B9B, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_old.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_old_cursor.png": (0x9B9B9B, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_elevator.png": (0x4D4D4D, 0x57656F, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
+    "objects/station/station_stairs/station_stairs_elevator_cursor.png": (0x9B9B9B, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 会社の色1の縁と案内板の枠、窓と街灯の灯り（#1693）
     "objects/station/station_plaza/station_plaza_lamp.png": (0x4D4D4D, 0xC9C9C9),  # 街灯の灯り
     "objects/station/station_plaza/station_plaza_lamp_cursor.png": (0xC9C9C9,),  # 街灯の灯り
     "objects/station/station_plaza/station_plaza_flowerbed_cursor.png": (0x9B9B9B, 0xC9C9C9),  # 足元灯の頭と、足元の光を重ねて出る色（#1421）
@@ -408,6 +425,11 @@ ALLOWED = {
 }
 
 
+# 小さい無人駅のホーム（#1698）。駅名の板の縁の会社の色1（段 4〜6）と、街灯の夜の灯り
+ALLOWED.update({f"objects/station/{d}_stops/{p}train_station_{k}{s}.png": (0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9)
+                for d, p in (("rail", ""), ("narrow", "narrow_")) for k in ("halt", "halt_plank") for s in ("", "_cursor")})
+
+
 # 夜の床の淡い光の絵（#1288）。色は半透明の 4D4D4D だけで、この一覧の絵の外では使えない
 ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "rail_stops/train_station", "rail_stops/freight_station", "rail_stops/train_station_terminus",
@@ -418,6 +440,7 @@ ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
     "wide_stops/wide_train_station", "wide_stops/wide_freight_station", "wide_stops/wide_train_station_terminus",
     "wide_stops/wide_train_station_both", "wide_stops/wide_train_station_bridge",
     *(f"{d}_stops/{p}train_station_bridge_side" for d, p in (("rail", ""), ("narrow", "narrow_"), ("wide", "wide_"))),
+    *(f"{d}_stops/{p}train_station_{k}" for d, p in (("rail", ""), ("narrow", "narrow_")) for k in ("halt", "halt_plank")),  # #1698
     "monorail_stops/monorail_station", "monorail_stops/monorail_station_elev", "monorail_stops/monorail_freight_station",
     "ports/quay", "ports/quay_brick", "ports/quay_busy", "ports/quay_moor", "ports/quay_crane", "ports/large_jetty", "road_stops/bus_stop", "road_stops/bus_stop_both", "tram_stops/tram_stop", "tram_stops/tram_stop_both",
     "road_stops/bus_stop_wood", "road_stops/bus_stop_both_wood", "tram_stops/tram_stop_wood", "tram_stops/tram_stop_both_wood",
@@ -425,17 +448,17 @@ ALLOWED.update({f"objects/station/{name}_glow.png": (0x4D4D4D,) for name in (
 )})
 
 
-# 高架と鉄道の橋の桁の側面の会社の色1（段 0〜3。#1709）。高架の車止めの灯りなど、上の一覧の色に足す
-for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_bridge", "rail/pak256_rail_fast_elev", "rail/pak256_rail_fast_bridge",
-              "narrow/pak256_narrow_rail_elev", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_elev",
-              "wide/pak256_wide_rail_bridge", "road/pak256_road_elev", "monorail/pak256_monorail_track_elev",
-              "monorail/pak256_monorail_track_bridge"):
+# 高架と鉄道の橋の会社の色1（#1709・#1748）。コンクリートは壁の上の縁の線（段 2）だけ。高架の車止めの灯りなど、上の一覧の色に足す
+for _name in ("rail/pak256_rail_elev", "rail/pak256_rail_fast_elev", "narrow/pak256_narrow_rail_elev", "wide/pak256_wide_rail_elev",
+              "road/pak256_road_elev", "monorail/pak256_monorail_track_elev", "monorail/pak256_monorail_track_bridge"):
     _path = f"infra/{_name}/{_name.split('/')[1]}.png"
-    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x4C7191,)
 
-# 鋼の鉄道の橋（トレッスル）の床の縁・手すり・トラス・脚の会社の色1（段 0〜3。#1710）
-for _name in ("rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
-    ALLOWED[f"infra/{_name}/{_name.split('/')[1]}.png"] = (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7)
+# 鋼の鉄道の橋の主桁と、鉄橋の手すりと床の縁（段 0〜5。#1748）
+for _name in ("rail/pak256_rail_bridge", "rail/pak256_rail_fast_bridge", "narrow/pak256_narrow_rail_bridge", "wide/pak256_wide_rail_bridge",
+              "rail/pak256_rail_bridge_trestle", "narrow/pak256_narrow_rail_bridge_trestle"):
+    _path = f"infra/{_name}/{_name.split('/')[1]}.png"
+    ALLOWED[_path] = ALLOWED.get(_path, ()) + (0x244B67, 0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3)
 
 
 def used_colors(img):

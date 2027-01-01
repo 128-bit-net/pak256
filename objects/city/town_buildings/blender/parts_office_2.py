@@ -13,7 +13,7 @@ from mathutils import Vector
 
 import common
 from common import G, light_mat
-from parts import mesh_obj
+from parts import bmat, mesh_obj, prism
 
 
 def _solid(name, P, verts, faces, m):
@@ -178,3 +178,26 @@ def new_parent(name):
     P = bpy.data.objects.new(name, None)
     bpy.context.scene.collection.objects.link(P)
     return P
+
+
+def skylight(P, x0, x1, y0, y1, z0, z1, glass, frame, panes=3, bar=0.24, snow=None):
+    """ガラスの屋根形の明かり取り（棟は x の向き）。glass = 明るさの違うガラス 2 色（1 枚おき）、frame = 太い枠の材質。
+    枠は棟・軒・妻の縁・板の間。暗いガラスに細い桟だと、太陽光の板に見える（#1701）。snow: 冬は棟の上だけ（ガラスは下の部屋の熱で出たまま）"""
+    ym, hy, rise = (y0 + y1) / 2, (y1 - y0) / 2, z1 - z0
+    w = (x1 - x0) / panes
+    for k in range(panes):
+        prism("skyglass", x0 + k * w, x0 + (k + 1) * w, y0, y1, z0, z1, glass[k % 2], P)
+    for k in range(panes + 1):
+        x = x0 + bar / 2 + k * (x1 - x0 - bar) / panes
+        for s in (1, -1):
+            strut("skybar", P, (x, ym + s * hy, z0), (x, ym + s * 0.05, z1), (1, 0, 0), bar, (0, s * rise, hy), 0.07, frame)
+    for s in (1, -1):
+        box("skyeave", x0 - 0.04, x1 + 0.04, *sorted((ym + s * (hy - 0.12), ym + s * (hy + 0.08))), z0 - 0.02, z0 + 0.16, frame, parent=P)
+    box("skyridge", x0 - 0.06, x1 + 0.06, ym - 0.15, ym + 0.15, z1 - 0.10, z1 + 0.12, frame, parent=P)
+    if snow:
+        box("snowSky", x0, x1, ym - 0.2, ym + 0.2, z1 + 0.08, z1 + 0.22, snow, bevel=0.05, parent=P)
+
+
+def sky_glass(P):
+    """明かり取りの明るいガラス 2 色（つやを強くすると、日なたの斜面が真っ白に飛ぶ）"""
+    return [bmat(f"sky_glass{i}", c, P, rough=0.6, spec=0.12) for i, c in enumerate(((0.33, 0.47, 0.45), (0.42, 0.56, 0.52)))]

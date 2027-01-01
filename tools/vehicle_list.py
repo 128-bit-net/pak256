@@ -103,6 +103,7 @@ class Source:
                     raise ListError(f"{o['name']}: 同じ名前の車両が 2 つある")
                 self.vehicles[o["name"]] = o
         self.goods = {o["name"]: o for o in objs if o["obj"] == "good"}
+        self.stops = {o["name"]: o for o in objs if o["obj"] == "building" and o["name"] in ("pak256_airfield_stop", "pak256_airport")}
         self.depots, self.wires = {}, {}
         for o in objs:
             if o["obj"] == "building" and o.get("type") == "depot":
@@ -131,18 +132,23 @@ class Source:
     def powered(self, name):
         return int(self.vehicles[name].get("power", 0)) > 0
 
+    def airfield(self, v):
+        """空港の乗り場より前に買える機は、草地の発着場と v65 の垂直の離着陸でも飛ばせる（#1716）。その書き出し（ほかの機は空）。"""
+        grass, port = self.stops["pak256_airfield_stop"], self.stops["pak256_airport"]
+        if int(v.get("intro_year", 0)) >= int(port["intro_year"]):
+            return ""
+        return f"{self.ja(grass['name'])}（{int(grass['retire_year']) - 1} 年まで。OTRP v65）か、"
+
     def needs(self, v):
         """走らせるのに要る物の文の並び。"""
         name, way = v["name"], v["waytype"]
         out, engines = [], [name] if self.powered(name) else []
         if way == "air":
             runway = f"{self.ja('pak256_runway')}と{self.ja('pak256_airport')}"
-            if name in self.rotorcraft:
+            if name in self.rotorcraft or (int(v.get("payload", 0)) and v.get("freight") not in ("Passagiere", "Post")):   # 空港の駅は貨物を扱わない
                 out.append(self.ja('pak256_heliport_single'))
-            elif name in ("pak256_balloon", "pak256_airship"):   # 空港の無い年代は草地の発着場と v65 の垂直の離着陸（#1716）
-                out.append(f"{self.ja('pak256_airfield_stop')}（1929 年まで。OTRP v65）か、{runway}")
             else:
-                out.append(runway)
+                out.append(self.airfield(v) + runway)
         else:
             out.append(WAYS[way])
         partners = []

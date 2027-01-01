@@ -84,6 +84,7 @@ class VehicleListTest(unittest.TestCase):
         def needs(name):
             return self.source.needs(self.source.vehicles[name])
         self.assertEqual(needs("pak256_bus"), ["道路"])
+        self.assertEqual(needs("pak256_airship_cargo"), ["ヘリポートの乗り場"])   # 空港の駅は貨物を扱わない
         self.assertEqual(needs("pak256_emu"), ["線路", "線路の架線"])
         self.assertIn("線路の架線", needs("pak256_emu_trailer"))       # 引く車両がどれも電気
         self.assertNotIn("線路の架線", needs("pak256_passenger_coach"))  # 電気でない機関車でも引ける

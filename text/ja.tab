@@ -5,6 +5,8 @@ pak256_taxiway
 誘導路
 pak256_airport
 空港
+pak256_airport_no_tower
+空港（管制塔なし）
 pak256_hangar
 格納庫
 pak256_taxiway_grass
@@ -69,6 +71,10 @@ pak256_airport_terminal_wing
 空港のターミナル（ウイング）
 pak256_airport_terminal_pier
 空港のターミナル（両側の搭乗棟）
+pak256_airport_terminal_end_left
+ターミナルの車寄せの端（左）
+pak256_airport_terminal_end_right
+ターミナルの車寄せの端（右）
 pak256_townhall
 役場
 pak256_townhall_2
@@ -113,6 +119,8 @@ pak256_apartment_gable
 切妻屋根の集合住宅
 pak256_shop
 商店
+pak256_shop_prewar
+商店（瓦屋根）
 pak256_shop_roadside
 沿道の商店
 pak256_shop_convenience
@@ -821,6 +829,8 @@ pak256_quay_crane
 岸壁（荷役クレーン）
 pak256_canal_wharf
 運河の船着き場
+pak256_canal_wharf_brick
+運河の船着き場（れんが）
 pak256_large_berth
 大型船の船着き場
 pak256_large_berth_busy
@@ -879,6 +889,10 @@ pak256_train_station_wait_wood
 待合室のあるホームの駅（木造）
 pak256_train_station_wait_both_wood
 両側に待合室のあるホームの駅（木造）
+pak256_train_station_halt
+土盛りの小さいホームの駅
+pak256_train_station_halt_plank
+板張りの小さいホームの駅
 pak256_train_station_bridge
 跨線橋のある駅
 pak256_train_station_bridge_side
@@ -911,6 +925,10 @@ pak256_narrow_train_station_wait_wood
 狭軌の待合室のあるホームの駅（木造）
 pak256_narrow_train_station_wait_both_wood
 狭軌の両側に待合室のあるホームの駅（木造）
+pak256_narrow_train_station_halt
+狭軌の土盛りの小さいホームの駅
+pak256_narrow_train_station_halt_plank
+狭軌の板張りの小さいホームの駅
 pak256_wide_train_station_terminus
 広軌の行き止まりの駅
 pak256_wide_train_station_terminus_wood
@@ -945,6 +963,12 @@ pak256_station_house_large
 大きい駅舎
 pak256_station_shelter
 無人駅の待合
+pak256_station_stairs
+高架の駅の階段
+pak256_station_stairs_old
+高架の駅の階段（鉄骨）
+pak256_station_stairs_elevator
+高架の駅のエレベーター
 pak256_station_plaza
 駅前広場（舗装）
 pak256_station_plaza_pattern
@@ -1015,6 +1039,10 @@ pak256_cargo_drone_heavy
 大型貨物ドローン
 pak256_airship
 小型の飛行船
+pak256_airship_large
+大型の飛行船
+pak256_airship_cargo
+大型の貨物飛行船
 pak256_balloon
 熱気球
 pak256_monorail

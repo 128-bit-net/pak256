@@ -5,6 +5,8 @@ pak256_taxiway
 Taxiway
 pak256_airport
 Airport
+pak256_airport_no_tower
+Airport (no tower)
 pak256_hangar
 Hangar
 pak256_taxiway_grass
@@ -69,6 +71,10 @@ pak256_airport_terminal_wing
 Airport Terminal (Wing)
 pak256_airport_terminal_pier
 Airport Terminal (Pier)
+pak256_airport_terminal_end_left
+Airport Terminal Forecourt End (Left)
+pak256_airport_terminal_end_right
+Airport Terminal Forecourt End (Right)
 pak256_townhall
 Town Hall
 pak256_townhall_2
@@ -113,6 +119,8 @@ pak256_apartment_gable
 Gabled Apartments
 pak256_shop
 Shop
+pak256_shop_prewar
+Shop (Tiled Roof)
 pak256_shop_roadside
 Roadside Shop
 pak256_shop_convenience
@@ -659,6 +667,8 @@ pak256_quay_crane
 Quay (Harbour Crane)
 pak256_canal_wharf
 Canal Wharf
+pak256_canal_wharf_brick
+Brick Canal Wharf
 pak256_large_berth
 Large Ship Berth
 pak256_large_berth_busy
@@ -717,6 +727,10 @@ pak256_train_station_wait_wood
 Wooden Waiting Room Station
 pak256_train_station_wait_both_wood
 Wooden Two-Platform Waiting Room Station
+pak256_train_station_halt
+Small Earth Platform Halt
+pak256_train_station_halt_plank
+Small Plank Platform Halt
 pak256_train_station_bridge
 Footbridge Station
 pak256_train_station_bridge_side
@@ -749,6 +763,10 @@ pak256_narrow_train_station_wait_wood
 Narrow Gauge Wooden Waiting Room Station
 pak256_narrow_train_station_wait_both_wood
 Narrow Gauge Wooden Two-Platform Waiting Room Station
+pak256_narrow_train_station_halt
+Narrow Gauge Small Earth Platform Halt
+pak256_narrow_train_station_halt_plank
+Narrow Gauge Small Plank Platform Halt
 pak256_wide_train_station_terminus
 Broad Gauge Terminal Station
 pak256_wide_train_station_terminus_wood
@@ -783,6 +801,12 @@ pak256_station_house_large
 Large Station Building
 pak256_station_shelter
 Waiting Shelter
+pak256_station_stairs
+Elevated Station Stairs
+pak256_station_stairs_old
+Elevated Station Stairs (Iron)
+pak256_station_stairs_elevator
+Elevated Station Elevator
 pak256_station_plaza
 Station Plaza Paving
 pak256_station_plaza_pattern
@@ -853,6 +877,10 @@ pak256_cargo_drone_heavy
 Heavy Cargo Drone
 pak256_airship
 Small Airship
+pak256_airship_large
+Large Airship
+pak256_airship_cargo
+Large Cargo Airship
 pak256_balloon
 Hot Air Balloon
 pak256_monorail

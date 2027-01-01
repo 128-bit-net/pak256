@@ -23,6 +23,7 @@ from mathutils import Vector
 
 from ami_way_concrete import Nodes, concrete
 from ami_way_rail import PLAIN
+import playercolor
 
 TILE = 10.0
 WARM = (1.0, 1.0, 0.90)  # 赤と緑をそろえ、青を少し下げた灰（8 段きざみで割れない。モノレールの桁と同じ）
@@ -653,35 +654,49 @@ def own_mask(R, name, prefix=OWN, suffix="_deck", also=()):
     """描いた後の灰色の段そろえ（ami_way.level_sheet）を、自分の部品だけに掛けるためのマスク <name>_deck.png を描く。
     prefix（自分の部品の材質の名前の頭）と suffix を替えると、ほかの部品のマスクも描ける（架線の柱の会社の色。#1708）。
     床の線路・路面と、そのほかの AMI の部品の色は変えない。ほかの差し替えが render_cell を包む前に呼ぶ（包んだ中のいちばん内側で材質を替えるため）。
-    also は足して描くマスクの (材質の名前の正規表現, suffix) の並び。こちらは横の面（法線が寝ている面）だけを白にする（桁の側面の会社の色。#1709）。
+    also は足して描くマスクの (部品の並び, suffix) の並び（桁の側面の会社の色。#1709・#1748）。部品は (材質の名前の正規表現, 横の面の色の名前,
+    上の面の色の名前)（色は playercolor.DECK_PARTS。None は黒）。部品ごとに色を変えるので、1 枚の描画で部品を分けられる。suffix を None にすると、
+    prefix の白いマスクは描かない。
     返すのは、描く関数 draw を受け取り、いつもの絵とマスクを続けて描く関数。マスクは同じ手順で、自分の部品を白、ほかを黒の光らない絵にする。"""
     scopes = (vars(sys.modules[R.track_sheet.__module__.rsplit(".", 1)[0] + ".cells"]), R.track_sheet.__globals__)
     original = scopes[0]["render_cell"]
-    masks = [(None, suffix), *((re.compile(pattern), s) for pattern, s in also)]
+    masks = [(None, suffix)] if suffix else []
+    masks += [([(re.compile(pattern), *faces) for pattern, *faces in parts], s) for parts, s in also]
     mode = {"mask": None, "own": [0] * len(masks)}
 
-    def flat(own, cull, side):
-        key = f"mask_{own}_{cull}_{side}"
+    def flat(side, top, cull):
+        """横の面が side、上と下の面が top の色（playercolor.DECK_PARTS の名前・"white"・None = 黒）で光る材質"""
+        key = f"mask_{side}_{top}_{cull}"
         m = bpy.data.materials.get(key)
         if not m:
             m = bpy.data.materials.new(key)
             m.use_nodes, m.use_backface_culling = True, cull
             tree = m.node_tree
             tree.nodes.clear()
-            emit = tree.nodes.new("ShaderNodeEmission")
-            emit.inputs["Color"].default_value = (own, own, own, 1)
-            if side:  # 上と下の面は黒
+
+            def glow(part):
+                emit = tree.nodes.new("ShaderNodeEmission")
+                color = {None: (0, 0, 0), "white": (255, 255, 255), **playercolor.DECK_PARTS}[part]
+                emit.inputs["Color"].default_value = (*(v / 255 for v in color), 1)
+                return emit.outputs[0]
+
+            shader = glow(side)
+            if top != side:
                 normal = tree.nodes.new("ShaderNodeSeparateXYZ")
                 tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["True Normal"], normal.inputs[0])
                 flatness = tree.nodes.new("ShaderNodeMath")
                 flatness.operation = "ABSOLUTE"
                 tree.links.new(normal.outputs["Z"], flatness.inputs[0])
-                upright = tree.nodes.new("ShaderNodeMath")
-                upright.operation = "LESS_THAN"
-                upright.inputs[1].default_value = 0.5
-                tree.links.new(flatness.outputs[0], upright.inputs[0])
-                tree.links.new(upright.outputs[0], emit.inputs["Strength"])
-            tree.links.new(emit.outputs[0], tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+                lying = tree.nodes.new("ShaderNodeMath")
+                lying.operation = "GREATER_THAN"
+                lying.inputs[1].default_value = 0.5
+                tree.links.new(flatness.outputs[0], lying.inputs[0])
+                mix = tree.nodes.new("ShaderNodeMixShader")
+                tree.links.new(lying.outputs[0], mix.inputs[0])
+                tree.links.new(shader, mix.inputs[1])
+                tree.links.new(glow(top), mix.inputs[2])
+                shader = mix.outputs[0]
+            tree.links.new(shader, tree.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
         return m
 
     def render_cell(cell, *args, **kw):
@@ -691,13 +706,14 @@ def own_mask(R, name, prefix=OWN, suffix="_deck", also=()):
                  if slot.material and slot.material.name != "tunnel_holdout"]
         for ob, slot, m in saved:
             # 坑口の中の躯体の壁は、躯体の材質を暗くした写し（ami_way_blender.tunnel_inside）
-            pattern = masks[mode["mask"]][0]
-            if pattern is None:
+            parts = masks[mode["mask"]][0]
+            if parts is None:
                 own = m.name.startswith(prefix) or (ob.name == "hood" and m.name.startswith("tunnel_inside"))
+                faces = ("white", "white") if own else (None, None)
             else:
-                own = bool(pattern.match(m.name))
-            mode["own"][mode["mask"]] += own
-            slot.material = flat(int(own), m.use_backface_culling, pattern is not None)
+                faces = next((f for pattern, *f in parts if pattern.match(m.name)), (None, None))
+            mode["own"][mode["mask"]] += faces != (None, None)
+            slot.material = flat(*faces, m.use_backface_culling)
         try:
             return original(cell, *args, **kw)
         finally:

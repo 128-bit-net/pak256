@@ -87,6 +87,9 @@ INTENTIONAL = [
         "narrow_train_station_open", "narrow_train_station_wait", "wide_train_station_open", "wide_train_station_wait",
         "train_station_open_wood", "train_station_wait_wood", "narrow_train_station_open_wood", "narrow_train_station_wait_wood",
         "wide_train_station_open_wood", "wide_train_station_wait_wood")),
+    # 小さい無人駅のホーム（#1698）。手前の絵は、奥のホームの向き（16）と、灯も駅名の板も置かない手前の向き（4）が空
+    *((f"pak256_{w}train_station_{k}", "frontimage", 20, _LAYERS) for w in ("", "narrow_") for k in ("halt", "halt_plank")),
+    *((f"pak256_{w}train_station_{k}", "backimage", 16, _GLOW) for w in ("", "narrow_") for k in ("halt", "halt_plank")),
     ("pak256_monorail_station_elev", "backimage", 32, _LAYERS + "。手前のホームの向きは後ろの絵も床の光も空（#1288）"),
     ("pak256_monorail_station", "backimage", 16, _GLOW),
     ("pak256_monorail_freight_station", "backimage", 16, _GLOW),

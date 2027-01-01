@@ -60,7 +60,7 @@ def sheet(key, work):
     for v in variants(key)[:-1]:
         i, season = int(v[1]), int(v.endswith("_snow"))
         nx, ny = D.size(key, i)
-        full, parts, _ = cells.assemble(work, v, nx, ny, SITE_ORIGIN[n], player=True)
+        full, parts, _ = cells.assemble(work, v, nx, ny, SITE_ORIGIN[n], player=os.path.isfile(os.path.join(work, f"{v}_mask.png")))   # 車寄せの端には会社の色が無い
         full = grained(level_greys(level_art(full, f"airport/terminal/{key}"), *GREY), os.path.join(work, f"{v}_ground.png"), cells.window(0, 0, nx, ny, SITE_ORIGIN[n]))
         full = level_greys(full, *GREY)   # 粒で 3 色がそろって動いた画素の、残りの段ずれ
         full.save(os.path.join(work, f"full_{v}.png"))
@@ -81,7 +81,8 @@ def sheet(key, work):
                         cell = done
                     out.paste(cell, (D.cell(key, i, x, y) * CELL, (row + season) * CELL))
     size = FULL[n] * iconsize.scale("icon", FULL[n])
-    art = post.cell(os.path.join(work, "icon_raw.png"), size, os.path.join(work, "icon_mask.png"))
+    mask = os.path.join(work, "icon_mask.png")
+    art = post.cell(os.path.join(work, "icon_raw.png"), size, mask if os.path.isfile(mask) else None)
     icon = level_greys(tool_art.tool_icon(art, ICON_BG, key).convert("RGBA"), *GREY)
     out.paste(icon, (0, ICON * CELL), tool_art.mask(icon.convert("RGB")))
     return out

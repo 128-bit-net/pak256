@@ -81,6 +81,17 @@ def old_platforms(waytype, prefix="", gauge=""):
     ) for kind, note in (("open", "屋根の無いホームの駅"), ("wait", "待合室のあるホームの駅")) for both in (False, True)}
 
 
+def halts(waytype, prefix="", gauge=""):
+    """小さい無人駅の低くて狭いホーム（#1698）の STOPS の項。片側だけで、向きは片側の駅と同じ 16 通り。廃止年は無い。"""
+    return {f"{prefix}{key}": dict(
+        name=f"pak256_{prefix}{key}",
+        dat={"waytype": waytype, "enables_pax": 1, "enables_post": 1, "level": 1, "intro_year": 1900},
+        note=gauge + note,
+        glow=True,
+    ) for key, note in (("train_station_halt", "小さい無人駅の低くて狭いホーム（旅客・郵便）。土盛りに野石の縁"),
+                        ("train_station_halt_plank", "小さい無人駅の低くて狭いホーム（旅客・郵便）。杭の上の板張り"))}
+
+
 def modern(stops, prefix=""):
     """古い姿のある今の物（通常・両側・行き止まり・貨物・屋根なし・待合）の登場を 1950 年にする（#1520・#1524）。"""
     for key in ("train_station", "train_station_both", "train_station_terminus", "freight_station",
@@ -129,6 +140,7 @@ STOPS = {
     **variants("track"),
     **old("track"),
     **old_platforms("track"),
+    **halts("track"),
 }
 modern(STOPS)
 

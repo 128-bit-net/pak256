@@ -149,7 +149,7 @@ class AirportTest(unittest.TestCase):
         for name in ("heliport_single",):
             with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
                 self.assertRegex(f.read(), r"(?m)^enables_ware: 1$", name)
-        for name in ("air_stop", "air_stop_large", "air_stop_large_busy"):   # 空港の停留所は貨物を受けない
+        for name in ("air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy"):   # 空港の停留所は貨物を受けない
             with open(os.path.join(OBJ, "airport", name, name + ".yaml"), encoding="utf-8") as f:
                 self.assertNotIn("enables_ware", f.read(), name)
 
@@ -181,16 +181,26 @@ class AirportTest(unittest.TestCase):
                             self.assertEqual(sheet.getpixel((i * 256 + x, row * 256 + y))[3], 0, (i, row, x, y))
 
     def test_airship_table_and_stop_offsets(self):
-        """飛行船の表は描くスクリプトと同じで、停車の位置の補正は回転翼機と同じ値（#1713）。"""
-        (spec,) = aircraft.AIRSHIPS
-        text = read(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".yaml")
-        self.assertEqual(text, aircraft.yaml_text(spec))
-        table = yaml.safe_load(text)
-        self.assertEqual((table["length"], table["payload"], table["speed"], table["intro_year"], table["retire_year"]),
-                         (16, 20, 70, 1910, 1940))
-        base = (512 - 256) // 2
-        off = {d: tuple(int(v) + base for v in s.split(",")[1:]) for d, s in table["emptyimage"].items()}
-        self.assertEqual(off, aircraft.ROTOR_STOP_OFFSET)
+        """飛行船の表は描くスクリプトと同じで、停車の位置の補正は回転翼機と同じ値（#1713・#1715）。
+        大型は sw・ne だけ補正を入れない（斜めの飛行の絵を寄せると、胴が画面の帯の境で切れる）。"""
+        want = dict(pak256_airship=(512, 16, 20, 70, 1910, 1940, aircraft.ROTOR_STOP_OFFSET),
+                    pak256_airship_large=(1024, 16, 70, 120, 1928, 1940,
+                                          {**aircraft.ROTOR_STOP_OFFSET, "sw": (0, 0), "ne": (0, 0)}),
+                    pak256_airship_cargo=(1024, 16, 80, 80, 2035, None, {**aircraft.ROTOR_STOP_OFFSET, "sw": (0, 0), "ne": (0, 0)}))
+        self.assertEqual({s["name"] for s in aircraft.AIRSHIPS}, set(want))
+        for spec in aircraft.AIRSHIPS:
+            cell, *values, offsets = want[spec["name"]]
+            text = read(OBJ, "vehicle", "air", spec["dir"], spec["stem"] + ".yaml")
+            self.assertEqual(text, aircraft.yaml_text(spec))
+            table = yaml.safe_load(text)
+            self.assertEqual([table.get(k) for k in ("length", "payload", "speed", "intro_year", "retire_year")], values, spec["name"])
+            if spec.get("loaded"):  # 積んだ絵は 1 行目で、空の絵と同じ位置合わせ
+                full = {d: s.split(",") for d, s in table["freightimage"].items()}
+                self.assertEqual({d: v[0].split(".")[1] for d, v in full.items()}, dict.fromkeys(offsets, "1"))
+                self.assertEqual({d: tuple(int(x) + (cell - 256) // 2 for x in v[1:]) for d, v in full.items()}, offsets)
+            base = (cell - 256) // 2
+            off = {d: tuple(int(v) + base for v in s.split(",")[1:]) for d, s in table["emptyimage"].items()}
+            self.assertEqual(off, offsets, spec["name"])
 
     def test_balloon_table_and_stop_offsets(self):
         """気球の表は描くスクリプトと同じで、停車の位置の補正は回転翼機と同じ値（#1714）。"""
@@ -320,7 +330,7 @@ class AirportTest(unittest.TestCase):
                 self.assertFalse(is_line(at(0.2, 0.4)), (row, side))
 
     def test_buildings(self):
-        for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("heliport_single", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
+        for key, kind, rows, layouts in (("air_stop", "stop", 5, 4), ("air_stop_no_tower", "stop", 5, 4), ("heliport_single", "stop", 5, 2), ("air_depot", "depot", 4, 4)):
             t = table(key, key)
             self.assertEqual((t["obj"], t["type"], t["waytype"], str(t["dims"])), ("building", kind, "air", f"1,1,{layouts}"))
             self.assertEqual(list(t["backimage"]), list(range(layouts)))
@@ -332,7 +342,7 @@ class AirportTest(unittest.TestCase):
             im = self.building(key)
             self.assertEqual(im.size, (256 * 4, 256 * rows))
             check_references(self, key, t, im)
-            if key.startswith("heliport"):   # 上に空ける段数は、昼の絵（夏と雪）の上端から本体の式で出る値（#1463）
+            if key.startswith("heliport") or key == "air_stop_no_tower":   # 上に空ける段数は、昼の絵（夏と雪）の上端から本体の式で出る値（#1463）
                 with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as raw:
                     alpha = raw.convert("RGBA").getchannel("A")
                 tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(layouts)]
@@ -361,21 +371,29 @@ class AirportTest(unittest.TestCase):
             self.assertTrue({r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)} & PLAYER1, key)
         self.assertEqual(table("airfield_stop", "airfield_stop")["retire_year"], table("air_stop", "air_stop")["intro_year"])
 
+    def test_stop_without_tower_has_the_same_values(self):
+        """塔の無い駐機場は、名前・絵・空ける段数のほかは空港の駅と同じ表（値・向き・年代。#1692）。"""
+        def values(key):
+            t = table(key, key)
+            return {k: v for k, v in t.items() if k not in ("name", "icon", "cursor", "backimage", "height_clearance")}
+        self.assertEqual(values("air_stop_no_tower"), values("air_stop"))
+
     def test_stop_night_lights(self):
         """駅の夜の灯りは、後ろの絵の高さ 1 に置いて 256px 下げる（飛行機より先に描かれ、駐機中の機体に透けない。#964）。
         4 つの向きと雪の全部にあり、自分の絵の上だけにある。空けておく段数は、2 枚目で増えないように表で止める。"""
-        t = table("air_stop", "air_stop")
-        self.assertEqual(t["height_clearance"], 1)   # 本体の決め方（一番上の行の高さ 32px ごとに 1 段）で、昼の絵から出る値
-        with Image.open(os.path.join(OBJ, "airport", "air_stop", "air_stop.png")) as im:
-            alpha = im.convert("RGBA").getchannel("A")
-        tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
-        self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 32)
-        for i, layout in t["backimage"].items():
-            self.assertEqual(layout[0][0][1][0], {s: f"air_stop.{4 if s == 1 else 3}.{i},0,256" for s in range(2)})
-            for row in (0, 1):
-                under, light = (list(cell_of(alpha, r, i).tobytes()) for r in (row, row + 3))
-                self.assertGreater(sum(1 for a in light if a), 500, (i, row))
-                self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
+        for key, clearance in (("air_stop", 1), ("air_stop_no_tower", 0)):
+            t = table(key, key)
+            self.assertEqual(t["height_clearance"], clearance)   # 本体の決め方（一番上の行の高さ 32px ごとに 1 段）で、昼の絵から出る値
+            with Image.open(os.path.join(OBJ, "airport", key, f"{key}.png")) as im:
+                alpha = im.convert("RGBA").getchannel("A")
+            tops = [cell_of(alpha, row, i).getbbox()[1] for row in (0, 1) for i in range(4)]
+            self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 32)
+            for i, layout in t["backimage"].items():
+                self.assertEqual(layout[0][0][1][0], {s: f"{key}.{4 if s == 1 else 3}.{i},0,256" for s in range(2)})
+                for row in (0, 1):
+                    under, light = (list(cell_of(alpha, r, i).tobytes()) for r in (row, row + 3))
+                    self.assertGreater(sum(1 for a in light if a), 500, (i, row))
+                    self.assertFalse([1 for a, b in zip(under, light) if b and a != 255], (i, row))
 
     def test_floodlight_and_paving(self):
         """照明塔と舗装の升は、飛行機の駅の付属の建物で 1950 年から（#1449）。4 つの向きがあり、表の引くセルに絵がある。"""
@@ -433,7 +451,7 @@ class AirportTest(unittest.TestCase):
             return [(x, y) for y in range(cell.height) for x in range(cell.width)
                     if px[x, y][3] and px[x, y][:3] == lights._rgb(lights.GLOW_COLOR) and lights.level(px[x, y][3]) < lights.MIN_LEVEL]
 
-        for key in ("air_stop", "air_stop_large", "air_stop_large_busy", "air_floodlight", "air_paving"):
+        for key in ("air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy", "air_floodlight", "air_paving"):
             with Image.open(os.path.join(OBJ, "airport", key, key + ".png")) as im:
                 sheet = im.convert("RGBA")
             for row in (0, 1):
@@ -450,7 +468,7 @@ class AirportTest(unittest.TestCase):
         with Image.open(os.path.join(OBJ, "airport", "apron", "apron.png")) as im:
             apron = [p != airport.CLEAR for p in zip(*[iter(im.convert("RGB").crop((0, 0, 256, 256)).tobytes())] * 3)]
         self.assertGreater(sum(apron), 16000)
-        for key, rows in (("air_stop", (0, 1)), ("air_floodlight", (0, 1)), ("air_paving", (0, 1)), ("air_tower", (0, 1)), ("air_depot", (0,))):   # 格納庫の舗装は後ろの絵（行 0。夏と冬で同じ）
+        for key, rows in (("air_stop", (0, 1)), ("air_stop_no_tower", (0, 1)), ("air_floodlight", (0, 1)), ("air_paving", (0, 1)), ("air_tower", (0, 1)), ("air_depot", (0,))):   # 格納庫の舗装は後ろの絵（行 0。夏と冬で同じ）
             im = self.building(key)
             for row in rows:
                 for layout in range(4):
@@ -460,7 +478,7 @@ class AirportTest(unittest.TestCase):
 
     def test_winter_has_snow_on_the_buildings_and_none_on_the_ground(self):
         """雪の絵は、屋根に雪が載り（夏より明るい画素が多い）、舗装は夏と同じ色（周りのエプロンに雪の絵が無いので、継ぎ目を出さない。#901）。"""
-        for key, summer, winter in (("air_stop", 0, 1), ("air_depot", 1, 3)):
+        for key, summer, winter in (("air_stop", 0, 1), ("air_stop_no_tower", 0, 1), ("air_depot", 1, 3)):
             im = self.building(key)
             for layout in range(4):
                 a, b = cell_of(im, summer, layout), cell_of(im, winter, layout)
@@ -468,7 +486,7 @@ class AirportTest(unittest.TestCase):
                 whiter = sum(1 for y in range(256) for x in range(256)
                              if airport.CLEAR not in (pa[x, y], pb[x, y]) and min(pb[x, y]) > 200 and min(pb[x, y]) - min(pa[x, y]) > 25)
                 self.assertGreater(whiter, 800, (key, layout))
-                if key == "air_stop":   # 建物と影から離れた舗装（つながる辺の逆の手前の側）
+                if key.startswith("air_stop"):   # 建物と影から離れた舗装（つながる辺の逆の手前の側）
                     for u, v in ((0.62, 0.62), (0.80, 0.60), (0.60, 0.80), (0.75, 0.75)):
                         p = point(u, v)
                         self.assertLessEqual(max(abs(m - n) for m, n in zip(pa[p], pb[p])), 6, (layout, u, v))
@@ -515,7 +533,7 @@ class AirportTest(unittest.TestCase):
 
     def test_company_colours_show_in_every_direction(self):
         """会社の色1 と色2 が、4 つの向きと雪のどれでも見える（口が奥を向く格納庫は、奥の妻の帯と看板。#901）。道具の絵にもある（#1162）。"""
-        for key, rows in (("air_stop", (0, 1)), ("air_depot", (1, 3))):
+        for key, rows in (("air_stop", (0, 1)), ("air_stop_no_tower", (0, 1)), ("air_depot", (1, 3))):
             im = self.building(key)
             for row in rows:
                 for layout in range(4):
@@ -524,7 +542,8 @@ class AirportTest(unittest.TestCase):
                         v = r << 16 | g << 8 | b
                         n[0] += c * (v in PLAYER1)
                         n[1] += c * (v in PLAYER2)
-                    self.assertGreater(n[0], 300, (key, row, layout))
+                    # 塔の無い駐機場は色1 が妻の看板だけ（#1692）
+                    self.assertGreater(n[0], 200 if key == "air_stop_no_tower" else 300, (key, row, layout))
                     self.assertGreater(n[1], 60, (key, row, layout))
             icon = {r << 16 | g << 8 | b for _, (r, g, b) in cell_of(im, 2, 0).getcolors(1 << 16)}
             self.assertTrue(icon & PLAYER1 and icon & PLAYER2, key)
@@ -549,7 +568,7 @@ class AirportTest(unittest.TestCase):
             self.assertIn(o["name"], rows)
 
 
-LAYERED = ("air_floodlight", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_paving", "air_tower")
+LAYERED = ("air_floodlight", "air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_paving", "air_tower")
 
 
 def pink_pixels(sheet, layered):
@@ -584,7 +603,8 @@ class BuildingGreyTest(unittest.TestCase):
         """空港の建物の灰色の面は、本体の 16 ビットの色（8 段きざみ）で、赤が緑より 1 段上にならず（赤紫のまだら）、
         緑が青より 2 段上にならない（黄緑のまだら。#901）。灯りの層に覆われた画素は、打ち消しのずれがあるので 1% まで（今の絵は 0.2% まで）。"""
         for name in [f"{k}/{k}" for k in LAYERED] + ["air_depot/air_depot", "hangar_3x3/hangar_3x3", "hangar_3x3/hangar_3x3_bay", "blender/approach_lights",
-                                                     "terminal/air_terminal", "terminal/air_terminal_wing", "terminal/air_terminal_pier"]:
+                                                     "terminal/air_terminal", "terminal/air_terminal_wing", "terminal/air_terminal_pier",
+                                                     "terminal/air_terminal_end_left", "terminal/air_terminal_end_right"]:
             with Image.open(os.path.join(ROOT, "objects", "airport", *f"{name}.png".split("/"))) as im:
                 sheet = im.convert("RGBA")
             pink, bad, total = pink_pixels(sheet, name.split("/")[-1] in LAYERED)

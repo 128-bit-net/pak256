@@ -409,7 +409,8 @@ class ModelContractTest(unittest.TestCase):
               "house_bungalow.py", "house_dormer.py", "house_garage.py", "house_split_roof.py", "house_flat_roof.py", "house_solar.py",
               "shop_roadside.py", "shop_convenience.py", "workshop_vault.py",
               "house_porch.py", "house_annex.py", "house_veranda.py", "house_hip.py",
-              "workshop_prewar.py", "warehouse_prewar.py", "factory_prewar.py")
+              "workshop_prewar.py", "warehouse_prewar.py", "factory_prewar.py",
+              "shop_prewar.py")
 
     def test_models_declare_variants_and_build(self):
         for name in self.MODELS:
@@ -429,7 +430,8 @@ class ModelContractTest(unittest.TestCase):
     def test_models_do_not_read_the_environment(self):
         # 試作の TRY・OPT のような切り替えを本番に残さない（描き直しが環境で変わる）
         for name in self.MODELS + ("parts.py", "parts_house.py", "parts_industrial.py", "parts_town_a.py", "parts_town_b.py", "parts_town_c.py", "parts_apartment_2.py", "parts_store_2.py", "parts_office_2.py", "ground.py", "parts_ground.py", "parts_corner.py", "turns.py", "site_apartment.py", "site_apartment_2.py",
-                                   "parts_facade.py", "parts_roof_planes.py", "parts_shopfront.py", "site_house_era.py", "site_shop_era.py"):
+                                   "parts_facade.py", "parts_roof_planes.py", "parts_shopfront.py", "site_house_era.py", "site_shop_era.py",
+                                   "site_shops_prewar.py"):
             with open(os.path.join(MODEL_DIR, name), encoding="utf-8") as f:
                 text = f.read()
             self.assertNotIn("os.environ", text, name)
@@ -846,7 +848,7 @@ class VehicleDrawTest(unittest.TestCase):
 
         works = []
         scripts = glob.glob(os.path.join(ROOT, "objects", "vehicle", "*", "*", "blender", "render_*.py"))
-        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p and os.sep + "cargo_drone_heavy" + os.sep not in p and os.sep + "airship" + os.sep not in p and os.sep + "balloon" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）。飛行船と気球は lta_post.main
+        scripts = [p for p in scripts if os.sep + "road" + os.sep not in p and os.sep + "helicopter" + os.sep not in p and os.sep + "cargo_drone" + os.sep not in p and os.sep + "cargo_drone_heavy" + os.sep not in p and os.sep + "airship" + os.sep not in p and os.sep + "airship_large" + os.sep not in p and os.sep + "airship_cargo" + os.sep not in p and os.sep + "balloon" + os.sep not in p]   # ヘリとドローンは羽根を重ねる自分の組み方（HelicopterTest）。飛行船と気球は lta_post.main
         self.assertEqual(len(scripts), len(LOCOS) + len(WIDE) + len(NARROW) + len(AIR) + len(TRAMS) + len(MONORAIL) + len(SHIPS))
         ships = {s["stem"]: s for s in ship_module().VEHICLES}
         for i, path in enumerate(scripts):
@@ -1061,7 +1063,7 @@ class DieselLocoTest(unittest.TestCase):
                 self.assertEqual(hit, [], "特別な色に当たる画素がある")
 
 
-AIR = tuple(s for s in blender_stems("air") if s not in ("helicopter", "cargo_drone", "cargo_drone_heavy", "airship", "balloon"))  # Blender で描く飛行機（ヘリは HelicopterTest、ドローンは CargoDroneTest、飛行船は AirshipTest、気球は BalloonTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
+AIR = tuple(s for s in blender_stems("air") if s not in ("helicopter", "cargo_drone", "cargo_drone_heavy", "airship", "airship_large", "airship_cargo", "balloon"))  # Blender で描く飛行機（ヘリは HelicopterTest、ドローンは CargoDroneTest、飛行船は AirshipTest、気球は BalloonTest）。（#766。部品は objects/vehicle/air/blender/parts_air.py）
 AIR_DIR = os.path.join(ROOT, "objects", "vehicle", "air")
 AIR_LARGE = ("airliner_a350", "airliner_large")  # 1024 のセル（原点 (512, 576)）。ほかは 512
 
@@ -1209,15 +1211,17 @@ class AirshipTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("draw_aircraft_for_airship_test", os.path.join(AIR_DIR, "draw_aircraft.py"))
         da = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(da)
-        folder = os.path.join(AIR_DIR, da.AIRSHIP["dir"])
-        tree = read_tree("airship.py", os.path.join(folder, "blender"))
-        self.assertAlmostEqual(assigned(tree, "L"), da.AIRSHIP["real_length_m"])
-        with Image.open(os.path.join(folder, "airship.png")) as im:
-            self.assertEqual(im.size, (512 * 8, 512))
-            cells = [im.crop((512 * d, 0, 512 * (d + 1), 512)).convert("RGBA") for d in range(8)]
-        for cell in cells:  # どの向きも絵があり、8 向きは別の絵
-            self.assertIsNotNone(cell.getchannel("A").getbbox())
-        self.assertEqual(len({cell.tobytes() for cell in cells}), 8)
+        for ship in da.AIRSHIPS:
+            folder, stem, size = os.path.join(AIR_DIR, ship["dir"]), ship["stem"], ship["cell"]
+            tree = read_tree(f"{stem}.py", os.path.join(folder, "blender"))
+            self.assertAlmostEqual(assigned(tree, "L"), ship["real_length_m"])
+            with Image.open(os.path.join(folder, f"{stem}.png")) as im:
+                rows = 2 if ship.get("loaded") else 1
+                self.assertEqual(im.size, (size * 8, size * rows), stem)
+                cells = [im.crop((size * d, size * r, size * (d + 1), size * (r + 1))).convert("RGBA") for r in range(rows) for d in range(8)]
+            for cell in cells:  # どの向きも絵があり、8 向き（と、積んだ・空の 2 段）は別の絵
+                self.assertIsNotNone(cell.getchannel("A").getbbox())
+            self.assertEqual(len({cell.tobytes() for cell in cells}), 8 * rows, stem)
 
 
 class BalloonTest(unittest.TestCase):

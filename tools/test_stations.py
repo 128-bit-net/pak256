@@ -21,6 +21,7 @@ VARIANT_LAYOUTS = {"train_station_terminus": 4, "train_station_both": 8, "train_
 # 形の違う駅（#1303。狭軌・広軌は #1381）の両側の物
 PLATFORM_BOTH = ("train_station_open_both", "train_station_wait_both", "train_station_open_both_wood", "train_station_wait_both_wood")  # _wood は古い姿（#1524）
 PLATFORMS = ("train_station_open", "train_station_wait", "train_station_open_wood", "train_station_wait_wood", *PLATFORM_BOTH)
+HALTS = ("train_station_halt", "train_station_halt_plank")  # 小さい無人駅のホーム（#1698）。標準軌と狭軌だけ
 GAUGES = (("rail_stops", ""), ("narrow_stops", "narrow_"), ("wide_stops", "wide_"))  # 線路の駅の置き場と名前の頭
 # バス停と路面電車の停留所は 16 通り。8〜15 は待合室が道の手前の側にある向き（#1319・#1320）
 NEAR_STOP_LAYOUTS = {"bus_stop": 16, "tram_stop": 16, "bus_stop_wood": 16, "tram_stop_wood": 16}
@@ -44,9 +45,9 @@ SEAWALLS = ("_curb", "_curb_corner", "_fence", "_fence_corner", "_paving")
 
 
 def stops():
-    """objects/station/ の全部の表。停留所（type: stop）でない表があれば、検査で落とす。港（objects/station/ports/）は PortTest、駅舎（objects/station/station_houses/）は StationHouseTest、駅前広場（objects/station/station_plaza/）は PlazaTest、港の荷さばき場（objects/station/cargo_yard/）は CargoYardTest、護岸（objects/station/seawall/）は SeawallTest が見る。"""
+    """objects/station/ の全部の表。停留所（type: stop）でない表があれば、検査で落とす。港（objects/station/ports/）は PortTest、駅舎（objects/station/station_houses/）は StationHouseTest、駅前広場（objects/station/station_plaza/）は PlazaTest、港の荷さばき場（objects/station/cargo_yard/）は CargoYardTest、護岸（objects/station/seawall/）は SeawallTest、高架の駅の階段（objects/station/station_stairs/）は StationStairsTest が見る。"""
     for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.yaml"), recursive=True)):
-        if os.path.basename(os.path.dirname(p)) in ("ports", "station_houses", "station_plaza", "cargo_yard", "seawall"):
+        if os.path.basename(os.path.dirname(p)) in ("ports", "station_houses", "station_plaza", "station_stairs", "cargo_yard", "seawall"):
             continue
         with open(p, encoding="utf-8") as f:
             yield p, yaml.safe_load(f)
@@ -128,7 +129,8 @@ SUMMER_BACK = {"monorail_station": range(8), "monorail_station_elev": range(8), 
 _GAUGE_GLOW = ("train_station", "freight_station", "train_station_terminus", "train_station_both", "train_station_bridge", "train_station_bridge_side",
                "train_station_wood", "freight_station_brick", "train_station_terminus_wood", "train_station_both_wood")
 GLOW_STOPS = {"bus_stop", "bus_stop_both", "tram_stop", "tram_stop_both", "bus_stop_wood", "bus_stop_both_wood", "tram_stop_wood", "tram_stop_both_wood", "monorail_station", "monorail_station_elev", "monorail_freight_station", *_GAUGE_GLOW, *PLATFORMS,
-              *(f"{g}_{k}" for g in ("narrow", "wide") for k in (*_GAUGE_GLOW, *PLATFORMS))}
+              *(f"{g}_{k}" for g in ("narrow", "wide") for k in (*_GAUGE_GLOW, *PLATFORMS)),
+              *HALTS, *(f"narrow_{k}" for k in HALTS)}
 
 
 def upper_tops(case, path, row, tall, layouts):
@@ -244,6 +246,8 @@ class StationTest(unittest.TestCase):
                             bridge_front = stem.endswith("train_station_bridge_side")   # 跨線橋は車両の上なので前の絵（#1505）
                             self.assertEqual(has_art(row, col), row == 0 or crane_front or bridge_front, f"{sheet}: {row} 行 {col} 列")
                         elif key == "frontimage" and i < 8 and stem in ("tram_stop", "tram_stop_wood", "bus_stop", "bus_stop_wood", "truck_stop", "truck_stop_brick"):  # 反対の側には何も置かない（#1461・#1697）
+                            self.assertFalse(has_art(row, col), f"{sheet}: {row} 行 {col} 列")
+                        elif key == "frontimage" and i in (8, 9) and stem.removeprefix("narrow_") in HALTS:  # 灯も駅名の板も置かない中ほどの升（#1698）
                             self.assertFalse(has_art(row, col), f"{sheet}: {row} 行 {col} 列")
                         else:
                             self.assertTrue(has_art(row, col) or (row == 0 and elev), f"{sheet}: {row} 行 {col} 列が空")  # モノレールの高架の駅の後ろの絵は無い
@@ -870,6 +874,7 @@ NIGHT_CELLS = {
     "road_stops/bus_stop_wood": [_EAVE + _NONE8, _NONE8 + _EAVE, ["."] * 16], "road_stops/bus_stop_both_wood": [_EAVE, _EAVE, _NONE8],
     "tram_stops/tram_stop_wood": [_EAVE + _NONE8, _NONE8 + _EAVE, ["."] * 16], "tram_stops/tram_stop_both_wood": [_EAVE, _EAVE, _NONE8],
     "road_stops/truck_stop_brick": [["w"] * 8, _NONE8, _NONE8], "ports/quay_brick": [["Cw"] * 4, ["."] * 4, ["."] * 4],
+    "ports/canal_wharf_brick": [["w"] * 8, _NONE8, _NONE8],
     "ports/pier": [["Cw"] * 4, ["."] * 4, ["."] * 4], "ports/quay": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/quay_busy": [["Cw"] * 4, ["."] * 4, ["."] * 4],
     "ports/quay_moor": [["C"] * 4, ["."] * 4, ["."] * 4],
@@ -911,8 +916,9 @@ class NightLightTest(unittest.TestCase):
         from PIL import Image
         warm = {(87, 101, 111), (77, 77, 77)}
         # 灯籠の窓だけなら 1 升 17〜22 画素。荷役所は小屋の窓 14 画素が足されて 32 画素なので、灯籠が消えると下限を割る
+        # 運河の船着き場（れんが）は、小屋の窓 34 画素と灯籠 12 画素の 46 画素。灯籠が消えると下限を割る
         for name, wide, least, most in (("road_stops/bus_stop_wood", 16, 10, 26), ("tram_stops/tram_stop_wood", 16, 10, 26),
-                                        ("road_stops/truck_stop_brick", 8, 24, 40),
+                                        ("road_stops/truck_stop_brick", 8, 24, 40), ("ports/canal_wharf_brick", 8, 36, 56),
                                         ("road_stops/bus_stop_both_wood", 8, 10, 26), ("tram_stops/tram_stop_both_wood", 8, 10, 26)):
             with Image.open(os.path.join(ROOT, "objects", "station", name + ".png")) as src:
                 im = src.convert("RGB")
@@ -1004,7 +1010,7 @@ class SnowArtTest(unittest.TestCase):
         from PIL import Image
         for p in sorted(glob.glob(os.path.join(ROOT, "objects", "station", "**", "*.png"), recursive=True)):
             name = os.path.basename(p)[:-4]
-            if os.path.basename(os.path.dirname(p)) in ("station_houses", "station_plaza", "cargo_yard", "seawall"):  # 駅舎・広場・荷さばき場・護岸は行の並びが違う（それぞれの検査が雪の絵を見る）
+            if os.path.basename(os.path.dirname(p)) in ("station_houses", "station_plaza", "station_stairs", "cargo_yard", "seawall"):  # 駅舎・広場・階段・荷さばき場・護岸は行の並びが違う（それぞれの検査が雪の絵を見る）
                 continue
             if name.endswith("_cursor"):  # カーソルはシートから組んだ 1 枚（test_station_cursors.py が見る）
                 continue
@@ -1032,7 +1038,9 @@ class SnowArtTest(unittest.TestCase):
         for name, summer, snow, r, c in self.pairs():
             a, b = (np.asarray(cell, dtype=np.int32) for cell in (summer, snow))
             changed = int((np.abs(a - b).max(-1) > 24).sum())
-            self.assertGreater(changed, 20, f"{name} {r} 行 {c} 列の雪の絵が夏と同じ")
+            # 小さい無人駅の手前の絵は灯と駅名の板だけで、雪が載るのは頭の所の数画素（#1698）
+            least = 5 if r == 1 and name.removeprefix("narrow_") in HALTS else 20
+            self.assertGreater(changed, least, f"{name} {r} 行 {c} 列の雪の絵が夏と同じ")
 
     def test_snow_lamps_match_summer(self):
         """灯りの色の画素は夏と同じ位置。標識の縁の 1 画素は、後ろが透明か雪かで板の白に数えるかが変わる。"""
@@ -1050,13 +1058,15 @@ class LevelTest(unittest.TestCase):
     LEVELS = {"bus_stop_wood": 2, "bus_stop_both_wood": 4, "tram_stop_wood": 2, "tram_stop_both_wood": 4,
               "truck_stop_brick": 3, "quay_brick": 6, "bus_stop": 2, "bus_stop_both": 4, "tram_stop_both": 4, "truck_stop": 3, "train_station": 2, "freight_station": 2, "tram_stop": 2,
               "train_station_elev": 2, "freight_station_elev": 2,
-              "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2,
+              "monorail_station": 4, "monorail_station_elev": 4, "monorail_freight_station": 2, "pier": 5, "quay": 6, "canal_wharf": 2, "canal_wharf_brick": 2,
               "narrow_train_station": 2, "narrow_freight_station": 2, "wide_train_station": 2, "wide_freight_station": 2, "large_berth": 5, "large_jetty": 5, "quay_busy": 6, "quay_plain": 6, "quay_moor": 6, "quay_crane": 6, "large_berth_busy": 5,
               **{g + k: 4 for g in ("", "narrow_", "wide_") for k in VARIANT_LAYOUTS},  # 両側にホームのある駅（#1086）
               **{p + k: 4 if k in PLATFORM_BOTH else 2 for p in ("", "narrow_", "wide_") for k in PLATFORMS},  # #1303・#1381
+              **{p + k: 1 for p in ("", "narrow_") for k in HALTS},  # 小さい無人駅のホーム（#1698）
               **{p + "train_station_bridge_side": 2 for p in ("", "narrow_", "wide_")},  # 片側ホームの跨線橋の駅（#1505）
               **{p + k: 2 for p in ("", "narrow_", "wide_") for k in ("train_station_wood", "freight_station_brick")},  # 1900 年ごろの駅（#1520）。今の駅と同じ
               "station_house_small": 2, "station_house_large": 8, "station_shelter": 1,
+              "station_stairs": 1, "station_stairs_old": 1, "station_stairs_elevator": 2,
               **{"station_plaza" + k: 1 for k in ("", "_pattern", "_flowerbed", "_planter", "_benches", "_lamp")},
               **{"cargo_yard" + k: 1 for k in CARGO_YARDS},
               **{"seawall" + k: 1 for k in SEAWALLS}}
@@ -1147,6 +1157,74 @@ class StationHouseTest(unittest.TestCase):
         with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
             doc = f.read()
         for _D, _base, key, d in self.load():
+            row = [ln for ln in doc.splitlines() if re.match(r"\|\s*`%s`\s*\|" % d["name"], ln)]
+            self.assertEqual(len(row), 1, f"{key}: stations.md の表に無い")
+
+
+class StationStairsTest(unittest.TestCase):
+    """高架の駅の階段（#1693）の表とシート。表の値は station_stairs/draw_stairs.py。"""
+
+    MODELS = {"station_stairs": "stairs_roof", "station_stairs_old": "stairs_brick", "station_stairs_elevator": "stairs_lift"}
+    # 名前: (waytype, 郵便, 登場, 引退, 通路の種類)。draw_stairs.py の表と比べず、ここに直に書く
+    EXPECTED = {
+        "station_stairs": ("track", True, 1950, None, "std"),
+        "station_stairs_old": ("track", True, 1900, 1950, "std"),
+        "station_stairs_elevator": ("track", True, 1990, None, "std"),
+    }
+
+    @staticmethod
+    def module(name):
+        path = os.path.join(ROOT, "objects", "station", "station_stairs", name + ".py")
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def load(self):
+        base = os.path.join(ROOT, "objects", "station", "station_stairs")
+        mod = self.module("draw_stairs")
+        for key in mod.STAIRS:
+            with open(os.path.join(base, key + ".yaml"), encoding="utf-8") as f:
+                yield base, key, mod.STAIRS[key], yaml.safe_load(f), None
+
+    def test_tables_and_sheets(self):
+        from PIL import Image
+        seen = []
+        for base, key, _o, d, _ in self.load():
+            seen.append(key)
+            waytype, post, intro, retire, _rail = self.EXPECTED[key]
+            self.assertEqual((d["name"], d["obj"], d["type"], d["waytype"]), ("pak256_" + key, "building", "extension", waytype))
+            self.assertEqual(str(d["dims"]), "1,1,4")
+            self.assertTrue(d["enables_pax"] and d["needs_ground"])
+            self.assertEqual((d["intro_year"], d.get("retire_year")), (intro, retire))
+            self.assertEqual("enables_post" in d, post)
+            for layer, top in (("backimage", 0), ("frontimage", 2)):
+                for i in range(4):
+                    self.assertEqual(d[layer][i][0][0][0][0], {s: f"{key}.{top + s}.{i}" for s in (0, 1)}, f"{key}: {layer}[{i}]")
+            with Image.open(os.path.join(base, key + ".png")) as im:
+                im = im.convert("RGB")
+                self.assertEqual(im.size, (256 * 4, 256 * 5))
+                for col in range(4):
+                    cells = [set(im.crop((col * 256, r * 256, col * 256 + 256, r * 256 + 256)).get_flattened_data()) for r in range(4)]
+                    self.assertGreater(len(cells[0]), 1, f"{key} {col} 列の建物が空")
+                    self.assertNotEqual(cells[0], cells[1], f"{key} {col} 列の雪の絵が夏と同じ")
+                    self.assertTrue(len(cells[2]) > 1 and len(cells[3]) > 1, f"{key} {col} 列の夜の灯りが無い")
+                columns = {im.crop((col * 256, 0, col * 256 + 256, 512)).tobytes() for col in range(4)}
+                self.assertEqual(len(columns), 4, f"{key}: 4 向きに同じ絵がある")
+                self.assertGreater(len(set(im.crop((0, 1024, 256, 1280)).get_flattened_data())), 1, f"{key}: 道具の絵が空")
+        self.assertEqual(seen, list(self.EXPECTED))
+
+    def test_layout(self):
+        layout = self.module("stairs_layout")
+        self.assertEqual({k: v["rail"] for k, v in layout.STAIRS.items()}, {k: v[4] for k, v in self.EXPECTED.items()})
+        self.assertEqual({k: v["model"] for k, v in layout.STAIRS.items()}, self.MODELS)
+        # 渡りの床は、高架の床 10.78m にホームの床の高さ 0.9m を足した高さ
+        self.assertEqual({k: round(v["floor"], 2) for k, v in layout.RAILS.items()}, {"std": 11.68})
+
+    def test_listed_in_docs(self):
+        with open(os.path.join(ROOT, "docs", "stations.md"), encoding="utf-8") as f:
+            doc = f.read()
+        for _base, key, _o, d, _ in self.load():
             row = [ln for ln in doc.splitlines() if re.match(r"\|\s*`%s`\s*\|" % d["name"], ln)]
             self.assertEqual(len(row), 1, f"{key}: stations.md の表に無い")
 
@@ -1536,7 +1614,7 @@ class PortTest(unittest.TestCase):
     PORTS = {"pier": ("habour", 4, 1), "quay": ("dock", 4, 1), "canal_wharf": ("stop", 8, 1),
              "large_berth": ("habour", 16, 1), "large_jetty": ("habour", 4, 5),
              "quay_busy": ("dock", 4, 1), "quay_plain": ("dock", 4, 1), "quay_moor": ("dock", 4, 1), "quay_crane": ("dock", 4, 1), "large_berth_busy": ("habour", 16, 1),
-             "quay_brick": ("dock", 4, 1)}
+             "quay_brick": ("dock", 4, 1), "canal_wharf_brick": ("stop", 8, 1)}
     DIR = os.path.join(ROOT, "objects", "station", "ports")
 
     def script(self):
@@ -1574,7 +1652,7 @@ class PortTest(unittest.TestCase):
     def test_old_stops_have_the_same_values(self):
         """1900〜1949 年の古い姿は、名前・建てられる年・絵の参照のほか今の物と同じで、今の物は 1950 年から（#1476）。"""
         skip = {"name", "intro_year", "retire_year", "icon", "cursor", "backimage", "frontimage"}
-        for folder, base, key in (("ports", "quay", "quay_brick"), ("road_stops", "bus_stop", "bus_stop_wood"),
+        for folder, base, key in (("ports", "quay", "quay_brick"), ("ports", "canal_wharf", "canal_wharf_brick"), ("road_stops", "bus_stop", "bus_stop_wood"),
                                   ("road_stops", "bus_stop_both", "bus_stop_both_wood"),
                                   ("road_stops", "truck_stop", "truck_stop_brick"), ("tram_stops", "tram_stop", "tram_stop_wood"),
                                   ("tram_stops", "tram_stop_both", "tram_stop_both_wood")):
@@ -1729,11 +1807,12 @@ class PortTest(unittest.TestCase):
                         cell = im.crop((i * 256, k * 256, i * 256 + 256, k * 256 + 256))
                         got |= {c[0] << 16 | c[1] << 8 | c[2] for c in cell.get_flattened_data()}
                     self.assertTrue(got & specialcolors.PLAYER1, f"{key}: 向き {i} に色1 が無い")
-                    self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 向き {i} に色2 が無い")
+                    if key != "canal_wharf_brick":   # 固定の設備は控えめに、破風と軒の縁の帯だけが色1（#1725）
+                        self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 向き {i} に色2 が無い")
                 icon = im.crop((0, rows * 256, 256, rows * 256 + 256))
                 got = {c[0] << 16 | c[1] << 8 | c[2] for c in icon.get_flattened_data()}
                 self.assertTrue(got & specialcolors.PLAYER1, f"{key}: 道具の絵に会社の色1 が無い")
-                if key != "large_jetty":   # 突堤の係船柱は、アイコンでは画面の 1px に届かない
+                if key not in ("large_jetty", "canal_wharf_brick"):   # 突堤の係船柱は、アイコンでは画面の 1px に届かない。れんがの船着き場は色2 を持たない
                     self.assertTrue(got & specialcolors.PLAYER2, f"{key}: 道具の絵に会社の色2 が無い")
 
     def test_sheet_wiring(self):

@@ -9,6 +9,7 @@
 | `pak256_runway` | `way` | `waytype: air`・`system_type: 1`（滑走路） | 滑走路 / Runway | 175000 | 3000 | 100 | 20 | 1930 |
 | `pak256_taxiway` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 誘導路 / Taxiway | 30000 | 500 | 30 | 20 | 1930 |
 | `pak256_airport` | `building` | `type: stop`・旅客と郵便・`level` 2 | 空港 / Airport | — | — | — | — | 1930 |
+| `pak256_airport_no_tower` | `building` | 空港と同じ（管制塔の無い絵。[#1692](https://github.com/128-bit-net/pak256/issues/1692)） | 空港（管制塔なし） / Airport (no tower) | — | — | — | — | 1930 |
 | `pak256_hangar` | `building` | `type: depot` | 格納庫 / Hangar | — | — | — | — | 1930 |
 | `pak256_heliport_single` | `building` | `type: stop`・旅客と郵便と貨物・`level` 2 | ヘリポートの乗り場 / Heliport Stop | — | — | — | — | 1968 |
 | `pak256_taxiway_grass` | `way` | `waytype: air`・`system_type: 0`（誘導路） | 草の踏み跡の誘導路 / Grass Taxiway | 15000 | 200 | 14 | 20 | 1900 |
@@ -40,6 +41,8 @@
 | `pak256_airport_terminal` | `building` | `type: extension`・2×1 升・`level` 4（下の「ターミナル」） | 空港のターミナル（本館） / Airport Terminal (Main Hall) | — | — | — | — | 1960 |
 | `pak256_airport_terminal_wing` | `building` | `type: extension`・1×1 升・`level` 4 | 空港のターミナル（ウイング） / Airport Terminal (Wing) | — | — | — | — | 1960 |
 | `pak256_airport_terminal_pier` | `building` | `type: extension`・1×1 升・`level` 4・向き 2 通り | 空港のターミナル（両側の搭乗棟） / Airport Terminal (Pier) | — | — | — | — | 1960 |
+| `pak256_airport_terminal_end_left` | `building` | `type: extension`・1×1 升・`level` 1 | ターミナルの車寄せの端（左） / Airport Terminal Forecourt End (Left) | — | — | — | — | 1950 |
+| `pak256_airport_terminal_end_right` | `building` | `type: extension`・1×1 升・`level` 1 | ターミナルの車寄せの端（右） / Airport Terminal Forecourt End (Right) | — | — | — | — | 1950 |
 | `pak256_taxiway_oneway` | `roadsign` | `waytype: air`・`single_way: 1`（路面の矢印） | 誘導路の一方通行の標識 / Taxiway One-way Marking | 500 | 500 | — | — | 1930 |
 
 - 単位は道の `cost`・`maintenance` が 1/100（標識は下）、`topspeed` は km/h、`max_weight` は t。駅と格納庫の建設費は `config/simuconf.tab` の `cost_multiply_airterminal`（× `level`）と `cost_depot_air`。付属の建物のターミナル（`type: extension`）は `cost_multiply_post` × `level`。
@@ -222,6 +225,7 @@
 
 知っておくこと:
 
+- 口の中の作業灯（向き 0・1）の床の光は `backimage` の高さ 1 に置くので、`height_clearance` を表に書く（建物 3・車庫 1。本体は後ろの絵の高さ 0 だけを数える。[#1692](https://github.com/128-bit-net/pak256/issues/1692)）。
 - 口が南・東の向きの口の奥側の縦枠は後ろの絵にし、前の絵はその形を透明に抜いてある（前の絵だと、口の外へ出る翼の手前に縦枠が描かれる。[記録](records/2026-12-22_airport-building-redraw.md)）。
 - 建物は**隣の停留所の一部になる**。停留所の旅客の容量が増え（口以外の 8 升で 256。ゲームで、停留所の升の隣に建てて 128 → 384）、拾う範囲も広がる。建設費は升 9 つ分（口の升も数える。本体の読み）。
 - 向きを指定しないと、**口は停留所と反対の側**を向く（停留所が北なら口は南、西なら口は東。4 通りともゲームで確かめた）。向きを選ぶときは、ctrl を押しながら道具を選ぶ（手で押しての設置・ctrl の向き選びの窓・建設費の額は、ユーザーが 2026-12-17 に実機で確かめ、「操作方法は問題なし」と言った。[記録](records/2026-12-17_hangar-tool-icon.md)）。
@@ -236,10 +240,11 @@
 - **並べ方**: 本館を真ん中に、ウイングを左右へ好きな数だけ並べる。L 字やコの字にもできる（折れる所の専用の部品は無い。腕の裏が外を向く向きにする）。本館とウイングは升の駐機場の側の端に寄せてあり、道の側が車寄せと歩道になる。
 - **搭乗棟**: 本館の裏やウイングの列から直角に、一直線に突き出して使う（勧める置き方。両側が駐機場になる）。向きは南北と東西の 2 通りで、延ばす向きに並べれば自動でそろう。十字や T 字に枝分かれさせると、枝の先と横切る棟の間が約 7.7m 空く。ウイングの列の端に列の向きのまま付けると、幅（14m と 11m）の違いで段が付く。
 - **向き**: 本館とウイングは、向きの窓（Ctrl）で道の側を選んで置く。自動の向きは隣の駅の側で決まるので、並べるとそろわないことがある。本館が横を向くと、隣に置くウイングが駅に接しなくなって建てられない。
+- **車寄せの端**（`pak256_airport_terminal_end_left`・`_right`。[#1692](https://github.com/128-bit-net/pak256/issues/1692)）: 並びの左右の端に置くと、歩道・車道・植え込みが丸く閉じる。左右は**道の側から建物を見たときの向き**で、建物は無く、値は舗装の升と同じ。向きの番号は本館・ウイングと同じなので、向きの窓（Ctrl）で本館と同じ向きを選ぶ。本体は付属の建物を置くとき隣を見て端の絵を選ばない（端の向きは番号だけで決まる）ので、左と右を別の物にした。
 - **置く順**（ゲームで確かめた。全部が 1 つの駅になる）: ① 大型の駐機場を 1 つ置く。停留所の升は真ん中の 1 升だけで周りはエプロンなので、ターミナルの側の角の 1 升はエプロンを敷かずに空ける → ② 空けた角の升に付属の建物（舗装の升や照明塔。[#1449](https://github.com/128-bit-net/pak256/issues/1449)）を置く → ③ そこから本館とウイングを接する順に並べる → ④ ほかの駐機場は、**先にターミナルの停留所に接する升へ付属の建物を置き、そのあとで停留所を建物に接して置く**（大型の駐機場は、新しい駐機場のターミナルの側の角の升に建物を置いてから、エプロンと駐機場を置く。ターミナルに直接接しない停留所を建物より先に置くと別の停留所になる。2026-12-28、[記録](records/2026-12-28_airport-full-screens.md)） → ⑤ 最後にバス停。空港の駅（`pak256_airport`）は、本館かウイングに接して置けば同じ駅になる。
 - **777 級を建物へ向けて停める**とき、機首が北・西を向く形（南から入る駐機場の北に本館・ウイングがある形）は、機首の先が本館の壁に少し重なって描かれる。建物との間を 1 升空けて舗装の升でつなぐと重ならない（2026-12-28 にゲームで見た。地図を回して南・東向きになると、その舗装で切れる計算で、ゲームでは見ていない）。機首が南・東を向く形は、機首が建物に隠れる（搭乗棟でも。西の駐機場から東を向く形を 2026-12-31 に見た。下の「機首の先の升」）。
 - **道の停留所**: バス停は最後に、建物に接して置くと同じ駅になる。先に置くと、そのバス停に（斜めでも）接する升の建物は、バス停の停留所に入る。
-- 置き場は `objects/airport/terminal/`。表は `draw_terminal.py`、寸法は `terminal_layout.py`、PNG は `blender/render_terminal.py`。モデルは `blender/air_terminal.py`・`air_terminal_wing.py`・`air_terminal_pier.py`、形は `build_term.py`・`term_a.py`・`term_pier.py`・`parts_term.py`・`parts_finish.py`。
+- 置き場は `objects/airport/terminal/`。表は `draw_terminal.py`、寸法は `terminal_layout.py`、PNG は `blender/render_terminal.py`。モデルは `blender/air_terminal.py`・`air_terminal_wing.py`・`air_terminal_pier.py`・`air_terminal_end_left.py`・`air_terminal_end_right.py`、形は `build_term.py`・`term_a.py`・`term_pier.py`・`term_end.py`・`parts_term.py`・`parts_finish.py`。
 
 ## 空港の作り方
 
@@ -261,17 +266,20 @@
 
 ### 飛行船
 
-[#1713](https://github.com/128-bit-net/pak256/issues/1713)。旅客機の出る前の空の旅客で、景観を作るための物。案と値の決め方は [記録](records/2026-12-31_airship.md)。
+[#1713](https://github.com/128-bit-net/pak256/issues/1713)。旅客機の出る前の空の旅客と、2035 年からの滑走路の要らない貨物。景観を作るための物。案と値の決め方は、小型が [記録](records/2026-12-31_airship.md)、大型（[#1715](https://github.com/128-bit-net/pak256/issues/1715)）が [記録](records/2027-01-01_large-airship.md)。
 
 | `name` | 画面の名前（ja / en） | 中身 |
 |---|---|---|
 | `pak256_airship` | 小型の飛行船 / Small Airship | 旅客 20・70km/h・登場 1910 年、引退 1940 年・cost 100000・runningcost 4・weight 8・`length` 16（胴は 28 単位 = 46.2m） |
+| `pak256_airship_large` | 大型の飛行船 / Large Airship | 旅客 70・120km/h・登場 1928 年、引退 1940 年・cost 600000・runningcost 39・weight 30・`length` 16（胴は 40 単位 = 66m） |
+| `pak256_airship_cargo` | 大型の貨物飛行船 / Large Cargo Airship | 家具（コンテナに入る分類）80・80km/h・登場 2035 年（引退なし）・cost 1200000・runningcost 48・weight 40・`length` 16（胴は 40 単位 = 66m） |
 
-- **離着陸**: 空港の駅と格納庫をそのまま使う。OTRP v65 では、予定の画面の「垂直に離着陸する」にチェックを入れると滑走路なしで飛べる（入れずに滑走路の無い乗り場へ出すと動かない）。v64_3_1 以前と本家では滑走路の空港で飛ばす。
-- **停車の位置の補正**: ゴンドラが地面に着くので、回転翼機と同じ `ROTOR_STOP_OFFSET` を入れる。停まるゴンドラは升の中央に来る。代わりに、地上で東向き・南向きの区間の角を曲がる所では、機体が半升ほど跳んで見える。
+- **離着陸**: 空港の駅（貨物はヘリポートの乗り場）と格納庫をそのまま使う。OTRP v65 では、予定の画面の「垂直に離着陸する」にチェックを入れると滑走路なしで飛べる（入れずに滑走路の無い乗り場へ出すと動かない）。v64_3_1 以前と本家では滑走路の空港で飛ばす。
+- **貨物**: 空港の駅は貨物を扱わないので、貨物の飛行船はヘリポートの乗り場どうしで使う（`enables_ware`）。
+- **停車の位置の補正**: 胴の下（ゴンドラ、貨物は荷台の足）が地面に着くので、回転翼機と同じ `ROTOR_STOP_OFFSET` を入れる。停まるゴンドラは升の中央に来る。代わりに、地上で東向き・南向きの区間の角を曲がる所では、機体が半升ほど跳んで見える。大型の 2 種は、斜めの飛行にしか出ない sw・ne の絵には入れない（入れると胴が帯の境で切れる）。
 - **大きさの上限**: 画面で升の中央から横に約 256px を超える絵は、描画の帯の境で切れる（[standards.md](standards.md) の 4 章）。
-- **飛ばせる年**: 1910〜1940 年。1929 年までは下の「草地の発着場」を OTRP v65 で使う。空港の駅と格納庫は 1930 年から（#1646）。
-- **値**: pak128 に飛行船は無いので自分で決めた。`L*`（90 升・κ 1.74）は全期間 約 60%（`tools/lstar.py`）。速さは飛行機の基準の速さより遅いので、運賃は下限。
+- **飛ばせる年**: 小型は 1910〜1940 年、大型は 1928〜1940 年、貨物は 2035 年から。1929 年までは下の「草地の発着場」を OTRP v65 で使う。空港の駅と格納庫は 1930 年から（#1646）。
+- **値**: pak128 に飛行船は無いので自分で決めた。`L*`（90 升・κ 1.74）は、小型が全期間 約 60%（`tools/lstar.py`）。小型の速さは飛行機の基準の速さより遅いので、運賃は下限。大型は客の多い長い路線向けで、`L*` は登場年 39%・引退の前の最大 100%。貨物は全期間 50%（速さが基準より遅く、運賃は下限）。
 
 ### 気球
 
@@ -287,7 +295,7 @@
 
 ### 草地の発着場
 
-[#1716](https://github.com/128-bit-net/pak256/issues/1716)。空港の無い 1900〜1929 年に、気球と小型の飛行船を飛ばすための 3 つ（上の表の `pak256_taxiway_grass`・`pak256_airfield_stop`・`pak256_airfield_hangar`）。草の踏み跡、木の格子の係留の柱と小さい待合、木の骨に布を張った格納庫。形の案と決めたことは [記録](records/2027-01-01_airfield.md)。
+[#1716](https://github.com/128-bit-net/pak256/issues/1716)。空港の無い 1900〜1929 年に、気球と飛行船を飛ばすための 3 つ（上の表の `pak256_taxiway_grass`・`pak256_airfield_stop`・`pak256_airfield_hangar`）。草の踏み跡、木の格子の係留の柱と小さい待合、木の骨に布を張った格納庫。形の案と決めたことは [記録](records/2027-01-01_airfield.md)。
 
 - **1900〜1929 年は OTRP v65 が要る**: 本体は駅と車庫を誘導路の升にしか建てないので、この 3 つで最小の組になる。滑走路は使わず、予定の画面の「垂直に離着陸する」で飛ぶ。
 - **AI は滑走路も敷く**: 本体の AI の旅客会社は、1930 年より前でも滑走路を敷いて草地の発着場で飛ばしうる（コードの読み。ゲームでは未確認。[記録](records/2027-01-01_airfield.md)）。上の「滑走路は使わず」は、人が建てるときの話。
@@ -303,7 +311,7 @@
 
 | `name` | 画面の名前（ja / en） | 中身 |
 |---|---|---|
-| `pak256_heliport_single` | ヘリポートの乗り場 / Heliport Stop | 空港の駅の扱いの建物。向き 2 通り（南北・東西）。旅客・郵便に加えて貨物（大型貨物ドローンの家具。#1169）を受ける（`enables_ware`）。貨物を扱えるのはこの乗り場だけで、空港の停留所では積み下ろしできない。下の「1 タイルの乗り場」 |
+| `pak256_heliport_single` | ヘリポートの乗り場 / Heliport Stop | 空港の駅の扱いの建物。向き 2 通り（南北・東西）。旅客・郵便に加えて貨物（大型貨物ドローンと大型の貨物飛行船の家具。#1169・#1715）を受ける（`enables_ware`）。貨物を扱えるのはこの乗り場だけで、空港の停留所では積み下ろしできない。下の「1 タイルの乗り場」 |
 | `pak256_helicopter` | 旅客ヘリコプター / Passenger Helicopter | 乗客 14・220km/h・登場 1968 年（引退なし）・cost 73000・runningcost 3・weight 5・`length` 8 |
 | `pak256_cargo_drone` | 貨物ドローン / Cargo Drone | 郵便 4・80km/h・登場 2025 年（引退なし）・cost 12000・runningcost 1・weight 1・`length` 5。腕 8 本が箱を 1 つつるす（差し渡し 8.4m = 実物の 2 倍） |
 | `pak256_cargo_drone_heavy` | 大型貨物ドローン / Heavy Cargo Drone | 家具 16・100km/h・登場 2035 年（引退なし）・cost 300000・runningcost 12・power 600・weight 6・`length` 7。回転翼 6 基が 20 フィートのコンテナ 1 つをつかむ（差し渡し 11.1m）。空の絵と、積んだ絵がある。貨物を扱えるのはヘリポートの乗り場だけで、空港の停留所では積み下ろしできない |
@@ -351,11 +359,12 @@
 
 夜の灯り（[#964](https://github.com/128-bit-net/pak256/issues/964)）の置き方と画像は [記録](records/2026-12-23_airport-night-lights.md)。
 
-駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`heliport_single.py`（部品は `heliport_parts.py`）・`air_depot.py`・`air_stop_large.py`・`air_floodlight.py`・`air_paving.py`・`air_tower.py`・`hangar_3x3.py`・`airfield_stop.py`・`airfield_depot.py`（部品は `parts_airfield.py`。地面は `../grass_field.py`）、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
+駅・格納庫・大型の駐機場・3×3 の格納庫の絵は Blender で描く（[#901](https://github.com/128-bit-net/pak256/issues/901)。案は [#885](https://github.com/128-bit-net/pak256/issues/885) の [記録](records/2026-12-22_airport-building-ideas.md) からユーザーが選んだ。2026-12-22。作った経緯と確かめは [記録](records/2026-12-22_airport-building-redraw.md)）。モデルは `objects/airport/blender/` の `air_stop.py`・`air_stop_no_tower.py`（塔を外した呼び出し）・`heliport_single.py`（部品は `heliport_parts.py`）・`air_depot.py`・`air_stop_large.py`・`air_floodlight.py`・`air_paving.py`・`air_tower.py`・`hangar_3x3.py`・`airfield_stop.py`・`airfield_depot.py`（部品は `parts_airfield.py`。地面は `../grass_field.py`）、共有の部品は `parts_airport.py`、描くのは `render_airport.py`（シートの並びもここ）。CI では描かない。
 
 | 物 | 形 | 会社の色1 | 会社の色2 | 上端 |
 |---|---|---|---|---|
 | `pak256_airport` | 跳ね上がる屋根のガラスのロビーと、窓と目地のあるコンクリートの 8 角の管制塔 | 塔の帯・妻の看板 | ひさしの手前の縁 | 13.2m |
+| `pak256_airport_no_tower` | 上と同じロビーで、塔の無い姿。塔の跡は舗装 | 妻の看板 | ひさしの手前の縁 | — |
 | `pak256_heliport_single` | 待合の小屋と吹き流し、照明の柱 | 屋根の縁の帯 | 出入口のひさし | — |
 | `pak256_airport_floodlight` | 上に行くほど細い柱と、2 段の灯の枠の照明塔。駐機場と同じ舗装 | 柱の帯 | — | 21.1m |
 | `pak256_airport_paving` | 駐機場と同じ舗装だけ | — | — | — |

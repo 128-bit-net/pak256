@@ -28,6 +28,7 @@ PORTS = {
     "canal_wharf": dict(
         name="pak256_canal_wharf", level=2, type="stop", layouts=8, front=True,
         note="運河の船着き場。運河の道の上に建てる。運河の両脇の板と待合の小屋",
+        intro_year=1950,
     ),
     "large_berth": dict(
         name="pak256_large_berth", level=5, type="habour", layouts=16, front=False,
@@ -60,6 +61,10 @@ for _k in ("quay_plain", "quay_moor", "quay_crane"):
     PORTS[_k]["intro_year"] = 1900
 PORTS["quay_brick"] = dict(PORTS["quay"], name="pak256_quay_brick", intro_year=1900, retire_year=1950,
                            note="岸壁（れんがの上屋）。水の側の縁石・れんがの上屋・係船柱")
+
+# 運河の船着き場の 1949 年までの古い姿（#1725）。今の物は 1950 年から
+PORTS["canal_wharf_brick"] = dict(PORTS["canal_wharf"], name="pak256_canal_wharf_brick", intro_year=1900, retire_year=1950,
+                                note="運河の船着き場（れんが）。1949 年までの姿: れんがの待合の小屋・鉄の灯籠・木の板")
 
 
 def icon_row(port):

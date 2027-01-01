@@ -7,7 +7,7 @@
 - 変種ごとに `<出力>/<変種>_raw.png`（3 倍の絵）を書く。モデルが `TILES = (cx, cy, nx, ny)` を持てば `<変種>_tiles.png`（タイル番号の絵）も書く。会社の色の面（`common.player_mat`）があれば `<変種>_mask.png` も、灯り（`common.light_mat`）があれば `<変種>_light.png` も、地面の目印（材質の "ground"）があれば `<変種>_ground.png` も書く。
 - 変種の間で、カメラと光以外の物と材質を全部消す（材質は名前で使い回されるので、変種ごとの違いが残らないようにする）。
 - 出力のフォルダは絶対パスで渡す（相対だと Blender の起動したフォルダの下に書く。#670 の試作で C:/out に書いた）。
-- 始めに自分の優先度を下げる（Windows だけ。環境変数 `SHEET_PRIORITY`。priority.py）。
+- 始めに自分の優先度を下げる（Windows だけ。環境変数 `SHEET_PRIORITY`。priority.py）。GPU で描くときは、render.py が `normal` を渡すので下げない（#1750）。
 - 流すのは tools/blender/render.py（Blender の外から呼ぶ）。マシン全体の Blender の枠（16）は、呼ぶ側が見る（render.py）。
 """
 import importlib.util

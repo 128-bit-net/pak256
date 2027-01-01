@@ -432,14 +432,17 @@ class LargeStopTest(unittest.TestCase):
 class HangarLightTest(unittest.TestCase):
     def test_front_windows_glow_without_a_second_layer(self):
         """格納庫の夜の窓は、前の絵の画素を不透明の光る色に置き換える（半透明を重ねると、前を通る機体に透ける。#964）。
-        4 つの向きと雪の全部にあり、後ろの絵（機体の下）と道具の絵には無い。"""
+        4 つの向きと雪の全部にあり、道具の絵には無い。後ろの絵（機体の下）にあるのは、口が手前を向く向き 0・1 の作業灯だけ（#1692）。"""
         depot, wide = picture("air_depot"), picture("hangar_3x3")
         for layout in range(4):
             self.assertEqual(glow_pixels(small.cell_of(depot, 0, layout)), 0)
             for row in (1, 3):
                 self.assertGreater(glow_pixels(small.cell_of(depot, row, layout)), 40, (row, layout))
             cells = lambda top: sum(glow_pixels(small.cell_of(wide, top + y, layout * 3 + x)) for y in range(3) for x in range(3))
-            self.assertEqual(cells(0), 0, layout)
+            if layout < 2:
+                self.assertGreater(cells(0), 0, layout)
+            else:
+                self.assertEqual(cells(0), 0, layout)
             for top in (3, 7):
                 self.assertGreater(cells(top), 200, (top, layout))
         self.assertEqual(glow_pixels(small.cell_of(depot, 2, 0)) + glow_pixels(small.cell_of(wide, 6, 0)), 0)
@@ -452,9 +455,46 @@ class HangarWideTest(unittest.TestCase):
         return {k: yaml.safe_load(read(path_of(k, ".yaml"))) for k in ("hangar_3x3", "hangar_3x3_bay")}
 
     def test_files_are_what_the_script_writes(self):
-        for key, table, size in (("hangar_3x3", large.wide_table, (12, 10)), ("hangar_3x3_bay", large.bay_table, (4, 4))):
+        for key, table, size in (("hangar_3x3", large.wide_table, (12, 13)), ("hangar_3x3_bay", large.bay_table, (4, 5))):
             self.assertEqual(read(path_of(key, ".yaml")), table(), key)
             self.assertEqual(picture(key).size, (size[0] * 256, size[1] * 256), key)
+
+    def test_height_clearance_is_from_the_ground_back_pictures(self):
+        """空ける段数は、後ろの絵の高さ 0 の上端から本体の式で出る値（床の光の高さ 1 の絵を足しても変えない。#1463・#1692）。"""
+        for key, t in self.tables().items():
+            sheet = picture(key)
+            tops = []
+            def walk(v):
+                if isinstance(v, str):
+                    name, row, col = v.split(".")
+                    box = small.cell_of(sheet, int(row), int(col))
+                    ys = [y for y in range(256) if any(box.getpixel((x, y)) != large.CLEAR for x in range(256))]
+                    tops.append(ys[0])
+                else:
+                    for k in v.values():
+                        walk(k)
+            for layout in t["backimage"].values():
+                for y in layout.values():
+                    for x in y.values():
+                        walk(x[0])
+            self.assertEqual(t["height_clearance"], max(0, 128 - min(tops)) // 32, key)
+
+    def test_work_lamps_in_both_mouth_facing_directions(self):
+        """口の中の作業灯（#1692）は、建物と口の升の車庫の両方の後ろの絵にあり、床の光は自分の升の絵の上だけにある。"""
+        with Image.open(path_of("hangar_3x3_bay", ".png")) as im:
+            bay = im.convert("RGBA")
+        with Image.open(path_of("hangar_3x3", ".png")) as im:
+            wide = im.convert("RGBA")
+        for layout in (0, 1):
+            self.assertGreater(glow_pixels(small.cell_of(picture("hangar_3x3_bay"), 0, layout)), 0, layout)
+        for sheet, rows, base in ((bay, (4,), lambda r: 0), (wide, (10, 11, 12), lambda r: r - 10)):
+            a = sheet.getchannel("A")
+            for row in rows:
+                for col in range(sheet.width // 256):
+                    light = a.crop((col * 256, row * 256, (col + 1) * 256, (row + 1) * 256))
+                    under = a.crop((col * 256, base(row) * 256, (col + 1) * 256, (base(row) + 1) * 256))
+                    out = sum(1 for p, q in zip(light.tobytes(), under.tobytes()) if p and not q)
+                    self.assertEqual(out, 0, (row, col))
 
     def test_references_point_at_drawn_cells(self):
         """[向き][y][x] が指すセルは空でなく（空のセルを指すと、その升は建たず穴になる）、指されないセルは空。季節は 2 枚。"""
@@ -655,8 +695,8 @@ class PavementEdgeTest(unittest.TestCase):
         return int((g[:, :128].sum() if left else 0) + (g[:, 128:].sum() if right else 0))
 
     def test_single_tile_buildings(self):
-        sheets = [f"{n}/{n}.png" for n in ("air_floodlight", "air_paving", "air_tower", "air_stop", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_depot")]
-        sheets += ["terminal/air_terminal_wing.png", "terminal/air_terminal_pier.png"]
+        sheets = [f"{n}/{n}.png" for n in ("air_floodlight", "air_paving", "air_tower", "air_stop", "air_stop_no_tower", "air_stop_large", "air_stop_large_busy", "heliport_single", "air_depot")]
+        sheets += ["terminal/air_terminal_wing.png", "terminal/air_terminal_pier.png", "terminal/air_terminal_end_left.png", "terminal/air_terminal_end_right.png"]
         for path in sheets:
             with Image.open(os.path.join(ROOT, "objects", "airport", path)) as im:
                 cols = im.width // 256
