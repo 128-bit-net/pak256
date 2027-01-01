@@ -1,5 +1,5 @@
 """#1716 の確かめ（OTRP v65）。草地の発着場を置いて撮り、客を運ぶかを測る。
-引数: 検証環境 pakのフォルダ ポート 場面（photo・night・pax1900・pax1910・plane）"""
+引数: 検証環境 pakのフォルダ ポート 場面（photo・night・pax1900・pax1910・plane・rot（道具のカーソル・飛行船の 4 向き・地図を回した向き））"""
 import os
 import sys
 import time
@@ -7,7 +7,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 os.environ["PAK256_GAME_EXE"] = "sim-WinGDI64-OTRPv65.exe"
-from game import Game  # noqa: E402
+from game import Game, jump_center  # noqa: E402
 
 env, pak, port, scene = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
 OUT = os.path.join(ROOT, "work", "airfield-shots")
@@ -154,3 +154,29 @@ elif scene == "plane":
         g.settle(8, speed=4)
         shot(g, "plane", 105, 106)
         shot(g, "plane_2", 127, 106)
+elif scene == "rot":
+    with Game(env, "flat_1024_left_3", port, start_year=1910, **opts) as g:
+        h = head(100, 100)
+        run(g, h + PUT)
+        run(g, 'local e = command_x(tool_build_way).work(player_x(0), coord3d(100,130,0), coord3d(103,130,0), "pak256_taxiway_grass"); return "way=" + e')
+        g.wait_built()
+        # 道具のカーソル（航空のメニューは左から道・撤去・格納庫・発着場）
+        for name, x, tile in (("cursor_way", 24, (101, 133)), ("cursor_hangar", 120, (102, 136)), ("cursor_stop", 168, (106, 136))):
+            g.sq("gui.close_all_windows(); gui.click(552, 24); return 1")
+            time.sleep(2)
+            g.sq(f"gui.click({x}, 103); return 1")
+            time.sleep(2)
+            g.sq(f"gui.set_zoom(3); gui.jump(coord3d({tile[0]},{tile[1]},0)); return 1")
+            time.sleep(2)
+            cx, cy = jump_center(3, g.screensize)
+            g.sq(f"gui.click({cx}, {cy}); return 1")
+            time.sleep(2)
+            g.capture(os.path.join(OUT, name + ".png"), keep_mark=True)
+        for i in range(4):   # 飛行船を 4 向きに停める
+            car(g, h, i, (i + 1) % 4, "pak256_airship", 100)
+        g.settle(10, speed=4)
+        for i, (px, py) in enumerate(((4, 6), (16, 7), (28, 6), (40, 7))):
+            shot(g, f"ship_{i}", 100 + px, 100 + py)
+        g.sq("gui.close_all_windows(); gui.click(1511, 24); return 1")   # 地図を 90 度回す
+        time.sleep(2)
+        shot(g, "rot_1", 105, 106)
