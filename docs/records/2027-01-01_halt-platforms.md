@@ -31,6 +31,8 @@ OTRP v64_3_1、右側通行。標準軌と狭軌、東西と南北の 2 本並�
 
 ![1950 年からの屋根の無いホームとの継ぎ目](2027-01-01_halt-platforms-screens/joint-1950.jpg)
 
+![1/2 の表示。1 升と待合の無人駅に列車が停まった所](2027-01-01_halt-platforms-screens/trains-half.jpg)
+
 ![道具の並び・道具の絵・カーソル](2027-01-01_halt-platforms-screens/toolbar.png)
 
 ## 残った点
