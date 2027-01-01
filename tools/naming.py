@@ -1,17 +1,26 @@
 """物の名前の決まりと、古い名前から新しい名前への表（docs/naming.md）。MIT License。
 
-使い方（先に tools/build.py を流す。名前は build/dat と build/dat_infra の dat から読む）:
-    python -X utf8 tools/naming.py            tools/name_renames.tsv を書き直す
+名前は objects/ と infra/ の表（.yaml）と dat から読む（組まなくてよい）。
+
+使い方:
+    python -X utf8 tools/naming.py            tools/name_renames.tsv を書き直す（名前を付け替える前だけ）
     python -X utf8 tools/naming.py --count    種類ごとの数を出す（書かない）
+    python -X utf8 tools/naming.py --check    新しく足した物の名前が決まりに合うかを見る（書かない）
 """
 import argparse
 import collections
-import glob
+import json
 import os
+import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build  # noqa: E402
+import datgen  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TABLE = os.path.join(ROOT, "tools", "name_renames.tsv")
+RELEASED = os.path.join(ROOT, "tools", "released_objects.json")
 PREFIX = "pak256_"
 
 # 名前を変えない種類。本体が名前で探すか（地面・GUI・貨物）、compat.tab の読み替えが効かない（街の車・歩行者・踏切）
@@ -20,6 +29,8 @@ KEEP_KINDS = {"ground", "misc", "cursor", "menu", "symbol", "good", "citycar", "
 SYSTEM = {"track": "rail", "narrowgauge_track": "narrow", "maglev_track": "wide", "monorail_track": "monorail",
           "road": "road", "tram_track": "tram", "power": "power"}
 VEHICLE_SYSTEM = {"water": "ship", "air": "air"}
+# 名前を変えない種類のうち、新しく足す物も頭をそろえる種類
+KEEP_PREFIX = {"citycar": "citycar_", "pedestrian": "pedestrian_", "crossing": "crossing_"}
 WATER_SYSTEMS = ("canal", "river", "port")
 AIR_SYSTEMS = ("airport", "airfield")
 
@@ -47,16 +58,14 @@ OVERRIDES = {
     "airport_no_tower": "airport_stop_no_tower",
     "heliport_single": "airport_heliport",
     "taxiway_grass": "airfield_taxiway",
-    # 同じ物の呼び方をそろえる
+    # 同じ物の呼び方をそろえる（モノレールの車両は下の「次の世代の案がある物」）
     "road_choose": "road_choosesignal",
     "powerline": "power_line",
     "monorail_station": "monorail_train_station",
     "monorail_station_elev": "monorail_train_station_elev",
-    "monorail": "monorail_emu",
     "horse_mail": "road_horse_mail",
     "post_truck": "road_mail_van_1957",
     "post_truck_2": "road_mail_van_1995",
-    "city_tram": "tram_city_car",
     "lowfloor_tram_front": "tram_lowfloor_front",
     "lowfloor_tram_middle": "tram_lowfloor_middle",
     "lowfloor_tram_rear": "tram_lowfloor_rear",
@@ -69,6 +78,13 @@ OVERRIDES = {
     # 世代は登場年（dat の intro_year）
     "tram": "tram_car_1930",
     "tram_1900": "tram_car_1900",
+    "city_tram": "tram_car_1955",
+    # 年代表（docs/vehicle-eras.md の 3 章）に、同じ部品名の次の世代の案がある物も年を付ける
+    "oil_truck": "road_oil_truck_1921",
+    "narrow_diesel_loco": "narrow_diesel_loco_1930",
+    "narrow_railcar": "narrow_railcar_1930",
+    "monorail": "monorail_emu_1930",
+    "monorail_cargo_motor": "monorail_cargo_motor_1930",
     "bus": "road_bus_1947",
     "bus_1930": "road_bus_1920",
     **{f"{g}_truck": f"road_{g}_truck_1947" for g in ("coal", "furniture", "log", "steel", "mail")},
@@ -112,25 +128,31 @@ OVERRIDES = {
 }
 
 
-def read_objects(bases=("build/dat", "build/dat_infra")):
-    """dat の物を {キー: 値} の一覧で返す。"""
-    found = []
-    for base in bases:
-        paths = sorted(glob.glob(os.path.join(ROOT, base, "**", "*.dat"), recursive=True))
-        for path in paths:
+def parse_dat(text):
+    """dat の中身の物を {キー: 値} の一覧で返す。"""
+    found, current = [], {}
+    for line in text.splitlines() + ["---"]:
+        if line.startswith("-"):
+            if current.get("obj"):
+                found.append(current)
             current = {}
-            with open(path, encoding="utf-8-sig", errors="replace") as f:
-                lines = f.read().splitlines()
-            for line in lines + ["---"]:
-                if line.startswith("-"):
-                    if current.get("obj"):
-                        found.append(current)
-                    current = {}
-                elif not line.startswith("#") and "=" in line:
-                    key, value = line.split("=", 1)
-                    current[key.strip().lower()] = value.strip()
-    if not found:
-        sys.exit("[naming] dat が無い（先に tools/build.py を流す）")
+        elif not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            current[key.strip().lower()] = value.strip()
+    return found
+
+
+def read_objects():
+    """objects/ と infra/ の表と dat の物を返す。"""
+    found = []
+    for folder in build.object_dirs() + build.object_dirs(build.INFRA):
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            if name.lower().endswith(".yaml"):
+                found += parse_dat(datgen.yaml_to_dat(path))
+            elif name.lower().endswith(".dat"):
+                with open(path, encoding="utf-8-sig", errors="replace") as f:
+                    found += parse_dat(f.read())
     return found
 
 
@@ -193,11 +215,61 @@ def collisions(objects):
     return out
 
 
+def read_table(path=TABLE):
+    """tools/name_renames.tsv を [(種類, 古い名前, 新しい名前)] で返す。"""
+    with open(path, encoding="utf-8") as f:
+        return [tuple(line.rstrip("\n").split("\t")) for line in f if line.strip() and not line.startswith("#")]
+
+
+def known_names():
+    """決まりを当てない (種類, 名前)。公開した版の物と、表の古い名前・新しい名前。"""
+    with open(RELEASED, encoding="utf-8") as f:
+        known = {tuple(key.split(" ", 1)) for key in json.load(f)["objects"]}
+    for kind, old, new in read_table():
+        known |= {(kind, old), (kind, new)}
+    return known
+
+
+def violations(objects, known):
+    """known に無い（新しく足した）物のうち、決まりに合わない名前を文の一覧で返す。"""
+    out = []
+    for obj in objects:
+        kind, name = obj["obj"].lower(), obj.get("name", "")
+        if not name or (kind, name) in known:
+            continue
+        if kind in KEEP_KINDS:
+            head = KEEP_PREFIX.get(kind)
+            if head and not name.startswith(PREFIX + head):
+                out.append(f"{kind} {name}: 名前は {PREFIX}{head} で始める")
+            continue
+        if not name.startswith(PREFIX):
+            out.append(f"{kind} {name}: 名前は {PREFIX} で始める")
+            continue
+        wanted = new_name(obj)
+        if wanted != name:
+            out.append(f"{kind} {name}: 系統が前に無い（例: {wanted}）")
+        if kind in ("vehicle", "factory"):
+            number = re.search(r"_(\d+)$", name)
+            if number and len(number[1]) < 4:
+                out.append(f"{kind} {name}: 世代は番号でなく登場年で付ける")
+            elif number and number[1] != obj.get("intro_year"):
+                out.append(f"{kind} {name}: 名前の年が intro_year={obj.get('intro_year')} と違う")
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--count", action="store_true", help="数を出すだけで表を書かない")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--count", action="store_true", help="数を出すだけで表を書かない")
+    mode.add_argument("--check", action="store_true", help="新しく足した物の名前を見る")
     args = ap.parse_args(argv)
     objects = read_objects()
+    if args.check:
+        problems = violations(objects, known_names())
+        for p in problems:
+            print("[naming]", p)
+        print(f"[naming] 決まりに合わない名前は {len(problems)} 件（docs/naming.md）")
+        return 1 if problems else 0
     changed = renames(objects)
     total = collections.Counter(kind for kind, _ in {(o["obj"].lower(), o["name"]) for o in objects if o.get("name")})
     moved = collections.Counter(kind for kind, _, _ in changed)
@@ -212,6 +284,8 @@ def main(argv=None):
         if PREFIX + old not in names:
             print("表の行に当たる物が無い:", old)
     if not args.count:
+        if not changed:
+            sys.exit("[naming] 付け替える物が無い（付け替えた後は表を書き直さない）")
         with open(TABLE, "w", encoding="utf-8", newline="\n") as f:
             f.write("# 種類\t古い名前\t新しい名前（tools/naming.py が書く。手で直さない）\n")
             f.writelines(f"{kind}\t{old}\t{new}\n" for kind, old, new in changed)

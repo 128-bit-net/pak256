@@ -55,6 +55,7 @@ AGENTS.md・CLAUDE.md  クラウドの Claude Code などへの入口（下の�
 | `objects/signal/` | 信号（線路は色灯式と腕木式の 5 種ずつと選択の終わりの標識、路面電車は閉塞信号、モノレール・狭軌・広軌は色灯式の 5 種と標識。狭軌は `narrow_signal/`、広軌は `wide_signal/`。狭軌・広軌の腕木式は `narrow_semaphore/`・`wide_semaphore/`。道路の信号機と標識は `road_sign/`）。[signals.md](signals.md) | #73・#482・#500・#1278 |
 | `objects/pedestrian/` | 歩行者（`walkers/`。男性・女性・子ども）。[pedestrians.md](pedestrians.md) | #172 |
 
+- 物の名前（dat の `name`）は [naming.md](naming.md) の決まりで付ける。
 - 物のフォルダ 1 つが、[CREDITS.md](../CREDITS.md) の「物（フォルダ）」の 1 行に当たる。作者が違う物は、別のフォルダにする。
 - 種類が足りなくなったら、`objects/` の下に足し、この表に書く。
 - 道路・線路などのインフラは `objects/` に置かず、`infra/` に置く（下の「自前のインフラ」）。例外は、道路の停留所・線路の駅・港（`objects/station/`。#44・#46・#73・#94・#154）と信号（`objects/signal/`。#73・#482）、飛行機の滑走路・誘導路・駅・格納庫（`objects/airport/`。同梱していた AMI の 256 版に無かったので pak256 で作った。[#155](https://github.com/128-bit-net/pak256/issues/155)、起票をユーザーが承認）。pak256 の物として持つ（2026-11-26、ユーザー。[stations.md](stations.md)・[signals.md](signals.md)）。道路の車庫は #64 で AMI の物に置き換え、#335 で `infra/road/` の自前の物にした。川（`objects/river/`。#158）は地図の地形の一部なので `objects/` に置く。
@@ -172,6 +173,7 @@ makeobj の `pak256`・`pak512` などの数字は、PNG を何 px のマスで�
 | `ci/bpy_blender.py`・`test_bpy_blender.py` | PyPI の bpy を `blender` の実行ファイルのふりで動かす入口（`render.py` が呼ぶ引数を読んで、スクリプトを bpy の中で流す）と、その引数の読み方の検査（bpy は使わない。#781） |
 | `test_balance_run.py` | `vehicle_check/balance_run.py` の読み取り（月の集め方・列の順）と、保存データの年代設定の書き換え、`convoy_stats.py` の読む順の検査。ゲームは起動しない |
 | `test_production.py` | `vehicle_check/production.py`（道具が産業を建てるときに渡す月の生産量の換算。[balance.md](balance.md) の 3 章）の検査。ゲームは起動しない |
+| `naming.py`・`name_renames.tsv`・`test_naming.py` | 物の名前の決まり（[naming.md](naming.md)）の道具と付け替えの表（古い名前 → 新しい名前）、新しく足した物の名前が決まりに合うかの検査（PyYAML が要る） |
 | `test_datgen.py` | `datgen.py` の検査。全部の検査は `python -X utf8 tools/run_tests.py`（手元で流す範囲は下の「手元で流すテスト」） |
 | `test_cityrules.py` | `cityrules.tab` の街の規則が、狙った盤面で当てはまる・当てはまらないことの検査（[buildings.md](buildings.md)） |
 | `test_citycars.py` | 街の車の表と絵の検査（表がスクリプトの出力と同じか・決めた大きさ（1930 年の 3 台は手本の 2 倍）・年代ごとの組・8 方向の位置（外へ 2px・内へ 3px まで）・8 方向の絵が互いに違うこと・特別な色・訳。[vehicles.md](vehicles.md) の「街の車」。Pillow・PyYAML が要る） |
@@ -861,6 +863,8 @@ python -X utf8 tools/demo_citycar.py --write   # demo.sve の 2 つの値だけ�
 - 2 つの値の一致は、CI の `build` ジョブがこの道具を引数なしで流して検査する。
 
 ### 物を消す・名前を変えるとき
+
+新しく足す物の名前の付け方は [naming.md](naming.md)（`tools/test_naming.py` が確かめる）。
 
 CI が `tools/check_demo.py` を流し、`demo.sve` が使う `pak256_`・`ami_` の名前が組んだ pak に無ければ失敗する。失敗したら、`demo.sve` を作り直す。名前を変えない中身の変更（大きさ・way の種類など）と、`pak256_`・`ami_` で始まらない名前（貨物・地面など）は、この検査で分からない。
 
