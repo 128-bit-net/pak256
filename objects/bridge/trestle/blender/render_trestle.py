@@ -337,13 +337,11 @@ def steel_art(work, name, snow):
     return result, white_mask
 
 
-def read(path):
-    return np.array(Image.open(path).convert("RGB"))
-
-
 def assemble(key, work):
     """仮の橋のシートと部品のマスクから、新しい橋のシートを組んで返す。"""
-    out = refloor(key, read(source_sheet(key, work)), *(read(mask_sheet(key, work, part)) for part in MASKS))
+    sheet = np.array(Image.open(source_sheet(key, work)).convert("RGB"))
+    player, deck = (np.array(Image.open(mask_sheet(key, work, part)).convert("RGB")) for part in MASKS)
+    out = refloor(key, sheet, player, deck)
     for i, ax in enumerate(AXES):
         for row, col, name, snow in ((0, 2 + i, "under", ""), (8, 2 + i, "under", "_snow"),
                                      (2, i, "pier", ""), (SNOW_PIER_ROW, i, "pier", "_snow")):
