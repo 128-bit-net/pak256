@@ -42,6 +42,17 @@ class RunTestsTest(unittest.TestCase):
             code, out = self.run_on(files)
             self.assertEqual(code, 1, out)
 
+    def test_slow_file_missing_from_the_table_is_pointed_out_on_ci(self):
+        # 表に無い物は 1 秒と数えるので、重い物が載っていないと組が偏る（#1762）。落とさずに注意だけを出す
+        for unlisted, env, listed, expected in ((0, {"GITHUB_ACTIONS": "true"}, {}, True), (0, {"GITHUB_ACTIONS": ""}, {}, False),
+                                                (600, {"GITHUB_ACTIONS": "true"}, {}, False),
+                                                (0, {"GITHUB_ACTIONS": "true"}, {"test_one.py": 40}, False)):
+            with self.subTest(unlisted=unlisted, env=env, listed=listed), mock.patch.dict(os.environ, env), \
+                    mock.patch.object(run_tests, "UNLISTED", unlisted), mock.patch.dict(run_tests.WEIGHTS, listed):
+                code, out = self.run_on({"test_one.py": ONE})
+                self.assertEqual(code, 0, out)
+                self.assertEqual("::warning::[run_tests] WEIGHTS に無い重い検査: test_one.py" in out, expected, out)
+
     def test_docs_selection(self):
         files = {"test_reads.py": "import helper\n" + ONE, "helper.py": "P = ('docs', 'a.txt')\n",
                  "test_plain.py": '"""docs/layout.md を見る、は説明文。"""\n' + ONE}

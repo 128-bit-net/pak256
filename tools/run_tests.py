@@ -16,6 +16,7 @@
   落ちる。中身が同じに戻ると git の差分には出ない。#1672）。書く先は一時フォルダにする。
 - 並べる数は --jobs（既定は CPU の数）。出力はファイルごとに、終わってから出す。
 - 最後の行に、流した検査の数と飛ばした数の合計を出す。検査が 0 件のファイル・失敗・時間切れ・文書の拾い漏れ・追跡しているファイルへの書き込みがあれば終了コード 1。
+- CI では、秒の表（WEIGHTS）に無いのに UNLISTED 秒以上掛かったファイルがあると、注意を 1 行出す（失敗にはしない）。
 """
 import argparse
 import ast
@@ -34,17 +35,19 @@ ROOT = os.path.dirname(HERE)
 TIMEOUT = 600  # 1 ファイルの上限の秒
 TRACE_DIR = os.path.join(HERE, "ci", "doc_trace")  # 開いた .md と書いたファイルを記録する sitecustomize の置き場
 # 時間の掛かるファイルのおよその秒（CI の 4 並列のログの値）。先に流す順と、--shard の組の分け方に使う
-# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2026-12-31、#1633 で 6 回の中央値に測り直した）
-WEIGHTS = {"test_stations.py": 218, "test_ami_way.py": 203, "test_vehicle_road.py": 144,
-           "test_redraw_select.py": 108, "test_trestle.py": 84, "test_air_large.py": 81, "test_greys.py": 71,
-           "test_scenery.py": 68, "test_special_colors.py": 63, "test_signals.py": 60, "test_air.py": 59,
-           "test_tool_art.py": 54, "test_dat_cells.py": 53, "test_way_surface.py": 53,
-           "test_vehicle_art.py": 48, "test_gui.py": 42, "test_industry.py": 41, "test_headquarters.py": 39,
-           "test_station_cursors.py": 38, "test_way_icons.py": 30, "test_deck_art.py": 30,
-           "test_pavement.py": 29, "test_blender_art.py": 29, "test_vehicle_rail.py": 27,
-           "test_vehicle_ship.py": 27, "test_bridge_wall.py": 24, "test_rail_art.py": 22, "test_cells.py": 17,
-           "test_trees.py": 16, "test_vehicle_shot.py": 15, "test_redraw_check.py": 15, "test_frames.py": 15,
-           "test_ground.py": 14, "test_game.py": 14, "test_large_buildings.py": 13, "test_checkmap.py": 13}
+# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2027-01-01、#1762 で 10 回の中央値に測り直した）
+WEIGHTS = {"test_ami_way.py": 185, "test_stations.py": 177, "test_vehicle_road.py": 152,
+           "test_redraw_select.py": 121, "test_greys.py": 88, "test_air_large.py": 80, "test_signals.py": 74,
+           "test_dat_cells.py": 64, "test_special_colors.py": 55, "test_way_surface.py": 52, "test_air.py": 49,
+           "test_playercolor.py": 45, "test_checkmap.py": 44, "test_tool_art.py": 44,
+           "test_station_cursors.py": 41, "test_industry.py": 40, "test_vehicle_art.py": 40, "test_gui.py": 38,
+           "test_scenery.py": 38, "test_vehicle_ship.py": 34, "test_blender_art.py": 33,
+           "test_headquarters.py": 33, "test_way_icons.py": 31, "test_trestle.py": 29, "test_deck_art.py": 27,
+           "test_vehicle_rail.py": 27, "test_pavement.py": 25, "test_bridge_wall.py": 21, "test_cells.py": 19,
+           "test_crossing_art.py": 16, "test_ground.py": 16, "test_rail_art.py": 16,
+           "test_left_traffic.py": 15, "test_vehicle_shot.py": 15, "test_redraw_check.py": 14,
+           "test_trees.py": 14, "test_cost_sim.py": 13, "test_frames.py": 12, "test_game.py": 12}
+UNLISTED = 30  # WEIGHTS に無いのにこの秒以上掛かったファイルは、CI のログに注意を出す（1 秒と数えるので、3 組の長さが偏る。#1762）
 WROTE = "追跡しているファイルに書いた。並べて流す別の検査が書きかけを読むので、一時フォルダに書く"
 RAN_RE = re.compile(r"^Ran (\d+) tests? in ", re.M)
 SKIP_RE = re.compile(r"^(?:OK|FAILED) \(.*?skipped=(\d+)", re.M)
@@ -157,13 +160,15 @@ def main(argv=None, folder=HERE):
     if args.docs:
         names = [n for n in names if reads_docs(n, folder)]
     names = shard(names, *args.shard)
-    total, skipped, failed = 0, 0, []
+    total, skipped, failed, unlisted = 0, 0, [], []
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         for future in as_completed([pool.submit(run_module, n, folder) for n in names]):
             name, ok, count, skip, seconds, out, docs, writes = future.result()
             total += count
             skipped += skip
             print(f"[run_tests] {name}: {'ok' if ok else '失敗'} {count} 件（飛ばした {skip}） {seconds:.1f} 秒", flush=True)
+            if seconds >= UNLISTED and name not in WEIGHTS:
+                unlisted.append(f"{name} {seconds:.0f} 秒")
             if not ok:
                 failed.append(name)
                 print(out, flush=True)
@@ -176,6 +181,8 @@ def main(argv=None, folder=HERE):
                 failed.append(name)
     part = "" if args.shard == (1, 1) else f"組 {args.shard[0]}/{args.shard[1]}: "
     print(f"[run_tests] {part}{len(names)} ファイル、{total} 件（飛ばした {skipped}）、{args.jobs} 並列、{time.monotonic() - start:.1f} 秒")
+    if unlisted and os.environ.get("GITHUB_ACTIONS"):   # 表は CI の秒。手元の秒は混み具合で変わるので出さない
+        print(f"::warning::[run_tests] WEIGHTS に無い重い検査: {', '.join(sorted(unlisted))}。tools/run_tests.py の WEIGHTS に載せる")
     if failed or not names:
         print(f"[run_tests] 失敗: {', '.join(sorted(set(failed))) or '検査のファイルが無い'}")
         return 1
