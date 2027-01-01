@@ -150,6 +150,7 @@ def build(variant): ...   # その変種の物を作る
 - 小さい窓の街の建物は、部品を作った後に範囲で切って内側だけを灯りの材質にする（`town_buildings/blender/parts.py` の `light_inside`・`light_window`、`parts_house.py` の `lit_glass`・`lit_step`）。形と昼の見た目は変わらない。
 - 動く部品は、建物なら back を 1 コマにして、動く所のコマを front に描く（`render_buildings.save_lit`）。本体は back の無いコマを 1 コマ目で代える（`descriptor/building_desc.h` の `get_background`）。表は `animation_time` と、`frontimage` のコマ（`draw_buildings.py` の `anim`）。
 - 産業（複数のタイル）は、敷地の全体の絵に `lights.apply` をかけてから、タイルごとのセルに切る（`objects/industry/blender/lit.py`。灯りがタイルの境で切れない）。描くスクリプトは `lit.render_seasons` を呼び、表は `industry_art` の `lit=True`。
+- 車両の細かい窓は、角の画素が 1 つ欠けると `tools/test_vehicle_rail.py` の検査が落ちる（灯る窓が四角にならない）。窓の幅・間隔・ずらしを小さく変えて直す（広軌の二階建て客車は幅 1.29・間隔 1.896・ずらし 0.036m。暗い窓の箱の面取りは外す。2027-01-02、[#1771](https://github.com/128-bit-net/pak256/issues/1771)）。
 - 灯りと動く部品は重ねない（重なると `save_lit` が止まる）。
 - 複数のタイルの物（炭鉱・本社・家具店。[#1018](https://github.com/128-bit-net/pak256/issues/1018)）は `tools/blender/motion.py` で組む。モデルは、コマ 0（今の名前）・動く部品の無い `<変種>_base`・`<変種>_p<コマ>` を持つ。動く所は back を `_base` の画素にし、全部のコマ（0 も）を front に描く。旗や車輪の輻は輪郭の外へ動くので、back に残すと前のコマの画素が消えないため。表は、動くタイルだけに front のコマを 4 つ書く（`draw_industry.py`・`draw_wood_chain.py`・`draw_headquarters.py` の `anim`）。
   - 本体は建物をタイルごとに別の物として持ち、コマの始まりもタイルごとに違う。1 つの部品を 2 つのタイルにまたがせない（本社の旗の布は 1 タイルに収める）。並ぶ旗は、どの向き・コマでも布の間が 2px 以上空く長さにする（空かないと 1 本の帯に見える。`tools/test_headquarters.py` が数える）。

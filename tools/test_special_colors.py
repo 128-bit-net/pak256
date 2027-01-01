@@ -406,6 +406,10 @@ ALLOWED = {
     "objects/vehicle/rail/mail_van/mail_van.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0x8E6F04, 0xA18605, 0xB49D07, 0xC6B408),  # 裾の帯の会社の色1（段 3〜6）と車体の会社の色2（補助色。段 1〜4。決まりより 1 段下。#819・#1012）
     "objects/vehicle/wide/railcar_2/railcar_2.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#816）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/wide/passenger_coach/passenger_coach.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）と、夜の窓（#963）
+    "objects/vehicle/wide/diesel_loco_1995/diesel_loco_1995.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色と、夜の前照灯・尾灯（#1771）
+    "objects/vehicle/wide/double_deck_coach/double_deck_coach.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色と、夜の窓（#1771）
+    "objects/vehicle/wide/double_stack_wagon/double_stack_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 会社の色1（#1771）
+    "objects/vehicle/wide/hopper_wagon/hopper_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 会社の色1（#1771）
     "objects/vehicle/air/airliner/airliner.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
     "objects/vehicle/air/airliner_dc3/airliner_dc3.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
     "objects/vehicle/air/airliner_constellation/airliner_constellation.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 尾翼と細い帯の会社の色1（尾翼の線・前縁は 1 段下。#822）、夜の窓・灯（#963）
