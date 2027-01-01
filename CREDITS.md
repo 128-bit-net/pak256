@@ -151,6 +151,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/wide/diesel_loco`（広軌のディーゼル機関車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/diesel_loco_2`（広軌のディーゼル機関車 2 形。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/diesel_loco_1995`（広軌のディーゼル機関車 3 形。絵は Blender で、`blender/` は MIT。値は pak256 の広軌の前の世代との比と損益分岐の乗車率で決めた（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
+| `objects/vehicle/wide/hydrogen_loco`（広軌の水素の機関車。絵は Blender で、`blender/` は MIT。値は pak256 の広軌の前の世代との比と損益分岐の乗車率で決めた（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/double_deck_coach`（広軌の二階建て客車。絵は Blender で、`blender/` は MIT。値は pak256 の広軌の前の世代との比と損益分岐の乗車率で決めた（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/double_stack_wagon`（広軌の二段積み貨車。絵は Blender で、`blender/` は MIT。値は pak256 の広軌の前の世代との比と損益分岐の乗車率で決めた（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/hopper_wagon`（広軌の大型ホッパ貨車。絵は Blender で、`blender/` は MIT。値は pak256 の広軌の前の世代との比と損益分岐の乗車率で決めた（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |

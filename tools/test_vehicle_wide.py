@@ -20,7 +20,7 @@ WIDE_DIR = os.path.join(VEHICLE_DIR, "wide")
 
 
 # 標準軌に対応する車両が無い物（#1771 の 1980 年より後の 4 両）
-MODERN = ("pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon", "pak256_wide_diesel_loco_1995", "pak256_wide_double_deck_coach")
+MODERN = ("pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon", "pak256_wide_diesel_loco_1995", "pak256_wide_double_deck_coach", "pak256_wide_hydrogen_loco")
 
 class TestWideVehicles(RailChecks):
     """広軌の車両（ディーゼル機関車・気動車・貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
@@ -164,7 +164,7 @@ class TestWideVehicles(RailChecks):
         # 気動車 2 形は 1985 年に引退（現役の間の最大 L* 95%。1988 年に 100% 超の前。#733）
         self.assertEqual(wide["pak256_wide_railcar_2"]["retire_year"], 1985)
         # 機関車 2 形・客車・混載貨車は、後継（#1771）の登場年 + 8 で引退
-        for old, new in (("diesel_loco_2", "diesel_loco_1995"), ("passenger_coach", "double_deck_coach"), ("mixed_wagon", "double_stack_wagon")):
+        for old, new in (("diesel_loco_2", "diesel_loco_1995"), ("passenger_coach", "double_deck_coach"), ("mixed_wagon", "double_stack_wagon"), ("diesel_loco_1995", "hydrogen_loco")):
             self.assertEqual(wide[f"pak256_wide_{old}"]["retire_year"], wide[f"pak256_wide_{new}"]["intro_year"] + 8, old)
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:
