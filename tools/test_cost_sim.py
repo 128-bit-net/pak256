@@ -44,10 +44,21 @@ class TestData(unittest.TestCase):
         for c in lstar.consists(vehicles):
             for car in c.cars or (None,):
                 names = [c.head] + ([car] if car else []) + [n for n, _ in c.extra]
-                retire = vehicles[c.head].get("retire_year")
-                if retire is None or retire > max(vehicles[n]["intro_year"] for n in names):
+                retire = min(vehicles[n].get("retire_year", 9999) for n in names)
+                if retire > max(vehicles[n]["intro_year"] for n in names):
                     want.add("+".join(names))
         self.assertEqual({t["id"] for t in cost_sim.build_data()["templates"]}, want)
+
+    def test_retire_of_a_later_car_counts(self):
+        """後ろの車両が先頭より先に引退する編成は、その年が引退年（#1794）。"""
+        vehicles, names = lstar.load_vehicles(), cost_sim.vehicle_list.load_names()
+        vehicles["pak256_diesel_loco"]["retire_year"] = 2030
+        vehicles["pak256_coal_wagon"]["retire_year"] = 1975
+        (t,) = [t for t in cost_sim.templates(vehicles, names) if t["id"] == "pak256_diesel_loco+pak256_coal_wagon"]
+        self.assertEqual(t["retire"], 1975)
+        del vehicles["pak256_diesel_loco"]["retire_year"]
+        (t,) = [t for t in cost_sim.templates(vehicles, names) if t["id"] == "pak256_diesel_loco+pak256_coal_wagon"]
+        self.assertEqual(t["retire"], 1975)
 
     def test_air_target_is_written_on_the_balance_page(self):
         with open(os.path.join(ROOT, "site", "spec", "balance.md"), encoding="utf-8") as f:
