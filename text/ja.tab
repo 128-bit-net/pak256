@@ -1261,6 +1261,16 @@ pak256_lowfloor_tram_middle
 低床の路面電車（中の車体）
 pak256_lowfloor_tram_rear
 低床の路面電車（後ろの車体）
+pak256_tram_car_1982_front
+高床の連結車（前の車体）
+pak256_tram_car_1982_rear
+高床の連結車（後ろの車体）
+pak256_tram_battery_front
+電池の路面電車（前の車体）
+pak256_tram_battery_middle
+電池の路面電車（中の車体）
+pak256_tram_battery_rear
+電池の路面電車（後ろの車体）
 pak256_ferry
 旅客船
 pak256_large_ferry

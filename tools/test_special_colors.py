@@ -374,6 +374,11 @@ ALLOWED = {
     "objects/vehicle/tram/lowfloor_tram_front/lowfloor_tram_front.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 低床の路面電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/lowfloor_tram_middle/lowfloor_tram_middle.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 低床の路面電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/lowfloor_tram_rear/lowfloor_tram_rear.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 低床の路面電車の会社の色（#1089）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/tram/tram_car_1982_rear/tram_car_1982_rear.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 高床の連結車の会社の色（#1807）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/tram/tram_car_1982_front/tram_car_1982_front.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 高床の連結車の会社の色（#1807）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/tram/tram_battery_rear/tram_battery_rear.png": (0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xFF211D),  # 電池の路面電車の会社の色（#1807）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/tram/tram_battery_middle/tram_battery_middle.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 電池の路面電車の会社の色（#1807）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/tram/tram_battery_front/tram_battery_front.png": (0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9),  # 電池の路面電車の会社の色（#1807）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/railcar/railcar.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸は下の段。#815）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/railcar_trailer/railcar_trailer.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）と、夜の窓（#963）
     "objects/vehicle/rail/passenger_coach/passenger_coach.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）と、夜の窓（#963）

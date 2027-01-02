@@ -300,13 +300,20 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_lowfloor_tram_front` | 低床の路面電車（前の車体） / Low-floor Tram (Front Section) | `Passagiere` | 8.25m・2.2m・3.54m | 5 | 60 | 80 | 220 | 100 | 8 | 757000 | 48 | 1995 |
 | `pak256_lowfloor_tram_middle` | 低床の路面電車（中の車体） / Low-floor Tram (Middle Section) | `Passagiere` | 4.95m・2.2m・3.54m | 3 | 32 | 80 | 220 | 100 | 6 | 757000 | 40 | 1995 |
 | `pak256_lowfloor_tram_rear` | 低床の路面電車（後ろの車体） / Low-floor Tram (Rear Section) | `Passagiere` | 8.25m・2.2m・3.54m | 5 | 60 | 80 | 220 | 100 | 8 | 757000 | 48 | 1995 |
+| `pak256_tram_car_1982_front` | 高床の連結車（前の車体） / Articulated Tram (Front Section) | `Passagiere` | 9.9m・2.2m・4.06m | 6 | 60 | 80 | 192 | 100 | 15 | 1642000 | 50 | 1982 |
+| `pak256_tram_car_1982_rear` | 高床の連結車（後ろの車体） / Articulated Tram (Rear Section) | `Passagiere` | 9.9m・2.2m・4.06m | 6 | 60 | 80 | 192 | 100 | 15 | 1642000 | 50 | 1982 |
+| `pak256_tram_battery_front` | 電池の路面電車（前の車体） / Battery Tram (Front Section) | `Passagiere` | 6.6m・2.2m・3.6m | 4 | 46 | 80 | 195 | 100 | 5 | 1196000 | 49 | 2030 |
+| `pak256_tram_battery_middle` | 電池の路面電車（中の車体） / Battery Tram (Middle Section) | `Passagiere` | 9.9m・2.2m・3.6m | 6 | 70 | 80 | 195 | 100 | 6 | 1196000 | 48 | 2030 |
+| `pak256_tram_battery_rear` | 電池の路面電車（後ろの車体） / Battery Tram (Rear Section) | `Passagiere` | 6.6m・2.2m・3.6m | 4 | 46 | 80 | 195 | 100 | 5 | 1196000 | 49 | 2030 |
 
 - 値の手本は上の「値の手本」。
-- **架線**: `engine_type` は `electric`。電化した路面軌道の架線（`pak256_tram_catenary`。`waytype=tram_track`。[#189](https://github.com/128-bit-net/pak256/issues/189)）を張った軌道だけを走る。橋・トンネル・高架の架線は無い。架線のツールバーの置き場所は [config.md](config.md)。集電装置の高さは `draw_tram.py` の `WIRE_PX`（`infra/tram/dims.json` の `catenary.wire_z` 6.0m の 36px。[#334](https://github.com/128-bit-net/pak256/issues/334)。同梱していた AMI の架線は約 48px で、[#335](https://github.com/128-bit-net/pak256/issues/335) で自前の架線に替えるまでは舟が線に届かなかった）。架線の無い所の動きは [記録](records/2026-11-27_ami189.md)。
+- **高床の連結車**（`pak256_tram_car_1982_front`・`rear`。[#1807](https://github.com/128-bit-net/pak256/issues/1807)）: 前 → 後ろの順にだけつながる 2 車体（`length` 6 + 6 = 12 で、1 タイルの停留所に収まる）。床が高く台車が見え、屋根に抵抗器の箱、後ろの車体に菱形のパンタグラフ。市電の後継で、市電は 1990 年（後継の登場 1982 + 8）に引退する。値は pak128 の `T_108A`（1982。72 人・80km/h）の値を車体ごとに写し、定員だけ 9.9m の車体に合わせて 60 にした（低床の車体と同じ数え方）。収支の指標 `L*` は登場で 16%、現役の間の最大 34%。曲がりで 1 本の直線のままになる 1 車体の案は選ばなかった。
+- **電池の路面電車**（`pak256_tram_battery_front`・`middle`・`rear`。#1807）: 架線の要らない 3 車体（`length` 4 + 6 + 4 = 14）。`engine_type` は `battery` で、架線の無い軌道も走る。低床車と並べる物（低床車は引退させない）。値は低床の 3 車体に、電気バス（2030）が低床バス（1998）から変わった割合を当てた合計（定員 162・重さ 16t・値段 3,588,000・走行費 146・出力 585）を車体に分けた。定員と重さは車体の長さ（4・6・4）に合わせて 46・70・46 と 5・6・5、値段・出力・走行費は 1 車体ずつ同じ値。`gear` は 100 のまま（電気バスの 2 倍は手本の車両の癖）、速さは路面軌道の上限 80。`L*` は登場の 2030 年に 36% で、路面電車の帯（9〜22%）の上（同じ年の低床車の最大と同じ）。
+- **架線**: `pak256_tram_battery_*` を除く車両は `engine_type` が `electric`。電化した路面軌道の架線（`pak256_tram_catenary`。`waytype=tram_track`。[#189](https://github.com/128-bit-net/pak256/issues/189)）を張った軌道だけを走る。橋・トンネル・高架の架線は無い。架線のツールバーの置き場所は [config.md](config.md)。集電装置の高さは `draw_tram.py` の `WIRE_PX`（`infra/tram/dims.json` の `catenary.wire_z` 6.0m の 36px。[#334](https://github.com/128-bit-net/pak256/issues/334)。同梱していた AMI の架線は約 48px で、[#335](https://github.com/128-bit-net/pak256/issues/335) で自前の架線に替えるまでは舟が線に届かなかった）。架線の無い所の動きは [記録](records/2026-11-27_ami189.md)。
 - **#189 より前の保存データ**（v0.5.0 で確かめた）: 読めるが、架線の無い軌道の上の路面電車はその場で止まり「運行できる経路がありません」と出る。軌道と車庫の前に架線を張ると、車庫に戻さなくても走り出す。
 - **大きさ**: 画面で長さ 79px・幅 22px・高さ 23px（目標 82・22・25）。軌道の中心に描く（`footprint(centered=True)`）。
-- **連結**: `constraint` は、単独か路面電車どうしだけ（`none` と `pak256_tram`。`pak256_tram_1900` は自分どうしだけ）。本体は線路の車庫でも路面電車を扱うが、気動車とはつながない。
-- 煙は書かない。`pak256_tram_1900` は 1900〜1935 年（後継 `pak256_tram` の登場 1930 + 5。#1407）。`pak256_tram` に引退年 1963（後継 `pak256_city_tram` の登場 1955 + 8。#679）。発車の音は [sound.md](sound.md)。郵便・貨物の路面電車は無い。曲がりと坂の見え方はサイトの「線路の車両」。
+- **連結**: 連結車・低床車・電池の電車は、決まった並びの車体だけがつながる。ほかの `constraint` は、単独か路面電車どうしだけ（`none` と `pak256_tram`。`pak256_tram_1900` は自分どうしだけ）。本体は線路の車庫でも路面電車を扱うが、気動車とはつながない。
+- 煙は書かない。`pak256_tram_1900` は 1900〜1935 年（後継 `pak256_tram` の登場 1930 + 5。#1407）。`pak256_tram` に引退年 1963（後継 `pak256_city_tram` の登場 1955 + 8。#679）、`pak256_city_tram` に引退年 1990（後継の高床の連結車の登場 1982 + 8。#1807）。発車の音は [sound.md](sound.md)。郵便・貨物の路面電車は無い。曲がりと坂の見え方はサイトの「線路の車両」。
 
 ## 飛行機
 
