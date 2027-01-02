@@ -49,8 +49,11 @@
 | 線路（`track`） | `super_express_emu_lead`・`super_express_emu_middle`・`super_express_emu_tail`（#1522） | 2000 | なし | — |
 | 線路（`track`） | `passenger_coach` | 1900 | 1961 | `passenger_coach_2` |
 | 線路（`track`） | `passenger_coach_2` | 1951 | なし | — |
-| 線路（`track`） | `mail_van`・`coal_wagon`・`log_wagon`・`steel_wagon`（#1185）・`mixed_wagon`（#1406 で 1900 年） | 1900 | なし | — |
-| 線路（`track`） | `oil_wagon`（#1407 で 1921 年。石油の産業の登場年） | 1921 | なし | — |
+| 線路（`track`） | `mail_van`・`log_wagon`・`steel_wagon`（#1185） | 1900 | なし | — |
+| 線路（`track`） | `coal_wagon` | 1900 | 1988 | `rail_hopper_wagon` |
+| 線路（`track`） | `mixed_wagon`（#1406 で 1900 年） | 1900 | 1993 | `rail_container_wagon` |
+| 線路（`track`） | `oil_wagon`（#1407 で 1921 年。石油の産業の登場年） | 1921 | 1988 | `rail_oil_wagon_1980` |
+| 線路（`track`） | `rail_hopper_wagon`・`rail_oil_wagon_1980`・`rail_container_wagon` | 1980・1980・1985 | なし | — |
 | 道路（`road`） | `horse_omnibus`（#1410。乗合馬車） | 1900 | 1920 | `bus_1930`（1920。#1446） |
 | 道路（`road`） | `horse_wagon`（#1410。荷馬車） | 1900 | 1925 | `coal_truck_1930`（1920。#1446） |
 | 道路（`road`） | `horse_log_wagon`・`horse_steel_wagon`（#1456） | 1900 | 1925 | `log_truck_1930`・`steel_truck_1930`（1920） |
@@ -212,13 +215,13 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 高速の電車（160km/h） | `express_emu_lead` 1990–、`express_emu_middle` 1990–、`express_emu_tail` 1990– | — | — | — |
 | 超高速の電車（240km/h） | `super_express_emu_lead` 2000–、`super_express_emu_middle` 2000–、`super_express_emu_tail` 2000– | — | — | — |
 | 郵便車 | `mail_van` 1900– | — | — | — |
-| 混載・コンテナ | `mixed_wagon` 1900–（→1993） | **コンテナ貨車 1985–** | — | — |
-| 石炭・鉄鉱石 | `coal_wagon` 1900–（→1988） | **大型ホッパ 1980–** | — | — |
-| 原油・ガソリン | `oil_wagon` 1921–（→1988） | **大型タンク 1980–** | — | — |
+| 混載・コンテナ | `mixed_wagon` 1900–1993 | `rail_container_wagon` 1985– | — | — |
+| 石炭・鉄鉱石 | `coal_wagon` 1900–1988 | `rail_hopper_wagon` 1980– | — | — |
+| 原油・ガソリン | `oil_wagon` 1921–1988 | `rail_oil_wagon_1980` 1980– | — | — |
 | 木材 | `log_wagon` 1900– | — | — | — |
 | 鋼材 | `steel_wagon` 1900– | — | — | — |
 
-- 済んだ物: 順 1 蒸気機関車 + 客車（[#668](https://github.com/128-bit-net/pak256/issues/668)）、順 2 電気機関車と 2 形（#669・[#734](https://github.com/128-bit-net/pak256/issues/734)）、順 3 ディーゼル機関車 2 形（[#698](https://github.com/128-bit-net/pak256/issues/698)）、順 4 客車 2 形・気動車 2 形・電車（[#699](https://github.com/128-bit-net/pak256/issues/699)・[#713](https://github.com/128-bit-net/pak256/issues/713)・[#714](https://github.com/128-bit-net/pak256/issues/714)・[#735](https://github.com/128-bit-net/pak256/issues/735)）、順 6 高速の電車（[#1089](https://github.com/128-bit-net/pak256/issues/1089)）と超高速の電車（[#1522](https://github.com/128-bit-net/pak256/issues/1522)）。順 5（貨車の世代 2）は上の表。
+- 済んだ物: 順 1 蒸気機関車 + 客車（[#668](https://github.com/128-bit-net/pak256/issues/668)）、順 2 電気機関車と 2 形（#669・[#734](https://github.com/128-bit-net/pak256/issues/734)）、順 3 ディーゼル機関車 2 形（[#698](https://github.com/128-bit-net/pak256/issues/698)）、順 4 客車 2 形・気動車 2 形・電車（[#699](https://github.com/128-bit-net/pak256/issues/699)・[#713](https://github.com/128-bit-net/pak256/issues/713)・[#714](https://github.com/128-bit-net/pak256/issues/714)・[#735](https://github.com/128-bit-net/pak256/issues/735)）、順 6 高速の電車（[#1089](https://github.com/128-bit-net/pak256/issues/1089)）と超高速の電車（[#1522](https://github.com/128-bit-net/pak256/issues/1522)）。順 5（貨車の世代 2）は上の表（[#1791](https://github.com/128-bit-net/pak256/issues/1791) で足した。前の世代は混載 1993 年・石炭とタンク 1988 年に引退）。
 - 済んだ物: 3 形（[#1791](https://github.com/128-bit-net/pak256/issues/1791)）。2 形 + 客車と電車 2 形は引退年が無いと現役の間に `L*` が 100% を超えたので、3 形を足して引退年を付けた（[balance.md](balance.md) の 5.3）。ディーゼル 3 形の引退年は、水素の機関車を足すときに付ける。
 - 気動車は 1985 年で終える（[#751](https://github.com/128-bit-net/pak256/issues/751)）。
 
@@ -377,6 +380,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 飛行機 | 1 章の表の後継 | `L*` が 100% を超え始める年（[#732](https://github.com/128-bit-net/pak256/issues/732)。車両ごとの年は `objects/vehicle/air/draw_aircraft.py` の注） |
 | `narrow_steam_loco` | 無し | 1950 年。次の蒸気機関車を作らず、役はディーゼル機関車 + 客車が受ける（#1742）。客車 `narrow_passenger_coach` は後継が無いので引退させない |
 | 狭軌の車両 | 標準軌の対応する世代 | 標準軌の引退年に合わせる |
+| `coal_wagon`・`mixed_wagon`・`oil_wagon` | `rail_hopper_wagon`・`rail_container_wagon`・`rail_oil_wagon_1980` | 後継の登場年 + 8 年（1988・1993・1988 年。#1791）。長物用・鋼材の貨車は後継が無いので引退しない |
 | 広軌の貨車 | 広軌の次の世代（石炭は大型ホッパ、混載は二段積み） | 後継の登場年 + 8 年（石炭 1988 年・混載 1993 年）。長物用・タンク車・鋼材は後継が無いので引退しない |
 
 引退年の無い車両は、後継を足すまで引退しない。

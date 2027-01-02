@@ -397,6 +397,10 @@ ALLOWED = {
     "objects/vehicle/rail/steel_wagon/steel_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 側ばりと両端の板の会社の色1（#1185）
     "objects/vehicle/rail/log_wagon/log_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 側板・妻板の会社の色1（側ばり・柱・杭は決まった色。#819・#1012）
     "objects/vehicle/rail/mixed_wagon/mixed_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 同上
+    # 標準軌の 1980 年より後の貨車の会社の色（#1791）
+    "objects/vehicle/rail/container_wagon/container_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),
+    "objects/vehicle/rail/hopper_wagon/hopper_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),
+    "objects/vehicle/rail/oil_wagon_1980/oil_wagon_1980.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),
     "objects/vehicle/wide/coal_wagon/coal_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 広軌の貨車の会社の色1（#1771）
     "objects/vehicle/wide/log_wagon/log_wagon.png": (0x6084A7, 0x7497BD, 0x88ABD3),  # 広軌の貨車の会社の色1（#1771）
     "objects/vehicle/wide/oil_wagon/oil_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 広軌の貨車の会社の色1（#1771）

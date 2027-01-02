@@ -378,6 +378,23 @@ class TestRailVehicles(RailChecks):
             self.assertNotIn("retire_year", spec, name)
         self.assertEqual(by_name["pak256_rail_emu_2005"]["speed"], by_name["pak256_rail_emu_trailer_2005"]["speed"])
 
+    def test_rail_wagons_1980(self):
+        # 1980 年より後の貨車（#1791）: 値は見本で決めた物（pak128 の RVg_1983_box_car・RVg_Bulk_Waggon_04・fluid_06_VTG_Tank_Wagon のまま）。
+        # 引退する前の世代の荷を全部運ぶ
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        keys = ("payload", "speed", "weight", "cost", "runningcost", "intro_year")
+        expected = {
+            "pak256_rail_container_wagon": ("pak256_mixed_wagon", 1993, (26, 145, 16, 1505000, 14, 1985)),
+            "pak256_rail_hopper_wagon": ("pak256_coal_wagon", 1988, (30, 110, 19, 897000, 11, 1980)),
+            "pak256_rail_oil_wagon_1980": ("pak256_oil_wagon", 1988, (28, 100, 17, 774000, 10, 1980)),
+        }
+        for name, (old_name, retire, values) in expected.items():
+            new, old = by_name[name], by_name[old_name]
+            self.assertEqual(tuple(new[k] for k in keys), values, name)
+            self.assertNotIn("retire_year", new, name)
+            self.assertEqual(old["retire_year"], retire, old_name)
+            self.assertEqual((new["freight"], new.get("freight_types")), (old["freight"], old.get("freight_types")), name)
+
     def test_emu_gen2(self):
         # 電車の世代 2（#735）: 電動車 + 付随車。手本は pak128 の SMC_XT-500_Hot_Duck（動力車）・SMC_XT-501_(car)（付随車）。値は手本のまま（登場年は手本と同じ 1971）。
         # 今の電車は後継の登場年 + 5〜10 年に引退する。外接の枠は今の電車と同じ
@@ -521,7 +538,8 @@ class TestRailVehicles(RailChecks):
                  "pak256_express_emu_lead", "pak256_express_emu_middle", "pak256_express_emu_tail",  # 高速の電車（#1089）
                  "pak256_super_express_emu_lead", "pak256_super_express_emu_middle", "pak256_super_express_emu_tail",  # 超高速の電車（#1522）
                  "pak256_oil_wagon",  # 石油のタンク車（胴の帯が色1。#1087）
-                 "pak256_steel_wagon"}  # 鋼材の貨車（側ばりと両端の板が色1。#1185）
+                 "pak256_steel_wagon",  # 鋼材の貨車（側ばりと両端の板が色1。#1185）
+                 "pak256_rail_container_wagon", "pak256_rail_hopper_wagon", "pak256_rail_oil_wagon_1980"}  # 1980 年より後の貨車（#1791）
         self.assertEqual({s["name"] for s, _ in specs}, names)
         # すき間を入れた（外接の決まりを短くした）車両も、今は上の names の物だけ（足すときは、ここと docs/player-color.md を直す）
         self.assertEqual({s["name"] for s, _, _, _ in every if s.get("gap_trim_m")}, names)
