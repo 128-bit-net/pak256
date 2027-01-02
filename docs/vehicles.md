@@ -358,12 +358,19 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `name` | 画面の名前（ja / en） | `freight` | 実物の長さ・幅・高さ | `length` | `payload` | `speed` | `power` | `gear` | `weight` | `cost` | `runningcost` | `intro_year` |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `pak256_monorail` | モノレール / Monorail | `Passagiere` | 15m・3.0m・5.0m（裾の下端から） | 9 | 65 | 50 | 60 | 150 | 13 | 1300000 | 19 | 1930 |
+| `pak256_monorail_emu_1960` | モノレール 2 形 / Monorail Mk II | `Passagiere` | 15m・3.0m・5.0m（裾の下端から） | 9 | 80 | 65 | 80 | 150 | 16 | 1500000 | 18 | 1960 |
+| `pak256_monorail_emu_1985` | モノレール 3 形 / Monorail Mk III | `Passagiere` | 15m・3.0m・5.0m（同上） | 9 | 82 | 100 | 330 | 80 | 18 | 3250000 | 29 | 1985 |
 | `pak256_monorail_cargo_motor` | モノレールの貨物の動力車 / Monorail Cargo Motor | `None` | 10m・3.0m・5.0m（同上） | 6 | 0 | 50 | 300 | 150 | 13 | 4000000 | 100 | 1930 |
 | `pak256_monorail_container_wagon` | モノレールのコンテナの貨車 / Monorail Container Wagon | `Moebel` | 15m・3.0m・5.0m（同上） | 9 | 20 | 50 | 0 | 100 | 16 | 999000 | 15 | 1930 |
 | `pak256_monorail_coal_wagon` | モノレールの石炭のホッパー車 / Monorail Coal Hopper | `Kohle` | 15m・3.0m・5.0m（同上） | 9 | 20 | 50 | 0 | 100 | 13 | 350000 | 10 | 1930 |
 | `pak256_monorail_oil_wagon` | モノレールのタンク車 / Monorail Tank Wagon | `Oel` | 15m・3.0m・5.0m（同上） | 9 | 15 | 50 | 0 | 100 | 7 | 359000 | 7 | 1930 |
 
-- 値の手本は上の「値の手本」（`cost` を除く。#811）。引退年は書かない。貨物の車両は下。
+- 値の手本は上の「値の手本」（`cost` を除く。#811）。貨物の車両は下。
+- **旅客の世代**（[#1808](https://github.com/128-bit-net/pak256/issues/1808)）: 旅客は後継の登場の 8 年後に引退する（`pak256_monorail` は 1968 年、`pak256_monorail_emu_1960` は 1993 年）。`pak256_monorail_emu_1985` の引退年は、後継（無人運転）を足すときに付ける。
+  - `emu_1960` の手本は `yoshi_wup1950`（1950〜1962 年。1960 年に走る物）。
+  - `emu_1985` の手本は `PMNV-TC-1_Turbo_Car`（1985 年）。1985 年に走る物で定員が 65 に一番近いのは `yoshi_wup196501`（定員 76）だが、速さが 70km/h で、基準の速さ（1985 年に 85km/h）より遅く、世代を替える意味が薄いので使わない（#1407 と同じ理由。`runningcost` は手本のまま）。
+  - 2 形とも `cost` は手本（223000・482000）の約 6.7 倍。`pak256_monorail` の 193000 → 1300000（#811）と同じ比。
+  - 形は、2 形が丸い端・小さい窓 7 枚・丸い前照灯 1 つ・屋根の通風器、3 形が傾いた一枚窓・続く窓の帯・長い冷房の箱・台車の間を切り上げた裾。共通の部品は `objects/vehicle/monorail/monorail/blender/parts_monorail.py`。
 - **貨物の列車**（[#1080](https://github.com/128-bit-net/pak256/issues/1080)）: pak128 のモノレールは旅客と郵便だけで、貨物の貨車も動力車も無い。[balance.md](balance.md) の 1.2 で決めた。
   - `speed` と `gear` は、旅客の `pak256_monorail` と同じ手本 `yoshi_wup1900`（1901 年登場。1930 年に pak128 で走っているのはこの形で、次の `yoshi_wup1950` は 1950 年から）の値。動力車の `weight` も同じ。貨車の `payload`・`weight`・`cost`・`runningcost` は、同じ年の pak256 の混載貨車（`pak256_mixed_wagon`）の値（pak128 の手本を写した物）。
   - `power` 300 は、家具を満載した貨車 4 両（積んで 1 両 22t）を平らな所で 50km/h で引ける値（150 でも足りる。坂の余裕を見た）。`cost` と動力車の `runningcost` は、目標の範囲に入るように決めた。

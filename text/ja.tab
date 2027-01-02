@@ -1075,6 +1075,10 @@ pak256_balloon
 熱気球
 pak256_monorail
 モノレール
+pak256_monorail_emu_1960
+モノレール 2 形
+pak256_monorail_emu_1985
+モノレール 3 形
 pak256_monorail_cargo_motor
 モノレールの貨物の動力車
 pak256_monorail_container_wagon

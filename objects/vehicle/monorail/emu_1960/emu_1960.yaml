@@ -1,0 +1,29 @@
+# モノレール 2 形（跨座式）。この表は draw_monorail.py が書き出す（絵は blender/ の render_emu_1960.py）。直すときはスクリプトを直して流し直す。
+# 実物 15m ÷ 1.65 = 9.09 → length 9（docs/vehicles.md）。
+# 値は pak128 のモノレールの車両の機能上の数値に合わせた（docs/vehicles.md の表）。
+obj: vehicle
+name: pak256_monorail_emu_1960
+copyright: pak256.LongScale チーム
+waytype: monorail_track
+freight: Passagiere
+payload: 80
+engine_type: diesel
+sound: pak256_monorail.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 80
+speed: 65
+gear: 150
+intro_year: 1960
+retire_year: 1993
+cost: 1500000
+runningcost: 18
+weight: 16
+length: 9
+emptyimage:       # 向きごとの絵
+  s: emu_1960.0.0
+  w: emu_1960.0.1
+  sw: emu_1960.0.2
+  se: emu_1960.0.3
+  n: emu_1960.0.4
+  e: emu_1960.0.5
+  ne: emu_1960.0.6
+  nw: emu_1960.0.7
