@@ -35,21 +35,20 @@ ROOT = os.path.dirname(HERE)
 TIMEOUT = 600  # 1 ファイルの上限の秒
 TRACE_DIR = os.path.join(HERE, "ci", "doc_trace")  # 開いた .md と書いたファイルを記録する sitecustomize の置き場
 # 時間の掛かるファイルのおよその秒（CI の 4 並列のログの値）。先に流す順と、--shard の組の分け方に使う
-# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2027-01-01、#1762 で 10 回の中央値に測り直した。
-# test_playercolor.py だけは、軽くした後の 1 回の値。#1810 で分けた test_stations*.py・test_ami_way*.py の 4 本は、前の 2 本の中央値
-# （54 回）を、手元で測った検査ごとの秒の割合で分けた値）
-WEIGHTS = {"test_vehicle_road.py": 152, "test_stations.py": 129, "test_redraw_select.py": 121,
-           "test_stations_lights_ports.py": 118, "test_ami_way_mound_trim.py": 111, "test_ami_way.py": 107,
-           "test_greys.py": 88, "test_air_large.py": 80, "test_signals.py": 74,
-           "test_dat_cells.py": 64, "test_special_colors.py": 55, "test_way_surface.py": 52, "test_air.py": 49,
-           "test_checkmap.py": 44, "test_tool_art.py": 44, "test_station_cursors.py": 41,
-           "test_industry.py": 40, "test_vehicle_art.py": 40, "test_gui.py": 38, "test_scenery.py": 38,
-           "test_vehicle_ship.py": 34, "test_blender_art.py": 33, "test_headquarters.py": 33,
-           "test_way_icons.py": 31, "test_trestle.py": 29, "test_deck_art.py": 27, "test_vehicle_rail.py": 27,
-           "test_pavement.py": 25, "test_playercolor.py": 22, "test_bridge_wall.py": 21, "test_cells.py": 19,
-           "test_crossing_art.py": 16, "test_ground.py": 16, "test_rail_art.py": 16,
-           "test_left_traffic.py": 15, "test_vehicle_shot.py": 15, "test_redraw_check.py": 14,
-           "test_trees.py": 14, "test_cost_sim.py": 13, "test_frames.py": 12, "test_game.py": 12}
+# （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2027-01-02、#1810 で、全部の検査を流した CI 53 回の中央値に測り直した。
+# #1810 で分けた test_stations*.py・test_ami_way*.py の 4 本は、分けた後の 1 回の値を、同じジョブのほかのファイルの秒でならした値）
+WEIGHTS = {"test_ami_way.py": 150, "test_vehicle_road.py": 148, "test_redraw_select.py": 141,
+           "test_stations.py": 127, "test_stations_lights_ports.py": 119, "test_air_large.py": 102,
+           "test_ami_way_mound_trim.py": 101, "test_greys.py": 93, "test_special_colors.py": 83,
+           "test_dat_cells.py": 69, "test_signals.py": 69, "test_vehicle_art.py": 64, "test_air.py": 59,
+           "test_tool_art.py": 59, "test_way_surface.py": 57, "test_checkmap.py": 55, "test_industry.py": 53,
+           "test_scenery.py": 45, "test_gui.py": 43, "test_station_cursors.py": 40, "test_headquarters.py": 38,
+           "test_bridge_wall.py": 36, "test_way_icons.py": 36, "test_trestle.py": 33, "test_vehicle_rail.py": 33,
+           "test_vehicle_ship.py": 33, "test_deck_art.py": 32, "test_blender_art.py": 31, "test_pavement.py": 29,
+           "test_playercolor.py": 29, "test_crossing_art.py": 21, "test_rail_art.py": 21, "test_cells.py": 18,
+           "test_road_deck.py": 17, "test_trees.py": 16, "test_ground.py": 15, "test_left_traffic.py": 15,
+           "test_redraw_check.py": 15, "test_vehicle_shot.py": 15, "test_cost_sim.py": 14, "test_frames.py": 14,
+           "test_large_buildings.py": 13, "test_game.py": 12}
 UNLISTED = 30  # WEIGHTS に無いのにこの秒以上掛かったファイルは、CI のログに注意を出す（1 秒と数えるので、3 組の長さが偏る。#1762）
 WROTE = "追跡しているファイルに書いた。並べて流す別の検査が書きかけを読むので、一時フォルダに書く"
 RAN_RE = re.compile(r"^Ran (\d+) tests? in ", re.M)
