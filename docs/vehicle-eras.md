@@ -79,8 +79,10 @@
 | 道路（`road`） | `road_steel_truck_1995`・`road_oil_truck_1995`（#1775） | 1995 | なし | — |
 | 路面電車（`tram_track`） | `tram_1900` | 1900 | 1935 | `tram` |
 | 路面電車（`tram_track`） | `tram` | 1930 | 1963 | `city_tram` |
-| 路面電車（`tram_track`） | `city_tram` | 1955 | なし | — |
+| 路面電車（`tram_track`） | `city_tram` | 1955 | 1990 | `tram_car_1982_front`・`tram_car_1982_rear` |
+| 路面電車（`tram_track`） | `tram_car_1982_front`・`tram_car_1982_rear`（#1807。2 車体） | 1982 | なし | — |
 | 路面電車（`tram_track`） | `lowfloor_tram_front`・`lowfloor_tram_middle`・`lowfloor_tram_rear`（#1089。市電と並べる） | 1995 | なし | — |
+| 路面電車（`tram_track`） | `tram_battery_front`・`tram_battery_middle`・`tram_battery_rear`（#1807。`battery`。低床車と並べる） | 2030 | なし | — |
 | 船（`water`） | `ferry`（#1406 で 1900 年） | 1900 | 1958 | `liner` |
 | 船（`water`） | `large_ferry` | 1930 | 1958 | `liner` |
 | 船（`water`） | `liner` | 1950 | なし | — |
@@ -247,10 +249,10 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 役 | 世代 1 | 世代 2 | 世代 3 | 世代 4 | 近未来 |
 |---|---|---|---|---|---|
-| 旅客 | `tram_1900` 1900–1935 | `tram` 1930–1963 | `city_tram` 1955–（→1990） | **高床の連結車 1982–** | **架線の要らない電車 2030–** |
+| 旅客 | `tram_1900` 1900–1935 | `tram` 1930–1963 | `city_tram` 1955–1990 | `tram_car_1982_front`・`tram_car_1982_rear` 1982– | `tram_battery_front`・`tram_battery_middle`・`tram_battery_rear` 2030– |
 | 低床（並べる物） | — | — | — | `lowfloor_tram_front` 1995–、`lowfloor_tram_middle` 1995–、`lowfloor_tram_rear` 1995– | — |
 
-- 済んだ物: 順 1 `city_tram`（[#679](https://github.com/128-bit-net/pak256/issues/679)）、順 3 低床車（[#1089](https://github.com/128-bit-net/pak256/issues/1089)）。順 2（高床の連結車）は上の表。
+- 済んだ物: 順 1 `city_tram`（[#679](https://github.com/128-bit-net/pak256/issues/679)）、順 3 低床車（[#1089](https://github.com/128-bit-net/pak256/issues/1089)）、順 2 高床の連結車と架線の要らない電車（[#1807](https://github.com/128-bit-net/pak256/issues/1807)）。
 - 架線の要らない電車は並べる物（`ALONGSIDE`）。
 
 ### 3.4 船（`water`）
@@ -397,7 +399,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 2 | 道路 | ① 旅客と郵便（低床バス・郵便バン・電気バスの 3）→ ② 共通の車台のトラック（石炭・木材・家具の 3）→ ③ 鋼材とタンク（2）→ ④ 無人運転（2） | 10 |
 | 3 | 標準軌 | ① 赤字の解消（ディーゼル・電気・電車 3 形と付随車の 4。済み）→ ② 貨車（コンテナ・ホッパ・タンクの 3）→ ③ 水素（1） | 8 |
 | 4 | 狭軌 | 機関車と気動車の 2 形（2） | 2 |
-| 5 | 路面電車 | 高床の連結車・架線の要らない電車（2） | 2 |
+| 5 | 路面電車 | 高床の連結車・架線の要らない電車（2。済み） | 2 |
 | 6 | モノレール | 旅客 3 世代と動力車（4） | 4 |
 | 7 | 船 | 双胴船・電気フェリー・コンテナ船・風も使う貨物船（4） | 4 |
 | 8 | 飛行機 | 次の世代の旅客機・垂直離着陸機・郵便機（3） | 3 |

@@ -61,6 +61,8 @@ FORMATIONS = {
     "pak256_express_emu_lead": ("express_emu 4 両", (("pak256_express_emu_middle", 2), ("pak256_express_emu_tail", 1))),
     "pak256_super_express_emu_lead": ("super_express_emu 4 両", (("pak256_super_express_emu_middle", 2), ("pak256_super_express_emu_tail", 1))),
     "pak256_lowfloor_tram_front": ("lowfloor_tram 3 車体", (("pak256_lowfloor_tram_middle", 1), ("pak256_lowfloor_tram_rear", 1))),
+    "pak256_tram_car_1982_front": ("tram_car_1982 2 車体", (("pak256_tram_car_1982_rear", 1),)),
+    "pak256_tram_battery_front": ("tram_battery 3 車体", (("pak256_tram_battery_middle", 1), ("pak256_tram_battery_rear", 1))),
 }
 FORMATION_PARTS = {n for _, cars in FORMATIONS.values() for n, _ in cars}
 

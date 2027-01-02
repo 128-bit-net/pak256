@@ -21,6 +21,8 @@ from vehicle_testlib import (screen_size,  # noqa: E402
 )
 
 TRAM_DIR = os.path.join(VEHICLE_DIR, "tram")
+ROUNDED_NOSE = ("pak256_tram_battery_front", "pak256_tram_battery_rear")
+ROUNDED_NOSE_TOL = 5
 
 
 class TestTram(unittest.TestCase):
@@ -69,6 +71,8 @@ class TestTram(unittest.TestCase):
         for spec in self.mod.SPECS:
             img = self.sheet(spec)
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL))
+            # 丸く大きく傾いた先頭（電池の電車の前と後ろの車体）は、角が四角い箱より内に入る
+            tol = ROUNDED_NOSE_TOL if spec["name"] in ROUNDED_NOSE else TOL
             for d in V.DIRECTIONS:
                 whole, bogie = self.mod.boxes(d, spec)
                 pts = [V.to_screen(x, y, z * V.RAIL_HEIGHT_SCALE)
@@ -78,11 +82,11 @@ class TestTram(unittest.TestCase):
                 box = self.cell(img, d).getchannel("A").getbbox()
                 msg = f"{spec['name']} {d}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}"
                 for i in (0, 2, 3):
-                    self.assertLessEqual(abs(box[i] - ex[i]), TOL, msg)
-                pantograph = not spec.get("articulated") or spec["name"] == "pak256_lowfloor_tram_middle"
+                    self.assertLessEqual(abs(box[i] - ex[i]), tol, msg)
+                pantograph = not spec.get("articulated") or spec.get("pantograph")
                 # 連接の前後の車体は、屋根の真ん中の冷房の覆いが肩の高さの箱より少し上に出る向きがある（実測で 2.3px）
                 top = min(ex[1], self.wire_y(d, spec) - 8) if pantograph else ex[1] - 1
-                self.assertTrue(top - TOL <= box[1] <= ex[1] + TOL, msg)
+                self.assertTrue(top - tol <= box[1] <= ex[1] + tol, msg)
 
     def test_screen_size(self):
         # 長さは横向き（sw）の横、幅は正面向き（se）の横。高さは集電装置の無い端の列の屋根の上から下までで測る
@@ -96,11 +100,16 @@ class TestTram(unittest.TestCase):
             self.assertLessEqual(abs(g - want), tol, f"{key}: {g} 目標 {want}")
 
     def test_lowfloor_screen_size(self):
-        # 低床の路面電車の大きさは docs/standards.md の行と比べる（測り方は test_screen_size と同じ。#1089）
+        # 低床の路面電車・高床の連結車・電池の電車の大きさは docs/standards.md の行と比べる（測り方は test_screen_size と同じ。#1089）
         rows = standards_rows()
         for name, row in (("pak256_lowfloor_tram_front", "低床の路面電車の前と後ろの車体"),
                           ("pak256_lowfloor_tram_rear", "低床の路面電車の前と後ろの車体"),
-                          ("pak256_lowfloor_tram_middle", "低床の路面電車の中の車体（パンタグラフ込み）")):
+                          ("pak256_lowfloor_tram_middle", "低床の路面電車の中の車体（パンタグラフ込み）"),
+                          ("pak256_tram_car_1982_front", "高床の連結車の前の車体"),
+                          ("pak256_tram_car_1982_rear", "高床の連結車の後ろの車体（パンタグラフ込み）"),
+                          ("pak256_tram_battery_front", "電池の路面電車の前と後ろの車体"),
+                          ("pak256_tram_battery_rear", "電池の路面電車の前と後ろの車体"),
+                          ("pak256_tram_battery_middle", "電池の路面電車の中の車体")):
             spec = next(s for s in self.mod.SPECS if s["name"] == name)
             target, length = rows[row]
             self.assertEqual(length, self.mod.length_of(spec), name)
@@ -118,13 +127,13 @@ class TestTram(unittest.TestCase):
         # 集電装置の舟は、どの向きでも架線の高さ（タイルの中心の地面から WIRE_PX）より上の端が届く。
         # 車体の中心の左右 16px の中で、集電装置の暗い灰の画素の上の端を見る（屋根は明るい灰色）
         for spec in self.mod.SPECS:
-            if spec.get("articulated") and spec["name"] != "pak256_lowfloor_tram_middle":
-                continue  # 連接の電車は、中の車体だけがパンタグラフを持つ
+            if spec.get("articulated") and not spec.get("pantograph"):
+                continue  # 連接の電車は、パンタグラフを持つ車体だけ（電池の電車はどれも持たない）
             img = self.sheet(spec)
             for d in V.DIRECTIONS:
                 whole, _ = self.mod.boxes(d, spec)
                 x = round(V.to_screen(*self.collector_at(whole, spec))[0])
-                dark = 115 if "collector_m" in spec else 90  # 棒の形の集電装置（collector_m）は、黒い道路の上で消えないよう明るい灰
+                dark = 115 if spec["name"] == "pak256_tram_1900" else 90  # 棒の形の集電装置（collector_m）は、黒い道路の上で消えないよう明るい灰
                 px = self.cell(img, d).load()
                 top = next(j for j in range(V.CELL) for i in range(x - 16, x + 17) if px[i, j][3] and max(px[i, j][:3]) < dark)
                 wire_y = self.wire_y(d, spec)

@@ -1085,6 +1085,16 @@ pak256_lowfloor_tram_middle
 Low-floor Tram (Middle Section)
 pak256_lowfloor_tram_rear
 Low-floor Tram (Rear Section)
+pak256_tram_car_1982_front
+Articulated Tram (Front Section)
+pak256_tram_car_1982_rear
+Articulated Tram (Rear Section)
+pak256_tram_battery_front
+Battery Tram (Front Section)
+pak256_tram_battery_middle
+Battery Tram (Middle Section)
+pak256_tram_battery_rear
+Battery Tram (Rear Section)
 pak256_ferry
 Passenger Ship
 pak256_large_ferry

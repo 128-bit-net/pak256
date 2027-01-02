@@ -55,7 +55,7 @@ SPEC2 = {
     "real_length_m": 12.0, "height_m": 3.65,  # 屋根の面取りで下がる外接枠の上を、路面電車（3.5m）と同じにする高さ
     "engine_type": "electric", "sound": "pak256_tram.wav",
     "payload": 72, "power": 141, "speed": 65, "gear": 100, "weight": 18,
-    "cost": 1890000, "runningcost": 65, "intro_year": 1955,
+    "cost": 1890000, "runningcost": 65, "intro_year": 1955, "retire_year": 1990,  # 後継（高床の連結車）の登場年 1982 + 8
 }
 
 # 低床の路面電車（#1089。1995 年以降）。前・中・後ろの 3 つの車両が 1 台の電車になる。値は pak128 の T_221_Combino の A・C・D を写した
@@ -72,12 +72,43 @@ LOWFLOOR = [
     _lowfloor("front", "低床の路面電車の前の車体", 8.25, ["none"], ["pak256_lowfloor_tram_middle"],
               payload=60, power=220, weight=8, cost=757000, runningcost=48, nose_front_m=0.4),
     _lowfloor("middle", "低床の路面電車の中の車体", 4.95, ["pak256_lowfloor_tram_front"], ["pak256_lowfloor_tram_rear"],
-              payload=32, power=220, weight=6, cost=757000, runningcost=40),
+              payload=32, power=220, weight=6, cost=757000, runningcost=40, pantograph=True),
     _lowfloor("rear", "低床の路面電車の後ろの車体", 8.25, ["pak256_lowfloor_tram_middle"], ["none"],
               payload=60, power=220, weight=8, cost=757000, runningcost=48, nose_rear_m=0.25),
 ]
 
-SPECS = [SPEC1900, SPEC, SPEC2, *LOWFLOOR]
+
+# 高床の連結車（#1807。1982 年）。前と後ろの 2 車体で 1 台（19.8m）。値は pak128 の T_108A の車体ごとの値で、定員だけ 9.9m の車体に合わせて 60
+def _highfloor(part, title, prev, after, **values):
+    return {"name": f"pak256_tram_car_1982_{part}", "dir": f"tram_car_1982_{part}", "stem": f"tram_car_1982_{part}", "title": title,
+            "real_length_m": 9.9, "floor_m": 0.9, "height_m": 3.35, "engine_type": "electric", "sound": "pak256_tram.wav",
+            "payload": 60, "power": 192, "speed": 80, "gear": 100, "weight": 15, "cost": 1642000, "runningcost": 50,
+            "intro_year": 1982, "articulated": True, "constraint_prev": prev, "constraint_next": after, **values}
+
+
+HIGHFLOOR = [
+    _highfloor("front", "高床の連結車の前の車体", ["none"], ["pak256_tram_car_1982_rear"], bogie_inset=(0.75, 0.75)),
+    _highfloor("rear", "高床の連結車の後ろの車体", ["pak256_tram_car_1982_front"], ["none"], pantograph=True,
+               collector_m=1.55, bogie_inset=(0.75, 0.75)),  # 菱形の中心は車体の前の端（幌の側）から後ろへ 1.55m
+]
+
+
+# 電池の路面電車（#1807。2030 年。架線の要らない engine_type: battery）。前・中・後ろの 3 車体（4+6+4）。値は低床車の 3 車体に、電気バスが低床バスから
+# 変わった割合を当てた合計（定員 162・重さ 16・値段・出力・走行費）を、定員と重さは車体の長さに合わせて分ける（docs/vehicles.md）
+def _battery(part, title, real_length_m, prev, after, **values):
+    return {"name": f"pak256_tram_battery_{part}", "dir": f"tram_battery_{part}", "stem": f"tram_battery_{part}", "title": title,
+            "real_length_m": real_length_m, "floor_m": 0.3, "height_m": 3.0, "engine_type": "battery", "sound": "pak256_tram.wav",
+            "power": 195, "speed": 80, "gear": 100, "cost": 1196000, "intro_year": 2030, "articulated": True,
+            "constraint_prev": prev, "constraint_next": after, **values}
+
+
+BATTERY = [
+    _battery("front", "電池の路面電車の前の車体", 6.6, ["none"], ["pak256_tram_battery_middle"], payload=46, weight=5, runningcost=49, nose_front_m=0.6),
+    _battery("middle", "電池の路面電車の中の車体", 9.9, ["pak256_tram_battery_front"], ["pak256_tram_battery_rear"], payload=70, weight=6, runningcost=48),
+    _battery("rear", "電池の路面電車の後ろの車体", 6.6, ["pak256_tram_battery_middle"], ["none"], payload=46, weight=5, runningcost=49, nose_rear_m=0.6),
+]
+
+SPECS = [SPEC1900, SPEC, SPEC2, *LOWFLOOR, *HIGHFLOOR, *BATTERY]
 
 
 def length_of(spec=SPEC):
@@ -100,7 +131,8 @@ def boxes(direction, spec=SPEC):
     front = spec.get("nose_front_m", 0.0) / V.M_PER_UNIT
     back = spec.get("nose_rear_m", 0.0) / V.M_PER_UNIT
     whole = V.footprint(direction, length - front - back, spec.get("width_m", WIDTH_M) * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - front, centered=True)
-    bogie = V.footprint(direction, length - 2, BOGIE_WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - 1, centered=True)
+    ahead, behind = spec.get("bogie_inset", (1, 1))  # 台車の箱の、車体の前・後ろの端より内の分（単位。高床の連結車はつなぎ目の側に車輪が出るので 0）
+    bogie = V.footprint(direction, length - ahead - behind, BOGIE_WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - ahead, centered=True)
     return whole, bogie
 
 
