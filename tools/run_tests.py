@@ -36,9 +36,11 @@ TIMEOUT = 600  # 1 ファイルの上限の秒
 TRACE_DIR = os.path.join(HERE, "ci", "doc_trace")  # 開いた .md と書いたファイルを記録する sitecustomize の置き場
 # 時間の掛かるファイルのおよその秒（CI の 4 並列のログの値）。先に流す順と、--shard の組の分け方に使う
 # （載せ忘れても検査は流れ、組にも入る。12 秒以上の物を載せる。2027-01-01、#1762 で 10 回の中央値に測り直した。
-# test_playercolor.py だけは、軽くした後の 1 回の値）
-WEIGHTS = {"test_ami_way.py": 185, "test_stations.py": 177, "test_vehicle_road.py": 152,
-           "test_redraw_select.py": 121, "test_greys.py": 88, "test_air_large.py": 80, "test_signals.py": 74,
+# test_playercolor.py だけは、軽くした後の 1 回の値。#1810 で分けた test_stations*.py・test_ami_way*.py の 4 本は、前の 2 本の中央値
+# （54 回）を、手元で測った検査ごとの秒の割合で分けた値）
+WEIGHTS = {"test_vehicle_road.py": 152, "test_stations.py": 129, "test_redraw_select.py": 121,
+           "test_stations_lights_ports.py": 118, "test_ami_way_mound_trim.py": 111, "test_ami_way.py": 107,
+           "test_greys.py": 88, "test_air_large.py": 80, "test_signals.py": 74,
            "test_dat_cells.py": 64, "test_special_colors.py": 55, "test_way_surface.py": 52, "test_air.py": 49,
            "test_checkmap.py": 44, "test_tool_art.py": 44, "test_station_cursors.py": 41,
            "test_industry.py": 40, "test_vehicle_art.py": 40, "test_gui.py": 38, "test_scenery.py": 38,
