@@ -44,10 +44,27 @@ class TestData(unittest.TestCase):
         for c in lstar.consists(vehicles):
             for car in c.cars or (None,):
                 names = [c.head] + ([car] if car else []) + [n for n, _ in c.extra]
-                retire = vehicles[c.head].get("retire_year")
-                if retire is None or retire > max(vehicles[n]["intro_year"] for n in names):
+                retire = min(vehicles[n].get("retire_year", 9999) for n in names)
+                if retire > max(vehicles[n]["intro_year"] for n in names):
                     want.add("+".join(names))
         self.assertEqual({t["id"] for t in cost_sim.build_data()["templates"]}, want)
+
+    def test_retire_of_a_later_car_counts(self):
+        """後ろの車両が先頭より先に引退する編成は、その年が引退年（#1794）。"""
+        vehicles, names = lstar.load_vehicles(), cost_sim.vehicle_list.load_names()
+        vehicles["pak256_diesel_loco"]["retire_year"] = 2030
+        vehicles["pak256_coal_wagon"]["retire_year"] = 1975
+        (t,) = [t for t in cost_sim.templates(vehicles, names) if t["id"] == "pak256_diesel_loco+pak256_coal_wagon"]
+        self.assertEqual(t["retire"], 1975)
+        del vehicles["pak256_diesel_loco"]["retire_year"]
+        (t,) = [t for t in cost_sim.templates(vehicles, names) if t["id"] == "pak256_diesel_loco+pak256_coal_wagon"]
+        self.assertEqual(t["retire"], 1975)
+
+    def test_a_later_car_can_drop_a_consist(self):
+        """後ろの車両が、編成がそろう年までに引退する組は、手本に出さない（#1794）。"""
+        vehicles, names = lstar.load_vehicles(), cost_sim.vehicle_list.load_names()
+        vehicles["pak256_emu_trailer"]["retire_year"] = vehicles["pak256_emu"]["intro_year"]
+        self.assertNotIn("pak256_emu+pak256_emu_trailer", {t["id"] for t in cost_sim.templates(vehicles, names)})
 
     def test_air_target_is_written_on_the_balance_page(self):
         with open(os.path.join(ROOT, "site", "spec", "balance.md"), encoding="utf-8") as f:
@@ -86,7 +103,7 @@ class TestSameAsLstar(unittest.TestCase):
     def months_of(self, template):
         start, end = lstar.months(self.vehicles[template["groups"][0][0]])
         picked = {start, start + 7, (start + end) // 2, end}
-        picked.update(y * 12 for y in (1900, 1920, 1930, 1947, 1955, 1960, 1980, 2000, 2021, 2040) if start <= y * 12 <= end)
+        picked.update(y * 12 for y in (1900, 1920, 1930, 1947, 1955, 1960, 1980, 2000, 2021, 2040, 2050) if start <= y * 12 <= end)
         return sorted(picked)
 
     def test_every_template_and_year(self):
