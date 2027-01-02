@@ -7,6 +7,7 @@
 """
 import os
 import sys
+from math import cos, pi, sin
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(HERE, "..", "..", "monorail", "blender"))
@@ -15,7 +16,8 @@ import parts_monorail as K  # noqa: E402
 import vehicles as V  # noqa: E402
 from common import cyl  # noqa: E402
 
-CELL, ORIGIN_Y = 256, 192
+CELL = 256
+ORIGIN_Y = 192
 VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS
 
 L = V.length_units(15.0) * V.M_PER_UNIT
@@ -58,11 +60,11 @@ def build(variant):
     for sgn in (1, -1):
         x = -sh.depth(0.0, 2.74) if sgn > 0 else -L + sh.depth(0.0, 2.74)
         cyl(f"lring{sgn}", x, 0.0, 2.74, 0.39, 0.08, "x", m["gap"], parent=P)
-        cyl(f"lamp{sgn}", x + sgn * 0.02, 0.0, 2.74, 0.24, 0.08, "x", m["lamp_lit"] if sgn > 0 else m["lamp"], parent=P)
+        sh.lamp(P, f"lamp{sgn}", sgn, [(0.24 * cos(k * pi / 6), 2.74 + 0.24 * sin(k * pi / 6)) for k in range(12)], 0.07, m["lamp_lit"] if sgn > 0 else m["lamp"])
         if sgn < 0:
             for s in (-1, 1):
-                a, b = sorted((s * 0.78, s * 1.08))
-                sh.panel(P, f"tail{s}", sgn, a, b, 2.18, 2.52, 0.03, m["tail_lit"])
+                a, b = sorted((s * 0.52, s * 0.80))
+                sh.lamp(P, f"tail{s}", sgn, ((a, 2.18), (b, 2.18), (b, 2.52), (a, 2.52)), 0.03, m["tail_lit"])
     gap.trim_ends(P, L)
 
     S = K.Side(P, m, L)

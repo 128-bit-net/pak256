@@ -106,6 +106,12 @@ class Shell:
                     pts.append((-q if sgn > 0 else -self.L + q, y, z))
         return hull(name, pts, m, P)
 
+    def lamp(self, P, name, sgn, outline, off, m):
+        """端の面の前に置く、厚みの無い平らな灯り（outline = (y, z) の並び）。真横（sw・ne）からは面が線になり、灯りが見えない（#963）。"""
+        d = min(self.depth(y, z) for y, z in outline) - off
+        x = -d if sgn > 0 else -self.L + d
+        return mesh(name, [G(x, y, z) for y, z in outline], [tuple(range(len(outline)))], m, P)
+
     def skirt(self, P, m, bottom, flat=0.0):
         """桁の両脇の裾と、桁の上の面・抜きの溝。bottom = (端からの距離, 下端の高さ) の並び（真ん中まで。前後対称）。下の端に影の帯。
         flat = 端の面を平らにする所（半幅に対する割合。桁の切り欠きからここまで。丸い端で、切り欠きの角だけが下へ 1px とがるのを防ぐ）。"""

@@ -13,7 +13,8 @@ import gap  # noqa: E402
 import parts_monorail as K  # noqa: E402
 import vehicles as V  # noqa: E402
 
-CELL, ORIGIN_Y = 256, 192
+CELL = 256
+ORIGIN_Y = 192
 VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS
 
 L = V.length_units(15.0) * V.M_PER_UNIT
@@ -59,9 +60,9 @@ def build(variant):
             a, b = sorted((s * 0.66, s * 1.34))
             sh.panel(P, f"lbox{sgn}{s}", sgn, a, b, 2.46, 2.86, 0.012, m["dark"])
             a, b = sorted((s * 0.74, s * 1.26))
-            sh.panel(P, f"lamp{sgn}{s}", sgn, a, b, 2.53, 2.79, 0.022, m["lamp_lit"] if sgn > 0 else m["lamp"])
+            sh.lamp(P, f"lamp{sgn}{s}", sgn, ((a, 2.53), (b, 2.53), (b, 2.79), (a, 2.79)), 0.022, m["lamp_lit"] if sgn > 0 else m["lamp"])
             if sgn < 0:
-                sh.panel(P, f"tail{s}", sgn, a, b, 2.12, 2.40, 0.022, m["tail_lit"])
+                sh.lamp(P, f"tail{s}", sgn, ((a, 2.12), (b, 2.12), (b, 2.40), (a, 2.40)), 0.022, m["tail_lit"])
     gap.trim_ends(P, L)
 
     S = K.Side(P, m, L)
