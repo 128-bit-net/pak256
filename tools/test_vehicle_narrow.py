@@ -99,6 +99,12 @@ class TestNarrowVehicles(RailChecks):
         for spec in (loco, car):  # 動力のある車両だけが先頭になれる（連結の指定が無い）
             self.assertNotIn("constraint_prev", spec)
             self.assertEqual(spec["engine_type"], "diesel")  # 架線の要らない種類（狭軌は架線を作らない）
+        for name in ("pak256_narrow_diesel_loco_1970", "pak256_narrow_railcar_1980"):
+            self.assertNotIn("constraint_prev", by_name[name], name)
+            self.assertEqual(by_name[name]["engine_type"], "diesel", name)
+        # 客車と貨車は、2 形の機関車の後ろにもつながる（#1804）
+        for name in ("pak256_narrow_passenger_coach", "pak256_narrow_mixed_wagon", "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon"):
+            self.assertIn("pak256_narrow_diesel_loco_1970", by_name[name]["constraint_prev"], name)
         self.assertNotIn("engine_type", wagon)
         self.assertEqual(by_name["pak256_narrow_steam_loco"]["engine_type"], "steam")
         self.assertEqual((loco["freight"], loco["payload"]), ("None", 0))
