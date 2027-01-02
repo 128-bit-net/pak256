@@ -52,7 +52,7 @@ YEAR_GAPS = {
        for flags in ("is_signal", "is_signal+free_route", "is_presignal", "is_prioritysignal", "is_longblocksignal")},
     ("wayobj", "track"): (1930, "電気の動力車が 1930 年から（同じ記録）"),
     ("wayobj", "narrowgauge_track"): (1930, "電気の動力車が 1930 年から（同じ記録）"),
-    ("wayobj", "maglev_track"): (1930, "広軌に電気の動力車はまだ無い（#1771 の後の分で扱う）"),
+    ("wayobj", "maglev_track"): (1930, "広軌は電化しないので、電気の動力車は無い（docs/vehicle-eras.md の 0 章）"),
     ("tunnel", "road"): (1930, _ROAD),
     ("tunnel", "power"): (1920, "地下の送電線は 1920 年から（同じ記録）"),
 }

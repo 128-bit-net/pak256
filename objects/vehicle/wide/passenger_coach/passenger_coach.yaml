@@ -26,6 +26,7 @@ constraint:
     4: pak256_wide_passenger_coach
     5: pak256_wide_diesel_loco_1995
     6: pak256_wide_double_deck_coach
+    7: pak256_wide_hydrogen_loco
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "passenger_coach.0.0,-128,-128"
   w: "passenger_coach.0.1,-128,-128"
