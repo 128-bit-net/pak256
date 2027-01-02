@@ -1,4 +1,4 @@
-"""停留所・駅の夜の灯りと雪の絵、駅の建物・広場・階段・荷役場・護岸・港、道具の並びの検査（docs/stations.md）。
+"""停留所・駅の夜の灯りと雪の絵、駅の建物・広場・階段・荷役場・護岸・港、`level` の表、車両の空間、道具の並びの検査（docs/stations.md）。
 
 停留所・駅の表と形は test_stations.py（共通の部品も持つ）。CI の組の長さをそろえるために分けた（#1810）。
     python -X utf8 -m unittest discover -s tools -p "test_*.py"
