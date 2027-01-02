@@ -29,6 +29,7 @@ constraint:
     8: pak256_wide_hopper_wagon
     9: pak256_wide_double_stack_wagon
     10: pak256_wide_diesel_loco_1995
+    11: pak256_wide_hydrogen_loco
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "double_stack_wagon.0.0,-128,-128"
   w: "double_stack_wagon.0.1,-128,-128"

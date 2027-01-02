@@ -296,7 +296,7 @@ VEHICLES = [
         "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 4.6, "floor_m": 1.1, "bogie_width_m": 2.3,
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 3000, "speed": 120, "gear": 100, "weight": 130,
-        "cost": 38000000, "runningcost": 170, "intro_year": 1995,
+        "cost": 38000000, "runningcost": 170, "intro_year": 1995, "retire_year": 2043,
         "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
         "blender": True, "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M,
         "body_inset_m": 0.2, "coupler_width_m": 0.71, "coupler_z": (1.027, 1.219),
@@ -311,6 +311,19 @@ VEHICLES = [
         "body": (172, 176, 176), "band": (204, 76, 40), "cab": False,
         "blender": True, "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M,
         "body_inset_m": 0.25, "coupler_width_m": 0.56, "coupler_z": (1.027, 1.222),
+    },
+    # 水素の機関車（#1771 の最後の分。2035 年）。ディーゼル 3 形の後継。engine_type は diesel のまま（機関車の動力は蒸気・ディーゼル・電気だけ）で、煙は出さない
+    {
+        "name": "pak256_wide_hydrogen_loco", "role": "loco", "dir": "hydrogen_loco", "stem": "hydrogen_loco", "title": "広軌の水素の機関車", "style": "tank",
+        # 外接の検査の箱（前から・右からの割合、高さ m）: 車体と、屋根の上の内側のタンク（5.0m）。上の端が 8 方向とも絵に合う値
+        "boxes_rows": ([(0.0, 1.0, 0.0, 1.0, 1.1, 3.2, (160, 80, 52), "body"), (0.26, 0.86, 0.28, 0.72, 3.72, 5.0, (196, 198, 200), "load")],),
+        "real_length_m": 16.5, "width_m": WIDTH_M, "height_m": 5.0, "floor_m": 1.1, "bogie_width_m": 2.3,
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav",
+        "payload": 0, "power": 3200, "speed": 120, "gear": 100, "weight": 130,
+        "cost": 46000000, "runningcost": 160, "intro_year": 2035,
+        "body": (160, 80, 52), "band": (172, 176, 176), "cab": True,
+        "blender": True, "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M,
+        "body_inset_m": 0.2, "coupler_width_m": 0.71, "coupler_z": (1.027, 1.219),
     },
 ]
 dt.couple(VEHICLES)

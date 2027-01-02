@@ -1,0 +1,29 @@
+# 広軌の水素の機関車。この表は draw_wide.py が、PNG は hydrogen_loco/blender/render_hydrogen_loco.py（Blender）が書き出す。直すときはスクリプトを直して流し直す。
+# 実物 16.5m ÷ 1.65 = 10.00 → length 10（docs/vehicles.md）。
+# 広軌の車両は 512 のセルに描く（標準軌の線路の車両と同じ。cell_size と、各絵の位置合わせ）。
+obj: vehicle
+name: pak256_wide_hydrogen_loco
+copyright: pak256.LongScale チーム
+waytype: maglev_track
+cell_size: 512
+freight: None
+payload: 0
+engine_type: diesel
+sound: pak256_railcar.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 3200
+speed: 120
+gear: 100
+intro_year: 2035
+cost: 46000000
+runningcost: 160
+weight: 130
+length: 10
+emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
+  s: "hydrogen_loco.0.0,-128,-128"
+  w: "hydrogen_loco.0.1,-128,-128"
+  sw: "hydrogen_loco.0.2,-128,-128"
+  se: "hydrogen_loco.0.3,-128,-128"
+  n: "hydrogen_loco.0.4,-128,-128"
+  e: "hydrogen_loco.0.5,-128,-128"
+  ne: "hydrogen_loco.0.6,-128,-128"
+  nw: "hydrogen_loco.0.7,-128,-128"
