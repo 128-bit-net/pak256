@@ -20,8 +20,9 @@ from vehicle_testlib import (  # noqa: E402
 )
 
 MONORAIL_DIR = os.path.join(VEHICLE_DIR, "monorail")
-# 端を丸い鼻にした車両（1960 年）と前の上を斜めに倒した車両（1985 年）は、外接枠が決まりの箱より内側になる（#1808）。内側へのずれの上限（px。左・上・右・下）。外へは TOL まで
-ROUNDED_PX = {"pak256_monorail_emu_1960": (6, 8, 6, 4), "pak256_monorail_emu_1985": (2, 6, 2, 2)}
+# 端を丸い鼻にした車両（1960 年）と前の上を斜めに倒した車両（1985 年）・丸いガラスの無人運転（2015 年）は、外接枠が決まりの箱より内側になる（#1808）。内側へのずれの上限（px。左・上・右・下）。外へは TOL まで
+ROUNDED_PX = {"pak256_monorail_emu_1960": (6, 8, 6, 4), "pak256_monorail_emu_1985": (2, 6, 2, 2),
+              "pak256_monorail_emu_2015": (5, 6, 5, 3)}
 
 
 class TestMonorail(unittest.TestCase):
@@ -62,10 +63,12 @@ class TestMonorail(unittest.TestCase):
         # 貨車は動力車か貨車の後ろにだけつながる。動力車には指定が無い
         tables = {spec["name"]: table for spec, _, table, _ in self.each()}
         motor = "pak256_monorail_cargo_motor"
+        motor2 = "pak256_monorail_cargo_motor_1985"
         wagons = ["pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"]
         for wagon in wagons:
-            self.assertEqual(tables[wagon]["constraint"], {"prev": dict(enumerate([motor, *wagons]))}, wagon)
+            self.assertEqual(tables[wagon]["constraint"], {"prev": dict(enumerate([motor, motor2, *wagons]))}, wagon)
         self.assertNotIn("constraint", tables[motor])
+        self.assertNotIn("constraint", tables[motor2])
 
     def test_cells_at_rule_position(self):
         for spec, _, _, img in self.passengers():
