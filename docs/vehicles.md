@@ -89,6 +89,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | 油槽はしけ（#1277） | `MHz-OT5_Oil_Barge`（1933。自走） | — | `payload` だけ手本。`cost`（860000）と `runningcost`（750）は手本の値でなく置いた値。`weight`・`speed` はばら積みはしけと同じ |
 | 長物はしけ（#1277） | `MHz-C11C_Wood_Barge`（1955）と `MHz-P11C_Wood_Boat`（1955） | — | `payload` は `C11C`、`cost` は `P11C`。`runningcost`（750）は置いた値。`weight`・`speed` はばら積みはしけと同じ |
 | 家具はしけ（#1277） | `MHz-C35_Goods_Barge`（1938。自走） | — | `payload` だけ手本。`cost`（825000）と `runningcost`（750）は置いた値。`weight`・`speed` はばら積みはしけと同じ |
+| コンテナ船（#1813） | `Patagonia`（1951〜1986） | 1 | 登場 1970 年に pak128 で走る雑貨のディーゼル船は 2 隻。`MHz-CC47_Container_Barge`（185 人分）は今の雑貨船（300）より小さいので外した。値は手本のまま、`runningcost` だけ 1405 → 2200（手本のままだと `L*` が 22% で帯の下。上げて 34%）。定員は 350 |
+| 高速双胴船（#1813） | `Ferry_yeu_128set`（2000） | 2 | 1990 年に走るディーゼルの旅客船は大型客船の役の `Queen_Elisabeth_2` だけなので、±10 年の段の `Ferry_yeu`。速さは手本の 37 → 55km/h（高速の役。運河の制限 60km/h より下）、`runningcost` は 915 → 1100（`L*` 36%。帯 31〜53%） |
 | 鋼材はしけ（#1277） | なし（pak128 に鋼材の船は無い） | — | `payload`・`weight`・`speed` はばら積みはしけと同じ。`cost`（782000）と `runningcost`（470）は置いた値 |
 | 油槽船（#1277） | `British_Premier`（1922〜1959） | 1 | 手本のまま |
 | 雑貨船（#1277） | `Black_Osprey_(goods)`（1918〜1958） | 1 | なし。値は手本のまま |
@@ -329,6 +331,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_push_tug` | 押し船 / Push Tug | `None` | 14.85m・6m | 9 | 0 | 25 | 1200 | 100 | 68 | 280231 | 30 | 1930 |
 | `pak256_tanker` | 油槽船 / Tanker | `Oel` | 42m・9m | 25 | 280 | 19 | 3600 | 100 | 1020 | 6083200 | 1071 | 1930 |
 | `pak256_freighter` | 雑貨船 / General Cargo Ship | `Moebel` | 42m・9m | 25 | 300 | 20 | 2500 | 100 | 820 | 6789800 | 1323 | 1930 |
+| `pak256_ship_container` | コンテナ船 / Container Ship | `Moebel` | 48m・9m | 29 | 350 | 35 | 9500 | 100 | 840 | 10221400 | 2200 | 1970 |
+| `pak256_ship_catamaran` | 高速双胴船 / Fast Catamaran | `Passagiere` | 33m・10m | 20 | 300 | 55 | 2400 | 100 | 70 | 800000 | 1100 | 1990 |
 | `pak256_mail_ship` | 郵便船 / Mail Ship | `Post` | 24m・5.6m | 15 | 220 | 30 | 440 | 140 | 87 | 375280 | 534 | 1930 |
 
 - **`runningcost` は手本の値から下げた**（[#720](https://github.com/128-bit-net/pak256/issues/720)、2026-12-19。収支のレンジ。[balance.md](balance.md) の 5 章）。手本のままだと損益分岐の乗車率 `L*` が 63〜66% で、帯 31〜53% の上に出ていた。旅客船 892 → 676・大型フェリー 3993 → 3170・大型客船 6288 → 4910 で、登場年（1900 年）の `L*` が 41%（1930 年は 50%）（現役の間 67% 以下。[記録](records/2026-12-19_ship-range.md)）。`payload`・`speed`・`power`・`cost` などは手本のまま。

@@ -1121,6 +1121,10 @@ pak256_mail_ship
 Mail Ship
 pak256_freighter
 General Cargo Ship
+pak256_ship_container
+Container Ship
+pak256_ship_catamaran
+Fast Catamaran
 pak256_wide_steam_loco_1900
 Broad Gauge Tank Steam Locomotive
 pak256_wide_wooden_coach

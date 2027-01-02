@@ -1283,6 +1283,10 @@ pak256_mail_ship
 郵便船
 pak256_freighter
 雑貨船
+pak256_ship_container
+コンテナ船
+pak256_ship_catamaran
+高速双胴船
 pak256_wide_steam_loco_1900
 広軌のタンク式蒸気機関車
 pak256_wide_wooden_coach

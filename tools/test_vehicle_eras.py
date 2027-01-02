@@ -37,7 +37,8 @@ NO_SUCCESSOR = {
     "pak256_narrow_steam_loco": 1950,  # 次の蒸気機関車は無い。役はディーゼル機関車 + 客車が受ける（#1742）
 }
 # 今の車両の後継に数えない車両（置き換えずに並ぶ物。今の車両の引退年は変えない。#1089）
-ALONGSIDE = {"pak256_lowfloor_tram_front", "pak256_lowfloor_tram_middle", "pak256_lowfloor_tram_rear"}
+ALONGSIDE = {"pak256_lowfloor_tram_front", "pak256_lowfloor_tram_middle", "pak256_lowfloor_tram_rear",
+             "pak256_ship_container", "pak256_ship_catamaran"}
 # 1930 年より後に始まる役（電車の電動車と付随車は 1950 年から。docs/vehicle-eras.md の 3.1 の順 4）
 LATER_ROLES = {"emu": 1950, "emu_trailer": 1950, "express_lead": 1990, "express_middle": 1990, "express_tail": 1990,
                "super_lead": 2000, "super_middle": 2000, "super_tail": 2000}

@@ -82,6 +82,7 @@ class SmokeTest(unittest.TestCase):
             "tanker": "pak256_smoke_ship",
             "mail_ship": "pak256_smoke_ship",
             "freighter": "pak256_smoke_ship",
+            "container_ship": "pak256_smoke_ship", "catamaran": "pak256_smoke_ship",
         })
 
     def test_dat_matches_script(self):
