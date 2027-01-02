@@ -11,9 +11,11 @@
 本体は `pak_dev` の v64_3_1、右側通行、`flat_1024_left_3`。手元で組んだ `build/pak/` を使った。
 
 - 4 世代の旅客車と、動力車 2 世代が 3 種の貨車を引く編成: [昼](2027-01-02_monorail-driverless-screens/lineup.png)・[夜と雪](2027-01-02_monorail-driverless-screens/night-snow.jpg)・[会社の色（赤）と 1/2](2027-01-02_monorail-driverless-screens/color-half.jpg)
-- 無人運転の駅・高架・トンネルの口・南北の駅・曲がり・坂・車庫・斜め: [run2015.jpg](2027-01-02_monorail-driverless-screens/run2015.jpg)
+- 無人運転の駅・高架・トンネルの口（東と西の出る途中）・南北の駅・曲がり（角の上）・坂・車庫から出る所・斜め: [run2015.jpg](2027-01-02_monorail-driverless-screens/run2015.jpg)
 - 動力車 2 形の同じ場面: [run-motor2.jpg](2027-01-02_monorail-driverless-screens/run-motor2.jpg)
 - 貨物を積んで走る所: [freight.jpg](2027-01-02_monorail-driverless-screens/freight.jpg)
+
+車両の位置（`get_pos`）を読み、場面の升に来たら止めて、少しずつ進めながら撮った。トンネルの口で屋根が口の縁に食い込む絵は無かった。
 
 無人運転は、3 形・動力車 2 形と形で見分けられた（丸い端と切り欠きの無い裾。動力車は短く、屋根の送風機とよろい戸）。
 
