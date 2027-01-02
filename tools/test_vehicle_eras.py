@@ -17,8 +17,9 @@ import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vehicle_testlib import VEHICLE_DIR, load_module  # noqa: E402
+import lstar  # noqa: E402
 
-YEARS = range(1930, 2041)
+YEARS = range(1930, 2051)
 NO_RETIRE = 3000
 RAIL_LIKE = ("track", "narrowgauge_track", "maglev_track")
 RAIL_ROLES = ("railcar", "railcar_trailer", "loco", "mailvan", "coach", "wagon", "emu", "emu_trailer",
@@ -129,7 +130,7 @@ def role_errors(v):
 
 
 def groups(v):
-    """車両が入る役の (名前, 始まる年)。どの役も、始まる年から 2040 年まで買える車両が要る。"""
+    """車両が入る役の (名前, 始まる年)。どの役も、始まる年から 2050 年まで買える車両が要る。"""
     way = v["waytype"]
     out = [(f"{way} の {v['freight']}", LATER_GROUPS.get(f"{way} の {v['freight']}", 1930))]
     if way in RAIL_LIKE and v["role"] == "loco" and v["engine"] in ("diesel", "electric"):
@@ -262,6 +263,12 @@ class VehicleErasTest(unittest.TestCase):
     def test_a_gap_fails(self):
         out = self.broken(lambda by, vs: by["pak256_city_tram"].update(intro=1970))
         self.assertIn("tram_track の Passagiere: 1963 年に買える車両が無い", out)
+
+    def test_a_gap_after_2040_fails(self):
+        """2040 年より後の空白も落ちる（#1801）。収支の検査（lstar.py）も同じ年まで見る。"""
+        out = self.broken(lambda by, vs: by["pak256_mail_ship"].update(retire=2045))
+        self.assertIn("water の Post: 2045 年に買える車両が無い", out)
+        self.assertEqual(lstar.LAST_YEAR, YEARS[-1])
 
     def test_removing_a_retire_year_fails(self):
         for name in ("pak256_railcar_trailer", "pak256_large_ferry", "pak256_diesel_loco", "pak256_railcar", "pak256_mail_truck"):

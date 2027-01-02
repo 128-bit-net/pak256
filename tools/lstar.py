@@ -70,7 +70,7 @@ AIR_DISTANCE = 90
 AIR_KAPPA = ((400, 1.74), (700, 1.87), (None, 2.05))
 # 引退年の無い車両を見る最後の年（docs/balance.md の 5.3。その年の 12 月まで）。引退年のある車両は、買える月まで:
 # 本体は引退の月（指定が無ければ引退年の 1 月）から買えなくする（descriptor/obj_base_desc.h の is_available）
-LAST_YEAR = 2040
+LAST_YEAR = 2050
 # 現役の間の L* の上限（%。docs/balance.md の 5.3。飛行機は引退年を整数の年に丸めたので、109 まで。#732）と、できれば超えない値
 LIMIT = 100
 AIR_LIMIT = 109

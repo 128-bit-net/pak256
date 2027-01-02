@@ -97,7 +97,7 @@ class TestSameAsLstar(unittest.TestCase):
     def months_of(self, template):
         start, end = lstar.months(self.vehicles[template["groups"][0][0]])
         picked = {start, start + 7, (start + end) // 2, end}
-        picked.update(y * 12 for y in (1900, 1920, 1930, 1947, 1955, 1960, 1980, 2000, 2021, 2040) if start <= y * 12 <= end)
+        picked.update(y * 12 for y in (1900, 1920, 1930, 1947, 1955, 1960, 1980, 2000, 2021, 2040, 2050) if start <= y * 12 <= end)
         return sorted(picked)
 
     def test_every_template_and_year(self):

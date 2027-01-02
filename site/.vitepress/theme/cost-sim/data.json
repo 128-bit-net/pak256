@@ -19,7 +19,7 @@
  "locoBand":[21,43],
  "airKappa":[[400,1.74],[700,1.87],[null,2.05]],
  "airDistance":90,
- "lastYear":2040,
+ "lastYear":2050,
  "limit":100,
  "airLimit":109,
  "preferredLimit":80,
