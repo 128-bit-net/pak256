@@ -88,6 +88,7 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/rail/diesel_loco`（ディーゼル機関車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/diesel_loco_2`（ディーゼル機関車 2 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/diesel_loco_1995`（ディーゼル機関車 3 形。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
+| `objects/vehicle/rail/hydrogen_loco`（水素の機関車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にしたディーゼル機関車 3 形に、広軌の 3 形から水素の機関車と同じ比を掛けた（docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/mail_van`（郵便車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/coal_wagon`（石炭の貨車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
 | `objects/vehicle/rail/oil_wagon`（石油のタンク車。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_trains.py` は MIT） |
