@@ -181,6 +181,25 @@ def rows3(deck_kind, deck_top, *loads, stakes=None, load_w=BED3_W - 0.5):
     return (empty,) + tuple(base + ((-CAB3_M - 0.25, -_L3 + 0.5, load_w, deck_top, top, color, kind),) for top, color, kind in loads)
 
 
+# --- 無人運転の 2 台（#1775。2040 年。絵は Blender。運転台の無い前後の端と車台は tools/blender/truck_2040_parts.py） ---
+# 長さ・倍率は 3 代目と同じ。端は前後とも 1.2m（模型の値）・上端 1.6m。荷台は 1.28〜7.72m
+def ends2040(deck_kind, deck_top):
+    """前の端の部品（"cab"）・荷台・後ろの端の部品（"end"）の箱。"""
+    k = _L3 / 9.0
+    end_w = 2.5 * 1.40 - 0.4   # 角が丸いので、決まりの箱は角の分だけ狭い
+    return (CHASSIS3,
+            (0.0, -1.2 * k, end_w, 0.36, 1.6, (176, 52, 44), "cab"),
+            (-1.2 * k, -7.8 * k, 2.48 * 1.40, 0.36, deck_top, (214, 218, 221), deck_kind),
+            (-7.8 * k, -_L3, end_w, 0.36, 1.6, (176, 52, 44), "end"))
+
+
+def rows2040(deck_kind, deck_top, *rows):
+    """行ごとの箱。rows は行ごとの、荷台の上の箱 (上の高さ, 色) か None（空の行は荷台だけ）。"""
+    k = _L3 / 9.0
+    base = ends2040(deck_kind, deck_top)
+    return tuple(base if r is None else base + ((-1.5 * k, -7.5 * k, 2.3 * 1.40, deck_top, r[0], r[1], "load"),) for r in rows)
+
+
 # --- 馬車（#1410。1900 年。絵は Blender。形は tools/blender/horse_parts.py・carriage_parts.py） ---
 # 箱は描いた絵の外接に合わせた（鼻先の首・2 頭の脚と胴・車の胴。±2px は tools/test_vehicle_road.py の TestHorseCarriages）。倍率はバスと同じ
 HORSE_SCALE = (1.22, 1.30)
@@ -615,7 +634,7 @@ VEHICLES = [
         "real_length_m": 9.0, "width_m": 2.5, "standards": "石炭のトラック 3 形",
         "target_px": (113, 24, 34), "length": MIX3_LENGTH, "scale": (1.40, 1.87),
         "engine_type": "diesel", "freight": "Kohle", "payload": 19, "power": 211, "speed": 70, "gear": 65,
-        "weight": 11, "sound": "pak256_truck.wav", "cost": 743000, "runningcost": 37, "intro_year": 1995,
+        "weight": 11, "sound": "pak256_truck.wav", "cost": 743000, "runningcost": 37, "intro_year": 1995, "retire_year": 2048,
         "note": "値は pak128 の Bulk_Truck_0 に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": rows3("bed", 2.3, (2.65, COAL[5], "coal"), (2.65, ORE[5], "coal"), (2.65, GRAIN[5], "coal")),
         "freight_types": vehicle_art.BULK_TYPES,
@@ -641,7 +660,7 @@ VEHICLES = [
         "real_length_m": 9.0, "width_m": 2.5, "standards": "混載用のトラック 3 形",
         "target_px": (113, 24, 34), "length": MIX3_LENGTH, "scale": (1.40, 1.87),
         "engine_type": "diesel", "freight": "Moebel", "payload": 20, "power": 211, "speed": 80, "gear": 80,
-        "weight": 8, "sound": "pak256_truck.wav", "cost": 1197000, "runningcost": 51, "intro_year": 1995,
+        "weight": 8, "sound": "pak256_truck.wav", "cost": 1197000, "runningcost": 51, "intro_year": 1995, "retire_year": 2048,
         "note": "値は pak128 の Goods_Truck_2 に合わせた（docs/vehicles.md の表）。",
         "boxes_rows": rows3("deck", 1.56, (3.0, (222, 216, 198), "load"), (3.0, (226, 196, 142), "load"), stakes=3.0, load_w=BED3_W),
         "freight_types": vehicle_art.PIECE_TYPES,
@@ -672,6 +691,32 @@ VEHICLES = [
         "player_body": True,  # 運転台を会社の色1 にする（docs/player-color.md）
         "blender": True,
         "night_lights": True,
+    },
+    {
+        "name": "pak256_road_coal_truck_2040", "dir": "road_coal_truck_2040", "stem": "road_coal_truck_2040", "title": "無人運転の石炭トラック", "style": "boxes",
+        "real_length_m": 9.0, "width_m": 2.5, "standards": "無人運転の石炭トラック",
+        "target_px": (113, 24, 23), "length": MIX3_LENGTH, "scale": (1.40, 1.87),
+        "engine_type": "battery", "freight": "Kohle", "payload": 20, "power": 190, "speed": 80, "gear": 130,
+        "weight": 8, "sound": "pak256_truck.wav", "cost": 1172000, "runningcost": 40, "intro_year": 2040,
+        "note": "値は電気バスが低床バスから変わった割合を 3 代目のトラックに当てた（docs/vehicles.md の表）。",
+        "boxes_rows": rows2040("bed", 2.08, None, (2.3, COAL[5]), (2.3, ORE[5]), (2.3, GRAIN[5])),
+        "freight_types": vehicle_art.BULK_TYPES,
+        "player_body": True,  # 前後の端の部品と荷台の縁を会社の色1 にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（road_coal_truck_2040/blender/render_road_coal_truck_2040.py）。ここでは表だけ書く
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
+    },
+    {
+        "name": "pak256_road_furniture_truck_2040", "dir": "road_furniture_truck_2040", "stem": "road_furniture_truck_2040", "title": "無人運転の混載用トラック", "style": "boxes",
+        "real_length_m": 9.0, "width_m": 2.5, "standards": "無人運転の混載用トラック",
+        "target_px": (113, 24, 31), "length": MIX3_LENGTH, "scale": (1.40, 1.87),
+        "engine_type": "battery", "freight": "Moebel", "payload": 21, "power": 190, "speed": 90, "gear": 160,
+        "weight": 6, "sound": "pak256_truck.wav", "cost": 1889000, "runningcost": 56, "intro_year": 2040,
+        "note": "値は電気バスが低床バスから変わった割合を 3 代目のトラックに当てた（docs/vehicles.md の表）。",
+        "boxes_rows": rows2040("deck", 1.16, (2.85, (214, 218, 221)), (2.85, (176, 130, 80)), (2.85, (226, 196, 142))),
+        "freight_types": vehicle_art.PIECE_TYPES,
+        "player_body": True,  # 前後の端の部品と荷台の縁を会社の色1 にする（docs/player-color.md）
+        "blender": True,  # 絵は Blender で描く（road_furniture_truck_2040/blender/render_road_furniture_truck_2040.py）。ここでは表だけ書く
+        "night_lights": True,  # 夜の前照灯・尾灯（tools/lights.py）
     },
 ]
 

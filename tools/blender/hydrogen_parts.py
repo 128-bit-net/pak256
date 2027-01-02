@@ -85,6 +85,30 @@ def tank(P, L, name, x0, x1, y, z, r, m, straps=(), strap_w=0.2, valve=True):
             _lathe(P, f"{name}_v{tag}", [(a, r * 0.2), (b, r * 0.2)], y, z, m["valve"], segs=16)
 
 
+def cross_tank(P, L, name, xc, half, z, r, m, straps=(), strap_w=0.2, segs=40):
+    """枕木の方向に寝かせた円筒タンク（標準軌の機関車）。xc は描いた絵での軸の x、half は左右の端まで（モデルの座標）、r は描く大きさの半径。
+    straps は締め帯の y。両端の鏡板の真ん中に口金を付ける。"""
+    c = sum(hold(L, xc - r, xc + r)) / 2
+    d = r * DOME / V.RAIL_WIDTH_SCALE
+
+    def turn(tag, rings, mm):
+        verts = [G(c + q * math.cos(a), y, z + q / V.RAIL_HEIGHT_SCALE * math.sin(a))
+                 for y, q in rings for a in (2 * math.pi * k / segs for k in range(segs))]
+        faces = [(i * segs + k, i * segs + (k + 1) % segs, (i + 1) * segs + (k + 1) % segs, (i + 1) * segs + k)
+                 for i in range(len(rings) - 1) for k in range(segs)]
+        n = len(faces)
+        faces += [tuple(range(segs)), tuple(range((len(rings) - 1) * segs, len(rings) * segs))]
+        mesh(name + tag, verts, faces, mm, P, smooth=range(n))
+
+    steps = [math.pi / 2 * k / 7 for k in range(8)]
+    right = [(half - d * (1 - math.sin(a)), r * max(0.12, math.cos(a))) for a in steps]
+    turn("", [(-y, q) for y, q in reversed(right)] + right, m["tank"])
+    for i, y in enumerate(straps):
+        turn(f"_st{i}", [(y - strap_w / 2, r + 0.035), (y + strap_w / 2, r + 0.035)], m["strap"])
+    for s in (-1, 1):
+        turn(f"_v{s}", [(s * (half - 0.06), r * 0.24), (s * (half + 0.04), r * 0.24)], m["valve"])
+
+
 def saddle(P, L, name, x, y0, y1, z0, z1, m, half=0.16):
     """タンクの受け台（x の位置に、横 y0..y1・高さ z0..z1 の板）"""
     a, b = hold(L, x - half, x + half)
