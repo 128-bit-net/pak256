@@ -234,7 +234,7 @@ VEHICLES = [
     {
         # 値の手本は pak128 の Ferry_yeu_128set（速さ 37 → 55、運行費 915 → 1100。docs/vehicles.md の「値の手本」）
         "name": "pak256_ship_catamaran", "dir": "catamaran", "stem": "catamaran", "title": "高速双胴船",
-        "player_body": True, "player_sub": True,  # 船体の側面が色1、客室の屋根の縁の帯が色2
+        "player_body": True, "player_sub": True,  # 船体の側面が色1、客室の屋根の縁と操舵室の屋根の帯が色2
         "night_lights": True,
         "real_length_m": 33.0, "width_m": 10.0, "demi": 1.45, "bow": 0.3, "stern_r": 0.25,
         "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",

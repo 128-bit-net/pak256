@@ -1,4 +1,4 @@
-"""高速の双胴の旅客船（pak256_catamaran。1990 年。#1813）の Blender モデル。MIT License。
+"""高速の双胴の旅客船（pak256_ship_catamaran。1990 年。#1813）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS）。
 実物 33m の中型船（実物比例）: 長さ 20 単位 = 33.0m・幅 10m。胴の真ん中が基準点で水路の中心、喫水線が z = 0。

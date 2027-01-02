@@ -1,4 +1,4 @@
-"""Blender で描く高速の双胴の旅客船（pak256_catamaran）の絵を書き出す（docs/blender-art.md・#1813）。MIT License。
+"""Blender で描く高速の双胴の旅客船（pak256_ship_catamaran）の絵を書き出す（docs/blender-art.md・#1813）。MIT License。
 
 このフォルダの catamaran.py（Blender の中で動くモデル）を 8 方向 描かせ、物のフォルダの catamaran.png（512 のセルの RGBA）に書く。
 引数と書き方は tools/blender/render.py の vehicle()（cell・rows を渡す）。

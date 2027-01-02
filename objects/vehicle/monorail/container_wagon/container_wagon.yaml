@@ -8,7 +8,7 @@ waytype: monorail_track
 freight: Moebel
 payload: 20
 power: 0
-speed: 50
+speed: 100
 gear: 100
 intro_year: 1930
 cost: 999000
@@ -18,9 +18,10 @@ length: 9
 constraint:
   prev:
     0: pak256_monorail_cargo_motor
-    1: pak256_monorail_container_wagon
-    2: pak256_monorail_coal_wagon
-    3: pak256_monorail_oil_wagon
+    1: pak256_monorail_cargo_motor_1985
+    2: pak256_monorail_container_wagon
+    3: pak256_monorail_coal_wagon
+    4: pak256_monorail_oil_wagon
 emptyimage:       # 向きごとの絵
   s: container_wagon.0.0
   w: container_wagon.0.1

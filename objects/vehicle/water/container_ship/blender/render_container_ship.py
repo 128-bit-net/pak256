@@ -1,4 +1,4 @@
-"""Blender で描くコンテナ船（pak256_container_ship）の絵を書き出す（docs/blender-art.md・#1813）。MIT License。
+"""Blender で描くコンテナ船（pak256_ship_container）の絵を書き出す（docs/blender-art.md・#1813）。MIT License。
 
 このフォルダの container_ship.py（Blender の中で動くモデル）を 2 行（空・コンテナ）× 8 方向 描かせ、物のフォルダの container_ship.png（512 のセルの RGBA）に書く。
 引数と書き方は tools/blender/render.py の vehicle()（cell・rows を渡す）。

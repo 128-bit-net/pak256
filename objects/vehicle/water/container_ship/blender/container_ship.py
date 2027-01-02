@@ -1,4 +1,4 @@
-"""コンテナ船（pak256_container_ship。1970 年。#1813）の Blender モデル。MIT License。
+"""コンテナ船（pak256_ship_container。1970 年。#1813）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は "<行>_<向き>"（行 = empty・Moebel、向きは V.DIRECTIONS）。
 実物 48m の中型船（実物比例）: 長さ 29 単位 = 47.85m・幅 9m。胴の真ん中が基準点で水路の中心、喫水線が z = 0。
