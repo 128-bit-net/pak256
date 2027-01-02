@@ -160,7 +160,8 @@ def coverage_errors(vs):
     names = {name for name, _ in by_group}
     out += [f"{name}: 買える車両が 1 つも無い" for name in REQUIRED_GROUPS if name not in names]
     for (name, start), members in by_group.items():
-        missing = [y for y in YEARS if y >= start and not on_sale(members, y)]
+        first = min([start] + [v["intro"] for v in members])  # 1930 年より前に登場する役は、その年から（#1801）
+        missing = [y for y in range(first, YEARS.stop) if not on_sale(members, y)]
         if missing:
             out.append(f"{name}: {missing[0]} 年に買える車両が無い")
     # 旅客を運ぶ列車: 自走する旅客車か、機関車 + その後ろにつながる客車・付随車（気動車は 1985 年に無くなる。#751）
@@ -172,7 +173,7 @@ def coverage_errors(vs):
         cars = [v for v in passengers if v["power"] > 0]
         trailers = [v for v in passengers if v["power"] == 0]
         locos = [v for v in here if v["role"] == "loco"]
-        for year in YEARS:
+        for year in range(min([YEARS.start] + [v["intro"] for v in passengers]), YEARS.stop):
             names = {v["name"] for v in on_sale(locos, year)}
             if not on_sale(cars, year) and not any(names & set(t["prev"]) for t in on_sale(trailers, year)):
                 out.append(f"{way}: {year} 年に買える旅客を運ぶ動力のある列車が無い")
@@ -263,6 +264,8 @@ class VehicleErasTest(unittest.TestCase):
     def test_a_gap_fails(self):
         out = self.broken(lambda by, vs: by["pak256_city_tram"].update(intro=1970))
         self.assertIn("tram_track の Passagiere: 1963 年に買える車両が無い", out)
+        out = self.broken(lambda by, vs: by["pak256_tram_1900"].update(retire=1925))
+        self.assertIn("tram_track の Passagiere: 1925 年に買える車両が無い", out)
 
     def test_a_gap_after_2040_fails(self):
         """2040 年より後の空白も落ちる（#1801）。収支の検査（lstar.py）も同じ年まで見る。"""

@@ -60,6 +60,12 @@ class TestData(unittest.TestCase):
         (t,) = [t for t in cost_sim.templates(vehicles, names) if t["id"] == "pak256_diesel_loco+pak256_coal_wagon"]
         self.assertEqual(t["retire"], 1975)
 
+    def test_a_later_car_can_drop_a_consist(self):
+        """後ろの車両が、編成がそろう年までに引退する組は、手本に出さない（#1794）。"""
+        vehicles, names = lstar.load_vehicles(), cost_sim.vehicle_list.load_names()
+        vehicles["pak256_emu_trailer"]["retire_year"] = vehicles["pak256_emu"]["intro_year"]
+        self.assertNotIn("pak256_emu+pak256_emu_trailer", {t["id"] for t in cost_sim.templates(vehicles, names)})
+
     def test_air_target_is_written_on_the_balance_page(self):
         with open(os.path.join(ROOT, "site", "spec", "balance.md"), encoding="utf-8") as f:
             text = f.read()
