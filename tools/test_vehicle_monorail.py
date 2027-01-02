@@ -20,8 +20,8 @@ from vehicle_testlib import (  # noqa: E402
 )
 
 MONORAIL_DIR = os.path.join(VEHICLE_DIR, "monorail")
-# 端を丸い鼻にした車両（1960 年）と前の上を斜めに倒した車両（1985 年）は、外接枠が決まりの箱より内側になる（#1808）。内側へのずれの上限（px）。外へは TOL まで
-ROUNDED_PX = {"pak256_monorail_emu_1960": 8, "pak256_monorail_emu_1985": 6}
+# 端を丸い鼻にした車両（1960 年）と前の上を斜めに倒した車両（1985 年）は、外接枠が決まりの箱より内側になる（#1808）。内側へのずれの上限（px。左・上・右・下）。外へは TOL まで
+ROUNDED_PX = {"pak256_monorail_emu_1960": (6, 8, 6, 4), "pak256_monorail_emu_1985": (2, 6, 2, 2)}
 
 
 class TestMonorail(unittest.TestCase):
@@ -77,11 +77,12 @@ class TestMonorail(unittest.TestCase):
                 self.assertTrue(0 <= ex[0] and ex[2] <= V.CELL and 0 <= ex[1] and ex[3] <= V.CELL, f"{d}: セルに収まらない {ex}")
                 box = img.crop((i * V.CELL, 0, (i + 1) * V.CELL, V.CELL)).getchannel("A").getbbox()
                 self.assertIsNotNone(box, d)
-                for g, e, name, inward in zip(box, ex, ("left", "top", "right", "bottom"), (1, 1, -1, -1)):
+                limits = ROUNDED_PX.get(spec["name"], (TOL,) * 4)
+                for g, e, name, inward, limit in zip(box, ex, ("left", "top", "right", "bottom"), (1, 1, -1, -1), limits):
                     msg = f"{spec['name']} {d} {name}: 絵 {box} 決まり {ex}"
                     off = (g - e) * inward   # 正 = 内側
                     self.assertGreaterEqual(off, -TOL, msg)
-                    self.assertLessEqual(off, ROUNDED_PX.get(spec["name"], TOL), msg)
+                    self.assertLessEqual(off, limit, msg)
 
     def test_beam_notch_is_open(self):
         # 端の面が画面の手前を向く 4 方向では、裾の下の中央（桁の通る所）が透明。その左右の裾は塗ってある
