@@ -521,9 +521,9 @@ class TestRailVehicles(RailChecks):
                     every.append((spec, None, None, im.convert("RGBA")))
         specs = [(spec, img) for spec, _, _, img in every if spec.get("player_body")]
         names = {"pak256_emu", "pak256_emu_trailer", "pak256_emu_2", "pak256_emu_trailer_2",   # 電車 4 形（#814）
-                 "pak256_railcar", "pak256_railcar_trailer", "pak256_passenger_coach", "pak256_wide_railcar", "pak256_narrow_railcar",  # 旅客車の世代 1（#815）
+                 "pak256_railcar", "pak256_railcar_trailer", "pak256_passenger_coach", "pak256_wide_railcar", "pak256_narrow_railcar", "pak256_narrow_railcar_1980",  # 旅客車の世代 1（#815）と狭軌の気動車 2 形（#1804）
                  "pak256_railcar_2", "pak256_railcar_trailer_2", "pak256_passenger_coach_2",  # 旅客車の世代 2（標準軌。#816）
-                 "pak256_diesel_loco", "pak256_diesel_loco_2", "pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_narrow_diesel_loco",  # ディーゼル機関車 5 形（#818）
+                 "pak256_diesel_loco", "pak256_diesel_loco_2", "pak256_wide_diesel_loco", "pak256_wide_diesel_loco_2", "pak256_narrow_diesel_loco", "pak256_narrow_diesel_loco_1970",  # ディーゼル機関車（#818・#1804）
                  "pak256_wide_railcar_2", "pak256_wide_passenger_coach",  # 旅客車の世代 2（広軌。#816）
                  "pak256_electric_loco", "pak256_electric_loco_2",  # 電気機関車 2 形（#817）
                  "pak256_rail_diesel_loco_1995", "pak256_rail_electric_loco_2000", "pak256_rail_emu_2005", "pak256_rail_emu_trailer_2005",  # 標準軌の 3 形（#1791）

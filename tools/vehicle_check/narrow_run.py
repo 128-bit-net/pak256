@@ -117,7 +117,7 @@ def station_houses(game, box):
     return game.sq_file(os.path.join(HERE, "station_houses.nut"), head=head, player_nr=1, timeout=90)
 
 
-def place_freight_chain(game, ox):
+def place_freight_chain(game, ox, loco="pak256_narrow_diesel_loco"):
     """木材の連鎖を置き、最後の区間（家具工場 → 家具店）の狭軌の機関車 + 混載貨車を出す。(産業の表, 駅の西の端 2 つ, 線の y) を返す。"""
     oy = wood_run.OY
     ns = argparse.Namespace(table_production=False, wait_full=False)
@@ -150,7 +150,7 @@ def place_freight_chain(game, ox):
     print("[chain] narrow:", game.sq(" ".join(narrow) + " return s", timeout=90), flush=True)
     game.settle(30)
     consist = ('local pick=function(n){ foreach (v in vehicle_desc_x.get_available_vehicles(wt_narrowgauge)) if (v.get_name()==n) return v; return null; }; '
-               f'local depot=depot_x({ox + 17},{y},0); local pl=player_x(0); depot.append_vehicle(pl, convoy_x(0), pick("pak256_narrow_diesel_loco")); '
+               f'local depot=depot_x({ox + 17},{y},0); local pl=player_x(0); depot.append_vehicle(pl, convoy_x(0), pick("{loco}")); '
                'local list=depot.get_convoy_list(); local cnv=list[list.len()-1]; '
                'depot.append_vehicle(pl, cnv, pick("pak256_narrow_mixed_wagon")); depot.append_vehicle(pl, cnv, pick("pak256_narrow_mixed_wagon")); '
                f'cnv.change_schedule(pl, schedule_x(wt_narrowgauge, [schedule_entry_x(coord3d({sa + 1},{y},0),25,0), schedule_entry_x(coord3d({sb + 1},{y},0),0,0)])); '
@@ -162,7 +162,7 @@ def place_freight_chain(game, ox):
 def freight_chain(game, args):
     """木材の連鎖を置き、最後の区間（家具工場 → 家具店）を狭軌の機関車 + 混載貨車で運ぶ。"""
     ox = args.ox
-    fact, (sa, sb), y = place_freight_chain(game, ox)
+    fact, (sa, sb), y = place_freight_chain(game, ox, args.loco)
     game.sq("gui.close_all_windows(); gui.set_zoom(3); debug.set_game_speed(16); return 1")
     start = time.time()
     shot = False
@@ -204,6 +204,9 @@ def main():
     ap.add_argument("--minutes", type=int, default=12, help="--freight-chain で走らせる実時間の分の上限（速さ 16）")
     ap.add_argument("--ox", type=int, default=100, help="--freight-chain の区画の西の端（wood_run.py と同じ）")
     ap.add_argument("--cars", type=int, default=2, help="気動車の両数")
+    ap.add_argument("--car", default="pak256_narrow_railcar", help="気動車の name")
+    ap.add_argument("--loco", default="pak256_narrow_diesel_loco", help="機関車の name")
+    ap.add_argument("--start-year", type=int, help="年代設定を有効にして始める年（省くと保存データのまま）")
     ap.add_argument("--extra", type=int, default=2, help="機関車 + 混載貨車 1 両の編成を続けて出す数（信号の手前で待つ場面を作る）")
     ap.add_argument("--freight", type=int, default=2, help="機関車が引く混載貨車の両数")
     ap.add_argument("--watch", type=float, default=300.0, help="撮る場面を探す実時間の秒")
@@ -213,21 +216,21 @@ def main():
     launch.require_env(args)
     os.makedirs(args.out, exist_ok=True)
     if args.freight_chain:
-        with launch.open_game(args, simuconf_extra=["show_names = 0"]) as game:
+        with launch.open_game(args, start_year=args.start_year, simuconf_extra=["show_names = 0"]) as game:
             freight_chain(game, args)
         if game.left_over:
             sys.exit(1)
         return
     ox, oy, z = (612, 100, 8) if args.snow else (100, 100, 0)
     if args.side:
-        with launch.open_game(args, simuconf_extra=["show_names = 0"]) as game:
+        with launch.open_game(args, start_year=args.start_year, simuconf_extra=["show_names = 0"]) as game:
             side(game, args, ox, oy, z, args.out)
         if game.left_over:
             sys.exit(1)
         return
-    with launch.open_game(args) as game:
+    with launch.open_game(args, start_year=args.start_year) as game:
         cars, freight = (0, 0) if args.reject else (args.cars, args.freight)
-        head = f"OX <- {ox}; OY <- {oy}; Z <- {z}; CARS <- {cars}; FREIGHT <- {freight}; EXTRA <- {0 if args.reject else args.extra}; REJECT <- {int(args.reject)};\n"
+        head = f"OX <- {ox}; OY <- {oy}; Z <- {z}; CARS <- {cars}; FREIGHT <- {freight}; EXTRA <- {0 if args.reject else args.extra}; REJECT <- {int(args.reject)}; CAR_NAME <- \"{args.car}\"; LOCO_NAME <- \"{args.loco}\";\n"
         print("[narrow]", game.sq_file(os.path.join(HERE, "narrow.nut"), head=head, timeout=120), flush=True)
         if not args.snow:
             # 街は線路を敷いた後に置く（先に置くと、街の建物が線の通り道をふさぐことがある）

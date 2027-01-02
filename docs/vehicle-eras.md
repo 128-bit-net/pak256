@@ -101,7 +101,9 @@
 | モノレール（`monorail_track`） | `monorail_cargo_motor`・`monorail_container_wagon`・`monorail_coal_wagon`・`monorail_oil_wagon` | 1930 | なし | — |
 | 狭軌（`narrowgauge_track`） | `narrow_steam_loco` | 1900 | 1950 | 無し（1930 年からの `narrow_diesel_loco` が先に出ている） |
 | 狭軌（`narrowgauge_track`） | `narrow_passenger_coach`・`narrow_mixed_wagon`・`narrow_coal_wagon`・`narrow_log_wagon` | 1900 | なし | — |
-| 狭軌（`narrowgauge_track`） | `narrow_railcar`・`narrow_diesel_loco` | 1930 | なし | — |
+| 狭軌（`narrowgauge_track`） | `narrow_diesel_loco` | 1930 | 1975 | `narrow_diesel_loco_1970` |
+| 狭軌（`narrowgauge_track`） | `narrow_railcar` | 1930 | 1985 | `narrow_railcar_1980` |
+| 狭軌（`narrowgauge_track`） | `narrow_diesel_loco_1970`・`narrow_railcar_1980` | 1970・1980 | なし | — |
 | 広軌（`maglev_track`） | `wide_steam_loco_1900` | 1900 | 1938 | `wide_diesel_loco` |
 | 広軌（`maglev_track`） | `wide_wooden_coach` | 1900 | 1961 | `wide_passenger_coach` |
 | 広軌（`maglev_track`） | `wide_mixed_wagon` | 1900 | 1993 | `wide_double_stack_wagon` |
@@ -296,15 +298,15 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 |---|---|---|
 | 蒸気機関車 | `narrow_steam_loco` 1900–1950 | — |
 | 客車 | `narrow_passenger_coach` 1900– | — |
-| ディーゼル機関車 | `narrow_diesel_loco` 1930–（→1975） | **ディーゼル機関車 2 形 1970–**（出力が増える） |
-| 気動車 | `narrow_railcar` 1930–（→1985） | **気動車 2 形 1980–**（定員が増える） |
+| ディーゼル機関車 | `narrow_diesel_loco` 1930–1975 | `narrow_diesel_loco_1970` 1970–（出力が増える） |
+| 気動車 | `narrow_railcar` 1930–1985 | `narrow_railcar_1980` 1980–（定員が増える） |
 | 混載・石炭・木材の貨車 | `narrow_mixed_wagon` 1900–、`narrow_coal_wagon` 1900–、`narrow_log_wagon` 1900– | — |
 
 - 郵便・鋼材・原油は足さない（森林・鉱山の支線の役）。電化せず、最高 60km/h（0 章）。
 
-今: 小型の蒸気機関車・客車・気動車・小型ディーゼル機関車・混載貨車・石炭の貨車・木材の貨車。pak128 に手本は無い。基準の速さは 1880〜1980 年（20→70km/h）で、道の制限は 60km/h。
+今: 小型の蒸気機関車・客車・気動車（2 形まで）・小型ディーゼル機関車（2 形まで）・混載貨車・石炭の貨車・木材の貨車。pak128 に手本は無い。基準の速さは 1880〜1980 年（20→70km/h）で、道の制限は 60km/h。
 
-- 済んだ物: 順 1 小型の蒸気機関車と客車（[#1742](https://github.com/128-bit-net/pak256/issues/1742)）、順 2 専用の貨車（石炭・木材。[#826](https://github.com/128-bit-net/pak256/issues/826)）。順 3（気動車・機関車の世代 2）は上の表。
+- 済んだ物: 順 1 小型の蒸気機関車と客車（[#1742](https://github.com/128-bit-net/pak256/issues/1742)）、順 2 専用の貨車（石炭・木材。[#826](https://github.com/128-bit-net/pak256/issues/826)）。順 3（気動車・機関車の世代 2。[#1804](https://github.com/128-bit-net/pak256/issues/1804)）。
 - 客車は後継が無く、機関車が引く列車が買えなくならないように引退させない。蒸気機関車は次の蒸気機関車が無いので 1950 年まで残す。
 
 ### 3.8 広軌（`maglev_track`）
@@ -394,7 +396,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 1 | 広軌 | ① 1900 年の組（車両 6 と車庫 1。済み）→ ② 1980 年より後（大型ホッパ・二段積み・ディーゼル 3 形・二階建て客車の 4。済み）→ ③ 近未来（水素の 1。済み） | 車両 11 と車庫 1 |
 | 2 | 道路 | ① 旅客と郵便（低床バス・郵便バン・電気バスの 3）→ ② 共通の車台のトラック（石炭・木材・家具の 3）→ ③ 鋼材とタンク（2）→ ④ 無人運転（2） | 10 |
 | 3 | 標準軌 | ① 赤字の解消（ディーゼル・電気・電車 3 形と付随車の 4。済み）→ ② 貨車（コンテナ・ホッパ・タンクの 3）→ ③ 水素（1） | 8 |
-| 4 | 狭軌 | 機関車と気動車の 2 形（2） | 2 |
+| 4 | 狭軌 | 機関車と気動車の 2 形（2。済み） | 2 |
 | 5 | 路面電車 | 高床の連結車・架線の要らない電車（2） | 2 |
 | 6 | モノレール | 旅客 3 世代と動力車（4） | 4 |
 | 7 | 船 | 双胴船・電気フェリー・コンテナ船・風も使う貨物船（4） | 4 |

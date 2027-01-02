@@ -19,10 +19,11 @@ length: 4
 constraint:
   prev:
     0: pak256_narrow_diesel_loco
-    1: pak256_narrow_steam_loco
-    2: pak256_narrow_mixed_wagon
-    3: pak256_narrow_coal_wagon
-    4: pak256_narrow_log_wagon
+    1: pak256_narrow_diesel_loco_1970
+    2: pak256_narrow_steam_loco
+    3: pak256_narrow_mixed_wagon
+    4: pak256_narrow_coal_wagon
+    5: pak256_narrow_log_wagon
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "coal_wagon.0.0,-128,-128"
   w: "coal_wagon.0.1,-128,-128"
