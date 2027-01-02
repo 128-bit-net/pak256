@@ -24,10 +24,11 @@ CLEAR = (231, 255, 255)
 WINDOW, WORK, LAMP = 0x57656F, 0x4D4D4D, 0xC9C9C9      # 夜の窓・作業灯・街灯と名板の文字（tools/lights.py）
 HALF_W = 1.5 * V.RAIL_WIDTH_SCALE                      # 描いた車体の半幅 2.1m
 PX_Z = V.PX_PER_M_Z
-CAR_ROWS = {"cargo_motor": ("motor",), "container_wagon": ("empty", "Moebel"),
+MOTORS = ("cargo_motor", "cargo_motor_1985")
+CAR_ROWS = {"cargo_motor": ("motor",), "cargo_motor_1985": ("motor",), "container_wagon": ("empty", "Moebel"),
             "hopper_wagon": ("empty", "Kohle", "Eisenerz", "grain"), "tank_wagon": ("tank",)}
-WAGONS = tuple(s for s in CAR_ROWS if s != "cargo_motor")
-LENGTH = {s: 6 if s == "cargo_motor" else 9 for s in CAR_ROWS}
+WAGONS = tuple(s for s in CAR_ROWS if s not in MOTORS)
+LENGTH = {s: 6 if s in MOTORS else 9 for s in CAR_ROWS}
 CAR_TOP = {"motor": 5.98, "empty": 3.1, "Moebel": 5.99, "Kohle": 5.3, "Eisenerz": 5.3, "grain": 5.3, "tank": 5.4}   # 行ごとの上端（描いた m）
 TOP_OF = {("hopper_wagon", "empty"): 5.3}             # ホッパーの壁は、空でもコンテナの貨車の床より高い
 
@@ -78,7 +79,7 @@ class CargoCarTest(unittest.TestCase):
     def test_clean_and_player_color(self):
         for stem, row, d, cell in self.cells():
             with self.subTest(stem=stem, row=row, d=d):
-                assert_clean(self, cell, f"{stem} {row} {d}", PLAYER1 | (NIGHT_LIGHTS if stem == "cargo_motor" else frozenset()))
+                assert_clean(self, cell, f"{stem} {row} {d}", PLAYER1 | (NIGHT_LIGHTS if stem in MOTORS else frozenset()))
                 on = np.asarray(cell)[..., 3] > 0
                 self.assertGreater(int(np.isin(codes(cell.convert("RGB"))[on], list(PLAYER1)).sum()), 30, "会社の色の画素が少ない")
 
@@ -121,8 +122,9 @@ class CargoCarTest(unittest.TestCase):
 
     def test_lights(self):
         """動力車は前の端の前照灯と後ろの端の尾灯だけ（低い所）。貨車には灯りを置かない。"""
-        with Image.open(os.path.join(CAR, "cargo_motor", "cargo_motor.png")) as im:
-            assert_night_lights(self, im, CELL, 5.0, "cargo_motor", windows=False, low=True)
+        for motor in MOTORS:
+            with Image.open(os.path.join(CAR, motor, motor + ".png")) as im:
+                assert_night_lights(self, im, CELL, 5.0, motor, windows=False, low=True)
         for stem, row, d, cell in self.cells():
             if stem in WAGONS:
                 got = {c[:3] for _, c in cell.getcolors(1 << 16) if c[3]}
