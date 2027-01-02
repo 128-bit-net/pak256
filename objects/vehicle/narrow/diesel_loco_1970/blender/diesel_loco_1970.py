@@ -1,7 +1,7 @@
 """狭軌のディーゼル機関車 2 形（pak256_narrow_diesel_loco_1970。#1804）の Blender モデル。MIT License。
 
 tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり」）。変種は 8 方向（V.DIRECTIONS。dat の emptyimage の順）。
-6.6m の凸形の機関車。真ん中に高い運転室、前後に一段低いボンネット（前に冷却ファンと排気筒、後ろに機器の箱）、2 軸。
+6.6m の凸形の機関車。真ん中に高い運転室、前後に一段低いボンネット（前に灰色の吸気口と排気筒、後ろに機器の箱）、2 軸。
 寸法は objects/vehicle/narrow/draw_narrow.py の pak256_narrow_diesel_loco_1970 と同じ値。屋根の部品は tools/blender/roof_parts.py。
 車体は会社の色1（末尾の player_paint）、屋根・裾は灰。連結のすき間は gap.trim_ends。
 前の世代（全高 2.8m の箱形）より軽く見えないよう、ボンネットは幅 1.56m・上面 1.94m まで大きくし、運転室との段は残す。
@@ -10,7 +10,7 @@ tools/blender/run.py が読む（docs/blender-art.md の「モデルの決まり
 """
 import gap
 from common import FACE_STEPS, PLAYER_UNDER, box, cyl, light_mat, mat, pivot, player_paint
-from roof_parts import FANBOX, ROOF, SLOT, VENT, disc, hold
+from roof_parts import FANBOX, ROOF, VENT, disc, hold
 from vehicle_parts import side_y
 
 import vehicles as V
@@ -33,8 +33,8 @@ HOOD_X = 0.17          # ボンネットの端面の、車両の端からの距�
 HOOD_HW = 0.78         # ボンネットの幅の半分（運転室は 0.85）
 HOOD_TOP = 1.94        # ボンネットの上面
 WIN_LOW = 2.0          # 運転室の前後の窓の下端（ボンネットのすぐ上）
-FAN_X = -1.15          # 冷却ファン
-EXH_X, EXH_Y, EXH_H = (-1.7, -1.4), (0.4, 0.68), 0.2   # 排気筒（ファンの右後ろ。高くすると se で窓に、前に出すと nw で屋根の上に浮いて見えた）
+INTAKE_X, INTAKE_HW = (-1.45, -0.7), 0.34   # 前のボンネットの吸気口（後ろの箱と同じ灰の平らな板。暗い丸のファンは、明るい青の上の黒いしみに見えた）
+EXH_X, EXH_Y, EXH_H = (-2.0, -1.75), (0.5, 0.76), 0.14   # 排気筒（運転室の前の右の角。吸気口から離す。運転室に付けるか高くすると se で窓に重なる）
 GREY = (0.55, 0.55, 0.53)      # 裾の淡い灰
 
 
@@ -45,12 +45,12 @@ def mats():
     m["roof"] = mat("nl70_roof", ROOF, rough=0.7, spec=0.3)
     m["fanbox"] = mat("nl70_fanbox", FANBOX, rough=0.6, spec=0.3)
     m["vent"] = mat("nl70_vent", VENT, rough=0.6, spec=0.3)
-    m["slot"] = mat("nl70_slot", SLOT, rough=0.7)
     m["grey"] = mat("nl70_grey", GREY, rough=0.5)
     m["deck"] = mat("nl70_deck", (0.10, 0.10, 0.105), rough=0.6)
     m["yellow"] = mat("nl70_yellow", (0.75, 0.55, 0.02), rough=0.45)
     m["beam"] = mat("nl70_beam", (0.06, 0.06, 0.065), rough=0.6)
     m["glass"] = mat("nl70_glass", (0.025, 0.04, 0.055), rough=0.12, spec=0.25)
+    m["exh"] = mat("nl70_exh", (0.26, 0.254, 0.249), rough=0.7)   # 黒だと正面で窓の下の汚れに見える
     m["dark"] = mat("nl70_dark", (0.02, 0.02, 0.022), rough=0.7)
     m["steel"] = mat("nl70_steel", (0.45, 0.46, 0.48), rough=0.45, metal=0.9)
     m["lamp"] = mat("nl70_lamp", (0.72, 0.70, 0.60), rough=0.25, spec=0.6)
@@ -157,10 +157,11 @@ def build(variant):
     hood(P, m, "hoodr", -L + HOOD_X, -L + 2.7, hw, top, -1, ((-L + 0.5, -L + 2.15),))
     c = -L / 2
     cab(P, m, c - 0.95, c + 0.95, H, WIN_LOW, WIN_LOW, ((c - 0.82, c - 0.1, False), (c + 0.06, c + 0.84, True)))
-    disc(P, L, "fan", FAN_X, 0.4, top - 0.02, top + 0.06, m["slot"])
-    # 排気筒: ボンネットの右の縁に寄せた低い筒。正面（se・nw）で運転室の窓に重ならない高さにする
+    xa, xb = hold(L, *INTAKE_X)
+    box("intake", xa, xb, -INTAKE_HW, INTAKE_HW, top - 0.03, top + 0.06, m["fanbox"], bevel=0.03, parent=P)
+    # 排気筒: 運転室の前の右の角に寄せた低い筒。正面（se・nw）で運転室の窓に重ならない高さにする
     xa, xb = hold(L, *EXH_X)
-    box("exh", xa, xb, *EXH_Y, top - 0.03, top + EXH_H, m["dark"], parent=P)
+    box("exh", xa, xb, *EXH_Y, top - 0.03, top + EXH_H, m["exh"], parent=P)
     xa, xb = hold(L, -L + 0.55, -L + 2.05)
     box("rbox", xa, xb, -0.5, 0.5, top - 0.03, top + 0.1, m["fanbox"], bevel=0.04, parent=P)
     disc(P, L, "cvent", c, 0.34, H - 0.04, H + 0.1, m["vent"])
