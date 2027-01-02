@@ -1,7 +1,7 @@
 """Blender で描く架線の要らない電車（中の車体）（pak256_tram_battery_middle。#1807）の絵を書き出す（docs/blender-art.md・docs/vehicles.md）。MIT License。
 
 このフォルダの tram_battery_middle.py（Blender の中で動くモデル）を描き、物のフォルダの tram_battery_middle.png（256 のセル・8 方向の RGBA）に書く。
-見本なので表（.yaml）はまだ無い。引数と書き方は tools/blender/render.py の vehicle()。
+表（.yaml）は draw_tram.py が書き出す。引数と書き方は tools/blender/render.py の vehicle()。
 
 使い方（Blender と Pillow が要る。Blender は --blender か環境変数 SHEET_BLENDER か PATH。書き出した PNG は git に入れる）:
     python -X utf8 objects/vehicle/tram/tram_battery_middle/blender/render_tram_battery_middle.py

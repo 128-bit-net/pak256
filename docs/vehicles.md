@@ -300,9 +300,9 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_lowfloor_tram_rear` | 低床の路面電車（後ろの車体） / Low-floor Tram (Rear Section) | `Passagiere` | 8.25m・2.2m・3.54m | 5 | 60 | 80 | 220 | 100 | 8 | 757000 | 48 | 1995 |
 | `pak256_tram_car_1982_front` | 高床の連結車（前の車体） / Articulated Tram (Front Section) | `Passagiere` | 9.9m・2.2m・4.06m | 6 | 60 | 80 | 192 | 100 | 15 | 1642000 | 50 | 1982 |
 | `pak256_tram_car_1982_rear` | 高床の連結車（後ろの車体） / Articulated Tram (Rear Section) | `Passagiere` | 9.9m・2.2m・4.06m | 6 | 60 | 80 | 192 | 100 | 15 | 1642000 | 50 | 1982 |
-| `pak256_tram_battery_front` | 電池の路面電車（前の車体） / Battery Tram (Front Section) | `Passagiere` | 6.6m・2.2m・3.98m | 4 | 46 | 80 | 195 | 100 | 5 | 1196000 | 49 | 2030 |
-| `pak256_tram_battery_middle` | 電池の路面電車（中の車体） / Battery Tram (Middle Section) | `Passagiere` | 9.9m・2.2m・3.98m | 6 | 70 | 80 | 195 | 100 | 6 | 1196000 | 48 | 2030 |
-| `pak256_tram_battery_rear` | 電池の路面電車（後ろの車体） / Battery Tram (Rear Section) | `Passagiere` | 6.6m・2.2m・3.98m | 4 | 46 | 80 | 195 | 100 | 5 | 1196000 | 49 | 2030 |
+| `pak256_tram_battery_front` | 電池の路面電車（前の車体） / Battery Tram (Front Section) | `Passagiere` | 6.6m・2.2m・3.6m | 4 | 46 | 80 | 195 | 100 | 5 | 1196000 | 49 | 2030 |
+| `pak256_tram_battery_middle` | 電池の路面電車（中の車体） / Battery Tram (Middle Section) | `Passagiere` | 9.9m・2.2m・3.6m | 6 | 70 | 80 | 195 | 100 | 6 | 1196000 | 48 | 2030 |
+| `pak256_tram_battery_rear` | 電池の路面電車（後ろの車体） / Battery Tram (Rear Section) | `Passagiere` | 6.6m・2.2m・3.6m | 4 | 46 | 80 | 195 | 100 | 5 | 1196000 | 49 | 2030 |
 
 - 値の手本は上の「値の手本」。
 - **高床の連結車**（`pak256_tram_car_1982_front`・`rear`。[#1807](https://github.com/128-bit-net/pak256/issues/1807)）: 前 → 後ろの順にだけつながる 2 車体（`length` 6 + 6 = 12 で、1 タイルの停留所に収まる）。床が高く台車が見え、屋根に抵抗器の箱、後ろの車体に菱形のパンタグラフ。市電の後継で、市電は 1990 年（後継の登場 1982 + 8）に引退する。値は pak128 の `T_108A`（1982。72 人・80km/h）の値を車体ごとに写し、定員だけ 9.9m の車体に合わせて 60 にした（低床の車体と同じ数え方）。収支の指標 `L*` は登場で 16%、現役の間の最大 34%。曲がりで 1 本の直線のままになる 1 車体の案は選ばなかった。

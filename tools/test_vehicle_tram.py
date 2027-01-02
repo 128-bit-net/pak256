@@ -22,7 +22,7 @@ from vehicle_testlib import (screen_size,  # noqa: E402
 
 TRAM_DIR = os.path.join(VEHICLE_DIR, "tram")
 ROUNDED_NOSE = ("pak256_tram_battery_front", "pak256_tram_battery_rear")
-ROUNDED_NOSE_TOL = 5
+ROUNDED_NOSE_TOL = (3.5, 4.5)  # 左右の辺と、上の辺（px）。下の辺は TOL のまま
 
 
 class TestTram(unittest.TestCase):
@@ -72,7 +72,7 @@ class TestTram(unittest.TestCase):
             img = self.sheet(spec)
             self.assertEqual(img.size, (V.CELL * len(V.DIRECTIONS), V.CELL))
             # 丸く大きく傾いた先頭（電池の電車の前と後ろの車体）は、角が四角い箱より内に入る
-            tol = ROUNDED_NOSE_TOL if spec["name"] in ROUNDED_NOSE else TOL
+            side_tol, top_tol = ROUNDED_NOSE_TOL if spec["name"] in ROUNDED_NOSE else (TOL, TOL)
             for d in V.DIRECTIONS:
                 whole, bogie = self.mod.boxes(d, spec)
                 pts = [V.to_screen(x, y, z * V.RAIL_HEIGHT_SCALE)
@@ -81,12 +81,12 @@ class TestTram(unittest.TestCase):
                 ex = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
                 box = self.cell(img, d).getchannel("A").getbbox()
                 msg = f"{spec['name']} {d}: 絵 {box} 決まり {tuple(round(v, 1) for v in ex)}"
-                for i in (0, 2, 3):
+                for i, tol in ((0, side_tol), (2, side_tol), (3, TOL)):
                     self.assertLessEqual(abs(box[i] - ex[i]), tol, msg)
                 pantograph = not spec.get("articulated") or spec.get("pantograph")
                 # 連接の前後の車体は、屋根の真ん中の冷房の覆いが肩の高さの箱より少し上に出る向きがある（実測で 2.3px）
                 top = min(ex[1], self.wire_y(d, spec) - 8) if pantograph else ex[1] - 1
-                self.assertTrue(top - tol <= box[1] <= ex[1] + tol, msg)
+                self.assertTrue(top - top_tol <= box[1] <= ex[1] + top_tol, msg)
 
     def test_screen_size(self):
         # 長さは横向き（sw）の横、幅は正面向き（se）の横。高さは集電装置の無い端の列の屋根の上から下までで測る
@@ -99,7 +99,7 @@ class TestTram(unittest.TestCase):
         for g, want, tol, key in zip(got, self.mod.TARGET_PX, (5, TOL, TOL), ("長さ", "幅", "高さ")):
             self.assertLessEqual(abs(g - want), tol, f"{key}: {g} 目標 {want}")
 
-    def test_lowfloor_screen_size(self):
+    def test_articulated_screen_size(self):
         # 低床の路面電車・高床の連結車・電池の電車の大きさは docs/standards.md の行と比べる（測り方は test_screen_size と同じ。#1089）
         rows = standards_rows()
         for name, row in (("pak256_lowfloor_tram_front", "低床の路面電車の前と後ろの車体"),
@@ -173,7 +173,7 @@ class TestTram(unittest.TestCase):
         # 前の端は前照灯だけ、後ろの端は尾灯だけを光らせる。側窓も光る（#963）
         for spec in self.mod.SPECS:
             if spec.get("articulated"):
-                continue  # 低床の路面電車は端ごとに違う（test_lowfloor_lamps）
+                continue  # 連結する路面電車は端ごとに違う（test_lowfloor_lamps）
             img = self.sheet(spec)
             for d in V.DIRECTIONS:
                 assert_lamps_by_direction(self, self.cell(img, d), d, spec["name"], windows=True, rear_windows=False)
@@ -220,22 +220,26 @@ class TestTram(unittest.TestCase):
             self.assertEqual(table["constraint"][key], {0: "none", 1: "pak256_city_tram"})
         assert_clean(self, self.sheet(spec), allow=PLAYER1 | NIGHT_LIGHTS)
 
-    def test_lowfloor_tram(self):
-        # 低床の路面電車（#1089）。3 つの車体は、前 → 中 → 後ろの順にだけつながる
-        names = [s["name"] for s in self.mod.LOWFLOOR]
-        for spec, prev, after in zip(self.mod.LOWFLOOR, ("none", *names), (*names[1:], "none")):
+    def test_articulated_trams(self):
+        # 低床（#1089）・高床（#1807）・電池（#1807）。車体は前から後ろの順にだけつながる
+        for sets, engine in ((self.mod.LOWFLOOR, "electric"), (self.mod.HIGHFLOOR, "electric"), (self.mod.BATTERY, "battery")):
+            self.check_articulated(sets, engine)
+
+    def check_articulated(self, sets, engine):
+        names = [s["name"] for s in sets]
+        for spec, prev, after in zip(sets, ("none", *names), (*names[1:], "none")):
             d = os.path.join(TRAM_DIR, spec["dir"])
             with open(os.path.join(d, spec["stem"] + ".yaml"), encoding="utf-8", newline="") as f:
                 raw = f.read()
             self.assertEqual(raw, self.mod.yaml_lines(spec))
             table = yaml.safe_load(raw)
-            self.assertEqual((table["waytype"], table["engine_type"]), ("tram_track", "electric"))
+            self.assertEqual((table["waytype"], table["engine_type"]), ("tram_track", engine))
             self.assertEqual((table["constraint"]["prev"], table["constraint"]["next"]), ({0: prev}, {0: after}), spec["name"])
             assert_clean(self, self.sheet(spec), allow=PLAYER1 | NIGHT_LIGHTS)
 
-    def test_lowfloor_lamps(self):
-        # 前の車体は前照灯だけ、後ろの車体は尾灯だけ、中の車体は灯り無し（#1089）
-        for spec in self.mod.LOWFLOOR:
+    def test_articulated_lamps(self):
+        # 前の車体は前照灯だけ、後ろの車体は尾灯だけ、中の車体は灯り無し（#1089・#1807）
+        for spec in [*self.mod.LOWFLOOR, *self.mod.HIGHFLOOR, *self.mod.BATTERY]:
             img = self.sheet(spec)
             for d in V.DIRECTIONS:
                 colors = [p[:3] for p in self.cell(img, d).getdata() if p[3]]

@@ -131,7 +131,7 @@ def boxes(direction, spec=SPEC):
     front = spec.get("nose_front_m", 0.0) / V.M_PER_UNIT
     back = spec.get("nose_rear_m", 0.0) / V.M_PER_UNIT
     whole = V.footprint(direction, length - front - back, spec.get("width_m", WIDTH_M) * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - front, centered=True)
-    ahead, behind = spec.get("bogie_inset", (1, 1))  # 台車の箱の、車体の前・後ろの端より内の分（単位。高床の連結車はつなぎ目の側に車輪が出るので 0）
+    ahead, behind = spec.get("bogie_inset", (1, 1))  # 台車の箱の、車体の前・後ろの端より内の分（単位。高床の連結車はつなぎ目の側に車輪が出るので 0.75）
     bogie = V.footprint(direction, length - ahead - behind, BOGIE_WIDTH_M * V.RAIL_WIDTH_SCALE, V.FRONT_UNITS - ahead, centered=True)
     return whole, bogie
 
@@ -142,7 +142,8 @@ def yaml_lines(spec=SPEC):
     lines = [
         f"# {spec['title']}。この表は draw_tram.py が書き出す（絵は blender/ の render_*.py）。直すときはスクリプトを直して流し直す。",
         f"# 実物 {spec['real_length_m']:g}m ÷ 1.65 = {spec['real_length_m'] / V.M_PER_UNIT:.2f} → length {length}（docs/vehicles.md）。",
-        "# 架線（pak256_tram_catenary）を張った路面軌道だけを走る（engine_type: electric）。",
+        "# 電池で走るので架線は要らない（engine_type: battery）。" if spec["engine_type"] == "battery"
+        else "# 架線（pak256_tram_catenary）を張った路面軌道だけを走る（engine_type: electric）。",
         *vehicle_art.dat_lines(spec, "tram_track", length, freight="Passagiere"),
         # 単独か、路面電車どうしの連結だけ（車庫の違う線路の車両とはつながない）
         "constraint:",
