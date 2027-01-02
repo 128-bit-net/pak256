@@ -38,7 +38,8 @@ PASSENGER_CARS = {
 }
 MAIL_CARS = {"track": ("pak256_mail_van",)}
 FREIGHT_CARS = {
-    "track": ("pak256_coal_wagon", "pak256_oil_wagon", "pak256_log_wagon", "pak256_steel_wagon", "pak256_mixed_wagon"),
+    "track": ("pak256_coal_wagon", "pak256_oil_wagon", "pak256_log_wagon", "pak256_steel_wagon", "pak256_mixed_wagon",
+              "pak256_rail_container_wagon", "pak256_rail_hopper_wagon", "pak256_rail_oil_wagon_1980"),
     "maglev_track": ("pak256_wide_mixed_wagon", "pak256_wide_coal_wagon", "pak256_wide_log_wagon", "pak256_wide_oil_wagon", "pak256_wide_steel_wagon", "pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon"),
     "narrowgauge_track": ("pak256_narrow_mixed_wagon", "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon"),
     "monorail_track": ("pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"),
@@ -52,8 +53,9 @@ RAILCAR_TRAILERS = {
     "pak256_railcar_2": "pak256_railcar_trailer_2",
     "pak256_emu": "pak256_emu_trailer",
     "pak256_emu_2": "pak256_emu_trailer_2",
+    "pak256_rail_emu_2005": "pak256_rail_emu_trailer_2005",
 }
-PAIR_ONLY = ("pak256_emu", "pak256_emu_2")
+PAIR_ONLY = ("pak256_emu", "pak256_emu_2", "pak256_rail_emu_2005")
 # 並びの決まった編成（#1089。高速の電車は中間車の数が自由で、この形は代表の 4 両。最小の 3 両は test_lstar が見る。中間車 8 両以上は重くなって上限を超える）。部品の 1 両ずつは数えない。先頭 → (続く車両, 両数)
 FORMATIONS = {
     "pak256_express_emu_lead": ("express_emu 4 両", (("pak256_express_emu_middle", 2), ("pak256_express_emu_tail", 1))),
@@ -100,7 +102,8 @@ def band(vehicles, consist, first):
 
 def load_vehicles(root=ROOT):
     out = {}
-    for path in sorted(glob.glob(os.path.join(root, "objects", "vehicle", "*", "*", "*.yaml"))):
+    # 並びは OS によらない順（"/" にそろえて比べる。"electric_loco_2/" と "electric_loco_2000/" の前後が "\\" では逆になる。#1791）
+    for path in sorted(glob.glob(os.path.join(root, "objects", "vehicle", "*", "*", "*.yaml")), key=lambda p: p.replace(os.sep, "/")):
         with open(path, encoding="utf-8") as f:
             data = yaml.safe_load(f)
         for obj in data if isinstance(data, list) else [data]:

@@ -5,6 +5,8 @@
 どの向きでも、モデルの +x の面は手前、-x の面は奥になる。だから字や、左右で形の違う印は描かない（裏返る）。
 変種の名前: `<層><向き>[w]`。層は b = 奥の絵（車両の下）・f = 手前の絵（車両の上）。w は雪。
 層の分け方は、奥の 2 面の壁の内側と床が b、手前の 2 面の壁と屋根が f。奥の壁の、屋根より上に出る所は f に入れる（境に暗い点を出さない）。
+入口が手前の向き（0・1）では、線路より奥の側（線路の中心から戸口の半幅より外）の物は、屋根も含めて、口を出た車両の後ろにある。そこは b だけに置く（#1793）。
+変種 m<向き>[w] は、f の絵のその範囲を白く描く印で、render_depots.py が手前の絵から消す（奥の絵は、前から手前の絵と同じ画素を持つ）。
 入口の寸法は `door()` が infra/<種類>/dims.json から読む。高さは `TOP`（上を通る高架・橋の床の下面）に収める。どちらも check_depots.py が見る。
 夜に光らせる所の材質は名前を `night_` で始める（night_glass・night_glass_hi・night_sky・night_lamp。光らせ方は #938）。今、夜に灯るのは `night_lit`（窓の上の段）だけで、
 render_depots.py が夜に灯る窓の色 #57656F にする。面積は前の車庫（1 つの向きで 364 画素）と同じ程度にする。昼の色は night_glass_hi と同じ。
@@ -13,6 +15,8 @@ import json
 import math
 import os
 import sys
+
+import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OBJ = os.path.join(HERE, "..", "..", "..")
@@ -26,6 +30,7 @@ from parts_airport import PLACE_OPEN, Site, arc, extrude_xz, extrude_yz  # noqa:
 from parts_industrial import corrugated, stripe  # noqa: E402,F401
 
 VARIANTS = tuple(f"{k}{i}{w}" for w in ("", "w") for i in range(4) for k in "bf")
+VARIANTS += tuple(f"m{i}{w}" for w in ("", "w") for i in range(2))   # 手前の絵の、線路より奥の側（#1793）
 CELL, ORIGIN_Y = 256, 192
 E = 13.2           # タイルの端
 TOP = 9.18         # 一番高い所の上限（m）。上を通る高架・橋の床の下面（site/spec/elevated.md。infra の dims.json の値からの計算は test_depot_art.py が見る）
@@ -46,7 +51,8 @@ def door(folder, kind=None):
 
 class Depot(Site):
     def __init__(self, variant, wall=(0.52, 0.52, 0.49), track=3.0):
-        super().__init__(variant, PLACE_OPEN)
+        self.far_mask = variant.startswith("m")
+        super().__init__("f" + variant[1:] if self.far_mask else variant, PLACE_OPEN)
         self.lap = 0.30         # 奥の側だけ道の絵に重ねる幅（道床の斜面の陰に地面が線で残るため）
         self.track = track      # 道の絵の半幅。この内側には床を描かない
         P, M = self.P, self.M
@@ -109,6 +115,28 @@ class Depot(Site):
         """平らな面 z に載った雪（雪の変種だけ）。底は 0.02m 下げて、下の面と重ねない。"""
         if self.winter:
             self.B(x0 + inset, x1 - inset, y0 + inset, y1 - inset, z - 0.02, z + t, "snow", bevel=0.05, name=name)
+
+    def finish(self):
+        out = super().finish()
+        if self.far_mask:      # 手前の絵の物を、線路より奥の側なら白、ほかは黒で描く
+            axis, sign = (("X", -1.0), ("Y", 1.0))[self.layout]      # 向き 0 はゲームの x、向き 1 はゲームの y（Blender は y の符号が逆）
+            m = mat("d_far_mask", (0.0, 0.0, 0.0))
+            n = m.node_tree.nodes
+            pos, sep, cut, emit = (n.new(t) for t in ("ShaderNodeNewGeometry", "ShaderNodeSeparateXYZ", "ShaderNodeMath", "ShaderNodeEmission"))
+            cut.operation = "GREATER_THAN"
+            cut.inputs[1].default_value = getattr(self, "far_from", self.door_half) - 0.05      # 戸口の脇の柱（半幅の 1cm 内側まで）も奥の側に入れる
+            scale = n.new("ShaderNodeMath")
+            scale.operation, scale.inputs[1].default_value = "MULTIPLY", sign
+            link = m.node_tree.links.new
+            link(pos.outputs["Position"], sep.inputs[0])
+            link(sep.outputs[axis], scale.inputs[0])
+            link(scale.outputs[0], cut.inputs[0])
+            link(cut.outputs[0], emit.inputs["Color"])
+            link(emit.outputs[0], next(x for x in n if x.type == "OUTPUT_MATERIAL").inputs["Surface"])
+            bpy.context.view_layer.material_override = m
+        else:
+            bpy.context.view_layer.material_override = None
+        return out
 
     # ---- 層 ----
     def at(self, where):

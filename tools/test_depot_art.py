@@ -172,6 +172,38 @@ class DepotSheets(unittest.TestCase):
                             shut += px[int(x), int(y)] != CLEAR
                     self.assertLessEqual(shut / total, 0.03, f"{shut}/{total}")
 
+    def test_far_side_of_the_mouth_is_not_in_the_front_picture(self):
+        """入口が手前の向き（0・1）では、線路より奥の側の戸・壁・枠は、口を出た車両の後ろにある。手前の絵に戻ると車両の上に重なる（#1793）。
+        奥の側（線路の中心から戸口の半幅より外。入口が南なら西）の物しか写らない画面の列を見る。"""
+        for key in rd.THINGS:
+            half = load(FOLDER[key])[f"depot.{DOOR_KIND.get(key, SAME.get(key, key))}.door_w"] / 2
+            line = screen(-half, TILE / 2, 0)[0]
+            for layout, snow in ((0, False), (0, True), (1, False), (1, True)):
+                with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
+                    px = self.cell(key, "f", layout, snow).load()
+                    columns = range(int(line)) if layout == 0 else range(int(2 * CX - line) + 1, 256)
+                    self.assertEqual([(x, y) for x in columns for y in range(256) if px[x, y] != CLEAR][:5], [])
+
+    def test_far_side_of_the_mouth_face_is_clear(self):
+        """口の面の、戸口のすぐ外の奥の側（u は -戸口の半幅 の 0.3〜1.2m 外）も、手前の絵に無い。上の検査の列に入らない柱と戸を見る（#1793）。
+        道路と運河の車庫は、この面の画面の位置に手前の側の物も写るので見ない。"""
+        for key in rd.THINGS:
+            if key in INNER_WALL:
+                continue
+            d = load(FOLDER[key])
+            wide, high = (d[f"depot.{DOOR_KIND.get(key, SAME.get(key, key))}.door_{c}"] for c in "wh")
+            for layout, snow in ((0, False), (0, True), (1, False), (1, True)):
+                with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
+                    px, shut = self.cell(key, "f", layout, snow).load(), []
+                    (a, b), (c, e) = PLACE[layout]
+                    for i in range(3, 13):
+                        for k in range(5, int(high * 10) - 9, 2):
+                            u, v = -wide / 2 - i / 10, MOUTH[key]
+                            x, y = screen(a * u + b * v, c * u + e * v, k / 10)
+                            if px[int(x), int(y)] != CLEAR:
+                                shut.append((int(x), int(y)))
+                    self.assertEqual(shut[:5], [])
+
     def test_back_picture_leaves_the_way_free(self):
         """奥の絵の床は、道の絵の幅を避けた両脇だけ（手前の絵に隠れない所を見る）。"""
         for key, layout, snow in self.each():
@@ -204,15 +236,12 @@ class DepotSheets(unittest.TestCase):
                 self.assertGreaterEqual(count, 500)
 
     def test_windows_are_lit_at_night(self):
-        """夜に灯る窓の色が、どの向き・季節でも手前の絵にある（前の車庫は 1 つの向きで 364 画素。その 3 分の 1 から 1.5 倍）。奥の絵の窓は、手前の絵の同じ画素の窓だけ（#992）。カーソル・アイコンには無い。"""
+        """夜に灯る窓の色が、どの向き・季節でも手前の絵にある（前の車庫は 1 つの向きで 364 画素。その 3 分の 1 から 1.5 倍）。カーソル・アイコンには無い。"""
         window = 0x57656F
         for key, layout, snow in self.each():
             with self.subTest(f"{key} {layout} {'雪' if snow else '夏'}"):
-                counts = [sum(n for n, (r, g, b) in self.cell(key, k, layout, snow).getcolors(1 << 16) if r << 16 | g << 8 | b == window) for k in "bf"]
-                back, front = (self.cell(key, k, layout, snow) for k in "bf")
-                extra = [1 for p, q in zip(zip(*[iter(back.tobytes())] * 3), zip(*[iter(front.tobytes())] * 3)) if bytes(p) == window.to_bytes(3, "big") and p != q]
-                self.assertEqual(extra, [])
-                self.assertTrue(120 <= counts[1] <= 546, counts[1])
+                count = sum(n for n, (r, g, b) in self.cell(key, "f", layout, snow).getcolors(1 << 16) if r << 16 | g << 8 | b == window)
+                self.assertTrue(120 <= count <= 546, count)
 
     def test_back_picture_is_the_front_where_the_front_hides_it(self):
         """手前の絵が不透明な所の奥の絵は、手前の絵と同じ（#992）。上の高架で手前の絵が切れても、壁の上の黒い線が出ない。"""
