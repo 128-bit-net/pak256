@@ -16,7 +16,9 @@ import vehicles as V  # noqa: E402
 from common import cyl  # noqa: E402
 from vehicle_parts import hull, side_y  # noqa: E402
 
-CELL, ORIGIN_Y, VARIANTS = K.CELL, K.ORIGIN_Y, K.VARIANTS
+CELL = 256
+ORIGIN_Y = 192
+VARIANTS = ("s", "w", "sw", "se", "n", "e", "ne", "nw")   # V.DIRECTIONS
 
 L = V.length_units(10.0) * V.M_PER_UNIT
 SILL_BAND = 2.26                         # 車体の下の端の灰の帯の上
