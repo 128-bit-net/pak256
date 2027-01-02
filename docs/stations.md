@@ -301,11 +301,11 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 ## 新しい駅の絵を足すときに直すテストの一覧
 
-`tools/test_stations.py`（床の光を持つ物・`level` の表・手前の絵が空の向き・雪の差の下限）、`test_greys.py` の段をそろえる絵、`test_special_colors.py` の許可の色、`test_dat_cells.py` の空のセルの控え。
+`tools/test_stations.py`（床の光を持つ物・手前の絵が空の向き）、`tools/test_stations_lights_ports.py`（`level` の表・雪の差の下限・夜の灯りのある升）、`test_greys.py` の段をそろえる絵、`test_special_colors.py` の許可の色、`test_dat_cells.py` の空のセルの控え。
 
 ## 港（pak256 の物）
 
-[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[#849](https://github.com/128-bit-net/pak256/issues/849)）。pak128 の絵は使っていない。同梱していた AMI の 256 版には港が無かったので pak256 の物にした。置き場は `objects/station/ports/`。`draw_ports.py`（MIT）が表（`.yaml`）を書き、PNG は `blender/render_ports.py` が Blender で描く（[blender-art.md](blender-art.md) の「港」）。向きと升の辺の決まりは `layout.py`。検査は `tools/test_stations.py` の `PortTest`。
+[#154](https://github.com/128-bit-net/pak256/issues/154)。絵は Blender で描いた（[#849](https://github.com/128-bit-net/pak256/issues/849)）。pak128 の絵は使っていない。同梱していた AMI の 256 版には港が無かったので pak256 の物にした。置き場は `objects/station/ports/`。`draw_ports.py`（MIT）が表（`.yaml`）を書き、PNG は `blender/render_ports.py` が Blender で描く（[blender-art.md](blender-art.md) の「港」）。向きと升の辺の決まりは `layout.py`。検査は `tools/test_stations_lights_ports.py` の `PortTest`。
 
 | `name` | `type` | 建てる所 | 画面の名前（ja / en） |
 |---|---|---|---|
@@ -374,8 +374,8 @@ AMI を同梱していた頃（#335 まで）の話。AMI の停留所は AMI �
 
 - `level` 1 は駅前広場の部品と同じ考え方（pak128 の貨物の台の `plain_tile_high` に合わせた）。舗装と荷を置くだけの升で、荷の種類が違っても値は変えない。
 - `type: extension`・`waytype: water`（船の道具の並びに出る。付くのは隣の停留所で、駅・トラックの荷役所にも付く）。建設費・維持費・容量は `level` から本体が出す（駅前広場の部品と同じ）。
-- 道具の並びに出るのは `config/menuconf.tab` の `buildings(35,3)` の行による。付属の建物の waytype の行が無いと建てられない（`tools/test_stations.py` が確かめる）。
-- 荷役クレーン（[#1393](https://github.com/128-bit-net/pak256/issues/1393)）は、遠くから港と分かる目印。門形の台（足の下を車が抜ける）の上で旋回する腕のクレーン（先は地面から約 32m。上屋は約 5m）で、腕は停留所の側へ向く。腕を含めて升の中（中心から 11.7m 以内）に収め、隣の升の物との前後を崩さない。背が高いので、岸壁のクレーンと同じく絵を 2 段に分ける（描画は上の段だけカメラを 1 升ぶん上へずらす）。`height_clearance` は、絵の上の端の行を top として `max(0, 128 - top) // 32` 段（本体の式。`tile_height` 8 × 256 ÷ 64 = 32px で 1 段。`descriptor/building_desc.cc` の `get_drawn_height`。上の段の絵の上端で数えて 4 段（`tools/test_stations.py` が確かめる）。[#1463](https://github.com/128-bit-net/pak256/issues/1463)）。形は `blender/parts_crane.py`。1900 年は電動・蒸気の門形クレーンが港で使われた時代に合わせた。
+- 道具の並びに出るのは `config/menuconf.tab` の `buildings(35,3)` の行による。付属の建物の waytype の行が無いと建てられない（`tools/test_stations_lights_ports.py` が確かめる）。
+- 荷役クレーン（[#1393](https://github.com/128-bit-net/pak256/issues/1393)）は、遠くから港と分かる目印。門形の台（足の下を車が抜ける）の上で旋回する腕のクレーン（先は地面から約 32m。上屋は約 5m）で、腕は停留所の側へ向く。腕を含めて升の中（中心から 11.7m 以内）に収め、隣の升の物との前後を崩さない。背が高いので、岸壁のクレーンと同じく絵を 2 段に分ける（描画は上の段だけカメラを 1 升ぶん上へずらす）。`height_clearance` は、絵の上の端の行を top として `max(0, 128 - top) // 32` 段（本体の式。`tile_height` 8 × 256 ÷ 64 = 32px で 1 段。`descriptor/building_desc.cc` の `get_drawn_height`。上の段の絵の上端で数えて 4 段（`tools/test_stations_lights_ports.py` が確かめる）。[#1463](https://github.com/128-bit-net/pak256/issues/1463)）。形は `blender/parts_crane.py`。1900 年は電動・蒸気の門形クレーンが港で使われた時代に合わせた。
 - 床は地面の高さ。坂の岸の大型船の船着き場の床と同じ高さで、平らな岸の岸壁の床も同じ高さ（[#1471](https://github.com/128-bit-net/pak256/issues/1471)）。色と目地は岸壁の舗装に合わせる。
 - 向きは 4 通りで、荷の並びは向きごとに違う。向きを選ばずに置くと本体が隣の停留所の側で選ぶので、同じ部品を続けると同じ並びになる。Ctrl を押して道具を選ぶと向きを選ぶ窓が出る（本体の `simtool.cc` の `tool_build_station_t::init`。コードの読み）。
 - 水ぎわに直に敷くと縁に壁が無く、板が水に接して見える。水ぎわには岸壁を置く（護岸は [#1392](https://github.com/128-bit-net/pak256/issues/1392)）。
