@@ -19,8 +19,9 @@ length: 4
 constraint:
   prev:
     0: pak256_narrow_diesel_loco
-    1: pak256_narrow_steam_loco
-    2: pak256_narrow_passenger_coach
+    1: pak256_narrow_diesel_loco_1970
+    2: pak256_narrow_steam_loco
+    3: pak256_narrow_passenger_coach
 emptyimage:       # 向きごとの絵（画像名,x の位置合わせ,y の位置合わせ）
   s: "passenger_coach.0.0,-128,-128"
   w: "passenger_coach.0.1,-128,-128"

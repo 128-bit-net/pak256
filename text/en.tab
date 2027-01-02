@@ -913,6 +913,10 @@ pak256_balloon
 Hot Air Balloon
 pak256_monorail
 Monorail
+pak256_monorail_emu_1960
+Monorail Mk II
+pak256_monorail_emu_1985
+Monorail Mk III
 pak256_monorail_cargo_motor
 Monorail Cargo Motor
 pak256_monorail_container_wagon
@@ -927,8 +931,12 @@ pak256_narrow_passenger_coach
 Narrow Gauge Coach
 pak256_narrow_diesel_loco
 Narrow Gauge Diesel Locomotive
+pak256_narrow_diesel_loco_1970
+Narrow Gauge Diesel Locomotive Mk II
 pak256_narrow_railcar
 Narrow Gauge Railcar
+pak256_narrow_railcar_1980
+Narrow Gauge Railcar Mk II
 pak256_narrow_mixed_wagon
 Narrow Gauge Mixed Goods Wagon
 pak256_narrow_coal_wagon
@@ -983,6 +991,8 @@ pak256_electric_loco_2
 Electric Locomotive Mk II
 pak256_rail_diesel_loco_1995
 Diesel Locomotive Mk III
+pak256_rail_hydrogen_loco
+Hydrogen Locomotive
 pak256_rail_electric_loco_2000
 Electric Locomotive Mk III
 pak256_rail_emu_2005

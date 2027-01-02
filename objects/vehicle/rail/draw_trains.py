@@ -688,7 +688,22 @@ VEHICLES = [
         "width_m": 2.2, "height_m": 3.5, "floor_m": 0.9, "bogie_width_m": 1.7,
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 1970, "speed": 150, "gear": 95, "weight": 98,
-        "cost": 22177000, "runningcost": 98, "intro_year": 1995,
+        "cost": 22177000, "runningcost": 98, "intro_year": 1995, "retire_year": 2043,  # 引退年 = 後継（rail_hydrogen_loco）の登場年 2035 + 8（#1791）
+        "body": (96, 130, 170), "band": (190, 188, 180), "cab": True,
+        "blender": True, "player_body": True, "night_lights": True,
+        "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.2,
+        "coupler_width_m": 0.56, "coupler_z": (0.84, 1.0),
+    },
+    # 水素の機関車（#1791 の区切り 3。2035 年）。ディーゼル 3 形の後継。engine_type は diesel のまま（機関車の動力は蒸気・ディーゼル・電気だけ）で、煙は出さない
+    {
+        "name": "pak256_rail_hydrogen_loco", "role": "loco", "dir": "hydrogen_loco", "stem": "hydrogen_loco", "title": "水素の機関車", "style": "tank",
+        # 外接の検査の箱（前から・右からの割合、高さ m）: 車体と、屋根の上のタンクと運転室の屋根（4.1m）。上の端が 8 方向とも絵に合う値
+        "boxes_rows": ([(0.0, 1.0, 0.0, 1.0, 0.9, 2.6, (96, 130, 170), "body"), (0.15, 0.85, 0.08, 0.92, 2.6, 4.1, (196, 198, 200), "load")],),
+        "real_length_m": 13.2, "standards": "水素の機関車",
+        "width_m": 2.2, "height_m": 4.1, "floor_m": 0.9, "bogie_width_m": 1.7,
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav",
+        "payload": 0, "power": 2100, "speed": 150, "gear": 95, "weight": 98,
+        "cost": 26846000, "runningcost": 92, "intro_year": 2035,
         "body": (96, 130, 170), "band": (190, 188, 180), "cab": True,
         "blender": True, "player_body": True, "night_lights": True,
         "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.2,

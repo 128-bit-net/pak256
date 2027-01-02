@@ -70,6 +70,8 @@ class SmokeTest(unittest.TestCase):
             "diesel_loco": "pak256_smoke_diesel",
             "diesel_loco_2": "pak256_smoke_diesel",
             "diesel_loco_1995": "pak256_smoke_diesel",
+            "diesel_loco_1970": "pak256_smoke_diesel",
+            "railcar_1980": "pak256_smoke_diesel",
             "steam_loco": "pak256_smoke_steam",
             "steam_loco_1900": "pak256_smoke_steam",
             "ferry": "pak256_smoke_ship",

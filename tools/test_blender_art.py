@@ -1343,7 +1343,7 @@ class TramMonorailModelTest(unittest.TestCase):
     def test_model_rules(self):
         self.assertEqual((TRAMS, MONORAIL), (("city_tram", "lowfloor_tram_front", "lowfloor_tram_middle", "lowfloor_tram_rear", "tram_battery_front", "tram_battery_middle", "tram_battery_rear",
                                               "tram_car_1982_front", "tram_car_1982_rear", "tramcar", "tramcar_1900"),
-                                             ("cargo_motor", "container_wagon", "hopper_wagon", "monorail", "tank_wagon")))
+                                             ("cargo_motor", "container_wagon", "emu_1960", "emu_1985", "hopper_wagon", "monorail", "tank_wagon")))
         for line, stem in self.CARS:
             folder = os.path.join(ROOT, "objects", "vehicle", line, stem, "blender")
             tree = read_tree(f"{stem}.py", folder)
