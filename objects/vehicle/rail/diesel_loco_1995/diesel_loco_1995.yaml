@@ -15,6 +15,7 @@ power: 1970
 speed: 150
 gear: 95
 intro_year: 1995
+retire_year: 2043
 cost: 22177000
 runningcost: 98
 weight: 98

@@ -363,7 +363,7 @@ class TestRailVehicles(RailChecks):
         self.assertLessEqual(motor["speed"], topspeed)
 
     def test_rail_gen3(self):
-        # 標準軌の 3 形（#1791）: 値は見本で決めた物（pak128 の 1Benst162t・3Bens186t〔速さ 225 → 160〕・SMC_XT-1000/1001〔速さ 180 → 140〕）。引退年は無い
+        # 標準軌の 3 形（#1791）: 値は見本で決めた物（pak128 の 1Benst162t・3Bens186t〔速さ 225 → 160〕・SMC_XT-1000/1001〔速さ 180 → 140〕）。引退年は、水素の機関車が後継のディーゼル 3 形だけ（2035 + 8）
         by_name = {s["name"]: s for s in self.mod.VEHICLES}
         keys = ("payload", "power", "speed", "gear", "weight", "cost", "runningcost", "intro_year")
         expected = {
@@ -375,8 +375,18 @@ class TestRailVehicles(RailChecks):
         for name, values in expected.items():
             spec = by_name[name]
             self.assertEqual(tuple(spec.get(k, 100 if k == "gear" else 0) for k in keys), values, name)
-            self.assertNotIn("retire_year", spec, name)
+            self.assertEqual(spec.get("retire_year"), 2043 if name == "pak256_rail_diesel_loco_1995" else None, name)
         self.assertEqual(by_name["pak256_rail_emu_2005"]["speed"], by_name["pak256_rail_emu_trailer_2005"]["speed"])
+
+    def test_rail_hydrogen_loco(self):
+        # 水素の機関車（#1791）: ディーゼル 3 形から、広軌の 3 形 → 水素と同じ比（出力 ×1.067・購入費 ×1.21・運行費 ×0.94）。煙は無い
+        by_name = {s["name"]: s for s in self.mod.VEHICLES}
+        spec = by_name["pak256_rail_hydrogen_loco"]
+        keys = ("payload", "power", "speed", "gear", "weight", "cost", "runningcost", "intro_year")
+        self.assertEqual(tuple(spec[k] for k in keys), (0, 2100, 150, 95, 98, 26846000, 92, 2035))
+        self.assertEqual(spec["engine_type"], "diesel")
+        self.assertNotIn("smoke", spec)
+        self.assertNotIn("retire_year", spec)
 
     def test_rail_wagons_1980(self):
         # 1980 年より後の貨車（#1791）: 値は見本で決めた物（pak128 の RVg_1983_box_car・RVg_Bulk_Waggon_04・fluid_06_VTG_Tank_Wagon のまま）。
@@ -527,6 +537,7 @@ class TestRailVehicles(RailChecks):
                  "pak256_wide_railcar_2", "pak256_wide_passenger_coach",  # 旅客車の世代 2（広軌。#816）
                  "pak256_electric_loco", "pak256_electric_loco_2",  # 電気機関車 2 形（#817）
                  "pak256_rail_diesel_loco_1995", "pak256_rail_electric_loco_2000", "pak256_rail_emu_2005", "pak256_rail_emu_trailer_2005",  # 標準軌の 3 形（#1791）
+                 "pak256_rail_hydrogen_loco",  # 標準軌の水素の機関車（#1791）
                  "pak256_steam_loco", "pak256_steam_loco_1900",  # 蒸気機関車（#817・#1407）
                  "pak256_narrow_steam_loco", "pak256_narrow_passenger_coach",  # 狭軌の 1900 年の車両（#1742）
                  "pak256_wide_steam_loco_1900", "pak256_wide_wooden_coach",  # 広軌の 1900 年の車両（#1771）

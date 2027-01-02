@@ -389,6 +389,7 @@ ALLOWED = {
     "objects/vehicle/rail/electric_loco_2/electric_loco_2.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・通風口は下の段。#817）と、夜の前照灯・尾灯（#963）
     "objects/vehicle/rail/steam_loco/steam_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0xC9C9C9, 0xFF211D),  # 運転室と炭水車の会社の色（戸は 2 段下、炭水車の板は 1 段下。#817）と、夜の前照灯・尾灯（#963）
     "objects/vehicle/rail/diesel_loco_1995/diesel_loco_1995.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 車体の会社の色と、夜の前照灯・尾灯（#1791）
+    "objects/vehicle/rail/hydrogen_loco/hydrogen_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 車体の会社の色と、夜の前照灯・尾灯（#1791）
     "objects/vehicle/rail/electric_loco_2000/electric_loco_2000.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色と、夜の前照灯・尾灯（#1791）
     "objects/vehicle/rail/emu_2005/emu_2005.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 車体の会社の色と、夜の窓・前照灯・尾灯（#1791）
     "objects/vehicle/rail/emu_trailer_2005/emu_trailer_2005.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色と、夜の窓（#1791）
