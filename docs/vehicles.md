@@ -370,7 +370,7 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
   - `emu_1960` の手本は `yoshi_wup1950`（1950〜1962 年。1960 年に走る物）。
   - `emu_1985` の手本は `PMNV-TC-1_Turbo_Car`（1985 年）。1985 年に走る物で定員が 65 に一番近いのは `yoshi_wup196501`（定員 76）だが、速さが 70km/h で、基準の速さ（1985 年に 85km/h）より遅く、世代を替える意味が薄いので使わない（#1407 と同じ理由。`runningcost` は手本のまま）。
   - 2 形とも `cost` は手本（223000・482000）の約 6.7 倍。`pak256_monorail` の 193000 → 1300000（#811）と同じ比。
-  - 形は、2 形が丸い端・小さい窓 7 枚・丸い前照灯 1 つ・屋根の通風器、3 形が傾いた一枚窓・続く窓の帯・長い冷房の箱・台車の間を切り上げた裾。共通の部品は `objects/vehicle/monorail/monorail/blender/parts_monorail.py`。
+  - 形は、2 形が丸い端・小さい窓 7 枚・丸い前照灯 1 つ・屋根の通風器、3 形が傾いた一枚窓・続く窓の帯・長い冷房の箱・台車の間を切り上げた裾。共通の部品は `objects/vehicle/monorail/monorail/blender/parts_monorail.py`。ゲームでの確かめは[記録](records/2027-01-02_monorail-gen23.md)。
 - **貨物の列車**（[#1080](https://github.com/128-bit-net/pak256/issues/1080)）: pak128 のモノレールは旅客と郵便だけで、貨物の貨車も動力車も無い。[balance.md](balance.md) の 1.2 で決めた。
   - `speed` と `gear` は、旅客の `pak256_monorail` と同じ手本 `yoshi_wup1900`（1901 年登場。1930 年に pak128 で走っているのはこの形で、次の `yoshi_wup1950` は 1950 年から）の値。動力車の `weight` も同じ。貨車の `payload`・`weight`・`cost`・`runningcost` は、同じ年の pak256 の混載貨車（`pak256_mixed_wagon`）の値（pak128 の手本を写した物）。
   - `power` 300 は、家具を満載した貨車 4 両（積んで 1 両 22t）を平らな所で 50km/h で引ける値（150 でも足りる。坂の余裕を見た）。`cost` と動力車の `runningcost` は、目標の範囲に入るように決めた。
