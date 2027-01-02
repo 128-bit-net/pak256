@@ -456,6 +456,8 @@ ALLOWED = {
     "objects/vehicle/tram/tramcar/tramcar.png": (0x4D4D4D, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/tram/city_tram/city_tram.png": (0x4D4D4D, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段。#820）、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/monorail/monorail/monorail.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色（戸は下の段、帯の上の縁は上の段。#820）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/monorail/emu_1960/emu_1960.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 会社の色の帯（戸は下の段）と、夜の窓・前照灯・尾灯（#1808）
+    "objects/vehicle/monorail/emu_1985/emu_1985.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 同上（#1808）
     "objects/vehicle/monorail/cargo_motor/cargo_motor.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・台車は 2 段下）、夜の前照灯・尾灯（#1114）
     "objects/vehicle/monorail/container_wagon/container_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 台枠と台車の会社の色（#1114）
     "objects/vehicle/monorail/hopper_wagon/hopper_wagon.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9),  # 壁と台枠と台車の会社の色（#1174）

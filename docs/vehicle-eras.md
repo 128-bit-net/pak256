@@ -100,7 +100,9 @@
 | 飛行機（`air`） | `airliner_md90` | 1993 | 2021 | `airliner_a350` |
 | 飛行機（`air`） | `airliner_large` | 1998 | 2021 | `airliner_a350` |
 | 飛行機（`air`） | `airliner_a350` | 2018 | なし | — |
-| モノレール（`monorail_track`） | `monorail` | 1930 | なし | — |
+| モノレール（`monorail_track`） | `monorail` | 1930 | 1968 | `monorail_emu_1960` |
+| モノレール（`monorail_track`） | `monorail_emu_1960` | 1960 | 1993 | `monorail_emu_1985` |
+| モノレール（`monorail_track`） | `monorail_emu_1985` | 1985 | なし | — |
 | モノレール（`monorail_track`） | `monorail_cargo_motor`・`monorail_container_wagon`・`monorail_coal_wagon`・`monorail_oil_wagon` | 1930 | なし | — |
 | 狭軌（`narrowgauge_track`） | `narrow_steam_loco` | 1900 | 1950 | 無し（1930 年からの `narrow_diesel_loco` が先に出ている） |
 | 狭軌（`narrowgauge_track`） | `narrow_passenger_coach`・`narrow_mixed_wagon`・`narrow_coal_wagon`・`narrow_log_wagon` | 1900 | なし | — |
@@ -289,7 +291,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 
 | 役 | 世代 1 | 世代 2 | 世代 3 | 世代 4 |
 |---|---|---|---|---|
-| 旅客 | `monorail` 1930–（→1968） | **2 代目 1960–1993** | **3 代目 1985–2023** | **無人運転 2015–** |
+| 旅客 | `monorail` 1930–1968 | `monorail_emu_1960` 1960–1993 | `monorail_emu_1985` 1985–（→2023） | **無人運転 2015–** |
 | コンテナの動力車 | `monorail_cargo_motor` 1930–（→1993） | **2 代目 1985–**（速い） | — | — |
 | 貨車 | `monorail_container_wagon` 1930–、`monorail_coal_wagon` 1930–、`monorail_oil_wagon` 1930– | — | — | — |
 
@@ -401,7 +403,7 @@ pak128 は大きなセットで、貨物の種類も多い（旅客・郵便以�
 | 3 | 標準軌 | ① 赤字の解消（ディーゼル・電気・電車 3 形と付随車の 4。済み）→ ② 貨車（コンテナ・ホッパ・タンクの 3。済み）→ ③ 水素（1。済み） | 8 |
 | 4 | 狭軌 | 機関車と気動車の 2 形（2。済み） | 2 |
 | 5 | 路面電車 | 高床の連結車・架線の要らない電車（2） | 2 |
-| 6 | モノレール | 旅客 3 世代と動力車（4） | 4 |
+| 6 | モノレール | ① 旅客の 2・3 代目（2。済み）→ ② 無人運転と動力車（2） | 4 |
 | 7 | 船 | 双胴船・電気フェリー・コンテナ船・風も使う貨物船（4） | 4 |
 | 8 | 飛行機 | 次の世代の旅客機・垂直離着陸機・郵便機（3） | 3 |
 
