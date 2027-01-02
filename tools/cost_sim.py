@@ -24,7 +24,7 @@ COMMAND = "python -X utf8 tools/cost_sim.py"
 def templates(vehicles, names):
     """lstar.py の数える編成を、手本の一覧にする。付ける車両の候補が 2 つあれば、1 つずつ別の手本にする。
 
-    intro は編成の全部の車両がそろう年（lstar.py の最初の月と同じになる）、retire は先頭の車両の引退年。
+    intro は編成の全部の車両がそろう年（lstar.py の最初の月と同じになる）、retire は編成の車両の引退年の一番早い年（どれも引退年が無ければ None。#1794）。
     一度も一緒に走れない組は出さない。
     """
     out = []
@@ -40,7 +40,7 @@ def templates(vehicles, names):
                 groups += [[n, k] for n, k in c.extra]
                 label += f"（{1 + sum(k for _, k in c.extra)} 両の編成）"
             intro = max(vehicles[n]["intro_year"] for n, _ in groups)
-            retire = head.get("retire_year")
+            retire = min((vehicles[n]["retire_year"] for n, _ in groups if vehicles[n].get("retire_year") is not None), default=None)
             if retire is not None and retire <= intro:
                 continue
             out.append({"id": "+".join(n for n, _ in groups), "label": label, "way": head["waytype"], "groups": groups,
