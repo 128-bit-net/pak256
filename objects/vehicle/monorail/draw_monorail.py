@@ -28,7 +28,7 @@ FLOOR_M = 2.0  # 客室の床の下面（裾の上端）
 BEAM_WIDTH_M = 0.85 / 10 * V.M_PER_TILE
 BEAM_TOP_M = 0.7 / 10 * V.M_PER_TILE
 # 貨車は、動力車か貨車の後ろにだけつながる
-WAGON_PREV = ["pak256_monorail_cargo_motor", "pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"]
+WAGON_PREV = ["pak256_monorail_cargo_motor", "pak256_monorail_cargo_motor_1985", "pak256_monorail_container_wagon", "pak256_monorail_coal_wagon", "pak256_monorail_oil_wagon"]
 VEHICLES = [
     {
         "name": "pak256_monorail", "dir": "monorail", "stem": "monorail", "title": "モノレール",
@@ -56,7 +56,16 @@ VEHICLES = [
         "payload": 82, "power": 330, "speed": 100, "gear": 80, "weight": 18,
         "night_lights": True,
         "freight": "Passagiere",
-        "cost": 3250000, "runningcost": 29, "intro_year": 1985,  # 引退年は後継（無人運転。#1808 の区切り 2）を足すときに付ける
+        "cost": 3250000, "runningcost": 29, "intro_year": 1985, "retire_year": 2023,  # 引退年 = 後継（emu_2015）の登場年 2015 + 8
+    },
+    {
+        "name": "pak256_monorail_emu_2015", "dir": "emu_2015", "stem": "emu_2015", "title": "無人運転モノレール",
+        "real_length_m": 15.0,
+        "engine_type": "diesel", "sound": "pak256_monorail.wav",
+        "payload": 87, "power": 500, "speed": 125, "gear": 100, "weight": 22,
+        "night_lights": True,
+        "freight": "Passagiere",
+        "cost": 4680000, "runningcost": 30, "intro_year": 2015,
     },
     # 貨物の列車（#1080）。pak128 に貨物のモノレールが無いので、値は docs/balance.md の 1.2 で決めた（docs/vehicles.md の表）
     {
@@ -65,12 +74,20 @@ VEHICLES = [
         "engine_type": "diesel", "sound": "pak256_monorail.wav",
         "freight": "None", "payload": 0, "power": 300, "speed": 50, "gear": 150, "weight": 13,
         "night_lights": True,
-        "cost": 4000000, "runningcost": 100, "intro_year": 1930,
+        "cost": 4000000, "runningcost": 100, "intro_year": 1930, "retire_year": 1993,  # 引退年 = 後継（cargo_motor_1985）の登場年 1985 + 8
+    },
+    {
+        "name": "pak256_monorail_cargo_motor_1985", "dir": "cargo_motor_1985", "stem": "cargo_motor_1985", "title": "モノレールの貨物の動力車 2 形",
+        "real_length_m": 10.0,
+        "engine_type": "diesel", "sound": "pak256_monorail.wav",
+        "freight": "None", "payload": 0, "power": 700, "speed": 100, "gear": 150, "weight": 16,
+        "night_lights": True,
+        "cost": 7000000, "runningcost": 150, "intro_year": 1985,
     },
     {
         "name": "pak256_monorail_container_wagon", "dir": "container_wagon", "stem": "container_wagon", "title": "モノレールのコンテナの貨車",
         "real_length_m": 15.0,
-        "freight": "Moebel", "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 16,
+        "freight": "Moebel", "payload": 20, "power": 0, "speed": 100, "gear": 100, "weight": 16,
         "cost": 999000, "runningcost": 15, "intro_year": 1930,
         "freight_image": True,  # シートの 0 行 = 空、1 行 = 積み
         "constraint_prev": WAGON_PREV,  # 先頭にならない
@@ -79,7 +96,7 @@ VEHICLES = [
     {
         "name": "pak256_monorail_coal_wagon", "dir": "hopper_wagon", "stem": "hopper_wagon", "title": "モノレールの石炭のホッパー車",
         "real_length_m": 15.0,
-        "freight": "Kohle", "payload": 20, "power": 0, "speed": 50, "gear": 100, "weight": 13,
+        "freight": "Kohle", "payload": 20, "power": 0, "speed": 100, "gear": 100, "weight": 13,
         "cost": 350000, "runningcost": 10, "intro_year": 1930,
         "freight_image": True,  # シートの 0 行 = 空、1 行 = 石炭、2 行 = 鉄鉱石
         "freight_types": vehicle_art.BULK_TYPES,
@@ -89,7 +106,7 @@ VEHICLES = [
     {
         "name": "pak256_monorail_oil_wagon", "dir": "tank_wagon", "stem": "tank_wagon", "title": "モノレールのタンク車",
         "real_length_m": 15.0,
-        "freight": "Oel", "payload": 15, "power": 0, "speed": 50, "gear": 100, "weight": 7,
+        "freight": "Oel", "payload": 15, "power": 0, "speed": 100, "gear": 100, "weight": 7,
         "cost": 359000, "runningcost": 7, "intro_year": 1930,
         "value_note": "# 値は線路のタンク車（pak256_oil_wagon）と同じ（docs/vehicles.md の表）。",
         "constraint_prev": WAGON_PREV,

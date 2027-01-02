@@ -1079,8 +1079,12 @@ pak256_monorail_emu_1960
 モノレール 2 形
 pak256_monorail_emu_1985
 モノレール 3 形
+pak256_monorail_emu_2015
+無人運転モノレール
 pak256_monorail_cargo_motor
 モノレールの貨物の動力車
+pak256_monorail_cargo_motor_1985
+モノレールの貨物の動力車 2 形
 pak256_monorail_container_wagon
 モノレールのコンテナの貨車
 pak256_monorail_coal_wagon

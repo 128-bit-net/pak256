@@ -1,0 +1,28 @@
+# 無人運転モノレール（跨座式）。この表は draw_monorail.py が書き出す（絵は blender/ の render_emu_2015.py）。直すときはスクリプトを直して流し直す。
+# 実物 15m ÷ 1.65 = 9.09 → length 9（docs/vehicles.md）。
+# 値は pak128 のモノレールの車両の機能上の数値に合わせた（docs/vehicles.md の表）。
+obj: vehicle
+name: pak256_monorail_emu_2015
+copyright: pak256.LongScale チーム
+waytype: monorail_track
+freight: Passagiere
+payload: 87
+engine_type: diesel
+sound: pak256_monorail.wav  # 停留所から発車するときの音（docs/sound.md）
+power: 500
+speed: 125
+gear: 100
+intro_year: 2015
+cost: 4680000
+runningcost: 30
+weight: 22
+length: 9
+emptyimage:       # 向きごとの絵
+  s: emu_2015.0.0
+  w: emu_2015.0.1
+  sw: emu_2015.0.2
+  se: emu_2015.0.3
+  n: emu_2015.0.4
+  e: emu_2015.0.5
+  ne: emu_2015.0.6
+  nw: emu_2015.0.7
