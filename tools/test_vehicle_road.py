@@ -27,6 +27,7 @@ def load_draw_vehicles():
     return load_module("draw_vehicles", "vehicle", "road", "draw_vehicles.py")
 
 
+DRIVERLESS = ("pak256_road_coal_truck_2040", "pak256_road_furniture_truck_2040")  # 無人運転（#1775）
 SAME_LOADED = ("pak256_oil_truck", "pak256_road_oil_truck_1995")
 
 
@@ -47,6 +48,8 @@ class TestBoxTrucks(unittest.TestCase):
         "pak256_furniture_truck_3": ("furniture_truck_3", ("Moebel", "canned_food"), "Moebel"),
         "pak256_road_steel_truck_1995": ("road_steel_truck_1995", None, "Stahl"),  # 鋼材とタンクの 2 代目（#1775）
         "pak256_road_oil_truck_1995": ("road_oil_truck_1995", None, "Oel"),
+        "pak256_road_coal_truck_2040": ("road_coal_truck_2040", ("Kohle", "Eisenerz", "grain"), "Kohle"),  # 無人運転の 2 両（#1775）
+        "pak256_road_furniture_truck_2040": ("road_furniture_truck_2040", ("Moebel", "canned_food"), "Moebel"),
         "pak256_coal_truck_1930": ("coal_truck_1930", ("Kohle", "Eisenerz", "grain"), "Kohle"),  # ボンネット型の 4 台（#1290）
         "pak256_log_truck_1930": ("log_truck_1930", ("Holz", "Bretter"), "Holz"),
         "pak256_steel_truck_1930": ("steel_truck_1930", None, "Stahl"),
@@ -129,7 +132,12 @@ class TestBoxTrucks(unittest.TestCase):
                 deck = next(p for k, p in kinds.items() if k in self.mod.BED_KINDS)  # 石炭は "bed"、平らな荷台は "deck"
                 cab_top = kinds.get("roof", cab)[4]  # 鼻のある車は、"cab" が低い鼻で、運転台の高さは "roof"（#1290）
                 self.assertAlmostEqual(cab[0], 0.0, msg=n)
-                self.assertAlmostEqual(deck[1], -length_m, places=6, msg=n)
+                if n in DRIVERLESS:  # 運転台の無い車は、低い前後の端の部品（"cab"・"end"）と、間の荷台。荷と屋根は端より高い（#1775）
+                    self.assertAlmostEqual(kinds["end"][1], -length_m, places=6, msg=n)
+                    self.assertAlmostEqual(kinds["end"][0], deck[1], places=6, msg=n)
+                    cab_top = 3.0
+                else:
+                    self.assertAlmostEqual(deck[1], -length_m, places=6, msg=n)
                 self.assertAlmostEqual(cab[1], deck[0], msg=n)
                 for p in parts:
                     if p[6] in self.mod.LOAD_KINDS:
@@ -443,6 +451,7 @@ class TestRoadVehicles(unittest.TestCase):
         years = [by_name[f"pak256_{n}"]["retire_year"] for n in ("city_bus", "post_truck", "lowfloor_bus")]
         self.assertEqual(years, [2006, 2003, 2038])  # 後継の登場 + 8 年。#1775
         self.assertEqual([by_name[f"pak256_{n}"]["retire_year"] for n in ("steel_truck", "oil_truck")], [2003, 2003])  # 同上
+        self.assertEqual([by_name[f"pak256_{n}"]["retire_year"] for n in ("coal_truck_3", "furniture_truck_3")], [2048, 2048])  # 無人運転の 2 両（2040）の 8 年後
 
     def test_truck_1930_years(self):
         # ボンネット型の 4 台は 1920〜1955 年（#1446）、その後の今の 4 台は 1947 年から（引退 = 後継の登場 + 8 年。#1290）
