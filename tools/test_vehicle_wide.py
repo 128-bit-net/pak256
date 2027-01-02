@@ -19,8 +19,8 @@ from vehicle_testlib import (  # noqa: E402
 WIDE_DIR = os.path.join(VEHICLE_DIR, "wide")
 
 
-# 標準軌に対応する車両が無い物（#1771 の 1980 年より後の 4 両）
-MODERN = ("pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon", "pak256_wide_diesel_loco_1995", "pak256_wide_double_deck_coach")
+# 標準軌に対応する車両が無い物（#1771 の 1980 年より後の 5 両）
+MODERN = ("pak256_wide_hopper_wagon", "pak256_wide_double_stack_wagon", "pak256_wide_diesel_loco_1995", "pak256_wide_double_deck_coach", "pak256_wide_hydrogen_loco")
 
 class TestWideVehicles(RailChecks):
     """広軌の車両（ディーゼル機関車・気動車・貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
@@ -83,7 +83,7 @@ class TestWideVehicles(RailChecks):
                  "pak256_wide_diesel_loco_2": "pak256_diesel_loco_2", "pak256_wide_railcar_2": "pak256_railcar_2",
                  "pak256_wide_passenger_coach": "pak256_passenger_coach_2",
                  "pak256_wide_steam_loco_1900": "pak256_steam_loco_1900", "pak256_wide_wooden_coach": "pak256_passenger_coach"}
-        # 1980 年より後の 4 両（#1771）は、標準軌に対応する車両が無いので比べない（下の test_modern_vehicles が見る）
+        # 1980 年より後の 5 両（#1771）は、標準軌に対応する車両が無いので比べない（下の test_modern_vehicles が見る）
         for spec in (s for s in self.mod.VEHICLES if s["name"] not in MODERN):
             other = std[pairs[spec["name"]]]
             ratio = spec["real_length_m"] / other["real_length_m"]
@@ -96,7 +96,7 @@ class TestWideVehicles(RailChecks):
             self.assertLessEqual(spec["speed"], 120, spec["name"])  # 広軌の道の上限（infra/wide/pak256_wide_rail。#811 で 160 から下げた）
 
     def test_modern_vehicles(self):
-        # 1980 年より後の 4 両（#1771）: 描く幅はホームに触れない上限以内、高さは架線のトロリ線（レールから描いて 6.0m）以下、速さは道の上限以下
+        # 1980 年より後の 5 両（#1771）: 描く幅はホームに触れない上限以内、高さは架線のトロリ線（レールから描いて 6.0m）以下、速さは道の上限以下
         for spec in (s for s in self.mod.VEHICLES if s["name"] in MODERN):
             width, height, _, _ = self.mod.dims(spec)
             self.assertLessEqual(width * V.RAIL_WIDTH_SCALE, 2 * self.mod.MAX_HALF_WIDTH_M + 1e-9, spec["name"])
@@ -164,7 +164,7 @@ class TestWideVehicles(RailChecks):
         # 気動車 2 形は 1985 年に引退（現役の間の最大 L* 95%。1988 年に 100% 超の前。#733）
         self.assertEqual(wide["pak256_wide_railcar_2"]["retire_year"], 1985)
         # 機関車 2 形・客車・混載貨車は、後継（#1771）の登場年 + 8 で引退
-        for old, new in (("diesel_loco_2", "diesel_loco_1995"), ("passenger_coach", "double_deck_coach"), ("mixed_wagon", "double_stack_wagon")):
+        for old, new in (("diesel_loco_2", "diesel_loco_1995"), ("passenger_coach", "double_deck_coach"), ("mixed_wagon", "double_stack_wagon"), ("diesel_loco_1995", "hydrogen_loco")):
             self.assertEqual(wide[f"pak256_wide_{old}"]["retire_year"], wide[f"pak256_wide_{new}"]["intro_year"] + 8, old)
     def test_values_match_docs_table_and_translations(self):
         for spec in self.mod.VEHICLES:

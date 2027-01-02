@@ -21,6 +21,7 @@ Blender で形と材質を作って描いた、写実的な絵の作り方と決
 | `tools/blender/gap.py` | Blender の中で動く、連結のすき間の部品 `trim_ends`（車体を前後で `GAP_TRIM_M` ずつ短くし、連結器の頭は端に残して胴を足す。量は `tools/vehicles.py` の `GAP_TRIM_M`。#814）。連結する車両のモデルが、形を作った後に呼ぶ |
 | `tools/blender/litwin.py` | Blender の中で動く、夜に灯る窓を画素の境にそろえる部品（`align`。飛行機の曲面の窓は `parts_air.cabin_windows` がここの計算を使う。#963）と、灯の光る面（`lamp_face`・`spot`） |
 | `tools/blender/wagon_parts.py` | Blender の中で動く、貨車と郵便車のモデルの共通部品（置き方・2 軸台車・2 軸の走り装置・魚腹形の側ばり・端ばり・低い側板と柱の平らな貨車・積み荷・混載用の貨車の形 `build_mixed`。#762）。積み荷の丸太と石炭の山は `road_vehicle_parts.py` の部品を読む |
+| `tools/blender/hydrogen_parts.py` | Blender の中で動く、水素の車両の共通部品（円筒タンクと受け台・両脇の覆い・縦の継ぎ目・燃料電池の箱・下回り・曲面の前面・後ろの灯り・材質。広軌の水素の機関車。#1771） |
 | `tools/blender/bulk_loads.py`・`tools/blender/steel_loads.py` | Blender の中で動く、積み荷の共通部品。前者は分類 2（ばら積み）の貨物ごとの山の色と材質（石炭・鉄鉱石・穀物。表の側の貨物の並びは `tools/vehicle_art.py` の `BULK_TYPES`）、後者は鋼材のコイルと木のくさび。#1185 |
 | `tools/blender/bonnet_parts.py` | Blender の中で動く、ボンネット型の道路の車両の共通部品（鼻の板金・泥よけ・放熱器・前照灯と、貨物のトラックの運転台ひとそろい `bonnet_cab`・荷台より下の `bonnet_chassis`。`pak256_bus_1930` と、`pak256_coal_truck_1930`・`pak256_log_truck_1930`・`pak256_furniture_truck_1930`・`pak256_steel_truck_1930` が使う。[#1290](https://github.com/128-bit-net/pak256/issues/1290)） |
 | `tools/blender/horse_parts.py` | Blender の中で動く、馬（歩く姿勢）と馬具の部品。体は管をボクセルで 1 つの皮にする。馬車のモデルが使う（#1410） |
