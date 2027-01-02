@@ -20,7 +20,7 @@ NARROW_DIR = os.path.join(VEHICLE_DIR, "narrow")
 
 
 class TestNarrowVehicles(RailChecks):
-    """狭軌の車両（小型蒸気機関車・客車・小型ディーゼル機関車・気動車・混載貨車・石炭の貨車・木材の貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
+    """狭軌の車両（小型蒸気機関車・客車・小型ディーゼル機関車と 2 形・気動車と 2 形・混載貨車・石炭の貨車・木材の貨車）。waytype・長さ・幅の上限・連結・docs の表と訳。"""
 
     waytype = "narrowgauge_track"
 
@@ -75,14 +75,16 @@ class TestNarrowVehicles(RailChecks):
         pairs = {"pak256_narrow_diesel_loco": "pak256_diesel_loco", "pak256_narrow_railcar": "pak256_railcar",
                  "pak256_narrow_mixed_wagon": "pak256_mixed_wagon", "pak256_narrow_coal_wagon": "pak256_coal_wagon",
                  "pak256_narrow_log_wagon": "pak256_log_wagon",
-                 "pak256_narrow_steam_loco": "pak256_steam_loco_1900", "pak256_narrow_passenger_coach": "pak256_passenger_coach"}
+                 "pak256_narrow_steam_loco": "pak256_steam_loco_1900", "pak256_narrow_passenger_coach": "pak256_passenger_coach",
+                 "pak256_narrow_diesel_loco_1970": "pak256_diesel_loco_2", "pak256_narrow_railcar_1980": "pak256_railcar_2"}
         for spec in self.mod.VEHICLES:
             other = std[pairs[spec["name"]]]
             ratio = spec["real_length_m"] / other["real_length_m"]
             # 石炭の貨車は、標準軌の側が短い 2 軸車（8.25m）なので半分にせず、狭軌の混載貨車の長さ（6.6m）にそろえる（#826）
             # 蒸気機関車と客車は、狭軌の組の長さ（6.6m）にそろえる（#1742。標準軌の側が 9.9m の小型機と 20m の客車）
             low, high = {"pak256_narrow_coal_wagon": (0.75, 0.85), "pak256_narrow_steam_loco": (0.6, 0.72),
-                         "pak256_narrow_passenger_coach": (0.3, 0.36)}.get(spec["name"], (0.45, 0.55))
+                         "pak256_narrow_passenger_coach": (0.3, 0.36),
+                         "pak256_narrow_railcar_1980": (0.55, 0.62)}.get(spec["name"], (0.45, 0.55))
             self.assertTrue(low <= ratio <= high, f"{spec['name']}: 長さの比 {ratio:.2f}")
             width, height, _, _ = self.mod.dims(spec)
             owidth, oheight, _, _ = self.rail.dims(other)
@@ -97,6 +99,12 @@ class TestNarrowVehicles(RailChecks):
         for spec in (loco, car):  # 動力のある車両だけが先頭になれる（連結の指定が無い）
             self.assertNotIn("constraint_prev", spec)
             self.assertEqual(spec["engine_type"], "diesel")  # 架線の要らない種類（狭軌は架線を作らない）
+        for name in ("pak256_narrow_diesel_loco_1970", "pak256_narrow_railcar_1980"):
+            self.assertNotIn("constraint_prev", by_name[name], name)
+            self.assertEqual(by_name[name]["engine_type"], "diesel", name)
+        # 客車と貨車は、2 形の機関車の後ろにもつながる（#1804）
+        for name in ("pak256_narrow_passenger_coach", "pak256_narrow_mixed_wagon", "pak256_narrow_coal_wagon", "pak256_narrow_log_wagon"):
+            self.assertIn("pak256_narrow_diesel_loco_1970", by_name[name]["constraint_prev"], name)
         self.assertNotIn("engine_type", wagon)
         self.assertEqual(by_name["pak256_narrow_steam_loco"]["engine_type"], "steam")
         self.assertEqual((loco["freight"], loco["payload"]), ("None", 0))

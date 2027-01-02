@@ -80,6 +80,25 @@ STEAM_N_ROWS = ((
     (0.56, 0.86, 0.0, 1.0, 2.36, 2.62, (60, 60, 68), "floor"),          # 運転室の屋根
 ) + dt._wheels(((0.26, 0.38), (0.52, 0.64)), 0.0, 0.76),)
 
+# ディーゼル機関車 2 形（#1804）: 凸形なので屋根が全長に続かない。箱は外接の検査と試し描きに使う（絵は Blender）
+DIESEL_N2_TOP = 2.8
+DIESEL_N2_ROWS = ((
+    (0.0, 1.0, 0.0, 1.0, 0.6, 0.9, (44, 44, 52), "floor"),                 # 台枠と歩み板
+    (0.0, 0.4, 0.07, 0.93, 0.9, 1.94, (140, 96, 52), "wall"),              # 前のボンネット
+    (0.6, 1.0, 0.07, 0.93, 0.9, 1.94, (140, 96, 52), "wall"),              # 後ろのボンネット
+    (0.34, 0.66, 0.03, 0.97, 0.9, 2.63, (140, 96, 52), "wall"),            # 運転室
+    (0.33, 0.67, 0.0, 1.0, 2.63, DIESEL_N2_TOP, (60, 60, 68), "floor"),    # 運転室の屋根
+),)
+
+# 気動車 2 形（#1804）: 前後の顔が傾いて屋根が車体より短く、その上に放熱器の箱が載る。箱は外接の検査と試し描きに使う（絵は Blender）
+RAILCAR_N2_TOP = 3.1
+RAILCAR_N2_ROWS = ((
+    (0.0, 1.0, 0.0, 1.0, 0.6, 1.35, (214, 196, 150), "floor"),             # 腰（顔の傾きの始まりまで）
+    (0.07, 0.93, 0.0, 1.0, 1.35, 2.56, (214, 196, 150), "wall"),           # 窓の段（軒の長さ）
+    (0.095, 0.905, 0.11, 0.89, 2.56, 2.76, (60, 60, 68), "floor"),         # 屋根
+    (0.52, 0.78, 0.19, 0.81, 2.76, RAILCAR_N2_TOP, (60, 60, 68), "floor"), # 放熱器の箱
+),)
+
 # 車両の表。項目の意味は draw_trains.py の表の上の注釈と同じ。値の手本は pak128 に無いので、標準軌の自前の車両（docs/vehicles.md の表）を
 # 長さ比（約 0.5。1900 年の 2 両は 0.67・0.33）・出力と重さの比で縮めた。速さは狭軌の道の上限（60km/h）。
 VEHICLES = [
@@ -94,7 +113,20 @@ VEHICLES = [
         "coupler_width_m": 0.44, "coupler_z": (0.5, 0.66),  # 連結器の頭（狭軌 diesel_loco.py の cph）
         "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 0, "power": 300, "speed": 60, "gear": 100, "weight": 22,
-        "cost": 9200000, "runningcost": 70, "intro_year": 1930,
+        "cost": 9200000, "runningcost": 70, "intro_year": 1930, "retire_year": 1975,  # 引退年 = 後継（diesel_loco_1970）の登場年 1970 + 5（#1804）
+        "body": (140, 96, 52), "band": (44, 44, 52), "cab": True,
+    },
+    {
+        # 世代 2（#1804）。中央に運転室のある凸形。値は標準軌の 1 形 → 2 形の変え方（docs/vehicles.md の「狭軌の車両」）
+        "name": "pak256_narrow_diesel_loco_1970", "role": "loco", "dir": "diesel_loco_1970", "stem": "diesel_loco_1970", "title": "狭軌のディーゼル機関車 2 形", "style": "electric",
+        "real_length_m": 6.6, "width_m": 1.8, "height_m": DIESEL_N2_TOP, "floor_m": 0.6, "bogie_width_m": 1.2,
+        "boxes_rows": DIESEL_N2_ROWS,  # style の electric は「箱の部品の外接で検査する」の意味（凸形。電気機関車ではない）
+        "blender": True,  # 絵は Blender（diesel_loco_1970/blender/render_diesel_loco_1970.py）。このスクリプトは表だけ書く
+        "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.15,
+        "coupler_width_m": 0.44, "coupler_z": (0.5, 0.66),
+        "freight": "None", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 0, "power": 420, "speed": 60, "gear": 100, "weight": 24,
+        "cost": 8400000, "runningcost": 51, "intro_year": 1970,
         "body": (140, 96, 52), "band": (44, 44, 52), "cab": True,
     },
     {
@@ -102,7 +134,7 @@ VEHICLES = [
         "real_length_m": 10.0, "width_m": 2.0, "height_m": 2.9, "floor_m": 0.6, "bogie_width_m": 1.4,
         "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
         "payload": 26, "power": 90, "speed": 60, "gear": 110, "weight": 12,
-        "cost": 1800000, "runningcost": 70, "intro_year": 1930,
+        "cost": 1800000, "runningcost": 70, "intro_year": 1930, "retire_year": 1985,  # 引退年 = 後継（railcar_1980）の登場年 1980 + 5（#1804）
         "body": (214, 196, 150), "band": (150, 72, 52), "cab": True,
         "blender": True,  # 絵は Blender（railcar/blender/render_railcar.py。#761）。このスクリプトは表だけ書く
         "player_body": True,  # 車体の側面と前面が会社の色1（#815。docs/player-color.md）。検査は会社の色1 の画素を許し、8 方向すべてに求める
@@ -110,6 +142,19 @@ VEHICLES = [
         "gap_trim_m": V.GAP_TRIM_M,  # 車体を前後で短く描く（連結のすき間。#815）。外接枠の検査は短くした車体で見る
         "body_inset_m": 0.03,  # 車体の端（屋根・前面の窓・緩衝梁の出）の、車両の端からの引っ込み（parts_gen1.py の XE − Car.end_out）
         "coupler_width_m": 0.5, "coupler_z": (0.547, 0.668),  # 連結器の頭（parts_gen1.py の cph。幅 0.5m、高さ z(0.82)〜z(0.98)）
+    },
+    {
+        # 世代 2（#1804）。傾いた顔・大きな側窓・屋根の放熱器の箱の 2 軸ボギー車（docs/vehicles.md の「狭軌の車両」）
+        "name": "pak256_narrow_railcar_1980", "role": "railcar", "dir": "railcar_1980", "stem": "railcar_1980", "title": "狭軌の気動車 2 形", "style": "electric",
+        "real_length_m": 11.55, "width_m": 2.0, "height_m": RAILCAR_N2_TOP, "floor_m": 0.6, "bogie_width_m": 1.5,
+        "freight": "Passagiere", "engine_type": "diesel", "sound": "pak256_railcar.wav", "smoke": "pak256_smoke_diesel",
+        "payload": 34, "power": 150, "speed": 60, "gear": 110, "weight": 16,
+        "cost": 4600000, "runningcost": 64, "intro_year": 1980,
+        "body": (214, 196, 150), "band": (150, 72, 52), "cab": True,
+        "boxes_rows": RAILCAR_N2_ROWS,  # style の electric は「箱の部品の外接で検査する」の意味（傾いた顔。電車ではない）
+        "blender": True,  # 絵は Blender（railcar_1980/blender/render_railcar_1980.py）。このスクリプトは表だけ書く
+        "player_body": True, "night_lights": True, "gap_trim_m": V.GAP_TRIM_M, "body_inset_m": 0.03,
+        "coupler_width_m": 0.34, "coupler_z": (0.52, 0.68),
     },
     # 1900 年の蒸気機関車と客車（#1742）
     {

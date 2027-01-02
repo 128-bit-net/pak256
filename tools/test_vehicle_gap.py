@@ -36,7 +36,8 @@ JOINT_GAP_PX = {
     "pak256_wide_passenger_coach": 2.7, "pak256_wide_steam_loco_1900": 2.3, "pak256_wide_wooden_coach": 3.7, "pak256_wide_railcar": 2.7, "pak256_wide_railcar_2": 1.7,
     "pak256_wide_hopper_wagon": 2.1, "pak256_wide_double_stack_wagon": 2.1, "pak256_wide_diesel_loco_1995": 4.1, "pak256_wide_double_deck_coach": 2.7, "pak256_wide_hydrogen_loco": 4.1,
     "pak256_narrow_diesel_loco": 4.3, "pak256_narrow_mixed_wagon": 2.3, "pak256_narrow_coal_wagon": 2.3, "pak256_narrow_log_wagon": 2.3,
-    "pak256_narrow_railcar": 1.9, "pak256_narrow_passenger_coach": 2.3, "pak256_narrow_steam_loco": 2.3, "pak256_oil_wagon": 2.5, "pak256_steel_wagon": 2.5,
+    "pak256_narrow_railcar": 1.9, "pak256_narrow_passenger_coach": 2.3, "pak256_narrow_steam_loco": 2.3,
+    "pak256_narrow_diesel_loco_1970": 2.3, "pak256_narrow_railcar_1980": 2.7, "pak256_oil_wagon": 2.5, "pak256_steel_wagon": 2.5,
     "pak256_tram": 2.2, "pak256_tram_1900": 1.6, "pak256_city_tram": 2.2, "pak256_monorail": 1.8,
     "pak256_monorail_emu_1960": 7.8, "pak256_monorail_emu_1985": 3.8, "pak256_monorail_emu_2015": 5.8,  # 1960・2015 年は丸い端（#1808）
     "pak256_monorail_cargo_motor": 1.9, "pak256_monorail_cargo_motor_1985": 3.9, "pak256_monorail_container_wagon": 1.8,
