@@ -166,6 +166,8 @@ pak256.LongScale に入っている物の作者と、直した人の一覧。書
 | `objects/vehicle/water/cargo_ship`（貨物船。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` と `blender/` は MIT） |
 | `objects/vehicle/water/large_ferry`（大型フェリー。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` と `blender/` は MIT） |
 | `objects/vehicle/water/liner`（大型客船。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` と `blender/` は MIT） |
+| `objects/vehicle/water/container_ship`（コンテナ船。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` と `blender/` は MIT） |
+| `objects/vehicle/water/catamaran`（高速双胴船。絵は Blender で、`blender/` は MIT。値は pak128 の機能上の数値を元にした（変えた値は docs/vehicles.md）） | pak256.LongScale チーム | | | CC BY-SA 4.0（`draw_ships.py` と `blender/` は MIT） |
 | `objects/vehicle/wide/diesel_loco`（広軌のディーゼル機関車。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/diesel_loco_2`（広軌のディーゼル機関車 2 形。絵は Blender で、`blender/` は MIT。値は pak256 の標準軌の自前の車両が元（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |
 | `objects/vehicle/wide/diesel_loco_1995`（広軌のディーゼル機関車 3 形。絵は Blender で、`blender/` は MIT。値は pak256 の広軌の前の世代との比と損益分岐の乗車率で決めた（docs/vehicles.md）。`draw_wide.py` は MIT） | pak256.LongScale チーム | | | CC BY-SA 4.0 |

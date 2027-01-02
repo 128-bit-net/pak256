@@ -883,7 +883,7 @@ SHIP_DIR = os.path.join(ROOT, "objects", "vehicle", "water")
 # 積んだ絵のある船の行（0 行 = 空、1 行から積んだ絵。dat の emptyimage・freightimagetype の順）。ここに無い船は 1 行だけ
 SHIP_ROWS = {"cargo_ship": ("empty", "Kohle", "Eisenerz", "grain"), "barge_bulk": ("empty", "Kohle", "Eisenerz", "grain"),
              "barge_oil": ("empty", "Oel"), "barge_log": ("empty", "Holz", "Bretter"), "barge_furniture": ("empty", "Moebel"),
-             "barge_steel": ("empty", "Stahl"), "mail_ship": ("empty", "Post"), "freighter": ("empty", "Moebel")}
+             "barge_steel": ("empty", "Stahl"), "mail_ship": ("empty", "Post"), "freighter": ("empty", "Moebel"), "container_ship": ("empty", "Moebel")}
 
 
 def ship_module():
@@ -901,7 +901,7 @@ class ShipModelTest(unittest.TestCase):
               "large_ferry": ("TIER1", "TIER2", "BRIDGE", "TOP", "MAST", "HEAD"),
               "liner": ("TIER1", "TIER2", "TIER3", "BRIDGE", "MAST"),
               "barge_bulk": (), "barge_oil": (), "barge_log": (), "barge_furniture": (), "barge_steel": (),   # はしけは甲板の上の箱が無い
-              "push_tug": ("HOUSE", "BRIDGE"), "tanker": ("HOUSE", "BRIDGE"), "mail_ship": ("HOUSE", "BRIDGE"), "freighter": ("HOUSE", "BRIDGE")}
+              "push_tug": ("HOUSE", "BRIDGE"), "tanker": ("HOUSE", "BRIDGE"), "mail_ship": ("HOUSE", "BRIDGE"), "freighter": ("HOUSE", "BRIDGE"), "container_ship": ("HOUSE", "BRIDGE"), "catamaran": ()}
 
     def test_models_match_the_table(self):
         mod = ship_module()

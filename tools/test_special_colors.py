@@ -455,6 +455,8 @@ ALLOWED = {
     "objects/vehicle/water/push_tug/push_tug.png": (0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体が会社の色1、煙突が色2、夜の窓・灯（#1277）
     "objects/vehicle/water/tanker/tanker.png": (0x244B67, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体が会社の色1、煙突が色2、夜の窓・灯、錨は色1 の一番暗い段（#1277）
     "objects/vehicle/water/mail_ship/mail_ship.png": (0x244B67, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体が会社の色1、郵便室の壁と煙突が色2、夜の窓・灯、錨の穴は色1 の一番暗い段（#1277）
+    "objects/vehicle/water/catamaran/catamaran.png": (0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC6B408, 0xC9C9C9, 0xECE20B, 0xFF211D),  # 船体が会社の色1、客室の屋根の帯が色2、夜の窓・灯（#1813）
+    "objects/vehicle/water/container_ship/container_ship.png": (0x244B67, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 雑貨船と同じ色の使い方（#1813）
     "objects/vehicle/water/freighter/freighter.png": (0x244B67, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0x9CBEE9, 0xB49D07, 0xC6B408, 0xC9C9C9, 0xD9CB0A, 0xFF211D),  # 船体が会社の色1、煙突が色2、夜の窓・灯、錨は色1 の一番暗い段（#1277）
     "objects/vehicle/tram/tramcar_1900/tramcar_1900.png": (0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 窓の下の会社の色、夜の窓・前照灯・尾灯（#1407）
     "objects/vehicle/rail/steam_loco_1900/steam_loco_1900.png": (0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 水槽・運転室・石炭庫の会社の色と、夜の前照灯・尾灯（#1407）

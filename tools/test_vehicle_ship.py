@@ -162,7 +162,8 @@ class TestShips(unittest.TestCase):
     LIT_WINDOWS = {"pak256_ferry": (11, 11, 8, 3, 11, 11, 8, 3), "pak256_cargo_ship": (3, 6, 3, 0, 6, 3, 3, 3),
                    "pak256_large_ferry": (63, 61, 54, 9, 61, 63, 54, 7), "pak256_liner": (67, 69, 61, 6, 69, 67, 61, 8),
                    "pak256_push_tug": (3, 3, 3, 0, 3, 3, 3, 0), "pak256_tanker": (4, 8, 4, 0, 8, 4, 4, 4),
-                   "pak256_mail_ship": (2, 2, 2, 0, 2, 2, 2, 0), "pak256_freighter": (4, 4, 4, 0, 4, 4, 4, 0)}
+                   "pak256_mail_ship": (2, 2, 2, 0, 2, 2, 2, 0), "pak256_freighter": (4, 4, 4, 0, 4, 4, 4, 0),
+                   "pak256_ship_container": (6, 6, 6, 0, 6, 6, 6, 0), "pak256_ship_catamaran": (9, 13, 9, 0, 13, 9, 9, 4)}
 
     def test_night_lights(self):
         """夜の灯り（#963）: 前が見える向きは白い灯だけ、後ろが見える向きは赤い灯だけ、真横はどちらも無い。客室の窓は角が欠けない。"""

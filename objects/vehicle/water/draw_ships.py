@@ -31,6 +31,7 @@ SS = vehicle_art.SS
 # 大型船の width_m・高さは描く値（実物の 0.47 倍）。real_length_m は実物の長さで、scale を掛けて描く。
 # ほかの項目: cell（セルの大きさ。既定 512）、bow（とがる部分の長さの割合。既定 0.2）、
 # stern_r（船尾の角の丸みの半径（m）。模型の船体の stern_r と同じ値。小さい丸みは書かない）、
+# demi（双胴船の 1 つの船体の幅の半分（m））。
 # blunt（端の平らな船の、上から見た角の落とし。前の端の幅の半分, 前の角の長さ, 後ろの端の幅の半分, 後ろの角の長さ（m））。
 BARGE_PLAN = (2.15, 2.5, 3.0, 0.8)   # はしけの blunt（全部同じ船体。objects/vehicle/water/blender/parts_barge.py の PLAN と同じ値）
 BARGE_WEIGHT = 90   # はしけの weight。どれも同じ船体なので、ばら積みはしけと同じにする
@@ -216,6 +217,32 @@ VEHICLES = [
         "funnel": (0.55, 0.61, 0.28, 4.5, 7.2),
         "freight_image": True,
     },
+    {
+        # 値の手本は pak128 の Patagonia（運行費は収支のレンジに合わせて 1405 → 2200。docs/vehicles.md の「値の手本」）
+        "name": "pak256_ship_container", "dir": "container_ship", "stem": "container_ship", "title": "コンテナ船",
+        "player_body": True, "player_sub": True,
+        "night_lights": True,
+        "real_length_m": 48.0, "width_m": 9.0, "stern_r": 0.8,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
+        "freight": "Moebel", "payload": 350, "power": 9500, "speed": 35, "gear": 100,
+        "weight": 840, "cost": 10221400, "runningcost": 2200, "intro_year": 1970,
+        "hull_z": 2.0,
+        "house": [(0.80, 0.905, 0.84, 2.0, 6.3), (0.795, 0.875, 0.90, 6.3, 7.55)],
+        "funnel": (0.915, 0.965, 0.34, 2.0, 7.3),
+        "freight_image": True,
+    },
+    {
+        # 値の手本は pak128 の Ferry_yeu_128set（速さ 37 → 55、運行費 915 → 1100。docs/vehicles.md の「値の手本」）
+        "name": "pak256_ship_catamaran", "dir": "catamaran", "stem": "catamaran", "title": "高速双胴船",
+        "player_body": True, "player_sub": True,  # 船体の側面が色1、客室の屋根の縁と操舵室の屋根の帯が色2
+        "night_lights": True,
+        "real_length_m": 33.0, "width_m": 10.0, "demi": 1.45, "bow": 0.3, "stern_r": 0.25,
+        "engine_type": "diesel", "sound": "pak256_ship.wav", "smoke": "pak256_smoke_ship",
+        "freight": "Passagiere", "payload": 300, "power": 2400, "speed": 55, "gear": 100,
+        "weight": 70, "cost": 800000, "runningcost": 1100, "fixed_cost": 1000, "intro_year": 1990,
+        "hull_z": 1.9,
+        "house": [], "funnel": None,
+    },
 ]
 
 
@@ -239,6 +266,10 @@ def shift_of(spec):
 
 def hull_of(spec):
     length = length_of(spec) * V.M_PER_UNIT
+    if "demi" in spec:   # 双胴船: 2 つの細い船体（中心線の間は水面）
+        off = spec["width_m"] / 2 - spec["demi"]
+        one = outline(0.0, length, spec["demi"], bow=length * spec["bow"], stern_r=spec["stern_r"])
+        return [(b, y + s * off) for s in (1, -1) for b, y in one]
     if "blunt" in spec:
         bow_w, bow_c, stern_w, stern_c = spec["blunt"]
         right = [(0.0, bow_w), (bow_c, spec["width_m"] / 2), (length - stern_c, spec["width_m"] / 2), (length, stern_w)]
