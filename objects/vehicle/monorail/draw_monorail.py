@@ -37,7 +37,26 @@ VEHICLES = [
         "payload": 65, "power": 60, "speed": 50, "gear": 150, "weight": 13,
         "night_lights": True,  # 夜の窓・前照灯・尾灯（tools/lights.py。#963）
         "freight": "Passagiere",
-        "cost": 1300000, "runningcost": 19, "intro_year": 1930,
+        "cost": 1300000, "runningcost": 19, "intro_year": 1930, "retire_year": 1968,  # 引退年 = 後継（emu_1960）の登場年 1960 + 8（#1808）
+    },
+    # 旅客の 2 代目・3 代目（#1808）。手本と値は docs/vehicles.md の「モノレールの車両」
+    {
+        "name": "pak256_monorail_emu_1960", "dir": "emu_1960", "stem": "emu_1960", "title": "モノレール 2 形",
+        "real_length_m": 15.0,
+        "engine_type": "diesel", "sound": "pak256_monorail.wav",
+        "payload": 80, "power": 80, "speed": 65, "gear": 150, "weight": 16,
+        "night_lights": True,
+        "freight": "Passagiere",
+        "cost": 1500000, "runningcost": 18, "intro_year": 1960, "retire_year": 1993,  # 引退年 = 後継（emu_1985）の登場年 1985 + 8
+    },
+    {
+        "name": "pak256_monorail_emu_1985", "dir": "emu_1985", "stem": "emu_1985", "title": "モノレール 3 形",
+        "real_length_m": 15.0,
+        "engine_type": "diesel", "sound": "pak256_monorail.wav",
+        "payload": 82, "power": 330, "speed": 100, "gear": 80, "weight": 18,
+        "night_lights": True,
+        "freight": "Passagiere",
+        "cost": 3250000, "runningcost": 29, "intro_year": 1985,  # 引退年は後継（無人運転。#1808 の区切り 2）を足すときに付ける
     },
     # 貨物の列車（#1080）。pak128 に貨物のモノレールが無いので、値は docs/balance.md の 1.2 で決めた（docs/vehicles.md の表）
     {
