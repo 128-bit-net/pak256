@@ -1,5 +1,5 @@
 // 狭軌の車両の確かめ（#637）。MIT License。tools/vehicle_check/narrow_run.py が Game.sq_file で流す。
-// 先頭に足す変数: OX, OY（周回の左上）, Z（地面の高さ。温帯 0、雪の台地 8）, CARS（気動車の数。0 なら出さない）, FREIGHT（機関車が引く貨車の数。0 なら出さない）, EXTRA（機関車 + 貨車 1 両の編成を続けて出す数）, REJECT（1 なら標準軌の機関車を狭軌の車庫から出してみる）。
+// 先頭に足す変数: OX, OY（周回の左上）, Z（地面の高さ。温帯 0、雪の台地 8）, CARS（気動車の数。0 なら出さない）, CAR_NAME・LOCO_NAME（気動車と機関車の name）, FREIGHT（機関車が引く貨車の数。0 なら出さない）, EXTRA（機関車 + 貨車 1 両の編成を続けて出す数）, REJECT（1 なら標準軌の機関車を狭軌の車庫から出してみる）。
 // 狭軌の線路（pak256_narrow_rail）を横 24・縦 8 の長方形に 1 周敷き、上の辺と下の辺に旅客の駅（3 タイル）、左の辺の西の脇に車庫、
 // 下の辺の西寄りに狭軌と街の道路の踏切、閉塞信号（色灯式）を上の辺に 2 つ・左の辺に 2 つ置く。
 // 気動車（CARS 両）と、機関車 + 混載貨車（FREIGHT 両）の 2 つの編成が、2 つの駅の間を反時計回りに周回する。
@@ -40,7 +40,7 @@ foreach (p in [[OX + 14, OY], [OX + 20, OY], [OX, OY + 3], [OX, OY + 6]]) {
   r("signal " + p[0] + "," + p[1] + " (2)", command_x.build_sign_at(pl, coord3d(p[0], p[1], Z), sig));
 }
 local pick = function(name) { foreach (v in vehicle_desc_x.get_available_vehicles(wt_narrowgauge)) if (v.get_name() == name) return v; return null; };
-local car = pick("pak256_narrow_railcar"), loco = pick("pak256_narrow_diesel_loco"), wagon = pick("pak256_narrow_mixed_wagon");
+local car = pick(CAR_NAME), loco = pick(LOCO_NAME), wagon = pick("pak256_narrow_mixed_wagon");
 if (car == null || loco == null || wagon == null) return s + "no vehicle";
 local depot = depot_x(OX - 1, OY + 1, Z);
 local sched = schedule_x(wt_narrowgauge, [schedule_entry_x(coord3d(TA + 1, OY, Z), 0, 0), schedule_entry_x(coord3d(BA + 1, OY + H, Z), 0, 0)]);

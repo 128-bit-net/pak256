@@ -378,6 +378,7 @@ ALLOWED = {
     "objects/vehicle/rail/railcar_trailer/railcar_trailer.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）と、夜の窓（#963）
     "objects/vehicle/rail/passenger_coach/passenger_coach.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#815）と、夜の窓（#963）
     "objects/vehicle/wide/railcar/railcar.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#815）と、夜の窓・前照灯・尾灯（#963）
+    "objects/vehicle/narrow/railcar_1980/railcar_1980.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色と、夜の窓・前照灯・尾灯（#1804）
     "objects/vehicle/narrow/railcar/railcar.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（#815）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/railcar_2/railcar_2.png": (0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸は下の段。#816）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/railcar_trailer_2/railcar_trailer_2.png": (0x395E7C, 0x4C7191, 0x4D4D4D, 0x57656F, 0x6084A7, 0x7497BD, 0x88ABD3),  # 車体の会社の色（#816）と、夜の窓（#963）
@@ -386,6 +387,7 @@ ALLOWED = {
     "objects/vehicle/rail/diesel_loco_2/diesel_loco_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・格子は下の段。#818）と、夜の前照灯・尾灯（#963）
     "objects/vehicle/wide/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・格子は下の段。#818）と、夜の前照灯・尾灯（#963）
     "objects/vehicle/wide/diesel_loco_2/diesel_loco_2.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・格子は下の段。#818）と、夜の前照灯・尾灯（#963）
+    "objects/vehicle/narrow/diesel_loco_1970/diesel_loco_1970.png": (0x395E7C, 0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色と、夜の前照灯・尾灯（#1804）
     "objects/vehicle/narrow/diesel_loco/diesel_loco.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・格子は下の段。#818）と、夜の前照灯・尾灯（#963）
     "objects/vehicle/rail/electric_loco/electric_loco.png": (0x4C7191, 0x4D4D4D, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・通風口は下の段。#817）と、夜の窓・前照灯・尾灯（#963）
     "objects/vehicle/rail/electric_loco_2/electric_loco_2.png": (0x4C7191, 0x6084A7, 0x7497BD, 0x88ABD3, 0xC9C9C9, 0xFF211D),  # 車体の会社の色（戸・通風口は下の段。#817）と、夜の前照灯・尾灯（#963）

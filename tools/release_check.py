@@ -148,7 +148,8 @@ def land(g):
 
 def gauge(g, key, run):
     """狭軌（narrow）・広軌（wide）の周回の旅客の列車と、貨物の連鎖の機関車 + 混載貨車を置く。"""
-    head = "OX <- 100; OY <- 100; Z <- 0; CARS <- 2; FREIGHT <- 0; EXTRA <- 0; REJECT <- 0;\n"
+    head = ("OX <- 100; OY <- 100; Z <- 0; CARS <- 2; FREIGHT <- 0; EXTRA <- 0; REJECT <- 0;\n"
+            'CAR_NAME <- "pak256_narrow_railcar"; LOCO_NAME <- "pak256_narrow_diesel_loco";\n')  # narrow.nut だけが読む
     nut(g, f"{key}.nut", head=head)
     nut(g, f"{key}_city.nut", head=head, player_nr=1)  # 街は線路を敷いた後に置く
     houses(g, key)
