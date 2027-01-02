@@ -360,13 +360,16 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
 | `pak256_monorail` | モノレール / Monorail | `Passagiere` | 15m・3.0m・5.0m（裾の下端から） | 9 | 65 | 50 | 60 | 150 | 13 | 1300000 | 19 | 1930 |
 | `pak256_monorail_emu_1960` | モノレール 2 形 / Monorail Mk II | `Passagiere` | 15m・3.0m・5.0m（裾の下端から） | 9 | 80 | 65 | 80 | 150 | 16 | 1500000 | 18 | 1960 |
 | `pak256_monorail_emu_1985` | モノレール 3 形 / Monorail Mk III | `Passagiere` | 15m・3.0m・5.0m（同上） | 9 | 82 | 100 | 330 | 80 | 18 | 3250000 | 29 | 1985 |
+| `pak256_monorail_emu_2015` | 無人運転モノレール / Driverless Monorail | `Passagiere` | 15m・3.0m・5.0m（同上） | 9 | 87 | 125 | 500 | 100 | 22 | 4680000 | 30 | 2015 |
 | `pak256_monorail_cargo_motor` | モノレールの貨物の動力車 / Monorail Cargo Motor | `None` | 10m・3.0m・5.0m（同上） | 6 | 0 | 50 | 300 | 150 | 13 | 4000000 | 100 | 1930 |
-| `pak256_monorail_container_wagon` | モノレールのコンテナの貨車 / Monorail Container Wagon | `Moebel` | 15m・3.0m・5.0m（同上） | 9 | 20 | 50 | 0 | 100 | 16 | 999000 | 15 | 1930 |
-| `pak256_monorail_coal_wagon` | モノレールの石炭のホッパー車 / Monorail Coal Hopper | `Kohle` | 15m・3.0m・5.0m（同上） | 9 | 20 | 50 | 0 | 100 | 13 | 350000 | 10 | 1930 |
-| `pak256_monorail_oil_wagon` | モノレールのタンク車 / Monorail Tank Wagon | `Oel` | 15m・3.0m・5.0m（同上） | 9 | 15 | 50 | 0 | 100 | 7 | 359000 | 7 | 1930 |
+| `pak256_monorail_cargo_motor_1985` | モノレールの貨物の動力車 2 形 / Monorail Cargo Motor Mk II | `None` | 10m・3.0m・5.0m（同上） | 6 | 0 | 100 | 700 | 150 | 16 | 7000000 | 150 | 1985 |
+| `pak256_monorail_container_wagon` | モノレールのコンテナの貨車 / Monorail Container Wagon | `Moebel` | 15m・3.0m・5.0m（同上） | 9 | 20 | 100 | 0 | 100 | 16 | 999000 | 15 | 1930 |
+| `pak256_monorail_coal_wagon` | モノレールの石炭のホッパー車 / Monorail Coal Hopper | `Kohle` | 15m・3.0m・5.0m（同上） | 9 | 20 | 100 | 0 | 100 | 13 | 350000 | 10 | 1930 |
+| `pak256_monorail_oil_wagon` | モノレールのタンク車 / Monorail Tank Wagon | `Oel` | 15m・3.0m・5.0m（同上） | 9 | 15 | 100 | 0 | 100 | 7 | 359000 | 7 | 1930 |
 
 - 値の手本は上の「値の手本」（`cost` を除く。#811）。貨物の車両は下。
-- **旅客の世代**（[#1808](https://github.com/128-bit-net/pak256/issues/1808)）: 旅客は後継の登場の 8 年後に引退する（`pak256_monorail` は 1968 年、`pak256_monorail_emu_1960` は 1993 年）。`pak256_monorail_emu_1985` の引退年は、後継（無人運転）を足すときに付ける。
+- **旅客の世代**（[#1808](https://github.com/128-bit-net/pak256/issues/1808)）: 旅客は後継の登場の 8 年後に引退する（`pak256_monorail` は 1968 年、`pak256_monorail_emu_1960` は 1993 年）。`pak256_monorail_emu_1985` は 2023 年（無人運転の `pak256_monorail_emu_2015` の登場の 8 年後）。
+  - `emu_2015` の手本は `PMNV_TC-44`。形は、端を回り込む大きなガラス・平らな屋根の覆い・蓋の無い滑らかな裾。
   - `emu_1960` の手本は `yoshi_wup1950`（1950〜1962 年。1960 年に走る物）。
   - `emu_1985` の手本は `PMNV-TC-1_Turbo_Car`（1985 年）。1985 年に走る物で定員が 65 に一番近いのは `yoshi_wup196501`（定員 76）だが、速さが 70km/h で、基準の速さ（1985 年に 85km/h）より遅く、世代を替える意味が薄いので使わない（#1407 と同じ理由。`runningcost` は手本のまま）。
   - 2 形とも `cost` は手本（223000・482000）の約 6.7 倍。`pak256_monorail` の 193000 → 1300000（#811）と同じ比。
@@ -376,7 +379,8 @@ pak256 の車両の値の表と、描くスクリプト・試験の手順。道�
   - `power` 300 は、家具を満載した貨車 4 両（積んで 1 両 22t）を平らな所で 50km/h で引ける値（150 でも足りる。坂の余裕を見た）。`cost` と動力車の `runningcost` は、目標の範囲に入るように決めた。
   - 範囲は、同じ `waytype` で手本を写した車両が `pak256_monorail` の 1 台だけなので、1930 年の道路・線路・路面電車の旅客と貨物の車両 14 編成から取る（元が取れる年 3.6〜53 年、釣り合う乗車率 11〜34%、値段 ÷ 走る費用 10933〜132905）。14 編成は、`pak256_bus`・`pak256_mail_truck`・`pak256_coal_truck`・`pak256_furniture_truck`・`pak256_log_truck`・`pak256_oil_truck`・`pak256_tram`、気動車 `pak256_railcar` + 付随車、`pak256_diesel_loco` + 客車 3 両・混載貨車 5 両・石炭車 8 両・長物車 5 両・タンク車 5 両、`pak256_steam_loco` + 混載貨車 4 両（元が取れない気動車の単車は除く）。
   - 動力車 + 貨車 4 両（3 タイルのホームに入る 42 単位）は、値段 7996000・走る費用 160（値段 ÷ 走る費用 49975）・釣り合う乗車率 12%・元が取れる年 約 8 年（1930 年。満員の半分・走る時間の半分）。現役の間の `L*` の最大は 33%（2032 年）。
-- **ホッパー車とタンク車**（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）: ホッパー車は石炭（`catg` 2。同じ分類の鉄鉱石も運ぶ）、タンク車は原油とガソリン（`catg` 3）。鋼材を運ぶモノレールは無い。値（`payload`・`cost`・`runningcost`・`weight`）は線路の石炭車（`pak256_coal_wagon`）・タンク車（`pak256_oil_wagon`）と同じ。家具の貨車が線路の混載貨車と同じ値なので、比を 1 にそろえた。`speed` はモノレールの 50。動力車 + 貨車 4 両の登場年の `L*`（`tools/lstar.py`）は、家具 12%・石炭 16%・原油 18%。台車と台枠はコンテナの貨車と同じ。ホッパー車の絵は、石炭・鉄鉱石・穀物で分かれる（シートは空・石炭・鉄鉱石・穀物の 4 行。積み荷の共通部品は `tools/blender/bulk_loads.py`。[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。ゲームでの確かめは[記録](records/2026-12-25_monorail-wagons.md)。
+- **ホッパー車とタンク車**（[#1174](https://github.com/128-bit-net/pak256/issues/1174)）: ホッパー車は石炭（`catg` 2。同じ分類の鉄鉱石も運ぶ）、タンク車は原油とガソリン（`catg` 3）。鋼材を運ぶモノレールは無い。値（`payload`・`cost`・`runningcost`・`weight`）は線路の石炭車（`pak256_coal_wagon`）・タンク車（`pak256_oil_wagon`）と同じ。家具の貨車が線路の混載貨車と同じ値なので、比を 1 にそろえた。`speed` はモノレールの 100（[#1808](https://github.com/128-bit-net/pak256/issues/1808) で 50 から上げた。速い動力車の上限に合わせる。1 形の動力車が 50 なので、1 形が引く編成の速さは 50 のまま）。動力車 + 貨車 4 両の登場年の `L*`（`tools/lstar.py`）は、家具 12%・石炭 16%・原油 18%。台車と台枠はコンテナの貨車と同じ。ホッパー車の絵は、石炭・鉄鉱石・穀物で分かれる（シートは空・石炭・鉄鉱石・穀物の 4 行。積み荷の共通部品は `tools/blender/bulk_loads.py`。[#1185](https://github.com/128-bit-net/pak256/issues/1185)）。ゲームでの確かめは[記録](records/2026-12-25_monorail-wagons.md)。
+- **動力車の 2 代目**（[#1808](https://github.com/128-bit-net/pak256/issues/1808)）: `pak256_monorail_cargo_motor_1985`（速さ 100・出力 700・`gear` 150）。1 形は 1993 年（2 代目の登場の 8 年後）に引退する。pak128 に手本は無い。形は、両端がくさび形の前後対称・長いよろい戸・屋根の送風機 2 つ。
 - **貨物の連結**: 貨車は、動力車か貨車の後ろにだけつながる（`constraint[prev]`。3 種の貨車は混ぜてつなげる）。動力車には指定が無い。
 - **動力**: `engine_type: diesel`。電化を張らなくても走るようにした（pak256 にモノレールの電化の物は無い）。
 - **旅客の車両の連結**: 指定は無い。1 両で走り、何両でもつなげる。
